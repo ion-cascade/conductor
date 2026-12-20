@@ -5,7 +5,9 @@ import Foundation
 final class AlchemyNative {
     enum Failure: Error { case unavailable(String) }
     private(set) var submitted = false
-    private(set) var panelRestored = true
+    private let settingsMenu = AlchemySettingsMenu()
+    private var filePanelRestored = true
+    var panelRestored: Bool { settingsMenu.restored && filePanelRestored }
     struct AcquisitionFailure: Error {
         let reason: String
         let uiRestored: Bool
@@ -40,7 +42,7 @@ final class AlchemyNative {
         let visible = windows.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
         guard visible.filter({ CFEqual($0, slot.physical.window) }).count == 1 else { throw Failure.unavailable("project_window") }
         func candidate(_ window: AXUIElement) -> Bool {
-            guard AXHelpers.getTitle(window, runtime: runtime.ax) == slot.name,
+            guard slot.matches(AXHelpers.getTitle(window, runtime: runtime.ax)),
                   case .success(let children) = AXHelpers.childrenResult(window, runtime: runtime.ax) else { return false }
             return children.filter {
                 AXHelpers.getRole($0, runtime: runtime.ax) == kAXStaticTextRole
@@ -153,7 +155,7 @@ final class AlchemyNative {
         if panel, visible.count == 2, !visible.contains(where: { CFEqual($0, editor) }) {
             return visible.contains { CFEqual($0, slot.physical.window) }
         }
-        guard AXHelpers.getTitle(editor, runtime: runtime.ax) == slot.name,
+        guard slot.matches(AXHelpers.getTitle(editor, runtime: runtime.ax)),
               case .success(let controls) = AXHelpers.childrenResult(editor, runtime: runtime.ax) else { return false }
         guard case .success(let projectChildren) = AXHelpers.childrenResult(slot.physical.window, runtime: runtime.ax),
               (controls + projectChildren).allSatisfy({
@@ -166,7 +168,7 @@ final class AlchemyNative {
         }
         let owners = controls.filter {
             AXHelpers.getRole($0, runtime: runtime.ax) == kAXStaticTextRole
-                && (AXHelpers.getAttribute($0, kAXValueAttribute, runtime: runtime.ax) as String?) == slot.name
+                && slot.matches(AXHelpers.getAttribute($0, kAXValueAttribute, runtime: runtime.ax))
         }
         guard links.count == 1, owners.count == 1,
               case .success(.some(false)) = AXValueExtractors.extractButtonStateResult(links[0], runtime: runtime.ax) else { return false }
@@ -204,31 +206,25 @@ final class AlchemyNative {
     private func choose(_ title: String) async throws {
         let ax = runtime.ax
         let button = try settings()
-        guard holdsTarget(), try !children(editor).contains(where: { AXHelpers.getRole($0, runtime: ax) == kAXMenuRole }),
+        guard holdsTarget(), try settingsMenu.visible(in: editor, ax: ax) == nil,
               OperationTraceContext.claimDeadlineEffect("alchemy_settings", rejectTaskCancellationWithoutContext: true)
         else { throw Failure.unavailable("settings_context") }
+        settingsMenu.begin()
         _ = AXHelpers.performAction(button, kAXPressAction, runtime: ax)
-        var owned: AXUIElement?
-        defer {
-            if let owned, holdsTarget(), (try? children(editor).contains(where: { CFEqual($0, owned) })) == true {
-                _ = AXHelpers.performAction(owned, kAXCancelAction, runtime: ax)
-            }
-        }
         for _ in 0..<24 {
             guard holdsTarget() else { throw Failure.unavailable("menu_context") }
-            let menus = try children(editor).filter { AXHelpers.getRole($0, runtime: ax) == kAXMenuRole }
-            if menus.count == 1, let menu = menus.first {
-                owned = menu
+            if let menu = try settingsMenu.visible(in: editor, ax: ax) {
+                settingsMenu.retain(menu)
                 let selected = try children(menu).filter {
                     AXHelpers.getRole($0, runtime: ax) == kAXMenuItemRole && AXHelpers.getTitle($0, runtime: ax) == title
                 }
                 guard selected.count == 1, let item = selected.first,
                       (AXHelpers.getAttribute(item, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
-                      holdsTarget(), OperationTraceContext.claimDeadlineEffect("alchemy_choose", rejectTaskCancellationWithoutContext: true)
+                      holdsTarget(), let current = try settingsMenu.visible(in: editor, ax: ax), CFEqual(current, menu),
+                      OperationTraceContext.claimDeadlineEffect("alchemy_choose", rejectTaskCancellationWithoutContext: true)
                 else { throw Failure.unavailable("setting_unavailable") }
                 if title == "Initialize Setting" { submitted = true }
                 _ = AXHelpers.performAction(item, kAXPressAction, runtime: ax)
-                owned = nil
                 return
             }
             try await Task.sleep(for: .milliseconds(50))
@@ -236,42 +232,51 @@ final class AlchemyNative {
         throw Failure.unavailable("menu_timeout")
     }
 
-    func initialize() async throws {
-        try await choose("Initialize Setting")
-        try await settle()
+    /// The menu may stay in the editor's AX tree until its file panel retires.
+    /// Neither pressing the menu item nor closing a panel proves its dismissal.
+    private func performSetting(_ title: String, action: @MainActor () async throws -> Void) async throws {
+        do {
+            try await choose(title)
+            try await action()
+            for _ in 0..<30 {
+                try await Task.sleep(for: .milliseconds(80))
+                if holdsTarget(), try settingsMenu.confirmDismissal(in: editor, ax: runtime.ax) { return }
+            }
+            throw Failure.unavailable("post_setting_target_changed")
+        } catch {
+            await settingsMenu.recover(in: editor, app: app, ax: runtime.ax, permitted: { self.holdsTarget() })
+            throw error
+        }
     }
 
-    private func settle() async throws {
-        for _ in 0..<30 {
-            try await Task.sleep(for: .milliseconds(80))
-            if holdsTarget(), try !children(editor).contains(where: { AXHelpers.getRole($0, runtime: runtime.ax) == kAXMenuRole }) {
-                return
-            }
-        }
-        throw Failure.unavailable("post_setting_target_changed")
+    func initialize() async throws {
+        try await performSetting("Initialize Setting") {}
     }
 
     func transfer(_ url: URL, saving: Bool) async throws {
         let previousName = try presetName()
-        try await choose(saving ? "Save A Copy As…" : "Load…")
-        do {
-            try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: url,
-                saving: saving, runtime: runtime, rebind: { candidate in
-                    let previous = self.editor
-                    self.editor = candidate
-                    guard self.holdsTarget(panel: true), (try? self.presetName()) == previousName else {
-                        self.editor = previous
-                        return false
-                    }
-                    return true
-                }, permitted: { self.holdsTarget(panel: true) })
-            if !saving { submitted = true }
-        } catch let error as AlchemyPanel.Failure {
-            if !saving && error.submitted { submitted = true }
-            panelRestored = error.uiRestored
-            throw Failure.unavailable(error.reason)
+        try await performSetting(saving ? "Save A Copy As…" : "Load…") {
+            filePanelRestored = false
+            do {
+                try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: url,
+                    saving: saving, runtime: runtime, rebind: { candidate in
+                        let previous = self.editor
+                        self.editor = candidate
+                        guard self.holdsTarget(panel: true), let name = try? self.presetName(),
+                              name.utf8.elementsEqual(previousName.utf8) else {
+                            self.editor = previous
+                            return false
+                        }
+                        return true
+                    }, permitted: { self.holdsTarget(panel: true) })
+                filePanelRestored = true
+                if !saving { submitted = true }
+            } catch let error as AlchemyPanel.Failure {
+                if !saving && error.submitted { submitted = true }
+                filePanelRestored = error.uiRestored
+                throw Failure.unavailable(error.reason)
+            }
         }
-        try await settle()
     }
 
     func close() async -> Bool {
@@ -287,5 +292,65 @@ final class AlchemyNative {
             try? await Task.sleep(for: .milliseconds(50))
         }
         return false
+    }
+}
+
+/// A menu opened by this request is outstanding from the first press until a
+/// complete editor census shows it has gone. An unreadable role is not absence.
+@MainActor
+final class AlchemySettingsMenu {
+    private(set) var restored = true
+    private var owned: AXUIElement?
+
+    func begin() {
+        restored = false
+        owned = nil
+    }
+
+    func retain(_ menu: AXUIElement) {
+        owned = menu
+    }
+
+    func visible(in editor: AXUIElement, ax: AXHelpers.Runtime) throws -> AXUIElement? {
+        guard case .success(let children) = AXHelpers.childrenResult(editor, runtime: ax),
+              !children.isEmpty else { throw AlchemyNative.Failure.unavailable("menu_census_unreadable") }
+        var menu: AXUIElement?
+        for child in children {
+            guard let role = AXHelpers.getRole(child, runtime: ax) else {
+                throw AlchemyNative.Failure.unavailable("menu_role_unreadable")
+            }
+            if role == kAXMenuRole {
+                guard menu == nil else { throw AlchemyNative.Failure.unavailable("menu_ambiguous") }
+                menu = child
+            }
+        }
+        return menu
+    }
+
+    func confirmDismissal(in editor: AXUIElement, ax: AXHelpers.Runtime) throws -> Bool {
+        guard owned != nil, try visible(in: editor, ax: ax) == nil else { return false }
+        owned = nil
+        restored = true
+        return true
+    }
+
+    func recover(in editor: AXUIElement, app: AXUIElement, ax: AXHelpers.Runtime,
+                 pause: @MainActor () async -> Void = { try? await Task.sleep(for: .milliseconds(50)) },
+                 permitted: @MainActor () -> Bool) async {
+        guard let owned, permitted() else { return }
+        do {
+            if try confirmDismissal(in: editor, ax: ax) { return }
+            guard let current = try visible(in: editor, ax: ax), CFEqual(current, owned),
+                  permitted(), let focus: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: ax),
+                  CFEqual(focus, editor) else { return }
+            _ = AXHelpers.performAction(owned, kAXCancelAction, runtime: ax)
+            for _ in 0..<8 {
+                guard permitted() else { return }
+                if try confirmDismissal(in: editor, ax: ax) { return }
+                await pause()
+            }
+        } catch {
+            // Preserve the initiating error. Restoration remains unconfirmed.
+        }
     }
 }

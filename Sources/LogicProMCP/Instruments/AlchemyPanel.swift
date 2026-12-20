@@ -213,8 +213,13 @@ final class AlchemyPanel {
            windows.contains(where: { CFEqual($0, owned) }),
            windows.contains(where: { CFEqual($0, arrange) }),
            let candidate = windows.first(where: { !CFEqual($0, owned) && !CFEqual($0, arrange) }),
-           try sheet(on: owned) == nil, focused(owned),
-           rebind?(candidate) == true {
+           try sheet(on: owned) == nil, focused(owned) {
+            // Rebinding is a single opportunity during this transition. A
+            // rejected replacement must not be adopted on a cleanup read.
+            returningFromFolder = false
+            guard let document, try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true,
+                  try role(candidate) == kAXWindowRole, try sheet(on: candidate) == nil,
+                  rebind?(candidate) == true else { throw Refusal("panel_editor_changed") }
             editor = candidate
         }
         let editors = windows.filter { CFEqual($0, editor) }.count
