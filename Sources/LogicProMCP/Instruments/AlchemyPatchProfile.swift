@@ -7,6 +7,8 @@ extension AlchemyPatch {
     /// physical units on the editor (seconds, Hz, semitones or decibels).
     static func bind(_ lines: [String], _ sections: [Section]) throws -> [String: Field] {
         var result: [String: Field] = [:]
+        var sourceID: String?
+        var zone = 0
         for section in sections {
             func add(_ id: String, _ key: String, _ kind: Kind = .normalized(4),
                      route: Bool = false, index: Int = 0, count: Int = 1) throws {
@@ -18,19 +20,99 @@ extension AlchemyPatch {
                                        kind: kind, modulatable: route)
             }
 
+            func optional(_ id: String, _ key: String, _ kind: Kind = .normalized(4)) throws {
+                if section.fields[key] != nil { try add(id, key, kind) }
+            }
+
             switch section.kind {
+            case "seq":
+                try bindSteps(lines, section, into: &result)
+                let prefix = "sequencer.\(section.ordinal)."
+                try optional(prefix + "trigger", "SeqTrig", .index([0, 1, 2]))
+                try optional(prefix + "quantize", "SeqQuant", .index([0, 4, 7, 8, 12, 16, 21, 24, 32]))
+                try optional(prefix + "duration", "SeqDur", .index([5, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 27]))
+                for (name, key) in [("shuffle", "SeqShuff"), ("attack", "SeqAttck"),
+                                    ("sustain", "SeqSustn"), ("release", "SeqRelse")] {
+                    try optional(prefix + name, key)
+                }
+            case "mseg":
+                let prefix = "mseg.\(section.ordinal)."
+                try optional(prefix + "trigger", "MsgTrig", .index([0, 1, 2]))
+                try optional(prefix + "sync", "MsgSync", .toggle)
+                try optional(prefix + "snap", "MsgSnap", .index([0, 1, 2, 7, 8, 16]))
+                try optional(prefix + "loop", "MsgLoop", .index(Array(0...3)))
+            case "effects":
+                try bindEffects(lines, section, into: &result)
+            case "arp":
+                try bindSteps(lines, section, into: &result)
+                try add("arp.source", "ArpSourc", .index(Array(0...4)))
+                for (id, key) in [("level", "ArpAmp"), ("pan", "ArpPan"), ("tune_coarse", "ArpTCrs"),
+                                  ("tune_fine", "ArpTFine"), ("source_mix", "ArpSrc")] {
+                    try add("arp." + id, key)
+                }
+                // Global followed by four independent source banks. Refuse
+                // ambiguous counts before assigning an ordinal to any record.
+                for (i, bank) in (["global"] + sourceIDs).enumerated() {
+                    let prefix = "arp." + bank + "."
+                    for (id, key) in [("rate", "ArpRate"), ("swing", "ArpShuff"), ("sustain", "ArpSustn"),
+                                      ("mode", "ArpMode"), ("octaves", "ArpOct"), ("velocity", "ArpKVel"),
+                                      ("split", "ArpSplit"), ("latch", "ArpLatch"), ("pattern", "ArpCur")] {
+                        try add(prefix + id, key, index: i, count: 5)
+                    }
+                    try add(prefix + "sync", "ArpSync", .toggle, index: i, count: 5)
+                    try add(prefix + "trigger", "ArpTrig", .toggle, index: i, count: 5)
+                    try add(prefix + "quantize", "ArpQuant", .index([0, 4, 6, 8, 12, 24]), index: i, count: 5)
+                }
+            case "zone":
+                zone += 1
+                guard let sourceID, let reference = section.fields["ZnFile"]?.first,
+                      lines[reference] != "ZnFile = " else { continue }
+                let prefix = "source." + sourceID + ".zone.\(zone)."
+                for (id, key) in [("key", "ZnKey"), ("low_key", "ZnLoKey"), ("high_key", "ZnHiKey"),
+                                  ("low_velocity", "ZnLoVel"), ("high_velocity", "ZnHiVel")] {
+                    try optional(prefix + id, key, .midi)
+                }
+                for (id, key) in [("pan", "ZnPan"), ("volume", "ZnVolume"),
+                                  ("tune_coarse", "ZnTunCrs"), ("tune_fine", "ZnTunFin")] {
+                    try optional(prefix + id, key, .normalized(3))
+                }
             case "source":
+                zone = 0
+                sourceID = sourceIDs[section.ordinal - 1]
                 let prefix = "source." + sourceIDs[section.ordinal - 1] + "."
                 for (id, key) in [
                     ("enabled", "SOn"), ("oscillator.enabled", "SVAOn"), ("noise.enabled", "SNsOn"),
                     ("additive.enabled", "SAdOn"), ("granular.enabled", "SGrOn"),
-                    ("key_tracking", "SKeyTrk"), ("stereo", "SStereo"),
+                    ("stereo", "SStereo"),
                 ] {
                     try add(prefix + id, key, .toggle)
                 }
+                try add(prefix + "key_tracking", "SKeyTrk", .tracking)
+                try optional(prefix + "filter_parallel", "SFiPar", .toggle)
+                try optional(prefix + "additive.detune", "SAdDet", .normalized(3))
+                try optional(prefix + "wait", "SWait")
+                for (group, flag, controls) in [
+                    ("formant.analysis", "SFmtAOn", [("shift", "SFmtASh"), ("size", "SFmtASi"),
+                        ("smooth", "SFmtASm"), ("key_tracking", "SFmtAKT"), ("centre", "SFmtACe")]),
+                    ("formant.synthesis", "SFmtSOn", [("shift", "SFmtSSh"), ("size", "SFmtSSi"),
+                        ("centre", "SFmtSCe"), ("select", "SFmtSSe")]),
+                    ("pitch_correction", "SPCorOn", [("amount", "SPCorAm"), ("speed", "SPCorSp")])
+                ] {
+                    try optional(prefix + group + ".enabled", flag, .toggle)
+                    for (id, key) in controls { try optional(prefix + group + "." + id, key) }
+                }
+                try optional(prefix + "granular.reverse", "SGrSRev", .toggle)
+                try optional(prefix + "granular.offset", "SGrStOf")
+                try optional(prefix + "spectral.enabled", "SSpOn", .toggle)
+                try optional(prefix + "spectral.mode", "SSpMode", .mode(["0", "1"]))
+                try optional(prefix + "spectral.key_tracking", "SSpKtrk", .toggle)
+                for (id, key) in [("level", "SSpVol"), ("amplitude", "SSpAmp"),
+                                  ("high_pass", "SSpHp"), ("low_pass", "SSpLp")] {
+                    try optional(prefix + "spectral." + id, key)
+                }
                 try add(prefix + "waveform", "SVAShpe", .oscillator)
-                try add(prefix + "granular.mode", "SGrMode", .readOnly)
-                try add(prefix + "additive.mode", "SAdMode", .readOnly)
+                try add(prefix + "granular.mode", "SGrMode", .mode(["0", "1"]))
+                try add(prefix + "additive.mode", "SAdMode", .mode(["0", "1"]))
                 for (id, key) in [
                     ("level", "SAmp"), ("pan", "SPan"), ("tune_coarse", "STunCrs"),
                     ("tune_fine", "STunFin"), ("filter_mix", "SFilMix"),
@@ -53,6 +135,7 @@ extension AlchemyPatch {
                 for n in 1...3 {
                     let base = prefix + "filter.\(n)."
                     try add(base + "enabled", "SF\(n)On", .toggle)
+                    try optional(base + "type", "SF\(n)Type", .index([0, 4, 11, 13, 21, 26, 28, 29, 30, 32, 33, 34, 35, 36, 37]))
                     try add(base + "cutoff", "SF\(n)Cut", route: true)
                     try add(base + "resonance", "SF\(n)Res", route: true)
                     try add(base + "drive", "SF\(n)Drv", route: true)
@@ -61,7 +144,7 @@ extension AlchemyPatch {
                 for n in 1...2 {
                     let prefix = "filter.\(n)."
                     try add(prefix + "enabled", "F\(n)On", .toggle)
-                    try add(prefix + "type", "F\(n)Type", .index([0, 6]))
+                    try add(prefix + "type", "F\(n)Type", .index([0, 1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 23, 24, 26, 28, 29, 32, 33, 34, 36, 37]))
                     try add(prefix + "cutoff", "F\(n)Cut", route: true)
                     try add(prefix + "resonance", "F\(n)Res", route: true)
                     try add(prefix + "drive", "F\(n)Drive", route: true)
@@ -69,6 +152,10 @@ extension AlchemyPatch {
                 }
                 try add("filter.series_mix", "FSerMix", route: true)
             case "master":
+                try optional("master.portamento", "Porto")
+                try optional("master.play_mode", "PlayMode", .index([0, 1, 2]))
+                try optional("master.portamento_mode", "PortMode", .index([0, 1]))
+                try optional("master.voices", "NmVoices", .index(Array(1...16)))
                 try add("master.volume", "Volume")
                 try add("master.amplitude", "Amp", route: true)
                 try add("master.pan", "Pan", route: true)
@@ -77,6 +164,10 @@ extension AlchemyPatch {
             case "ahdsr":
                 let prefix = "envelope.\(section.ordinal)."
                 try add(prefix + "sync", "AhdSync", .toggle)
+                try optional(prefix + "trigger", "AhdTrig", .index([0, 1, 2]))
+                try optional(prefix + "attack_curve", "AhdAttcS", .index(Array(0...4)))
+                try optional(prefix + "decay_curve", "AhdDecaS", .index(Array(0...4)))
+                try optional(prefix + "release_curve", "AhdRelsS", .index(Array(0...4)))
                 try add(prefix + "attack", "AhdAttck")
                 try add(prefix + "hold", "AhdHold")
                 try add(prefix + "decay", "AhdDecay")
@@ -86,13 +177,21 @@ extension AlchemyPatch {
                 let prefix = "lfo.\(section.ordinal)."
                 try add(prefix + "bipolar", "LfoBiPol", .toggle)
                 try add(prefix + "sync", "LfoSync", .toggle)
+                try optional(prefix + "trigger", "LfoTrig", .index([0, 1, 2]))
                 try add(prefix + "rate", "LfoRate")
                 try add(prefix + "attack", "LfoAttck")
                 try add(prefix + "delay", "LfoDelay")
                 try add(prefix + "phase", "LfoPhase")
             case "morph":
-                try add("morph.mode", "MorAll", .readOnly)
-                try add("morph.linear_mode", "MorLinMd", .readOnly)
+                try add("morph.mode", "MorAll", .mode(["0", "1", "2", "3", "4", "5"]))
+                try add("morph.linear_mode", "MorLinMd", .mode(["0", "1", "2"]))
+                try optional("morph.auto_gain", "MorAutoGain", .toggle)
+                try optional("morph.time_align", "MorTimeAlign", .toggle)
+                for (id, key) in [("time", "Time"), ("pitch", "Ptch"), ("additive", "Add"),
+                                  ("spectral", "Spec"), ("filter", "Filt"), ("granular", "Gran")] {
+                    try optional("morph." + id + ".x", "Mor" + key + "X")
+                    try optional("morph." + id + ".y", "Mor" + key + "Y")
+                }
                 try add("morph.lock", "MorLock", .toggle)
                 try add("morph.x", "MorAllX", route: true)
                 try add("morph.y", "MorAllY", route: true)
@@ -100,6 +199,7 @@ extension AlchemyPatch {
                     try add("morph.\(source).enabled", "S\(index + 1)MorOn", .toggle)
                 }
             case "perform":
+                try optional("performance.remix_rate", "RemxRate", .normalized(3))
                 try add("performance.x", "_RemixX", .normalized(3))
                 try add("performance.y", "_RemixY", .normalized(3))
                 // The first bank is the current performance. The following
@@ -140,11 +240,30 @@ extension AlchemyPatch {
                 if id == prefix + "enabled" { continue }
                 guard fields[prefix + "enabled"]?.text == "1" else { throw Failure.unavailable(id) }
                 let engine = parts[2] == "waveform" ? "oscillator" : parts[2]
-                if ["oscillator", "granular", "additive", "noise"].contains(engine) {
+                if ["oscillator", "granular", "additive", "noise", "spectral"].contains(engine) {
                     let toggle = prefix + engine + ".enabled"
                     if id != toggle, fields[toggle]?.text != "1" { throw Failure.unavailable(id) }
+                    if engine == "spectral", fields[toggle]?.text == "1",
+                       samples[source]?.contains(where: { $0.hasSuffix(".aaz") }) != true {
+                        throw Failure.unavailable(id)
+                    }
                     if engine == "granular", fields[toggle]?.text == "1", samples[source]?.isEmpty != false {
                         throw Failure.unavailable(id)
+                    }
+                }
+                if engine == "formant" || engine == "pitch_correction" {
+                    let group = parts.dropLast().joined(separator: ".")
+                    guard samples[source]?.contains(where: { $0.hasSuffix(".aaz") }) == true,
+                          parts.last == "enabled" || fields[group + ".enabled"]?.text == "1"
+                    else { throw Failure.unavailable(id) }
+                }
+                if engine == "zone", parts.count == 5 {
+                    let base = prefix + "zone." + parts[3] + "."
+                    for range in ["key", "velocity"] {
+                        guard let low = Int(fields[base + "low_" + range]?.text ?? ""),
+                              let high = Int(fields[base + "high_" + range]?.text ?? ""), low <= high else {
+                            throw Failure.invalidValue(id)
+                        }
                     }
                 }
                 if engine == "sampler", samples[source]?.isEmpty != false { throw Failure.unavailable(id) }

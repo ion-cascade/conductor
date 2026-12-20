@@ -7,6 +7,38 @@ import Testing
 struct AlchemyPatchTests {
     private typealias Patch = AlchemyPatch
 
+    @Test func soundComparisonPreservesTagIdentityAndStrictAuthorization() throws {
+        func tagged(_ tags: String) throws -> Patch {
+            let text = example().replacingOccurrences(of: "Author = Test", with: "Author = Test\r\nAttribs = " + tags)
+            return try Patch(data: Data(text.utf8))
+        }
+        let plain = try tagged("4017,6001")
+        for metadata in ["1,4017,6001,30000,30026", "4017,6001,1"] {
+            let revised = try tagged(metadata)
+            #expect(plain.snapshot != revised.snapshot)
+            #expect(plain.soundFingerprint == revised.soundFingerprint)
+        }
+        #expect(try plain.soundFingerprint != tagged("4017,6002").soundFingerprint)
+        #expect(try plain.soundFingerprint != tagged("4017,6001,30000").soundFingerprint)
+    }
+
+    @Test func sequenceRowsKeepWidthAndRefuseInvalidOrPartialValues() throws {
+        let rows = ["<seq>", "SeqNStep = 2", "Value = 0.100 0.200 ", "Tie =   0     1     ",
+                    "Length =1.000 0.700 ", "Swing = 0.500 0.500 ", ""]
+        var patch = try parse(example() + rows.joined(separator: "\r\n"))
+        let values = "sequencer.1.steps.values", ties = "sequencer.1.steps.ties"
+        try patch.apply(changes: [values: [0.5, 0.3], ties: [true, false]])
+        #expect(patch.lines.contains("Value = 0.500 0.300 "))
+        #expect(patch.lines.contains("Tie =   1     0     "))
+        #expect(patch.lines.contains("Length =1.000 0.700 "))
+        let snapshot = patch.snapshot
+        for bad: [String: Any] in [[values: [0.3]], [values: [0.0, 0.0001]], [ties: [1, 0]],
+                                   [values: [0.3, 1.001]], [ties: [false]]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: bad) }
+            #expect(patch.snapshot == snapshot)
+        }
+    }
+
     private func example() -> String {
         var rows = [
             "<alchemypreset>", "Version = 166", "Name = Example", "Product = Alchemy", "Author = Test",
@@ -294,6 +326,76 @@ struct AlchemyPatchTests {
         var ambiguous = try parse(multi)
         #expect(throws: Patch.Failure.self) {
             try ambiguous.importSample(url: url, frames: 100, source: "a", mode: "granular")
+        }
+    }
+
+    @Test func nativeModesRoundTripAndRejectUnavailableEngines() throws {
+        var patch = try parse()
+        let input = URL(fileURLWithPath: "/tmp/Tone.wav")
+        try patch.importSample(url: input, frames: 96_000, source: "d", mode: "granular")
+        try patch.apply(changes: [
+            "source.a.additive.enabled": true, "source.a.additive.mode": "1",
+            "source.d.granular.mode": "1", "morph.mode": "3", "morph.linear_mode": "1",
+        ])
+        let decoded = try parameters(Patch(data: patch.data))
+        #expect(decoded["source.d.granular.mode"] as? String == "1")
+        #expect(decoded["source.a.granular.mode"] as? String == "0")
+        #expect(decoded["source.a.additive.mode"] as? String == "1")
+        #expect(decoded["source.d.additive.mode"] as? String == "0")
+        #expect(decoded["morph.mode"] as? String == "3")
+        #expect(decoded["morph.linear_mode"] as? String == "1")
+        let original = patch.data
+        let invalid: [[String: Any]] = [
+            ["source.b.additive.mode": "1"], ["source.a.granular.mode": "1"],
+            ["source.d.spectral.enabled": true], ["morph.mode": "6"],
+            ["morph.linear_mode": "-1"], ["source.a.additive.mode": true],
+            ["source.d.granular.mode": "1\nSOn = 0"],
+        ]
+        for change in invalid {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: change) }
+            #expect(patch.data == original)
+        }
+    }
+
+    @Test func independentArpeggiatorBanksRequireCompleteLayout() throws {
+        var rows = ["<arp>", "ArpSourc = 0"]
+        rows += ["ArpAmp", "ArpPan", "ArpTCrs", "ArpTFine", "ArpSrc"].map { "\($0) = 0.5000" }
+        for _ in 0..<5 {
+            rows += ["ArpRate", "ArpShuff", "ArpSustn", "ArpMode", "ArpOct", "ArpKVel",
+                     "ArpSplit", "ArpLatch", "ArpCur"].map { "\($0) = 0.5000" }
+            rows += ["ArpSync = 1", "ArpTrig = 0", "ArpQuant = 0"]
+        }
+        let text = example() + rows.joined(separator: "\r\n")
+        var patch = try parse(text)
+        try patch.apply(changes: ["arp.c.rate": 0.125, "arp.d.trigger": true, "arp.global.quantize": 6])
+        let values = try parameters(Patch(data: patch.data))
+        #expect(values["arp.c.rate"] as? Double == 0.125)
+        #expect(values["arp.d.trigger"] as? Bool == true)
+        #expect(values["arp.global.quantize"] as? Int == 6)
+        for bank in ["global", "a", "b", "d"] {
+            #expect(values["arp.\(bank).rate"] as? Double == 0.5)
+        }
+        #expect(throws: Patch.Failure.self) { try parse(text + "\r\nArpRate = 0.0000") }
+    }
+
+    @Test func effectsBindByRackSlotAndType() throws {
+        var rows = ["<effects>"] + (1...5).map { _ in "Slt1On = 1" }
+        rows.append("NumEffects = 2")
+        for rack in [0, 1] {
+            rows += ["EffectRack = \(rack)", "EffectSlot = 0", "EffectType = 3", "ExtraData = n/a",
+                     "AutomatableParams = 1", "NonAutomatableParams = 1", "ModMix = 0.0100", "Hidden = 0"]
+        }
+        let text = example() + rows.joined(separator: "\r\n")
+        var patch = try parse(text)
+        try patch.apply(changes: ["effects.2.1.type_3.ModMix": 0.75, "effects.1.1.enabled": false])
+        let values = try parameters(Patch(data: patch.data))
+        #expect(values["effects.2.1.type_3.ModMix"] as? Double == 0.75)
+        #expect(values["effects.1.1.type_3.ModMix"] as? Double == 0.01)
+        #expect(values["effects.2.1.enabled"] as? Bool == true)
+        #expect(values["effects.1.1.enabled"] as? Bool == false)
+        #expect(values["effects.2.1.type_3.Hidden"] == nil)
+        #expect(throws: Patch.Failure.self) {
+            try parse(text.replacingOccurrences(of: "EffectRack = 1", with: "EffectRack = 0"))
         }
     }
 }

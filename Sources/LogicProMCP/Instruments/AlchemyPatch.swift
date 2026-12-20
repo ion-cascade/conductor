@@ -123,12 +123,31 @@ struct AlchemyPatch: Sendable {
         return SHA256.hash(data: Data(content.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// A second comparison for sound persistence only. Logic can add the
+    /// browser flag at either end, and add its pair of indexing tags. Keep
+    /// the exact snapshot for every write authorization, including tags.
+    var soundFingerprint: String {
+        guard let header = sections.first, let tags = header.fields["Attribs"], tags.count == 1,
+              let index = tags.first else { return snapshot }
+        var codes = lines[index].dropFirst("Attribs = ".count).split(separator: ",", omittingEmptySubsequences: false)
+        if codes.suffix(2).elementsEqual(["30000", "30026"]) { codes.removeLast(2) }
+        if codes.first == "1" { codes.removeFirst() } else if codes.last == "1" { codes.removeLast() }
+        guard codes.count >= 2, codes.allSatisfy({ code in
+            guard let number = Int(code) else { return false }
+            return (1000..<30000).contains(number) && String(number) == code
+        }) else { return snapshot }
+        var rows = lines
+        rows[index] = "Attribs = " + codes.joined(separator: ",")
+        return Self.fingerprint(rows, header)
+    }
+
     func report() -> [String: Any] {
         let routes: [[String: Any]] = fields.keys.sorted().flatMap { id in
             fields[id]?.routes.map { $0.report(destination: id) } ?? []
         }
         return [
             "snapshot": snapshot,
+            "sound_fingerprint": soundFingerprint,
             "initialized": isInitialized,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },
@@ -184,7 +203,7 @@ extension AlchemyPatch {
     }
 
     var analysisSource: String? {
-        let owners = samples.filter { $0.value.contains { $0.hasSuffix(".aaz") } }
-        return owners.count == 1 ? owners.first?.key : nil
+        let owners = managedAnalysisSources
+        return owners.count == 1 ? owners.first : nil
     }
 }

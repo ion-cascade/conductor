@@ -1,0 +1,38 @@
+import Foundation
+
+extension AlchemyPatch {
+    /// Vector rows have fixed-width prefixes, including significant spaces.
+    /// Bind whole rows to preserve timing, step count and neighbouring banks.
+    static func bindSteps(_ lines: [String], _ section: Section, into result: inout [String: Field]) throws {
+        let arp = section.kind == "arp"
+        let countKey = arp ? "arpNumSteps" : "SeqNStep"
+        guard let markers = section.fields[countKey] else { return }
+        guard markers.count == (arp ? 80 : 1) else { throw Failure.unsupportedLayout(countKey) }
+        for (bank, start) in markers.enumerated() {
+            guard let count = Int(lines[start].dropFirst(countKey.count + 3)), (1...128).contains(count)
+            else { throw Failure.unsupportedLayout(countKey) }
+            let end = bank + 1 < markers.count ? markers[bank + 1] : section.range.upperBound
+            var row = start + 1
+            let prefix: String
+            var columns = [("Tie =   ", "ties"), ("Length =", "lengths"), ("Swing = ", "swing")]
+            if arp {
+                guard row < end else { throw Failure.unsupportedLayout("ArpDefault") }
+                if lines[row] == "ArpDefault = 1" { continue }
+                guard lines[row] == "ArpDefault = 0" else { throw Failure.unsupportedLayout("ArpDefault") }
+                row += 1
+                prefix = "arp.pattern.\(bank + 1)."
+                columns += [("Amp =   ", "amplitude"), ("Tune =  ", "tune"), ("Pan =   ", "pan"),
+                            ("ArpMod1=", "mod1"), ("ArpMod2=", "mod2"), ("StrmRat=", "strum")]
+            } else {
+                prefix = "sequencer.\(section.ordinal).steps."
+                columns.insert(("Value = ", "values"), at: 0)
+            }
+            for (key, name) in columns {
+                guard row < end, lines[row].hasPrefix(key) else { throw Failure.unsupportedLayout(prefix + name) }
+                result[prefix + name] = try Field(lines, index: row, key: key,
+                    kind: .steps(count: count, ties: name == "ties"), modulatable: false)
+                row += 1
+            }
+        }
+    }
+}
