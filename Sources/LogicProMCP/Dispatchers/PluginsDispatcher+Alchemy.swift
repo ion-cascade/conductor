@@ -172,38 +172,51 @@ extension PluginsDispatcher {
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest) {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
+            let projectURL = URL(string: slot.physical.document)
             var expected = before
             var observation = before
             var observedDigest = initial.sampleDigest
             var sourceDigests = initial.sourceDigests
-            var expectedDigest = initial.sampleDigest
+            var expectedSamples = AlchemySampleExpectation(initial)
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
             case "save_alchemy_patch":
+                try expectedSamples.verifyOriginals(before, project: projectURL)
                 guard let name = args["name"], native.holdsTarget(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_publish_patch", rejectTaskCancellationWithoutContext: true)
                 else { throw AlchemyNative.Failure.unavailable("save_authority") }
                 let result = try library.save(name: name, data: before.data)
                 saved = true
-                guard try AlchemyPatch(data: result.data).snapshot == before.snapshot else {
+                let recalled = try AlchemyPatch(data: result.data)
+                guard recalled.snapshot == before.snapshot else {
                     throw AlchemyNative.Failure.unavailable("saved_patch_changed")
                 }
+                try expectedSamples.verifyOriginals(recalled, project: projectURL)
                 extras["saved_preset"] = result.report
             case "load_alchemy_preset":
                 guard let preset else { throw AlchemyLibrary.Failure.stalePreset }
-                expected = try AlchemySampleReadback.canonical(AlchemyPatch(data: preset.data), exportedAt: nil)
-                expectedDigest = try AlchemySampleReadback.sampleDigest(expected)
+                let selected = try AlchemySampleReadback.observe(AlchemyPatch(data: preset.data),
+                                                                 exportedAt: nil, project: projectURL)
+                expected = selected.patch
+                expectedSamples = AlchemySampleExpectation(selected)
                 try await native.load(expected, named: preset.name)
                 extras["loaded_preset"] = preset.report
-            case "edit_alchemy_patch", "import_alchemy_audio":
-                if let sample, let id = args["source"], let mode = args["mode"] {
-                    try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
-                    extras["sample"] = sample.report
-                } else {
-                    try expected.apply(changes: request.changes)
+            case "import_alchemy_audio":
+                guard let sample, let id = args["source"], let mode = args["mode"] else {
+                    throw AlchemyLibrary.Failure.invalidSample
                 }
-                expectedDigest = try AlchemySampleReadback.sampleDigest(expected)
+                try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
+                extras["sample"] = sample.report
+                let imported = try AlchemySampleExpectation.withVerifiedInput(sample) {
+                    try AlchemySampleReadback.observe(expected, exportedAt: nil, project: projectURL)
+                }
+                expectedSamples = try expectedSamples.adding(id, observed: AlchemySampleExpectation(imported))
+                expected = imported.patch
+                try await native.load(expected, named: "Conductor Edit")
+            case "edit_alchemy_patch":
+                try expected.apply(changes: request.changes)
+                try expectedSamples.verifyOriginals(expected, project: projectURL)
                 if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
             default: break
             }
@@ -218,8 +231,11 @@ extension PluginsDispatcher {
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
                     guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
-                } else if observation.snapshot != expected.snapshot || observedDigest != expectedDigest {
-                    throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
+                } else {
+                    guard observation.snapshot == expected.snapshot else {
+                        throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
+                    }
+                    try expectedSamples.verify(AlchemySampleExpectation(after))
                 }
                 if let sample {
                     guard try library.sample(path: sample.url.path).sha256 == sample.sha256 else {
