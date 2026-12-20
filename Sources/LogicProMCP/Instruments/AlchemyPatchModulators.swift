@@ -2,6 +2,21 @@ import CoreFoundation
 import Foundation
 
 extension AlchemyPatch {
+    /// Logic writes an extra seven-step record after the active sequencers.
+    /// Preserve it as opaque data, even when all sixteen slots are occupied.
+    static func activeSequencers(_ lines: [String], _ sections: [Section]) -> Int {
+        let banks = sections.filter { $0.kind == "modulators" }
+        let items = sections.filter { $0.kind == "seq" }
+        let size = items.count - 1
+        guard (1...16).contains(size), banks.count == 1,
+              let counts = banks[0].fields["SeqNum"], counts.count == 1,
+              lines[counts[0]] == "SeqNum = \(size)", counts[0] < items[0].range.lowerBound,
+              zip(items, items.dropFirst()).allSatisfy({ $0.range.upperBound == $1.range.lowerBound - 1 }),
+              let steps = items[size].fields["SeqNStep"], steps.count == 1,
+              lines[steps[0]] == "SeqNStep = 7" else { return 0 }
+        return size
+    }
+
     /// Append native defaults without copying routes or renumbering existing
     /// modulators. Values are requested totals, never counts to append again.
     func growingModulators(_ input: Any) throws -> Self {
@@ -45,14 +60,11 @@ extension AlchemyPatch {
         default: throw Failure.invalidValue(key)
         }
         let items = sections.filter { $0.kind == kind }
-        // Logic exports a trailing seven-step section outside SeqNum.
-        // Insert before that record and preserve every byte of it.
-        let size = items.count - (kind == "seq" ? 1 : 0)
+        let size = kind == "seq" ? Self.activeSequencers(lines, sections) : items.count
         guard size > 0, size < total, let bank = sections.first(where: { $0.kind == "modulators" }),
               let indices = bank.fields[count], indices.count == 1, let index = indices.first,
               lines[index] == "\(count) = \(size)", index < items[0].range.lowerBound,
-              zip(items, items.dropFirst()).allSatisfy({ $0.range.upperBound == $1.range.lowerBound - 1 }),
-              kind != "seq" || items.last.map({ lines[$0.range].contains("SeqNStep = 7") }) == true
+              zip(items, items.dropFirst()).allSatisfy({ $0.range.upperBound == $1.range.lowerBound - 1 })
         else { throw Failure.unsupportedLayout(key) }
 
         // An orphaned route must never become connected by adding a module.

@@ -118,6 +118,8 @@ Use `set` to adjust an existing depth. For a source starting with `native.`, cop
 
 Use `insert_modulators` inside `changes` to increase one or more banks to the specified total. An initialized patch starts with one active slot per bank. Each requested total must exceed the current count and can be at most 16. Conductor keeps existing modules and adds new ones with their native defaults.
 
+Logic also saves a seven-step record outside the active sequencer bank. Conductor preserves it and exposes only the declared slots. If the count and layout disagree, sequencer editing is unavailable.
+
 ```json
 {
   "insert_modulators": {"lfo": 16, "envelope": 16, "sequencer": 16},

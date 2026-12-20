@@ -8,6 +8,7 @@ extension AlchemyPatch {
     static func bind(_ lines: [String], _ sections: [Section]) throws -> [String: Field] {
         var result: [String: Field] = [:]
         var sourceID: String?
+        let sequencerCount = activeSequencers(lines, sections)
         var zone = 0
         for section in sections {
             func add(_ id: String, _ key: String, _ kind: Kind = .normalized(4),
@@ -32,6 +33,7 @@ extension AlchemyPatch {
                 try add("envelope_follower.\(section.ordinal).attack", "EfAttck")
                 try add("envelope_follower.\(section.ordinal).release", "EfRelse")
             case "seq":
+                guard section.ordinal <= sequencerCount else { continue }
                 try bindSteps(lines, section, into: &result)
                 let prefix = "sequencer.\(section.ordinal)."
                 try optional(prefix + "trigger", "SeqTrig", .index([0, 1, 2]))

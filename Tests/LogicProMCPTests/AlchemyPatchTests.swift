@@ -219,7 +219,8 @@ struct AlchemyPatchTests {
     @Test func sequenceRowsKeepWidthAndRefuseInvalidOrPartialValues() throws {
         let rows = ["<seq>", "SeqNStep = 2", "Value = 0.100 0.200 ", "Tie =   0     1     ",
                     "Length =1.000 0.700 ", "Swing = 0.500 0.500 ", ""]
-        var patch = try parse(example() + rows.joined(separator: "\r\n"))
+        let header = example().replacingOccurrences(of: "AhdNum = 1", with: "AhdNum = 1\r\nSeqNum = 1")
+        var patch = try parse(header + rows.joined(separator: "\r\n") + "<seq>\r\nSeqNStep = 7\r\n")
         let values = "sequencer.1.steps.values", ties = "sequencer.1.steps.ties"
         try patch.apply(changes: [values: [0.5, 0.3], ties: [true, false]])
         #expect(patch.lines.contains("Value = 0.500 0.300 "))
@@ -514,6 +515,17 @@ struct AlchemyPatchTests {
                 }.joined(separator: "\r\n") + "\r\n<extensions>")
         var patch = try parse(text)
         let original = patch.data
+        #expect(patch.fields["sequencer.2.steps.values"] == nil)
+        for count in ["SeqNum = 0", "SeqNum = 2", "SeqNum = 1\r\nSeqNum = 1", ""] {
+            var invalid = try parse(text.replacingOccurrences(of: "SeqNum = 1", with: count))
+            #expect(!invalid.fields.keys.contains { $0.hasPrefix("sequencer.") })
+            #expect(throws: Patch.Failure.self) {
+                try invalid.apply(changes: ["insert_modulators": ["sequencer": 3]])
+            }
+        }
+        #expect(throws: Patch.Failure.self) {
+            try patch.apply(changes: ["sequencer.2.steps.values": Array(repeating: 0.1, count: 7)])
+        }
         for invalid in [0, 1, 17, true, "2", 2.25] as [Any] {
             #expect(throws: Patch.Failure.self) {
                 try patch.apply(changes: ["insert_modulators": ["lfo": invalid]])
@@ -530,6 +542,7 @@ struct AlchemyPatchTests {
         #expect(patch.fields["envelope.16.release"]?.text == "0.7000")
         #expect(patch.fields["sequencer.1.shuffle"]?.text == "0.2300")
         #expect(patch.fields["sequencer.16.steps.values"] != nil)
+        #expect(!patch.fields.keys.contains { $0.hasPrefix("sequencer.17.") })
         #expect(patch.lines.filter { $0 == "SeqNStep = 7" }.count == 1)
         #expect(patch.lines.contains("Other = retained"))
         #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["insert_modulators": totals]) }

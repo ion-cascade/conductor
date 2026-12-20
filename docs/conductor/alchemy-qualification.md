@@ -65,12 +65,16 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native controls and analysis
 
-The [automation inventory](alchemy-automation.csv) lists all 564 Logic IDs, native names and candidate patch parameters. The reopened test patch had sources A–D enabled and 16 LFOs, AHDSR envelopes, sequencers and envelope followers each. Its 1,265 patch parameters included all 564 candidates.
+The [automation inventory](alchemy-automation.csv) lists all 564 Logic IDs, native names and candidate patch parameters. The reopened test patch had sources A–D enabled and 16 LFOs, AHDSR envelopes, sequencers and envelope followers each. That earlier build reported 1,265 parameters, including 11 fields from a trailing record now excluded from editing. All 564 candidates belonged to active slots or other patch sections.
 
 - **384 matching values.** Each had a unique same-name Controls slider at the expected normalized value on a scale of 0–10,000.
 - **180 patch values only.** Each was present in the exported patch without a unique same-name slider to compare.
 
 **Distinct value test.** We changed all 195 mapped LFO, AHDSR and sequencer values for slots 2–16 in two edits. All 195 matched independent sliders after reopening and reconnecting. The remaining 1,070 patch values and all 22 routes stayed unchanged. Other matches at default values can be coincidental. The inventory does not prove that every parameter can be edited.
+
+**Source controls and sequencer limits.** A [second test](alchemy-source-readback.csv) matched 50 edited values against independent sliders after reopening and reconnecting. Of these, 44 fill gaps in the first inventory. These were volume, noise level and the cutoff, resonance and drive of three filters on each source. Logic repeats the filter names in its automation list. Distinct edits matched the source letters in the Controls view. This brings the combined total to **428 slider matches and 136 patch-only observations**. The matches verify patch values against sliders. They do not establish automation playback by numeric ID.
+
+The initialized patch exposed one active sequencer. Expanding to 16 kept the extra seven-step record hidden. Slot 16 attack and hold matched 4,271 and 6,219 on Logic’s slider scale. All 920 parameters and the routes survived reopening. Both eight-second renders measured −22.139 dBFS RMS at 130 Hz. An earlier attempt to change disabled filters was refused and the patch snapshot stayed unchanged.
 
 **Four-source audio.** The two bounces of the 195-value edit with all four oscillators at 100% random phase failed the level check (−17.976 and −21.291 dBFS RMS). With only the four phases set to zero, the paired bounces passed after reopening at −13.413 dBFS RMS and 130 Hz. That edit changes the sound. No phase adjustments are made automatically.
 
