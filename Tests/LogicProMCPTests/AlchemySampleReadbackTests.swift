@@ -90,13 +90,18 @@ struct AlchemySampleReadbackTests {
             let prepared = try patch(source: original.path, zone: original.path)
             let read = try patch(source: "~/Music/Tone.wav", zone: "~/Fresh/Copy/Tone.caf")
             try read.data.write(to: exported)
-            let verified = try Readback.canonical(read, exportedAt: exported, home: home)
+            let native = try Readback.observe(read, exportedAt: exported, home: home)
+            let verified = native.patch
+            #expect(native.sampleDigest?.count == 64)
+            #expect(native.sourceDigests.keys.sorted() == ["a"])
             #expect(verified.data == prepared.data)
             #expect(verified.snapshot == prepared.snapshot)
             try FileManager.default.removeItem(at: exported.deletingLastPathComponent())
-            let recalled = try Readback.canonical(verified, exportedAt: nil, home: home)
-            #expect(recalled.samplePaths == [original.path, original.path])
-            #expect(recalled.snapshot == prepared.snapshot)
+            let reopened = try Readback.observe(verified, exportedAt: nil, home: home)
+            #expect(reopened.patch.samplePaths == [original.path, original.path])
+            #expect(reopened.patch.snapshot == prepared.snapshot)
+            #expect(reopened.sourceDigests == native.sourceDigests)
+            #expect(reopened.sampleDigest == native.sampleDigest)
         }
     }
 
@@ -209,10 +214,74 @@ struct AlchemySampleReadbackTests {
         }
     }
 
+    @Test func zoneBeforeFirstSourceCannotHideAFileInADryPreset() throws {
+        let dry = try patch(source: "", zone: "")
+        let text = String(decoding: dry.data, as: UTF8.self).replacingOccurrences(
+            of: "<filters>", with: "<zone>\r\nZnFile = ~/Music/Orphan.wav\r\n<filters>"
+        )
+        let orphan = try AlchemyPatch(data: Data(text.utf8))
+        #expect(orphan.samplePaths.isEmpty)
+        #expect(throws: Readback.Failure.layout) {
+            try Readback.canonical(orphan, exportedAt: nil)
+        }
+    }
+
+    @Test func replacingOneSourceInPlaceChangesItsAudioIdentityEvenWithTheSamePaths() throws {
+        try fixture { home, original, _, _ in
+            let other = home.appendingPathComponent("Music/Other.wav")
+            try audio(other)
+            let input = try patch(source: original.path, zone: original.path, second: other.path)
+            let first = try Readback.observe(input, exportedAt: nil, home: home)
+            try FileManager.default.removeItem(at: original)
+            try audio(original, changed: true)
+            let second = try Readback.observe(input, exportedAt: nil, home: home)
+            #expect(first.patch.snapshot == second.patch.snapshot)
+            #expect(first.sampleDigest != second.sampleDigest)
+            #expect(first.sourceDigests["a"] != second.sourceDigests["a"])
+            #expect(first.sourceDigests["b"] != nil)
+            #expect(first.sourceDigests["b"] == second.sourceDigests["b"])
+            let swapped = try patch(source: other.path, zone: other.path, second: original.path)
+            let moved = try Readback.observe(swapped, exportedAt: nil, home: home)
+            #expect(second.sampleDigest != moved.sampleDigest)
+        }
+    }
+
+    @Test func precisionLossIsRejectedBeforeLoad() throws {
+        try fixture { home, original, _, _ in
+            let input = try patch(source: original.path, zone: original.path)
+            for (type, depth) in [(1, 32), (3, 64)] {
+                var wav = Data("RIFF".utf8)
+                func put(_ word: Int, bytes: Int) {
+                    for i in 0..<bytes { wav.append(UInt8(truncatingIfNeeded: word >> (8 * i))) }
+                }
+                let stride = depth / 8
+                let length = 128 * stride
+                put(36 + length, bytes: 4)
+                wav.append(contentsOf: "WAVEfmt ".utf8)
+                put(16, bytes: 4)
+                put(type, bytes: 2)
+                put(1, bytes: 2)
+                put(48_000, bytes: 4)
+                put(48_000 * stride, bytes: 4)
+                put(stride, bytes: 2)
+                put(depth, bytes: 2)
+                wav.append(contentsOf: "data".utf8)
+                put(length, bytes: 4)
+                wav.append(Data(count: length))
+                try wav.write(to: original)
+                #expect(throws: Readback.Failure.audio) {
+                    try Readback.observe(input, exportedAt: nil, home: home)
+                }
+            }
+        }
+    }
+
     @Test func sampleFreePresetIsUnchanged() throws {
         let dry = try patch(source: "", zone: "")
         let verified = try Readback.canonical(dry, exportedAt: nil)
         #expect(verified.data == dry.data)
+        #expect(try Readback.sampleDigest(verified) == nil)
+        #expect(try Readback.observe(verified, exportedAt: nil).sourceDigests.isEmpty)
     }
 }
 #endif

@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -14,13 +15,44 @@ enum AlchemySampleReadback {
         case limit = "alchemy_sample_limit"
     }
 
-    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?) throws -> AlchemyPatch {
+    /// Retain this identity with the native state receipt. Re-reading just the
+    /// canonical paths later could bind the old settings to a replacement file.
+    struct Observation: Sendable {
+        let patch: AlchemyPatch
+        let sampleDigest: String?
+        let sourceDigests: [String: String]
+
+        fileprivate init(patch: AlchemyPatch, records: [String: Data]) {
+            func digest(_ bytes: Data) -> String {
+                SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            }
+            self.patch = patch
+            let sources = records.mapValues(digest)
+            sourceDigests = sources
+            let ordered = sources.keys.sorted().compactMap { key in sources[key].map { key + "=" + $0 } }
+            sampleDigest = ordered.isEmpty ? nil : digest(Data(ordered.joined(separator: "\n").utf8))
+        }
+    }
+
+    static func observe(_ patch: AlchemyPatch, exportedAt: URL?) throws -> Observation {
         try Reader(home: FileManager.default.homeDirectoryForCurrentUser).read(patch, exportedAt: exportedAt)
     }
 
+    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?) throws -> AlchemyPatch {
+        try observe(patch, exportedAt: exportedAt).patch
+    }
+
+    static func sampleDigest(_ patch: AlchemyPatch) throws -> String? {
+        try observe(patch, exportedAt: nil).sampleDigest
+    }
+
     #if DEBUG
-    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, home: URL) throws -> AlchemyPatch {
+    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL) throws -> Observation {
         try Reader(home: home).read(patch, exportedAt: exportedAt)
+    }
+
+    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, home: URL) throws -> AlchemyPatch {
+        try observe(patch, exportedAt: exportedAt, home: home).patch
     }
     #endif
 
@@ -32,10 +64,27 @@ enum AlchemySampleReadback {
             self.home = home
         }
 
-        func read(_ patch: AlchemyPatch, exportedAt: URL?) throws -> AlchemyPatch {
+        private var records: [String: Data] = [:]
+
+        /// Role zero denotes SFile. One-based zone indices preserve gaps
+        /// and ordering when the same audio occurs more than once.
+        private func record(_ url: URL, source: Int, role: Int) throws {
+            guard AlchemyPatch.sourceIDs.indices.contains(source - 1) else { throw Failure.layout }
+            let key = AlchemyPatch.sourceIDs[source - 1]
+            let pcm = try decoder.audio(url)
+            let header = "pcm1|\(key)|\(role)|\(pcm.sampleRate.bitPattern)|\(pcm.channels)|\(pcm.frames)|"
+            records[key, default: Data()].append(contentsOf: header.utf8)
+            records[key, default: Data()].append(contentsOf: pcm.digest)
+        }
+
+        func read(_ patch: AlchemyPatch, exportedAt: URL?) throws -> Observation {
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
+            var hasOwner = false
+            var nonempty = 0
             for section in patch.sections {
+                if section.kind == "source" { hasOwner = true }
+                if section.kind == "zone", !hasOwner { throw Failure.layout }
                 var keys: Set<String> = []
                 for index in section.range {
                     let row = patch.lines[index]
@@ -46,14 +95,17 @@ enum AlchemySampleReadback {
                     guard section.kind == (synth ? "source" : "zone"),
                           row.hasPrefix(synth ? "SFile = " : "ZnFile = "),
                           keys.insert(key).inserted else { throw Failure.layout }
+                    if row.utf8.count > key.utf8.count + 3 { nonempty += 1 }
                 }
             }
             let paths = patch.samplePaths
-            guard !paths.isEmpty else { return patch }
+            guard nonempty == paths.count else { throw Failure.layout }
+            guard !paths.isEmpty else { return Observation(patch: patch, records: [:]) }
             guard paths.count <= 256 else { throw Failure.limit }
             let folder = try exportedAt.map { try exportDirectory($0, data: patch.data) }
             var resolved: [String] = []
             var source: URL?
+            var ordinal = 0
             var zones = 0
             var remaining = 0
             for section in patch.sections {
@@ -66,6 +118,7 @@ enum AlchemySampleReadback {
                 case "source":
                     guard remaining == 0, let count = Int(try value("ZnNum")),
                           (0...256).contains(count) else { throw Failure.layout }
+                    ordinal = section.ordinal
                     zones = count
                     remaining = count
                     let name = try value("SFile")
@@ -74,6 +127,7 @@ enum AlchemySampleReadback {
                         guard zones > 0 else { throw Failure.layout }
                         let original = try expand(name)
                         try validateOriginal(original, outside: folder)
+                        try record(original, source: ordinal, role: 0)
                         source = original
                         resolved.append(original.path)
                     }
@@ -101,6 +155,7 @@ enum AlchemySampleReadback {
                         if let source, zones == 1, zone.path != source.path { throw Failure.mismatch }
                         resolved.append(zone.path)
                     }
+                    try record(zone, source: ordinal, role: zones - remaining)
                 default:
                     continue
                 }
@@ -118,7 +173,7 @@ enum AlchemySampleReadback {
             }
             guard index == paths.count else { throw Failure.layout }
             try decoder.renew()
-            return copy
+            return Observation(patch: copy, records: records)
         }
 
         private func expand(_ raw: String) throws -> URL {
