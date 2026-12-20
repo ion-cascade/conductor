@@ -40,8 +40,16 @@ For a non-default prefix, point both Mac Terminal and the relay at the `conducto
 
 ## Check or reconnect
 
-- Once the bridge reports ready, read `logic://system/health`, `logic://project/info` and `logic://tracks` from the client. Compare the project and track names against Logic before editing.
-- If the relay says the bridge is unavailable, check the Mac Terminal tab. Start the selected release again if the broker exited.
-- If a write was interrupted, inspect the actual project before retrying and fetch fresh target references. A reconnect never replays a request.
+Once the bridge reports ready, read `logic://system/health`, `logic://project/info` and `logic://tracks`. Compare the project and track names with Logic before editing.
+
+The shared broker accepts **16 simultaneous clients**. When all slots are occupied, a new connection can replace the longest-idle client after at least five minutes of inactivity. Clients with queued work, an active operation, a partial request or a response in progress are protected. Idle clients stay connected while slots are free.
+
+| What the client reports | What to do |
+| --- | --- |
+| All bridge connections are in use (`-32001`) | Disconnect a client you no longer need, then reconnect. Leave the running bridge in place. |
+| Bridge unavailable after eight seconds | No request was sent. Check the Mac Terminal tab and start the selected release if the broker exited. |
+| Bridge connection closed, or the reply never arrived | Reconnect the MCP client and check the live project. A submitted write can finish after the connection closes. |
+
+**A reconnect never replays a request.** Fetch fresh project and target references. For [Alchemy](alchemy.md), read the instrument again and use its new binding. Inspect the actual setting or exported file before deciding whether an interrupted write is still needed.
 
 The bridge listens on a per-user Unix socket. SSH authentication and host identity are managed by your SSH client.
