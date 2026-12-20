@@ -1,0 +1,137 @@
+import AudioToolbox
+import AVFoundation
+import CryptoKit
+import Darwin
+import Foundation
+
+extension AlchemySampleReadback {
+    struct PCM: Equatable {
+        let sampleRate: Double
+        let channels: Int
+        let frames: Int64
+        let digest: SHA256.Digest
+    }
+
+    /// Keep bounded metadata, never all samples in memory. A chain of small
+    /// compressed inputs is charged against the same decoded-sample budget.
+    final class Decoder {
+        private static let flags = O_RDONLY | O_CLOEXEC | O_NOFOLLOW_ANY | O_NONBLOCK
+        private var files: [String: stat] = [:]
+        private var decoded: [String: PCM] = [:]
+        private var remaining: Int64 = 128 * 1024 * 1024
+
+        func requireExport(_ url: URL, data: Data) throws {
+            try withFile(url, maxBytes: 8 * 1024 * 1024) { fd, size in
+                let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                guard size == Int64(data.count), try input.read(upToCount: data.count + 1) == data else {
+                    throw Failure.identity
+                }
+            }
+        }
+
+        func audio(_ url: URL) throws -> PCM {
+            let path = AlchemySampleReadback.physicalPath(url)
+            if let previous = decoded[path] { return previous }
+            let caf = url.pathExtension.lowercased() == "caf"
+            let result = try withFile(url, maxBytes: (caf ? 40 : 32) * 1024 * 1024) { fd, size in
+                let held = URL(fileURLWithPath: "/dev/fd/\(fd)")
+                let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                guard let magic = try input.read(upToCount: 4), lseek(fd, 0, SEEK_SET) == 0 else {
+                    throw Failure.audio
+                }
+                if caf {
+                    guard magic == Data("caff".utf8) else { throw Failure.audio }
+                } else {
+                    let wave = ["wav", "wave"].contains(url.pathExtension.lowercased())
+                    let headers = wave ? ["RIFF", "RIFX"] : ["FORM"]
+                    guard headers.contains(where: { magic == Data($0.utf8) }),
+                          ProjectExportContainerCompletion.isComplete(at: held.path, size: size),
+                          lseek(fd, 0, SEEK_SET) == 0 else { throw Failure.audio }
+                }
+                return try self.decode(held, caf: caf)
+            }
+            decoded[path] = result
+            return result
+        }
+
+        private func decode(_ held: URL, caf: Bool) throws -> PCM {
+            guard let file = try? AVAudioFile(forReading: held) else { throw Failure.audio }
+            let format = file.processingFormat
+            let disk = file.fileFormat.streamDescription.pointee
+            let count = Int(format.channelCount)
+            let frames = file.length
+            // Standard AVAudioFile processing is Float32. Never collapse
+            // integer low bits or higher-precision floats in an equality test.
+            let exactPCM = disk.mFormatID == kAudioFormatLinearPCM &&
+                disk.mBitsPerChannel > 0 &&
+                disk.mBitsPerChannel <= ((disk.mFormatFlags & kAudioFormatFlagIsFloat) == 0 ? 24 : 32)
+            let losslessDepths: [AudioFormatFlags] = [
+                kAppleLosslessFormatFlag_16BitSourceData, kAppleLosslessFormatFlag_20BitSourceData,
+                kAppleLosslessFormatFlag_24BitSourceData
+            ]
+            let lossless = caf && disk.mFormatID == kAudioFormatAppleLossless && losslessDepths.contains(disk.mFormatFlags)
+            guard exactPCM || lossless,
+                  (1...2).contains(count), format.sampleRate.isFinite, format.sampleRate > 0,
+                  format.sampleRate == disk.mSampleRate, format.channelCount == disk.mChannelsPerFrame,
+                  !format.isInterleaved, format.commonFormat == .pcmFormatFloat32, frames > 0
+            else { throw Failure.audio }
+            guard frames <= 32 * 1024 * 1024, frames <= remaining / Int64(count) else { throw Failure.limit }
+            remaining -= frames * Int64(count)
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_384),
+                  buffer.stride == 1 else { throw Failure.audio }
+            var hash = SHA256()
+            var left = frames
+            while left > 0 {
+                try Task.checkCancellation()
+                let want = AVAudioFrameCount(min(left, Int64(buffer.frameCapacity)))
+                guard (try? file.read(into: buffer, frameCount: want)) != nil,
+                      buffer.frameLength == want, let samples = buffer.floatChannelData else {
+                    throw Failure.audio
+                }
+                for channel in 0..<count {
+                    let values = samples[channel]
+                    for frame in 0..<Int(want) where !values[frame].isFinite { throw Failure.audio }
+                    hash.update(data: Data(bytes: values, count: Int(want) * MemoryLayout<Float>.size))
+                }
+                left -= Int64(want)
+            }
+            return PCM(sampleRate: format.sampleRate, channels: count, frames: frames, digest: hash.finalize())
+        }
+
+        private func withFile<T>(_ url: URL, maxBytes: Int, _ operation: (Int32, Int64) throws -> T) throws -> T {
+            try Task.checkCancellation()
+            let path = AlchemySampleReadback.physicalPath(url)
+            let fd = open(path, Self.flags)
+            guard fd >= 0 else { throw Failure.path }
+            defer { close(fd) }
+            var before = stat(), after = stat(), volume = statfs()
+            guard fstat(fd, &before) == 0, before.st_mode & S_IFMT == S_IFREG,
+                  before.st_nlink == 1, before.st_size > 0, before.st_size <= Int64(maxBytes),
+                  fstatfs(fd, &volume) == 0, volume.f_flags & UInt32(MNT_LOCAL) != 0 else {
+                throw Failure.path
+            }
+            let result = try operation(fd, before.st_size)
+            guard fstat(fd, &after) == 0, Self.same(before, after) else { throw Failure.identity }
+            files[path] = before
+            return result
+        }
+
+        private static func same(_ a: stat, _ b: stat) -> Bool {
+            a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_size == b.st_size &&
+                a.st_mtimespec.tv_sec == b.st_mtimespec.tv_sec && a.st_mtimespec.tv_nsec == b.st_mtimespec.tv_nsec &&
+                a.st_ctimespec.tv_sec == b.st_ctimespec.tv_sec && a.st_ctimespec.tv_nsec == b.st_ctimespec.tv_nsec
+        }
+
+        /// Re-open the paths after all comparisons. Replacing a source while a
+        /// different source was being decoded must invalidate the whole read.
+        func renew() throws {
+            for (path, old) in files {
+                let fd = open(path, Self.flags)
+                guard fd >= 0 else { throw Failure.identity }
+                defer { close(fd) }
+                var current = stat()
+                guard fstat(fd, &current) == 0, Self.same(old, current) else { throw Failure.identity }
+            }
+        }
+    }
+}
