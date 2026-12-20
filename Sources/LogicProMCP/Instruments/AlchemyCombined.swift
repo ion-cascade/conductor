@@ -99,7 +99,7 @@ extension AlchemyNative {
         try await controls.restore(original)
     }
 
-    @MainActor private final class CombinedControls {
+    @MainActor final class CombinedControls {
         let native: AlchemyNative
         var previousMode: (prior: String, requested: String)?
         var scroll: Double?
@@ -145,15 +145,12 @@ extension AlchemyNative {
                   (1...2048).contains(rows.count) else { throw Failure.unavailable("combined_rows") }
             // Initialized patches expose source switches and VA sliders before the import
             // menus. Always resolve a unique live label and role before use.
-            var hits = [(Int, AXUIElement)]()
+            var hits = [Int]()
             let candidates = AlchemyNative.analysisRows(rows.indices, label: name)
-            for index in candidates {
-                try Task.checkCancellation()
-                if let node = try match(rows[index], name: name, role: role) {
-                    hits.append((index, node))
-                }
+            try await visitVisible(table, rows, candidates) { index, row in
+                if try self.match(row, name: name, role: role) != nil { hits.append(index) }
             }
-            guard hits.count == 1, let (index, node) = hits.first else { throw Failure.unavailable("combined_control") }
+            guard hits.count == 1, let index = hits.first else { throw Failure.unavailable("combined_control") }
             // Center the row using the actual viewport. A fixed offset
             // overshoots early rows such as Source On B after a view switch.
             guard let shown: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
@@ -163,6 +160,7 @@ extension AlchemyNative {
             try await position(min(1, max(0, center)))
             guard native.holdsTarget(), let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   visible.contains(where: { CFEqual($0, rows[index]) }),
+                  let node = try match(rows[index], name: name, role: role),
                   let current = try match(rows[index], name: name, role: role), CFEqual(current, node),
                   (AXHelpers.getAttribute(node, kAXEnabledAttribute, runtime: ax) as Bool?) == true
             else { throw Failure.unavailable("combined_visibility") }

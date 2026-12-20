@@ -65,13 +65,16 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native controls and analysis
 
-The [automation inventory](alchemy-automation.csv) lists all 564 Logic IDs, native names and candidate patch parameters. A test patch with A–D enabled and 16 followers exposed 373 of these parameters.
+The [automation inventory](alchemy-automation.csv) lists all 564 Logic IDs, native names and candidate patch parameters. The reopened test patch had sources A–D enabled and 16 LFOs, AHDSR envelopes, sequencers and envelope followers each. Its 1,265 patch parameters included all 564 candidates.
 
-- **189 matching values.** One slider with that name matched the normalized patch value at a scale of 0–10,000.
-- **184 patch values only.** The field existed without a unique same-name slider for direct comparison.
-- **191 controls on absent modules.** The patch lacked the corresponding LFO, AHDSR or sequencer instance.
+- **384 matching values.** Each had a unique same-name Controls slider at the expected normalized value on a scale of 0–10,000.
+- **180 patch values only.** Each was present in the exported patch without a unique same-name slider to compare.
 
-A match at one value can be coincidental, especially for controls at their defaults. Use the inventory to identify controls that need a separate edit and readback test. The numeric Logic IDs are for reference. Send patch parameter names to Conductor.
+**Distinct value test.** We changed all 195 mapped LFO, AHDSR and sequencer values for slots 2–16 in two edits. All 195 matched independent sliders after reopening and reconnecting. The remaining 1,070 patch values and all 22 routes stayed unchanged. Other matches at default values can be coincidental. The inventory does not prove that every parameter can be edited.
+
+**Four-source audio.** The two bounces of the 195-value edit with all four oscillators at 100% random phase failed the level check (−17.976 and −21.291 dBFS RMS). With only the four phases set to zero, the paired bounces passed after reopening at −13.413 dBFS RMS and 130 Hz. That edit changes the sound. No phase adjustments are made automatically.
+
+**Large tables.** Logic aborted during an earlier accessibility scan. Its stack showed AppKit creating table rows and an AttributeGraph allocation failure. The candidate now scrolls through visible rows, checks their identities and restores the original position. The revised scan read all 1,114 rows in 58 seconds. That successful scan does not rule out recurrence in long Logic sessions.
 
 A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section.
 

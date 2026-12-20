@@ -19,7 +19,7 @@ extension AlchemyNative {
         let result: [[String: Any]]
         do {
             if change { try await switchView(from: original, to: "Controls") }
-            result = try scanControls()
+            result = try await scanControls()
         } catch {
             if change, holdsTarget(), (try? viewTitle()) == "Controls" {
                 try? await switchView(from: "Controls", to: original)
@@ -29,8 +29,8 @@ extension AlchemyNative {
         }
         if change {
             try await switchView(from: "Controls", to: original)
-            controlsRestored = true
         }
+        controlsRestored = true
         return result
     }
 
@@ -79,8 +79,10 @@ extension AlchemyNative {
                 throw Failure.unavailable("controls_choice")
             }
             _ = AXHelpers.performAction(item, kAXPressAction, runtime: ax)
-            for _ in 0..<25 {
-                try await Task.sleep(for: .milliseconds(80))
+            // Let Logic finish replacing the editor tree before the first
+            // full target check. Never repeat the menu selection.
+            for attempt in 0..<25 {
+                try await Task.sleep(for: .milliseconds(attempt == 0 ? 450 : 80))
                 guard holdsTarget() else { throw Failure.unavailable("controls_target_changed") }
                 let title = try viewTitle()
                 if expected == "Editor" ? Self.editorZoomTitles.contains(title) : title == expected { return }
@@ -90,23 +92,28 @@ extension AlchemyNative {
         throw Failure.unavailable("controls_switch_timeout")
     }
 
-    private func scanControls() throws -> [[String: Any]] {
-        let ax = runtime.ax
-        func rows() throws -> [AXUIElement] {
-            guard holdsTarget(), try viewTitle() == "Controls" else { throw Failure.unavailable("controls_target_changed") }
-            let areas = try children(editor).filter { AXHelpers.getRole($0, runtime: ax) == kAXScrollAreaRole }
-            guard areas.count == 1, let area = areas.first else { throw Failure.unavailable("controls_area") }
-            let tables = try children(area).filter { AXHelpers.getRole($0, runtime: ax) == kAXTableRole }
-            guard tables.count == 1, let table = tables.first,
-                  let entries: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
-                  (1...2048).contains(entries.count) else { throw Failure.unavailable("controls_rows") }
-            return entries
+    private func scanControls() async throws -> [[String: Any]] {
+        let controls = CombinedControls(self)
+        try controls.rememberScroll()
+        controlsRestored = false
+        do {
+            let result = try await readVisibleControls(controls)
+            try await controls.restore("Controls")
+            controlsRestored = false
+            return result
+        } catch {
+            if holdsTarget(), (try? viewTitle()) == "Controls" { try? await controls.restore("Controls") }
+            throw error
         }
-        let initial = try rows()
+    }
+
+    private func readVisibleControls(_ controls: CombinedControls) async throws -> [[String: Any]] {
+        let ax = runtime.ax
+        let (table, _) = try controls.table()
+        guard let initial: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
+              (1...2048).contains(initial.count) else { throw Failure.unavailable("controls_rows") }
         var result = [[String: Any]]()
-        for (index, row) in initial.enumerated() {
-            try Task.checkCancellation()
-            if index.isMultiple(of: 32), !holdsTarget() { throw Failure.unavailable("controls_target_changed") }
+        try await controls.visitVisible(table, initial, initial.indices) { index, row in
             let cells = try children(row)
             guard cells.count == 1, let cell = cells.first, AXHelpers.getRole(cell, runtime: ax) == kAXCellRole else {
                 throw Failure.unavailable("controls_cell")
@@ -114,19 +121,27 @@ extension AlchemyNative {
             let elements = try children(cell)
             var values = [[String: Any]]()
             for node in elements {
-                guard let role = AXHelpers.getRole(node, runtime: ax) else { throw Failure.unavailable("controls_role") }
+                // One AX round trip per element. Preserve the positional
+                // status of each attribute, including absent titles.
+                let attributes = AXHelpers.getNonHelpAttributes(node,
+                    [kAXRoleAttribute, kAXTitleAttribute, kAXValueAttribute], runtime: ax,
+                    permittingRead: { !Task.isCancelled })
+                func read(_ index: Int) throws -> AnyObject? {
+                    switch attributes[index] {
+                    case .success(let result): return result
+                    case .failure(let error) where error.isDefinitiveAbsence: return nil
+                    default: throw Failure.unavailable("controls_attribute")
+                    }
+                }
+                guard let role = try read(0) as? String else { throw Failure.unavailable("controls_role") }
                 var value: [String: Any] = ["role": role]
-                if let label = AXHelpers.getTitle(node, runtime: ax), !label.isEmpty { value["title"] = label }
-                let raw: AnyObject? = AXHelpers.getAttribute(node, kAXValueAttribute, runtime: ax)
+                if let label = try read(1) as? String, !label.isEmpty { value["title"] = label }
+                let raw = try read(2)
                 if let text = raw as? String { value["value"] = text }
                 if let number = raw as? NSNumber, number.doubleValue.isFinite { value["value"] = number }
                 values.append(value)
             }
             result.append(["row": index, "elements": values])
-        }
-        let final = try rows()
-        guard initial.count == final.count, zip(initial, final).allSatisfy({ CFEqual($0, $1) }) else {
-            throw Failure.unavailable("controls_rows_changed")
         }
         return result
     }

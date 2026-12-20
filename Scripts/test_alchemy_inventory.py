@@ -15,7 +15,13 @@ class AlchemyInventory(unittest.TestCase):
         self.assertEqual(len({int(r['Logic ID']) for r in rows}), len(rows))
         self.assertEqual(len({r['Candidate patch parameter'] for r in rows}), len(rows))
         self.assertEqual(Counter(r['Observation'] for r in rows),
-                         {'Matching value': 189, 'Patch only': 184, 'Module absent': 191})
+                         {'Matching value': 384, 'Patch only': 180})
+        edited = [r for r in rows if r['Candidate patch parameter'].split('.')[0] in
+                  ('lfo', 'envelope', 'sequencer') and
+                  2 <= int(r['Candidate patch parameter'].split('.')[1]) <= 16]
+        self.assertEqual(len(edited), 195)
+        self.assertEqual(len({r['Controls slider'] for r in edited}), 195)
+        self.assertTrue(all(r['Observation'] == 'Matching value' for r in edited))
         for r in rows:
             with self.subTest(native_id=r['Logic ID']):
                 self.assertTrue(r['Logic name'])

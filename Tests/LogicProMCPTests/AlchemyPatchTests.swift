@@ -33,6 +33,18 @@ struct AlchemyPatchTests {
         }
     }
 
+    @MainActor @Test func controlsScrollPagesIncludeTheNextUnreadRow() {
+        for total in [1, 42, 320, 846, 1055, 2048] {
+            for page in [1, 4, 18, 42] where page <= total {
+                for next in 0..<total {
+                    let position = AlchemyNative.CombinedControls.scrollPosition(next: next, count: page, total: total)
+                    let first = Int((position * Double(total - page)).rounded())
+                    #expect((first..<(first + page)).contains(next))
+                }
+            }
+        }
+    }
+
     @MainActor @Test func analysisControlsUseTheirNativeTableSections() {
         let rows = 0..<735
         #expect(AlchemyNative.analysisRows(rows, label: "Import Mode Formant:").contains(663))
@@ -491,6 +503,36 @@ struct AlchemyPatchTests {
             #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [bad]]) }
             #expect(patch.data == Data(expected.utf8))
         }
+    }
+
+    @Test func requestedModulatorTotalsPreserveNeighborsAndAcceptEditsAtomically() throws {
+        let text = example().replacingOccurrences(of: "AhdNum = 1", with: "AhdNum = 1\r\nSeqNum = 1")
+            .replacingOccurrences(of: "<extensions>", with:
+                "<seq>\r\nSeqShuff = 0.2300\r\n<seq>\r\nSeqNStep = 7\r\n" +
+                ["Value = ", "Tie =   ", "Length =", "Swing = "].map {
+                    $0 + String(repeating: $0.hasPrefix("Tie") ? "0     " : "0.500 ", count: 7)
+                }.joined(separator: "\r\n") + "\r\n<extensions>")
+        var patch = try parse(text)
+        let original = patch.data
+        for invalid in [0, 1, 17, true, "2", 2.25] as [Any] {
+            #expect(throws: Patch.Failure.self) {
+                try patch.apply(changes: ["insert_modulators": ["lfo": invalid]])
+            }
+        }
+        #expect(throws: Patch.Failure.self) {
+            try patch.apply(changes: ["insert_modulators": ["lfo": 3], "lfo.3.phase": -1])
+        }
+        #expect(patch.data == original)
+        let totals = ["lfo": 16, "envelope": 16, "sequencer": 16]
+        try patch.apply(changes: ["insert_modulators": totals, "lfo.16.phase": 0.314,
+                                  "envelope.16.release": 0.7, "sequencer.16.sustain": 0.5])
+        #expect(patch.fields["lfo.16.phase"]?.text == "0.3140")
+        #expect(patch.fields["envelope.16.release"]?.text == "0.7000")
+        #expect(patch.fields["sequencer.1.shuffle"]?.text == "0.2300")
+        #expect(patch.fields["sequencer.16.steps.values"] != nil)
+        #expect(patch.lines.filter { $0 == "SeqNStep = 7" }.count == 1)
+        #expect(patch.lines.contains("Other = retained"))
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["insert_modulators": totals]) }
     }
 
     @Test func routeRequestsRefuseUnavailableSourcesAndDestinations() throws {

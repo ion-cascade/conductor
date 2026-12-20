@@ -114,6 +114,28 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 
 Use `set` to adjust an existing depth. For a source starting with `native.`, copy its exact source and destination from the same row in `routes`. Only the depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
+### Add LFOs, envelopes and sequencers
+
+Use `insert_modulators` inside `changes` to increase one or more banks to the specified total. An initialized patch starts with one active slot per bank. Each requested total must exceed the current count and can be at most 16. Conductor keeps existing modules and adds new ones with their native defaults.
+
+```json
+{
+  "insert_modulators": {"lfo": 16, "envelope": 16, "sequencer": 16},
+  "lfo.16.rate": 0.3333,
+  "lfo.16.phase": 0.2742,
+  "envelope.16.attack": 0.3342,
+  "envelope.16.sustain": 0.6321,
+  "sequencer.16.attack": 0.2341,
+  "sequencer.16.sustain": 0.3489,
+  "routes": [
+    {"action": "add", "source": "lfo.16", "destination": "master.pan", "depth": 0.735},
+    {"action": "add", "source": "envelope.16", "destination": "master.tune_fine", "depth": 0.61}
+  ]
+}
+```
+
+Logic labels the sequencer’s sustain value **Hold** in Controls. Sequencer settings and steps are editable. Only use modulation sources listed in `route_sources` when adding routes. If the request times out, read fresh state before deciding which slots still need adding.
+
 ### Envelope follower
 
 Start with an initialized patch. To create the first follower and route it to master amplitude, send this object as `changes` in `edit_alchemy_patch`. Gain, attack and release use normalized values from 0 to 1.

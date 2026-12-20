@@ -173,6 +173,13 @@ struct AlchemyPatch: Sendable {
     /// edit onto another source, snapshot or control.
     mutating func apply(changes: [String: Any]) throws {
         guard (1...128).contains(changes.count) else { throw Failure.invalidValue("changes") }
+        if let value = changes["insert_modulators"] {
+            var proposed = try growingModulators(value)
+            let rest = changes.filter { $0.key != "insert_modulators" }
+            if !rest.isEmpty { try proposed.apply(changes: rest) }
+            self = proposed
+            return
+        }
         for name in ["insert_effect", "insert_pattern"] {
             if let value = changes[name] {
                 var proposed = try addingPart(name, value: value)
