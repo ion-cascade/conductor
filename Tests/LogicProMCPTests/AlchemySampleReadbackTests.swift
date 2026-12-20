@@ -403,6 +403,76 @@ extension AlchemySampleReadbackTests {
         }
     }
 
+    @Test func spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt() throws {
+        try fixture { home, original, exported, _ in
+            let fm = FileManager.default
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-SF.aaz")
+            var initial = try patch(source: "~/Music/Tone.wav", zone: zone.path).lines
+            for key in ["SSpOn", "SOn"] {
+                let index = try #require(initial.firstIndex(of: key + " = 0"))
+                initial[index] = key + " = 1"
+            }
+            var native = try AlchemyPatch(data: Data(initial.joined(separator: "\r\n").utf8))
+            try native.data.write(to: exported)
+            try analysis().write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let project = home.appendingPathComponent("Example.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            let wav = media.appendingPathComponent("Tone.wav")
+            try fm.copyItem(at: original, to: wav)
+            try analysis().write(to: media.appendingPathComponent("#initA0000-Tone-SF.aaz"))
+            try native.remapSamples { $0.hasSuffix(".wav") ? wav.path : $0 }
+            try native.data.write(to: exported)
+            var fresh = analysis(wav.path)
+            fresh[fresh.count - 1] ^= 1
+            try fresh.write(to: zone)
+            let current = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(current.needsRetention)
+            #expect(current.sampleDigest != before.sampleDigest)
+            #expect(!Readback.matches(current, expected: before.patch, digest: before.sampleDigest, project: project))
+            let destination = try #require(current.patch.samplePaths.last)
+            #expect(!fm.fileExists(atPath: destination))
+            try current.retainForWrite()
+            #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == fresh)
+        }
+    }
+
+    @Test func projectRecallRequiresPublishedAnalysisIdenticalPCMAndVerifiedPayload() throws {
+        try fixture { home, original, exported, _ in
+            let fm = FileManager.default
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let native = try additive(zone)
+            try native.data.write(to: exported)
+            try analysis().write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let project = home.appendingPathComponent("Test.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            let wav = media.appendingPathComponent("Tone.wav")
+            try fm.copyItem(at: original, to: wav)
+            let package = media.appendingPathComponent("#initA0000-Tone-AF.aaz")
+            try analysis().write(to: package)
+            var recalled = native
+            try recalled.remapSamples { $0.hasSuffix(".wav") ? wav.path : $0 }
+            try recalled.data.write(to: exported)
+            var bytes = analysis(wav.path)
+            try bytes.write(to: zone)
+            func read() throws -> Readback.Observation {
+                try Readback.observe(recalled, exportedAt: exported, home: home, project: project)
+            }
+            #expect(try read().sampleDigest == before.sampleDigest)
+            #expect(try read().patch.snapshot == before.patch.snapshot)
+            bytes[bytes.count - 1] ^= 1
+            try bytes.write(to: zone)
+            #expect(throws: Readback.Failure.self) { try read() }
+            try analysis(wav.path).write(to: zone)
+            try fm.removeItem(at: wav)
+            try audio(wav, changed: true)
+            #expect(throws: Readback.Failure.self) { try read() }
+        }
+    }
+
     @Test func additiveCompanionRequiresExplicitPublicationAndSurvivesExportRemoval() throws {
         try fixture { home, original, exported, _ in
             let manager = FileManager.default

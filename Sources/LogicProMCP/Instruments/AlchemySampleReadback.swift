@@ -22,7 +22,21 @@ enum AlchemySampleReadback {
         let sampleDigest: String?
         let sourceDigests: [String: String]
 
-        fileprivate init(patch: AlchemyPatch, records: [String: Data]) {
+        // A spectral export can be requantized by Logic. Keep its *new*
+        // identity distinct. No read may install a file, or claim that a
+        // requantized analysis still has its pre-reopen digest.
+        fileprivate let deferred: AlchemyAnalysis?
+        var needsRetention: Bool { deferred != nil }
+
+        func retainForWrite() throws {
+            guard let deferred else { return }
+            let decoder = Decoder()
+            try deferred.publish(using: decoder)
+            try decoder.renew()
+        }
+
+        fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: AlchemyAnalysis? = nil) {
+            self.deferred = deferred
             func digest(_ bytes: Data) -> String {
                 SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
             }
@@ -90,7 +104,7 @@ enum AlchemySampleReadback {
     /// PCM digest (including source, zone and channel order) in either case.
     static func matches(_ observed: Observation, expected: AlchemyPatch, digest: String?, project: URL?) -> Bool {
         guard observed.sampleDigest == digest else { return false }
-        if observed.patch.snapshot == expected.snapshot { return true }
+        if observed.patch.soundFingerprint == expected.soundFingerprint { return true }
         let paths = observed.patch.samplePaths
         guard digest != nil, paths.count == expected.samplePaths.count else { return false }
         var candidate = expected
@@ -107,7 +121,7 @@ enum AlchemySampleReadback {
                 return actual
             }
         } catch { return false }
-        return candidate.snapshot == observed.patch.snapshot
+        return candidate.soundFingerprint == observed.patch.soundFingerprint
     }
 
     private final class Reader {
@@ -140,6 +154,7 @@ enum AlchemySampleReadback {
                 else { throw Failure.layout }
             }
             var pending: AlchemyAnalysis?
+            var deferred: AlchemyAnalysis?
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
             var hasOwner = false
@@ -171,7 +186,10 @@ enum AlchemySampleReadback {
             var zones = 0
             var remaining = 0
             var analysis = false
-            for section in patch.sections {
+            var spectral = false
+            var factory = false
+            let media = AlchemyFactoryMedia(home: home, decoder: decoder)
+            for (position, section) in patch.sections.enumerated() {
                 func value(_ key: String) throws -> String {
                     guard let indices = section.fields[key], indices.count == 1,
                           let index = indices.first else { throw Failure.layout }
@@ -186,7 +204,23 @@ enum AlchemySampleReadback {
                     remaining = count
                     let name = try value("SFile")
                     source = nil
-                    analysis = try value("SAdMode") == "1" && value("SAdOn") == "1"
+                    let mapped = patch.sections.dropFirst(position + 1).prefix { $0.kind != "source" }
+                        .filter { $0.kind == "zone" }
+                    guard mapped.count == count else { throw Failure.layout }
+                    let names = try mapped.map { zone -> String in
+                        guard let rows = zone.fields["ZnFile"], rows.count == 1, let row = rows.first
+                        else { throw Failure.layout }
+                        return String(patch.lines[row].dropFirst("ZnFile = ".count))
+                    }
+                    if let identity = try media.identity(source: name, zones: names) {
+                        factory = true
+                        if !name.isEmpty { resolved.append(name) }
+                        records[AlchemyPatch.sourceIDs[ordinal - 1]] = identity
+                        continue
+                    }
+                    factory = false
+                    spectral = try section.fields["SSpOn"] != nil && value("SSpOn") == "1"
+                    analysis = try spectral || (value("SAdMode") == "1" && value("SAdOn") == "1")
                     if analysis {
                         guard zones == 1, !name.isEmpty else { throw Failure.layout }
                     }
@@ -202,6 +236,7 @@ enum AlchemySampleReadback {
                     guard remaining > 0 else { throw Failure.layout }
                     remaining -= 1
                     let name = try value("ZnFile")
+                    if factory { resolved.append(name); continue }
                     if name.isEmpty {
                         guard source == nil else { throw Failure.layout }
                         continue
@@ -214,13 +249,23 @@ enum AlchemySampleReadback {
                             nativeFolder = folder
                         }
                         let key = AlchemyPatch.sourceIDs[ordinal - 1]
-                        let verified = try AlchemyAnalysis(home: home, source: source, key: key, zone: zone,
-                                                          folder: nativeFolder, decoder: decoder)
+                        var verified = try AlchemyAnalysis(home: home, source: source, key: key, zone: zone,
+                                                          folder: nativeFolder, spectral: spectral, decoder: decoder)
                         if key == target {
                             guard pending == nil, nativeFolder != nil else { throw Failure.layout }
                             pending = verified
                         } else if nativeFolder != nil {
-                            try verified.verify(using: decoder)
+                            do { try verified.verify(using: decoder) }
+                            catch Failure.path {
+                                let recovered = try consolidated(source, key: key, spectral: spectral, observed: verified)
+                                if spectral {
+                                    guard target == nil, deferred == nil else { throw Failure.layout }
+                                    deferred = verified
+                                } else {
+                                    verified = recovered.analysis
+                                    resolved[resolved.count - 1] = recovered.original.path
+                                }
+                            }
                         }
                         resolved.append(verified.url.path)
                         let record = "aaz1|\(key)|1|\(verified.digest)"
@@ -265,7 +310,41 @@ enum AlchemySampleReadback {
                 try pending.publish(using: decoder)
                 try decoder.renew()
             }
-            return Observation(patch: copy, records: records)
+            return Observation(patch: copy, records: records, deferred: deferred)
+        }
+
+        // On reopen Logic rewrites the embedded WAV path and re-encodes
+        // the analysis. Bind the package to an already published original.
+        // A read never creates, replaces or repairs a managed asset.
+        private func consolidated(_ copy: URL, key: String, spectral: Bool, observed: AlchemyAnalysis)
+            throws -> (original: URL, analysis: AlchemyAnalysis) {
+            guard AlchemySampleReadback.isProjectSample(copy, project: project) else { throw Failure.path }
+            let name = "#init" + key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent
+                + (spectral ? "-SF.aaz" : "-AF.aaz")
+            let file = copy.deletingLastPathComponent().appendingPathComponent(name, isDirectory: false)
+            let bytes = try decoder.analysisBytes(file)
+            guard bytes.starts(with: [65, 65, 90, 20]),
+                  let path = String(bytes: bytes.dropFirst(4).prefix(Int(PATH_MAX)).prefix(while: { $0 != 0 }),
+                                    encoding: .utf8) else { throw Failure.layout }
+            let original = try expand(path)
+            guard original.lastPathComponent.utf8.elementsEqual(copy.lastPathComponent.utf8),
+                  !AlchemySampleReadback.isProjectSample(original, project: project) else { throw Failure.path }
+            let pcm = try validateOriginal(original, outside: nil)
+            guard try decoder.audio(copy) == pcm else { throw Failure.mismatch }
+            let managed = observed.url.deletingLastPathComponent()
+                .appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz", isDirectory: false)
+            let prior = try AlchemyAnalysis(home: home, source: original, key: key, zone: managed,
+                                            folder: nil, decoder: decoder)
+            if spectral {
+                // The caller exposes an independent observation only. This
+                // path can never satisfy a post-write equivalence check.
+                guard prior.payload.count == observed.payload.count else { throw Failure.mismatch }
+                return (copy, observed)
+            }
+            guard AnalysisReload.samePayload(prior.payload, observed.payload,
+                                             duration: Double(pcm.frames) / pcm.sampleRate)
+            else { throw Failure.mismatch }
+            return (original, prior)
         }
 
         private func expand(_ raw: String) throws -> URL {

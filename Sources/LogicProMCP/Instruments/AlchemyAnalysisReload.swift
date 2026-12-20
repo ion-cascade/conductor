@@ -87,12 +87,11 @@ extension AlchemySampleReadback {
             for (index, section) in patch.sections.enumerated() where section.kind == "source" {
                 let path = try value(section, "SFile")
                 guard !path.isEmpty else { continue }
-                guard result == nil, patch.sections.indices.contains(index + 1),
+                let engines = try [value(section, "SAdOn"), value(section, "SAdMode"), value(section, "SSpOn")]
+                guard result == nil, engines == ["1", "1", "0"] || engines == ["0", "0", "1"], patch.sections.indices.contains(index + 1),
                       try value(section, "ZnNum") == "1",
-                      try value(section, "SOn") == "1", try value(section, "SAdOn") == "1",
-                      try value(section, "SAdMode") == "1", try value(section, "SVAOn") == "0",
-                      try value(section, "SGrOn") == "0", try value(section, "SNsOn") == "0",
-                      try value(section, "SSpOn") == "0" else { throw Failure.layout }
+                      try value(section, "SOn") == "1", try value(section, "SVAOn") == "0",
+                      try value(section, "SGrOn") == "0", try value(section, "SNsOn") == "0" else { throw Failure.layout }
                 let zone = patch.sections[index + 1]
                 guard zone.kind == "zone" else { throw Failure.layout }
                 let file = try value(zone, "ZnFile")

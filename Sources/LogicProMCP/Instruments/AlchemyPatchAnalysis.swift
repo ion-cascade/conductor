@@ -5,7 +5,7 @@ extension AlchemyPatch {
     /// the analysis asset and the dispatcher binds the input bytes. A project
     /// copy with the same name is not sufficient evidence of that identity.
     func verifiesAdditiveImport(from initial: AlchemyPatch, source: String,
-                                sample: AlchemyLibrary.Sample, project: URL?) -> Bool {
+                                sample: AlchemyLibrary.Sample, project: URL?, spectral: Bool = false) -> Bool {
         guard initial.isInitialized, initial.samplePaths.isEmpty,
               let ordinal = Self.sourceIDs.firstIndex(of: source),
               let target = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
@@ -20,7 +20,7 @@ extension AlchemyPatch {
         guard let restored = AdditiveAnalysis.restoringBaseline(
             lines: lines, synth: synth, zone: zone,
             baseline: initial.lines, priorSynth: initial.sections[before], priorZone: initial.sections[before + 1],
-            sample: sample
+            sample: sample, spectral: spectral
         ) else { return false }
         // The fingerprint includes all unrecognized records, all neighbors,
         // global settings, routes, and all remaining data on the same source.
@@ -32,7 +32,7 @@ extension AlchemyPatch {
         static func restoringBaseline(
             lines: [String], synth: Section, zone: Section,
             baseline: [String], priorSynth: Section, priorZone: Section,
-            sample: AlchemyLibrary.Sample
+            sample: AlchemyLibrary.Sample, spectral: Bool = false
         ) -> [String]? {
             guard (1...2).contains(sample.channels), sample.frames > 0,
                   sample.sampleRate.isFinite, sample.sampleRate > 0,
@@ -53,7 +53,11 @@ extension AlchemyPatch {
 
             // These are the native single-zone additive transitions observed
             // on A and B, including the source enable when B was dormant.
-            let expected = [
+            let expected = spectral ? [
+                "SOn": "1", "SStereo": sample.channels == 1 ? "0" : "1",
+                "SFile": sample.url.path, "SSpOn": "1", "SSpMode": "0",
+                "SVAOn": "0", "SFmtAOn": "1", "GpName": "Group 1", "ZnNum": "1", "GpNum": "1",
+            ] : [
                 "SOn": "1", "SStereo": sample.channels == 1 ? "0" : "1",
                 "SFile": sample.url.path, "SAdOn": "1", "SAdMode": "1",
                 "SAdEfT1": "1", "SVAOn": "0", "SAdPVar": "1.0000",

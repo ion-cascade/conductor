@@ -29,7 +29,13 @@ extension AlchemyPatch {
 
     // A missing unique owner can also mean multiple analyses.
     var hasAnalysis: Bool {
-        samplePaths.contains { $0.lowercased().hasSuffix(".aaz") }
+        !managedAnalysisSources.isEmpty
+    }
+
+    var managedAnalysisSources: Set<String> {
+        Set(sampleReferences.filter {
+            !$0.path.hasPrefix(AlchemyFactoryMedia.token) && $0.path.lowercased().hasSuffix(".aaz")
+        }.map(\.source))
     }
 
     var samples: [String: [String]] {
@@ -65,7 +71,7 @@ extension AlchemyPatch {
         guard let ordinal = Self.sourceIDs.firstIndex(of: source), url.isFileURL,
               url.host == nil || url.host == "", url.path.hasPrefix("/"),
               Self.validPath(url.path), !url.pathComponents.contains(".."),
-              frames > 2, frames <= Int64(Int32.max), mode == "granular" else {
+              frames > 2, frames <= Int64(Int32.max), ["granular", "sampler"].contains(mode) else {
             throw Failure.invalidValue("sample")
         }
         guard let position = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
@@ -90,7 +96,7 @@ extension AlchemyPatch {
         }
         for (key, text) in [
             ("SOn", "1"), ("SFile", url.path), ("SVAOn", "0"), ("SNsOn", "0"),
-            ("SAdOn", "0"), ("SSpOn", "0"), ("SGrOn", "1"), ("SGrMode", "0"),
+            ("SAdOn", "0"), ("SSpOn", "0"), ("SGrOn", "1"), ("SGrMode", mode == "sampler" ? "1" : "0"),
         ] {
             let index = try row(synth, key)
             candidate[index] = "\(key) = \(text)"
