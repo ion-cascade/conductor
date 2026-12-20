@@ -7,6 +7,23 @@ import Testing
 struct AlchemyPatchTests {
     private typealias Patch = AlchemyPatch
 
+    @Test func partialEffectsRespectSourceSlotAndActivity() throws {
+        let rows = ["SAdMode = 0", "SAdE2On = 0", "SAdEfT2 = 0", "SAdEP5 = 0.0000", "SAdEP4 = 0.5000"]
+        let text = example().replacingOccurrences(of: rows[0], with: rows.joined(separator: "\r\n"))
+        let base = "source.a.additive.effect.2."
+        var patch = try Patch(data: Data(text.utf8))
+        try patch.apply(changes: ["source.a.additive.enabled": true, base + "type": 10,
+                                  base + "enabled": true, base + "parameter.1": 0.45])
+        #expect(patch.fields[base + "parameter.1"]?.text == "0.4500")
+        #expect(patch.fields["source.a.additive.effect.1.parameter.4"]?.text == "0.5000")
+        #expect(patch.fields["source.b.additive.effect.2.parameter.1"]?.text == "0.0000")
+        for bad: [String: Any] in [[base + "type": 1], [base + "type": 0],
+            [base + "enabled": false, base + "parameter.1": 0.5]] {
+            var copy = patch
+            #expect(throws: Patch.Failure.self) { try copy.apply(changes: bad) }
+        }
+    }
+
     @Test func soundComparisonPreservesTagIdentityAndStrictAuthorization() throws {
         func tagged(_ tags: String) throws -> Patch {
             let text = example().replacingOccurrences(of: "Author = Test", with: "Author = Test\r\nAttribs = " + tags)

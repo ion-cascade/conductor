@@ -102,6 +102,19 @@ extension AlchemyPatch {
                 }
                 try optional(prefix + "additive.detune", "SAdDet", .normalized(3))
                 try optional(prefix + "wait", "SWait")
+                try optional(prefix + "additive.shape_mode", "SAdShMd", .index([0, 1]))
+                // Four controls per partial effect. The type IDs are slot
+                // specific. Zero denotes an empty slot, not an active effect.
+                let types = [[1, 2, 3, 4], [0, 6, 9, 10, 11, 12], [0, 15, 16, 17]]
+                for (index, choices) in types.enumerated() {
+                    let slot = index + 1
+                    let base = prefix + "additive.effect.\(slot)."
+                    try optional(base + "type", "SAdEfT\(slot)", .index(choices))
+                    try optional(base + "enabled", "SAdE\(slot)On", .toggle)
+                    for n in 1...4 {
+                        try optional(base + "parameter.\(n)", "SAdEP\(index * 4 + n)")
+                    }
+                }
                 for (group, flag, controls) in [
                     ("formant.analysis", "SFmtAOn", [("shift", "SFmtASh"), ("size", "SFmtASi"),
                         ("smooth", "SFmtASm"), ("key_tracking", "SFmtAKT"), ("centre", "SFmtACe")]),
@@ -255,6 +268,14 @@ extension AlchemyPatch {
                 if ["oscillator", "granular", "additive", "noise", "spectral"].contains(engine) {
                     let toggle = prefix + engine + ".enabled"
                     if id != toggle, fields[toggle]?.text != "1" { throw Failure.unavailable(id) }
+                    if engine == "additive", parts.count >= 6, parts[3] == "effect" {
+                        let base = parts.prefix(5).joined(separator: ".")
+                        let active = fields[base + ".enabled"]?.text == "1"
+                        let populated = (Int(fields[base + ".type"]?.text ?? "") ?? 0) > 0
+                        guard (!active || populated), parts[5] != "parameter" || active else {
+                            throw Failure.unavailable(id)
+                        }
+                    }
                     if engine == "spectral", fields[toggle]?.text == "1",
                        samples[source]?.contains(where: { $0.hasSuffix(".aaz") }) != true {
                         throw Failure.unavailable(id)
