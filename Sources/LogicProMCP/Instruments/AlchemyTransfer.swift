@@ -19,7 +19,7 @@ extension AlchemyNative {
         return try await body(parent.appendingPathComponent(leaf).appendingPathExtension("acp"))
     }
 
-    func readback() async throws -> AlchemySampleReadback.Observation {
+    func readback(publishingAnalysisFor: String? = nil) async throws -> AlchemySampleReadback.Observation {
         let setting = try presetName()
         return try await withSettingFile("Observation") { url in
             try await transfer(url, saving: true)
@@ -31,13 +31,22 @@ extension AlchemyNative {
             let data = try Data(contentsOf: url)
             guard file.unchanged(), data.count == size, holdsTarget(),
                   try presetName() == setting else { throw Failure.unavailable("readback_changed") }
-            return try AlchemySampleReadback.observe(AlchemyPatch(data: data), exportedAt: url, project: URL(string: slot.physical.document))
+            return try AlchemySampleReadback.observe(AlchemyPatch(data: data), exportedAt: url,
+                project: URL(string: slot.physical.document), publishingAnalysisFor: publishingAnalysisFor)
         }
     }
 
     func load(_ patch: AlchemyPatch, named name: String) async throws {
+        try await loadData(patch.data, named: name)
+    }
+
+    func loadFactory(_ preset: AlchemyLibrary.Preset) async throws {
+        guard AlchemyFactoryProfile.resolve(preset) != nil else { throw AlchemyLibrary.Failure.invalidPreset }
+        try await loadData(preset.data, named: preset.name)
+    }
+
+    private func loadData(_ data: Data, named name: String) async throws {
         try await withSettingFile(name) { url in
-            let data = patch.data
             try data.write(to: url, options: .withoutOverwriting)
             guard try Data(contentsOf: url) == data else { throw Failure.unavailable("staged_setting_changed") }
             try await transfer(url, saving: false)

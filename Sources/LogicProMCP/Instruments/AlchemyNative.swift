@@ -73,8 +73,9 @@ final class AlchemyNative {
                     // Logic offers to change the global default on every accessibility
                     // open. Decline only this newly presented question, leaving both
                     // the global preference and the suppression checkbox untouched.
-                    if !declinedPreference, current.count == 2,
-                       let alert = current.first(where: { !CFEqual($0, slot.physical.window) }),
+                    let dialogs = current.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
+                    if !declinedPreference, dialogs.count == 2,
+                       let alert = dialogs.first(where: { !CFEqual($0, slot.physical.window) }),
                        AXHelpers.getDescription(alert, runtime: runtime.ax) == "alert",
                        case .success(let controls) = AXHelpers.childrenResult(alert, runtime: runtime.ax),
                        controls.contains(where: {

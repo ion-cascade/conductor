@@ -158,3 +158,22 @@ struct AlchemyPatch: Sendable {
         self = parsed
     }
 }
+
+extension AlchemyPatch {
+    /// Logic keeps this instrument setting on Load, even when the preset
+    /// contains another value. A confirmed initialization can reset it.
+    var midiConfiguration: [String]? {
+        guard let section = sections.first(where: { $0.kind == "extensions" }) else { return nil }
+        var result: [String] = []
+        for key in ["MidiMonoMode", "MidiMonoPitchbendRange"] {
+            guard let rows = section.fields[key], rows.count == 1, let row = rows.first else { return nil }
+            result.append(lines[row])
+        }
+        return result
+    }
+
+    var analysisSource: String? {
+        let owners = samples.filter { $0.value.contains { $0.hasSuffix(".aaz") } }
+        return owners.count == 1 ? owners.first?.key : nil
+    }
+}

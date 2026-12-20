@@ -592,7 +592,7 @@ extension OperationRegistry {
                 "changes": .enforced(.object, .object(["filter.1.cutoff": .double(0.5)])),
             ]),
             "plugins.import_alchemy_audio": alchemyWrite([
-                "path": .enforced(.string, "/Users/Shared/Music/Tone.wav"),
+                "path": .enforced(.string, "/Users/producer/Music/Tone.wav"),
                 "source": .enforced(.string, "a"), "mode": .enforced(.string, "granular"),
             ]),
             "plugins.save_alchemy_patch": alchemyWrite(["name": .enforced(.string, "Fixture Lead")]),

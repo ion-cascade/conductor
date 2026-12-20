@@ -64,7 +64,7 @@ struct AlchemyRequest {
             changes = decoded
         case "import_alchemy_audio":
             guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
-                  strings["mode"] == "granular" else { return nil }
+                  let mode = strings["mode"], ["granular", "additive"].contains(mode) else { return nil }
         default: break
         }
     }
@@ -163,7 +163,14 @@ extension PluginsDispatcher {
         var sample: AlchemyLibrary.Sample?
         do {
             if let name = args["name"] { try library.preflight(name: name) }
-            if let id = args["preset_id"] { preset = try library.load(id: id) }
+            if let id = args["preset_id"] {
+                let selected = try library.load(id: id)
+                guard selected.origin == "user" || AlchemyFactoryProfile.resolve(selected) != nil else {
+                    return refuse(.invalidParams, "Select a qualified factory revision or a saved Conductor patch.",
+                                  reason: "unverified_factory_revision")
+                }
+                preset = selected
+            }
             if let path = args["path"] { sample = try library.sample(path: path) }
             let native = try await AlchemyNative.acquire(slot: slot, openEditor: request.open)
             source = native
@@ -178,6 +185,8 @@ extension PluginsDispatcher {
             var observedDigest = initial.sampleDigest
             var sourceDigests = initial.sourceDigests
             var expectedSamples = AlchemySampleExpectation(initial)
+            var factory: AlchemyFactoryProfile?
+            var analyzing: String?
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
@@ -196,18 +205,42 @@ extension PluginsDispatcher {
                 extras["saved_preset"] = result.report
             case "load_alchemy_preset":
                 guard let preset else { throw AlchemyLibrary.Failure.stalePreset }
-                let selected = try AlchemySampleReadback.observe(AlchemyPatch(data: preset.data),
-                                                                 exportedAt: nil, project: projectURL)
-                expected = selected.patch
-                expectedSamples = AlchemySampleExpectation(selected)
-                try await native.load(expected, named: preset.name)
+                if let profile = AlchemyFactoryProfile.resolve(preset) {
+                    guard before.isInitialized else {
+                        return refuse(.invalidParams, "Start from an initialized instance for factory sound recall.",
+                                      reason: "initialization_required", restored: native.panelRestored)
+                    }
+                    factory = profile
+                    try await native.loadFactory(preset)
+                } else {
+                    let selected = try AlchemySampleReadback.observe(AlchemyPatch(data: preset.data),
+                                                                    exportedAt: nil, project: projectURL)
+                    expected = selected.patch
+                    guard let midi = expected.midiConfiguration, before.midiConfiguration == midi else {
+                        return refuse(.invalidParams, "Logic keeps the instance MIDI mode on load. Use a matching instance.",
+                                      reason: "midi_configuration_mismatch", restored: native.panelRestored)
+                    }
+                    expectedSamples = AlchemySampleExpectation(selected)
+                    try await native.load(expected, named: preset.name)
+                }
                 extras["loaded_preset"] = preset.report
             case "import_alchemy_audio":
                 guard let sample, let id = args["source"], let mode = args["mode"] else {
                     throw AlchemyLibrary.Failure.invalidSample
                 }
-                try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
                 extras["sample"] = sample.report
+                if mode == "additive" {
+                    guard before.isInitialized else {
+                        return refuse(.invalidParams, "Use an initialized Alchemy patch for additive analysis.",
+                                      reason: "initialization_required", restored: native.panelRestored)
+                    }
+                    analyzing = id
+                    try AlchemySampleExpectation.withVerifiedInput(sample) {}
+                    try await native.importAdditive(sample, source: id)
+                    break
+                }
+                guard before.analysisSource == nil else { throw AlchemyPatch.Failure.unavailable("mixed_analysis") }
+                try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
                 let imported = try AlchemySampleExpectation.withVerifiedInput(sample) {
                     try AlchemySampleReadback.observe(expected, exportedAt: nil, project: projectURL)
                 }
@@ -225,12 +258,33 @@ extension PluginsDispatcher {
                 recorded = true
             }
             if native.submitted {
-                let after = try await native.readback()
+                if analyzing != nil, let sample {
+                    // A missing or incomplete zone in the subsequent independent
+                    // export is uncertain, never a reason to repeat the import.
+                    try await Task.sleep(for: .seconds(3))
+                    try AlchemySampleExpectation.withVerifiedInput(sample) {}
+                }
+                let publication = analyzing ?? (command == "initialize_alchemy" ? nil : expected.analysisSource)
+                let after = try await native.readback(publishingAnalysisFor: publication)
                 observation = after.patch
                 observedDigest = after.sampleDigest
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
                     guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
+                } else if let factory {
+                    guard observation.snapshot == factory.snapshot, after.sampleDigest == nil else {
+                        throw AlchemyNative.Failure.unavailable("factory_readback_mismatch")
+                    }
+                } else if let analyzing, let sample {
+                    guard after.sourceDigests.keys.sorted() == [analyzing], after.sampleDigest != nil,
+                          observation.verifiesAdditiveImport(from: before, source: analyzing, sample: sample, project: projectURL)
+                    else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
+                } else if expected.analysisSource != nil {
+                    guard AlchemySampleReadback.verifiesAnalysisReload(expected: expected, observed: observation,
+                                                                      project: projectURL) else {
+                        throw AlchemyNative.Failure.unavailable("analysis_reload_mismatch")
+                    }
+                    try expectedSamples.verifyOriginals(expected, project: projectURL)
                 } else {
                     guard AlchemySampleReadback.matches(after, expected: expected,
                                                         digest: expectedSamples.aggregate, project: projectURL) else {

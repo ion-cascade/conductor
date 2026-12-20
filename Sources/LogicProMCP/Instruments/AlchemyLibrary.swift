@@ -84,7 +84,12 @@ struct AlchemyLibrary {
         var category: String { (relative as NSString).deletingLastPathComponent }
         var name: String { url.deletingPathExtension().lastPathComponent }
         var summary: [String: String] {
-            ["preset_id": id, "name": name, "category": category, "origin": origin]
+            var result = ["preset_id": id, "name": name, "category": category, "origin": origin]
+            if origin != "user" {
+                result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
+                    ? "verified_revision_after_initialize" : "browse_only"
+            }
+            return result
         }
     }
 
