@@ -72,6 +72,8 @@ struct IndexBindingCensusTests {
         // fallback. No legacy operation is promoted or loses compatibility.
         let expected: Set<OperationID> = [
             .mixerSetInputBusVerified, .mixerSetSendOutputVerified, .mixerSetSendBypassVerified, .mixerSetSendLevelVerified, .mixerSetSendModeVerified,
+            .pluginsInitializeAlchemy, .pluginsLoadAlchemyPreset, .pluginsEditAlchemyPatch,
+            .pluginsImportAlchemyAudio, .pluginsSaveAlchemyPatch,
             .midiExportTrackMIDI, .midiReadTrackNotes, .pluginsInitializeRetroSynth, .pluginsSetRetroSynthParameter,
             .pluginsSetBypassVerified, .tracksCreatePanAutomation, .tracksSetPanAutomationPoint,
         ]

@@ -27,6 +27,44 @@ struct QualificationConductorReadsTests {
         #expect(try evaluates() == false)
     }
 
+    @Test func alchemyLibraryDistinguishesEmptyPagesFromMalformedResults() throws {
+        let id = OperationID.pluginsListAlchemyPresets
+        let oracle = try #require(SemanticOracleTable.byOperationID[id])
+        let fixture = try #require(SemanticOracleFixtures.byOperationID[id])
+        var body = try #require(JSONInspector.parse(fixture.responseData) as? [String: Any])
+        func accepts() throws -> Bool? {
+            oracle.evaluate(responseData: try JSONSerialization.data(withJSONObject: body), readbackData: Data())
+        }
+        body["presets"] = [["name": "Missing identity"]]
+        #expect(try accepts() == false)
+        body["presets"] = [[String: Any]]()
+        body["total"] = 0
+        #expect(try accepts() == true)
+        body["offset"] = -1
+        #expect(try accepts() == false)
+        body["offset"] = 0
+        body.removeValue(forKey: "presets")
+        #expect(try accepts() == false)
+    }
+
+    @Test func alchemyStateRequiresTheBoundInstrumentAndNativeParameterObject() throws {
+        let id = OperationID.pluginsGetAlchemyState
+        let oracle = try #require(SemanticOracleTable.byOperationID[id])
+        let fixture = try #require(SemanticOracleFixtures.byOperationID[id])
+        let original = try #require(JSONInspector.parse(fixture.responseData) as? [String: Any])
+        let invalid: [String: Any] = [
+            "instrument": "Sample Alchemy", "profile": "other",
+            "target_ref": 1, "project_ref": false, "instrument_ref": 2, "snapshot_hash": true,
+            "parameters": [String](), "write_attempted": true,
+        ]
+        for (key, value) in invalid {
+            var body = original
+            body[key] = value
+            let data = try JSONSerialization.data(withJSONObject: body)
+            #expect(oracle.evaluate(responseData: data, readbackData: Data()) == false, "Accepted invalid \(key)")
+        }
+    }
+
     @Test func exportStatusMatchesOwnedFilesAndRejectsWrongEvidence() throws {
         let fixture = try QualificationExportStatusProbe()
         let params = try fixture.params.mapValues { value in
@@ -94,7 +132,8 @@ struct QualificationConductorReadsTests {
     }
 
     @Test(arguments: [
-        OperationID.pluginsGetRetroSynthState, .pluginsGetPresetVerified, .pluginsGetSidechainVerified,
+        OperationID.pluginsListAlchemyPresets, .pluginsGetAlchemyState,
+        .pluginsGetRetroSynthState, .pluginsGetPresetVerified, .pluginsGetSidechainVerified,
         .projectGetPatternStep, .projectScanRegions, .tracksGetPanAutomation, .tracksGetVolumeAutomation,
         .projectGetRegionGain, .projectGetRegionFade, .midiGetRegionNotes, .pluginsGetGainAutomation,
         .projectCapturePatternGrid, .projectReadLiveLoops, .projectReadScore, .projectGetChordTrack, .projectGetSessionPlayer, .projectSearchBrowserPatches,

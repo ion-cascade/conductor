@@ -7,12 +7,21 @@ extension SemanticOracleFixtures {
         .mixerGetOutputVerified, .mixerGetSendDestinationVerified, .mixerGetInputBusVerified,
         .mixerGetSendBypassVerified, .pluginsPlanParameterChanges, .pluginsGetHostParameterManifest,
         .pluginsGetParamVerified, .pluginsGetChannelEQStateVerified, .pluginsGetGainAutomation,
+        .pluginsListAlchemyPresets, .pluginsGetAlchemyState,
         .pluginsGetRetroSynthState, .pluginsGetPresetVerified, .pluginsGetSidechainVerified, .projectGetPatternStep, .projectScanRegions,
         .tracksGetPanAutomation, .tracksGetVolumeAutomation, .projectGetRegionSmartTempo, .projectGetRegionGain, .projectGetRegionFade,
         .projectReadScore, .projectReadLiveLoops, .projectCapturePatternGrid, .projectGetChordTrack, .projectGetSessionPlayer, .projectSearchBrowserPatches,
     ]
 
     static let conductorReads: [OperationID: SemanticOracleFixture] = [
+        .pluginsListAlchemyPresets: .init(
+            response: #"{"operation":"plugin.list_alchemy_presets","state":"A","success":true,"verified":true,"write_attempted":false,"total":1,"offset":0,"presets":[{"preset_id":"acp_fixture","name":"Fixture Lead","category":"Conductor","origin":"user"}]}"#,
+            readback: #"{"independent_readback":false}"#
+        ),
+        .pluginsGetAlchemyState: .init(
+            response: #"{"operation":"plugin.get_alchemy_state","state":"A","success":true,"verified":true,"write_attempted":false,"profile":"logic13.alchemy.acp.v166","instrument":"Alchemy","project_ref":"prj_fixture","target_ref":"trk_fixture","instrument_ref":"alc_fixture","snapshot_hash":"fixture","parameters":{"filter.1.cutoff":0.5}}"#,
+            readback: #"{"independent_readback":false}"#
+        ),
         .pluginsGetRetroSynthState: .init(
             response: #"{"operation":"plugin.get_retro_synth_state","state":"A","success":true,"verified":true,"write_attempted":false,"profile":"logic13.retro_synth.analog.controls.v1","parameter_count":22,"native_row_count":83,"enabled":true,"enabled_source":"ax_bound_instrument_slot_bypass","instrument_ref":"rsy_fixture","snapshot_hash":"fixture","ui_restored":true,"editor_opened":false,"editor_closed":false,"editor_retained":true,"ui_policy_satisfied":true,"parameters":[{"param":"amp_attack","unit":"ms","native_display":"0.40 ms"}]}"#,
             readback: #"{"independent_readback":false}"#

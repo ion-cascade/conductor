@@ -106,7 +106,14 @@ enum StockInstrumentCatalogValidator {
     static let entrySchema = "logic_pro_mcp_instrument_catalog.v1"
     static let idPattern = #"^logic\.(stock\.instrument|session_player)\.[a-z0-9_]+$"#
 
-    static let supportedActionVocabulary: Set<String> = [
+    static let alchemyActions = [
+        "logic_plugins.list_alchemy_presets", "logic_plugins.get_alchemy_state",
+        "logic_plugins.initialize_alchemy", "logic_plugins.load_alchemy_preset",
+        "logic_plugins.edit_alchemy_patch", "logic_plugins.import_alchemy_audio",
+        "logic_plugins.save_alchemy_patch",
+    ]
+
+    static let supportedActionVocabulary: Set<String> = Set(alchemyActions).union([
         "logic_plugins.get_retro_synth_state", "logic_plugins.initialize_retro_synth",
         "logic_plugins.set_retro_synth_parameter",
         "planning.recommend_instrument",
@@ -116,7 +123,7 @@ enum StockInstrumentCatalogValidator {
         "logic_tracks.set_instrument_after_track_selection",
         "logic_tracks.resolve_path",
         "logic_tracks.list_library",
-    ]
+    ])
 
     static let unsupportedActionVocabulary: Set<String> = [
         "automatic_factory_preset_load_without_path",
@@ -301,6 +308,29 @@ enum StockInstrumentCatalog {
         genres: [String],
         notes: [String] = []
     ) -> StockInstrumentCatalogEntry {
+        let directActions: [String]
+        let editingNotes: [String]
+        switch idSuffix {
+        case "alchemy":
+            directActions = StockInstrumentCatalogValidator.alchemyActions
+            editingNotes = [
+                "Use list_alchemy_presets to find installed sounds. Read get_alchemy_state on the selected Alchemy track before changing or saving its patch.",
+                "Use the returned instrument reference and snapshot for each change. Read the state again after reopening or reconnecting.",
+            ]
+        case "retro_synth":
+            directActions = [
+                "logic_plugins.get_retro_synth_state", "logic_plugins.initialize_retro_synth",
+                "logic_plugins.set_retro_synth_parameter",
+            ]
+            editingNotes = [
+                "A bounded Analog / LP 24dB Lush Controls profile supports \(RetroSynthProfile.parameters.count) parameters on English Logic 13.0 build 7801. Keep the unlinked Controls window open; get_retro_synth_state with open_editor:true explicitly opens and retains one. Read live state before each edit; other engines, filter types and unlisted controls remain unsupported.",
+                "Filter cutoff uses native normalized units, not Hz. ADSR and LFO rates accept measured native choices; changing LFO Sync also converts its rate.",
+            ]
+        default:
+            directActions = []
+            editingNotes = ["Direct instrument parameter editing remains unsupported."]
+        }
+
         let id = "logic.stock.instrument.\(idSuffix)"
         return StockInstrumentCatalogEntry(
             schema: StockInstrumentCatalogValidator.entrySchema,
@@ -319,22 +349,16 @@ enum StockInstrumentCatalog {
                 "logic_tracks.set_instrument_after_track_selection",
                 "logic_tracks.resolve_path",
                 "logic_tracks.list_library",
-            ] + (idSuffix == "retro_synth" ? [
-                "logic_plugins.get_retro_synth_state", "logic_plugins.initialize_retro_synth",
-                "logic_plugins.set_retro_synth_parameter",
-            ] : []),
+            ] + directActions,
             unsupportedActions: [
                 "automatic_factory_preset_load_without_path",
                 "claim_live_availability_without_readback",
                 "session_player_direct_performance_control",
-            ] + (idSuffix == "retro_synth" ? [] : ["direct_stock_instrument_parameter_write"]),
+            ] + (directActions.isEmpty ? ["direct_stock_instrument_parameter_write"] : []),
             provenance: inferred("logic://stock-plugins/\(id)"),
             notes: notes + [
                 "Live menu availability and preset loading require native readback.",
-            ] + (idSuffix == "retro_synth" ? [
-                "A bounded Analog / LP 24dB Lush Controls profile supports \(RetroSynthProfile.parameters.count) parameters on English Logic 13.0 build 7801. Keep the unlinked Controls window open; get_retro_synth_state with open_editor:true explicitly opens and retains one. Read live state before each edit; other engines, filter types and unlisted controls remain unsupported.",
-                "Filter cutoff uses native normalized units, not Hz. ADSR and LFO rates accept measured native choices; changing LFO Sync also converts its rate.",
-            ] : ["Direct instrument parameter editing remains unsupported."])
+            ] + editingNotes
         )
     }
 

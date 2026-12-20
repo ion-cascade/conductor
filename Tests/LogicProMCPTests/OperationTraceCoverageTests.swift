@@ -678,6 +678,8 @@ extension OperationTraceTests {
         )
         // These project and instrument commands use direct native access outside ChannelRouter.
         let directNativeWrites: Set<OperationID> = [
+            .pluginsInitializeAlchemy, .pluginsLoadAlchemyPreset, .pluginsEditAlchemyPatch,
+            .pluginsImportAlchemyAudio, .pluginsSaveAlchemyPatch,
             .pluginsInitializeRetroSynth, .pluginsSetRetroSynthParameter,
             .projectSetPatternStepEnabled, .projectSetPatternStepsEnabled, .projectSetLiveLoopsCellPlaying, .projectExportADMBWF, .projectExportScoreMusicXML, .projectSetChordQuality,
             .projectSetSessionPlayerChordSource, .projectLoadBrowserPatch,
@@ -1032,6 +1034,11 @@ let additionalWriteCensusRoutes: [(OperationID, String)] = [
     (.pluginsSetBypassVerified, "plugin.set_bypass_verified"),
     (.pluginsSetPresetVerified, "plugin.set_preset_verified"),
     (.pluginsSetGainAutomationPoint, "plugin.set_gain_automation_point"),
+    (.pluginsInitializeAlchemy, "plugin.initialize_alchemy"),
+    (.pluginsLoadAlchemyPreset, "plugin.load_alchemy_preset"),
+    (.pluginsEditAlchemyPatch, "plugin.edit_alchemy_patch"),
+    (.pluginsImportAlchemyAudio, "plugin.import_alchemy_audio"),
+    (.pluginsSaveAlchemyPatch, "plugin.save_alchemy_patch"),
     (.pluginsInitializeRetroSynth, "plugin.initialize_retro_synth"),
     (.pluginsSetRetroSynthParameter, "plugin.set_retro_synth_parameter"),
     (.projectSetRegionGain, "region.set_gain"), (.projectSetRegionFade, "region.set_fade"),

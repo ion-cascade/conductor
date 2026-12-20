@@ -325,9 +325,20 @@ struct StockInstrumentResourceTests {
         let detailProvenance = try #require(detailEntry["provenance"] as? [[String: Any]])
         #expect(!detailProvenance.isEmpty)
         let detailSupported = try #require(detailEntry["supported_actions"] as? [String])
-        #expect(!detailSupported.isEmpty)
+        let alchemyActions: Set<String> = [
+            "logic_plugins.list_alchemy_presets", "logic_plugins.get_alchemy_state",
+            "logic_plugins.initialize_alchemy", "logic_plugins.load_alchemy_preset",
+            "logic_plugins.edit_alchemy_patch", "logic_plugins.import_alchemy_audio",
+            "logic_plugins.save_alchemy_patch",
+        ]
+        #expect(Set(detailSupported.filter { $0.hasPrefix("logic_plugins.") }) == alchemyActions)
         let detailUnsupported = try #require(detailEntry["unsupported_actions"] as? [String])
-        #expect(detailUnsupported.contains("direct_stock_instrument_parameter_write"))
+        #expect(!detailUnsupported.contains("direct_stock_instrument_parameter_write"))
+        let sampler = try #require(listEntries.first { $0["id"] as? String == "logic.stock.instrument.sample_alchemy" })
+        let samplerSupported = try #require(sampler["supported_actions"] as? [String])
+        let samplerUnsupported = try #require(sampler["unsupported_actions"] as? [String])
+        #expect(alchemyActions.isDisjoint(with: samplerSupported))
+        #expect(samplerUnsupported.contains("direct_stock_instrument_parameter_write"))
 
         let search = try await stockInstrumentResourceObject("logic://stock-instruments/search?query=sampler")
         #expect(search["query"] as? String == "sampler")
