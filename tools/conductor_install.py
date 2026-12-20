@@ -21,7 +21,7 @@ BRIDGE_TOOLS = ("logic_bridge_server.py", "logic_bridge_relay.py")
 SHARE_FILES = (
     "install-keycmds.sh", "uninstall-keycmds.sh", "keycmd-preset.plist",
     "LogicProMCP-Scripter.js", "logic_bounce.py", "logic_bounce_ui.py",
-    "logic_ui_jxa.py", "logic_input_source.py", "logic_variants.py",
+    "logic_ui_jxa.py", "logic_ui_labels.py", "logic_input_source.py", "logic_variants.py",
 )
 PYTHON = "/usr/bin/python3"
 
