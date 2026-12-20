@@ -10,6 +10,19 @@ struct AlchemyDispatchTests {
         read.merging(["instrument_ref": "alc_qa", "expected_snapshot": "snapshot"]) { _, new in new }
     }
 
+    @Test func controlsInventoryRequiresExplicitReadOnlyOptIn() throws {
+        #expect(AlchemyRequest("get_alchemy_state", read)?.includeControls == false)
+        var params = read
+        params["include_controls"] = true
+        #expect(AlchemyRequest("get_alchemy_state", params)?.includeControls == true)
+        params["include_controls"] = "true"
+        #expect(AlchemyRequest("get_alchemy_state", params) == nil)
+        var write = edit
+        write["include_controls"] = true
+        write["confirmed"] = true
+        #expect(AlchemyRequest("initialize_alchemy", write) == nil)
+    }
+
     @Test func zoneMapsRejectOverlapsAmbiguousPathsAndUnknownFields() throws {
         func zone(_ a: Int, _ b: Int, _ lo: Int = 0, _ hi: Int = 127, extra: [String: Value] = [:]) -> Value {
             var row: [String: Value] = ["path": "tone.wav", "key": 60, "low_key": .int(a), "high_key": .int(b),

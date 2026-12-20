@@ -825,7 +825,7 @@ enum OperationRegistry {
         (.pluginsListAlchemyPresets, "list_alchemy_presets", Mutability.readOnly, DeadlineClass.medium,
          VerificationPolicy.readbackRequired, TargetPolicy.none, ["query", "offset", "limit"]),
         (.pluginsGetAlchemyState, "get_alchemy_state", Mutability.readOnly, DeadlineClass.long,
-         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget, ["open_editor", "close_editor"]),
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget, ["open_editor", "close_editor", "include_controls"]),
         (.pluginsInitializeAlchemy, "initialize_alchemy", Mutability.mutating, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
          ["instrument_ref", "expected_snapshot", "confirmed"]),

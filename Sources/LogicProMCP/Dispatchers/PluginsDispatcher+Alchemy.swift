@@ -5,7 +5,7 @@ import MCP
 struct AlchemyRequest {
     static let reads: Set<String> = ["get_alchemy_state", "list_alchemy_presets"]
     private static let extra: [String: Set<String>] = [
-        "get_alchemy_state": ["open_editor", "close_editor"], "list_alchemy_presets": ["query", "offset", "limit"],
+        "get_alchemy_state": ["open_editor", "close_editor", "include_controls"], "list_alchemy_presets": ["query", "offset", "limit"],
         "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
         "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
         "import_alchemy_audio": ["path", "source", "mode", "zones"],
@@ -14,6 +14,7 @@ struct AlchemyRequest {
     let writing: Bool
     let open: Bool
     let close: Bool
+    let includeControls: Bool
     let strings: [String: String]
     var zones = [AlchemyPatch.ZoneInput]()
     var changes: [String: Any] = [:]
@@ -44,6 +45,8 @@ struct AlchemyRequest {
             return nil
         }
         guard let a = flag("open_editor"), let b = flag("close_editor"), !(a && b) else { return nil }
+        guard let controls = flag("include_controls") else { return nil }
+        includeControls = controls
         open = a
         close = b
         switch command {
@@ -371,6 +374,13 @@ extension PluginsDispatcher {
             guard await targetRegistry.resolve(reference) != nil,
                   await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
                   native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
+            if request.includeControls {
+                let original = try native.presetName()
+                extras["controls_view"] = try await native.controlsInventory()
+                guard native.holdsTarget(), try native.presetName() == original else {
+                    throw AlchemyNative.Failure.unavailable("controls_preset_changed")
+                }
+            }
             let setting = try native.presetName()
             if request.close {
                 guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }

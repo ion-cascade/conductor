@@ -181,7 +181,7 @@ struct OperationCatalogTests {
             "expected_build_fingerprint", "insert", "plugin", "plugin_id", "plugin_name",
         ],
         .pluginsListAlchemyPresets: ["query", "offset", "limit"],
-        .pluginsGetAlchemyState: ["open_editor", "close_editor"],
+        .pluginsGetAlchemyState: ["open_editor", "close_editor", "include_controls"],
         .pluginsInitializeAlchemy: ["instrument_ref", "expected_snapshot", "confirmed"],
         .pluginsLoadAlchemyPreset: ["instrument_ref", "expected_snapshot", "preset_id"],
         .pluginsEditAlchemyPatch: ["instrument_ref", "expected_snapshot", "changes"],
