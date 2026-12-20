@@ -1,0 +1,47 @@
+import Foundation
+
+extension AlchemyNative {
+    /// Separate, unpredictable directories for input and readback rule out
+    /// accidentally verifying a file supplied to Open. Save A Copy As can also
+    /// create a companion directory with samples, retired with its export.
+    private func withSettingFile<T>(_ leaf: String, body: (URL) async throws -> T) async throws -> T {
+        let manager = FileManager.default
+        guard let resolved = realpath(manager.temporaryDirectory.path, nil) else {
+            throw Failure.unavailable("temporary_directory")
+        }
+        defer { free(resolved) }
+        let parent = URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+            .appendingPathComponent("Conductor-" + UUID().uuidString, isDirectory: true)
+        guard leaf == (leaf as NSString).lastPathComponent, !leaf.isEmpty, !leaf.contains(":"),
+              !leaf.hasPrefix("."), leaf.utf8.count < 220 else { throw Failure.unavailable("unsafe_setting_name") }
+        try manager.createDirectory(at: parent, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? manager.removeItem(at: parent) }
+        return try await body(parent.appendingPathComponent(leaf).appendingPathExtension("acp"))
+    }
+
+    func readback() async throws -> AlchemySampleReadback.Observation {
+        let setting = try presetName()
+        return try await withSettingFile("Observation") { url in
+            try await transfer(url, saving: true)
+            let file = try AlchemyPanelFile(url: url, saving: false)
+            let attributes = try url.resourceValues(forKeys: [.fileSizeKey])
+            guard let size = attributes.fileSize, size > 0, size <= AlchemyLibrary.maximumPresetBytes else {
+                throw Failure.unavailable("invalid_export_size")
+            }
+            let data = try Data(contentsOf: url)
+            guard file.unchanged(), data.count == size, holdsTarget(),
+                  try presetName() == setting else { throw Failure.unavailable("readback_changed") }
+            return try AlchemySampleReadback.observe(AlchemyPatch(data: data), exportedAt: url)
+        }
+    }
+
+    func load(_ patch: AlchemyPatch, named name: String) async throws {
+        try await withSettingFile(name) { url in
+            let data = patch.data
+            try data.write(to: url, options: .withoutOverwriting)
+            guard try Data(contentsOf: url) == data else { throw Failure.unavailable("staged_setting_changed") }
+            try await transfer(url, saving: false)
+            guard try presetName() == name else { throw Failure.unavailable("loaded_setting_name") }
+        }
+    }
+}

@@ -105,6 +105,9 @@ private struct AlchemyPanelFixture {
             b.setAttribute(app, "key_\(code)", (b.attributeValue(app, "key_\(code)") as? Int ?? 0) + 1)
             if code == 5 {
                 guard flags == [.maskCommand, .maskShift] else { return false }
+                if fault == "editor_temporarily_hidden" || fault == "editor_lost" {
+                    b.setAttribute(app, kAXWindowsAttribute, [project, panel])
+                }
                 b.setChildren(panel, [split, sheet])
                 b.setAttribute(app, kAXFocusedUIElementAttribute, fault == "wrong_path_focus" ? name : path)
                 return true
@@ -113,6 +116,7 @@ private struct AlchemyPanelFixture {
             if fault == "stalled_navigation" { return true }
             b.setChildren(panel, [split])
             switch fault {
+            case "editor_temporarily_hidden": b.setAttribute(app, kAXWindowsAttribute, [project, editor, panel])
             case "other_sheet":
                 b.setRole(replacement, "AXSheet")
                 b.setAttribute(replacement, kAXIdentifierAttribute, "GoToWindow")
@@ -212,4 +216,17 @@ func alchemyPanelTimeoutRecoveryDoesNotReplayEffects(fault: String) async throws
     #expect(failure.reason == "acp_destination_occupied")
     #expect(f.submissions == 0 && f.returns == 0)
     #expect(try FileManager.default.destinationOfSymbolicLink(atPath: f.file.path).hasSuffix("absent"))
+}
+
+@MainActor @Test(arguments: [true, false])
+func alchemyPanelAllowsOnlyTemporaryWithdrawalDuringOwnedGoSheet(saving: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: saving, fault: "editor_temporarily_hidden")
+    defer { f.cleanup() }
+    try await f.run()
+    #expect(f.submissions == 1 && f.returns == 1 && f.cancellations == 0)
+    let missing = try AlchemyPanelFixture(saving: saving, fault: "editor_lost")
+    defer { missing.cleanup() }
+    let refusal = try await missing.refusal()
+    #expect(!refusal.submitted && !refusal.uiRestored)
+    #expect(missing.submissions == 0)
 }

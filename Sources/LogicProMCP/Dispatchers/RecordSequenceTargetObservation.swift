@@ -45,7 +45,8 @@ struct RecordSequenceRelocationTrackObservation: @unchecked Sendable {
               }),
               (AccessibilityChannel.logic13StudioGrandInspector(
                   named: name, in: binding.window, runtime: binding.runtime.ax)
-               || RetroSynthSlot.acquire(physical: binding, index: index, name: name) != nil)
+               || RetroSynthSlot.acquire(physical: binding, index: index, name: name) != nil
+               || AlchemySlot.acquire(physical: binding, index: index, name: name) != nil)
         else { return false }
         return binding.currentIndex() == index
     }

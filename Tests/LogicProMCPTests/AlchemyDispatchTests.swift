@@ -1,0 +1,59 @@
+import Foundation
+import MCP
+import Testing
+@testable import LogicProMCP
+
+@MainActor
+struct AlchemyDispatchTests {
+    private let read: [String: Value] = ["project_ref": "prj_qa", "target_ref": "trk_qa"]
+    private var edit: [String: Value] {
+        read.merging(["instrument_ref": "alc_qa", "expected_snapshot": "snapshot"]) { _, new in new }
+    }
+
+    private func dispatch(_ command: String, _ params: [String: Value], locked: Bool = false) async throws -> [String: Any] {
+        let gate = VerifiedOpGate()
+        if locked { #expect(gate.tryAcquire()) }
+        defer { if locked { gate.release() } }
+        let result = await PluginsDispatcher.alchemy(command: command, params: params, cache: StateCache(),
+            targetRegistry: nil, gate: gate, liveTrackNames: nil, traceID: nil)
+        let body = try #require(sharedJSONObject(sharedToolText(result)))
+        #expect(body["state"] as? String == "C")
+        #expect(body["verified"] as? Bool == false)
+        #expect(body["write_attempted"] as? Bool == false)
+        return body
+    }
+
+    @Test func exclusiveLeasePrecedesNativeAcquisition() async throws {
+        for (command, params) in [
+            ("get_alchemy_state", read), ("initialize_alchemy", edit.merging(["confirmed": .bool(true)]) { _, v in v }),
+            ("edit_alchemy_patch", edit.merging(["changes": .object(["filter.1.cutoff": .double(0.4)])]) { _, v in v }),
+            ("save_alchemy_patch", edit.merging(["name": "test"]) { _, v in v }),
+        ] {
+            let body = try await dispatch(command, params, locked: true)
+            #expect(body["error"] as? String == "verified_op_in_progress")
+        }
+    }
+
+    @Test func strictTypesAndExplicitReferencesBeforeLease() async throws {
+        for (command, params) in [
+            ("list_alchemy_presets", ["limit": Value.string("2")]),
+            ("list_alchemy_presets", ["offset": .int(-1)]),
+            ("get_alchemy_state", read.merging(["open_editor": .bool(true), "close_editor": .bool(true)]) { _, v in v }),
+            ("get_alchemy_state", read.merging(["index": .int(1)]) { _, v in v }),
+            ("initialize_alchemy", edit.merging(["confirmed": Value.string("true")]) { _, v in v }),
+            ("initialize_alchemy", edit.merging(["confirmed": .bool(false)]) { _, v in v }),
+            ("edit_alchemy_patch", edit.merging(["changes": .object([:])]) { _, v in v }),
+            ("import_alchemy_audio", edit.merging(["source": "a", "mode": "unknown", "path": "input.wav"]) { _, v in v }),
+            ("load_alchemy_preset", read.merging(["preset_id": "acp_qa"]) { _, v in v }),
+            ("save_alchemy_patch", edit.merging(["name": "patch", "overwrite": .bool(true)]) { _, v in v }),
+        ] {
+            let body = try await dispatch(command, params, locked: true)
+            #expect(body["error"] as? String == "invalid_params")
+        }
+    }
+
+    @Test func absentRegistryCannotAuthorizeAnyPanel() async throws {
+        let body = try await dispatch("get_alchemy_state", read)
+        #expect(body["success"] as? Bool == false)
+    }
+}

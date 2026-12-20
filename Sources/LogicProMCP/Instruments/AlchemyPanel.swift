@@ -20,7 +20,9 @@ final class AlchemyPanel {
     }
 
     private let app: AXUIElement
-    private let editor: AXUIElement
+    private var editor: AXUIElement
+    private var rebind: (@MainActor (AXUIElement) -> Bool)?
+    private var returningFromFolder = false
     private let pid: pid_t
     private let saving: Bool
     let runtime: AXLogicProElements.Runtime
@@ -51,12 +53,14 @@ final class AlchemyPanel {
     static func complete(
         app: AXUIElement, editor: AXUIElement, pid: pid_t, url: URL, saving: Bool,
         runtime: AXLogicProElements.Runtime, keyboard: MIDITrackExportPanel.Keyboard? = nil,
+        rebind: (@MainActor (AXUIElement) -> Bool)? = nil,
         pause: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) },
         permitted: @escaping @MainActor () -> Bool
     ) async throws {
         let session = AlchemyPanel(app: app, editor: editor, pid: pid, saving: saving, runtime: runtime,
                                    keyboard: keyboard, pause: pause, permitted: permitted)
         do {
+            session.rebind = rebind
             try await session.run(url: url)
         } catch {
             let reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
@@ -130,12 +134,14 @@ final class AlchemyPanel {
               try text(path, kAXValueAttribute)?.utf8.elementsEqual(file.navigationPath.utf8) == true,
               file.unchanged() else { throw Refusal("folder_path_changed") }
         try post(36, panel: panel, sheet: go, field: path)
+        returningFromFolder = true
         try await wait("folder_navigation", retiring: true) {
             guard try self.presentPanel().map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
             guard let current = try self.sheet(on: panel) else { return self.focused(panel) }
             guard CFEqual(current, go) else { throw Refusal("folder_sheet_replaced") }
             return false
         }
+        returningFromFolder = false
         self.go = nil
     }
 
@@ -193,18 +199,48 @@ final class AlchemyPanel {
     /// Keep one project and one editor throughout. A different panel with
     /// the same title and identifier cannot take over an existing transaction.
     private func presentPanel() throws -> AXUIElement? {
-        guard runtime.logicProPID() == pid, let current = AXLogicProElements.appRoot(runtime: runtime),
-              CFEqual(current, app), flag(app, kAXFrontmostAttribute) else { throw Refusal("panel_host_changed") }
+        guard runtime.logicProPID() == pid else { throw Refusal("panel_pid_changed") }
+        guard let current = AXLogicProElements.appRoot(runtime: runtime), CFEqual(current, app) else {
+            throw Refusal("panel_host_changed")
+        }
+        guard flag(app, kAXFrontmostAttribute) else { throw Refusal("panel_not_frontmost") }
         let windows = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
-        guard (2...3).contains(windows.count), windows.filter({ CFEqual($0, editor) }).count == 1 else {
-            throw Refusal("unexpected_panel_windows")
+        // The panel service may recreate the floating AX window when it
+        // dismisses Go to Folder. Require the retained modal and project,
+        // an observed navigation, and a newly corroborated instrument slot.
+        if returningFromFolder, go != nil, let owned, let arrange, windows.count == 3,
+           !windows.contains(where: { CFEqual($0, editor) }),
+           windows.contains(where: { CFEqual($0, owned) }),
+           windows.contains(where: { CFEqual($0, arrange) }),
+           let candidate = windows.first(where: { !CFEqual($0, owned) && !CFEqual($0, arrange) }),
+           try sheet(on: owned) == nil, focused(owned),
+           rebind?(candidate) == true {
+            editor = candidate
+        }
+        let editors = windows.filter { CFEqual($0, editor) }.count
+        guard (2...3).contains(windows.count), editors <= 1 else { throw Refusal("unexpected_panel_windows") }
+        // Logic 13.0.1 temporarily withdraws the floating instrument window
+        // from AXWindows while Go to Folder is attached. Only the retained
+        // panel and project may remain. Submission still requires the same
+        // editor to reappear after this sheet has gone.
+        if editors == 0 {
+            if returningFromFolder, let owned, let arrange, windows.count == 2,
+               windows.contains(where: { CFEqual($0, owned) }), windows.contains(where: { CFEqual($0, arrange) }),
+               try sheet(on: owned) == nil {
+                throw Refusal("retiring_panel_element")
+            }
+            guard let owned, let arrange, windows.count == 2,
+                  windows.contains(where: { CFEqual($0, owned) }),
+                  windows.contains(where: { CFEqual($0, arrange) }),
+                  let attached = try sheet(on: owned), try identifier(attached) == "GoToWindow",
+                  go.map({ CFEqual($0, attached) }) ?? true else { throw Refusal("unexpected_panel_windows") }
         }
         let candidates = windows.filter { !CFEqual($0, editor) }
         let projects = try candidates.filter { try text($0, kAXDocumentAttribute)?.isEmpty == false }
         guard projects.count == 1, let window = projects.first,
               let observed = try text(window, kAXDocumentAttribute),
               let url = URL(string: observed), url.isFileURL,
-              try sheet(on: window) == nil, try sheet(on: editor) == nil else {
+              try sheet(on: window) == nil, try (editors == 0 || sheet(on: editor) == nil) else {
             throw Refusal("panel_project_unavailable")
         }
         if let arrange, let document {

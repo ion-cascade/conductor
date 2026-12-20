@@ -202,7 +202,7 @@ extension TrackDispatcher {
             guard verifiedInstrument else {
                 refusal["error"] = "target_not_software_instrument"
                 refusal["hint"] = logic13Targeting
-                    ? "Select the requested Studio Grand or Retro Synth track before import so its Inspector can verify the instrument."
+                    ? "Select the requested Studio Grand, Retro Synth or Alchemy track before import so its Inspector can verify the instrument."
                     : "target_track must be positively observed as a Software Instrument track."
                 return jsonToolTextResult(refusal, isError: true)
             }

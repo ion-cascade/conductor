@@ -49,7 +49,9 @@ struct AlchemySampleReadbackTests {
 
     private func fixture(_ run: (URL, URL, URL, URL) throws -> Void) throws {
         let manager = FileManager.default
-        let root = manager.temporaryDirectory.resolvingSymlinksInPath()
+        let temp = try #require(realpath(manager.temporaryDirectory.path, nil))
+        defer { free(temp) }
+        let root = URL(fileURLWithPath: String(cString: temp), isDirectory: true)
             .appendingPathComponent("SampleReadback-" + UUID().uuidString, isDirectory: true)
         let original = root.appendingPathComponent("Music/Tone.wav")
         let exported = root.appendingPathComponent("Fresh/Copy.acp")

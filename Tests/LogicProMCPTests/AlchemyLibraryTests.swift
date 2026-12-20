@@ -12,7 +12,9 @@ struct AlchemyLibraryTests {
 
     private func fixture(_ run: (AlchemyLibrary, URL) throws -> Void) throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.resolvingSymlinksInPath()
+        let temp = try #require(realpath(fm.temporaryDirectory.path, nil))
+        defer { free(temp) }
+        let root = URL(fileURLWithPath: String(cString: temp), isDirectory: true)
             .appendingPathComponent("Alchemy-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }

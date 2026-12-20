@@ -1,0 +1,290 @@
+@preconcurrency import ApplicationServices
+import Foundation
+import MCP
+
+struct AlchemyRequest {
+    static let reads: Set<String> = ["get_alchemy_state", "list_alchemy_presets"]
+    private static let extra: [String: Set<String>] = [
+        "get_alchemy_state": ["open_editor", "close_editor"], "list_alchemy_presets": ["query", "offset", "limit"],
+        "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
+        "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
+        "import_alchemy_audio": ["path", "source", "mode"],
+    ]
+    static let commands = Set(extra.keys)
+    let writing: Bool
+    let open: Bool
+    let close: Bool
+    let strings: [String: String]
+    var changes: [String: Any] = [:]
+    var offset = 0
+    var limit = 50
+
+    init?(_ command: String, _ params: [String: Value]) {
+        guard let specific = Self.extra[command] else { return nil }
+        writing = !Self.reads.contains(command)
+        var required: Set<String> = command == "list_alchemy_presets" ? [] : ["project_ref", "target_ref"]
+        if writing {
+            required.formUnion(["instrument_ref", "expected_snapshot"])
+            required.formUnion(specific.subtracting(["changes", "confirmed"]))
+        }
+        let keys = Set(params.keys)
+        guard keys.isSubset(of: required.union(specific)), required.isSubset(of: keys) else { return nil }
+        strings = params.compactMapValues { value in
+            if case .string(let string) = value { return string }
+            return nil
+        }
+        for key in required {
+            guard let text = strings[key], !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        }
+        func flag(_ key: String) -> Bool? {
+            guard let raw = params[key] else { return false }
+            if case .bool(let v) = raw { return v }
+            return nil
+        }
+        guard let a = flag("open_editor"), let b = flag("close_editor"), !(a && b) else { return nil }
+        open = a
+        close = b
+        switch command {
+        case "list_alchemy_presets":
+            if params["query"] != nil && strings["query"] == nil { return nil }
+            if let raw = params["offset"] {
+                guard case .int(let value) = raw, value >= 0 else { return nil }
+                offset = value
+            }
+            if let raw = params["limit"] {
+                guard case .int(let value) = raw, (1...100).contains(value) else { return nil }
+                limit = value
+            }
+        case "initialize_alchemy":
+            guard flag("confirmed") == true else { return nil }
+        case "edit_alchemy_patch":
+            guard case .object(let object) = params["changes"], (1...128).contains(object.count),
+                  let bytes = try? JSONEncoder().encode(object),
+                  let decoded = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any] else { return nil }
+            changes = decoded
+        case "import_alchemy_audio":
+            guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
+                  strings["mode"] == "granular" else { return nil }
+        default: break
+        }
+    }
+}
+
+@MainActor
+private enum AlchemySession {
+    struct Binding {
+        let project: String
+        let track: String
+        let instrument: String
+        let slot: AXUIElement
+        let snapshot: String
+        let sampleDigest: String?
+    }
+    static var current: Binding?
+}
+
+extension PluginsDispatcher {
+    @MainActor
+    static func alchemy(command: String, params: [String: Value], cache: StateCache, targetRegistry: TargetRegistry?,
+                        gate: VerifiedOpGate, liveTrackNames: (@Sendable () -> [Int: String]?)?,
+                        traceID: TraceID?) async -> CallTool.Result {
+        let operation = "plugin." + command
+        func refuse(_ error: HonestContract.FailureError, _ hint: String, reason: String? = nil,
+                    restored: Bool? = nil) -> CallTool.Result {
+            var extras: [String: Any] = ["operation": operation, "verified": false, "write_attempted": false]
+            extras["reason"] = reason
+            extras["ui_restored"] = restored
+            return toolTextResult(.error(HonestContract.encodeStateC(error: error, hint: hint, extras: extras)))
+        }
+        guard let request = AlchemyRequest(command, params) else {
+            return refuse(.invalidParams, "Check this command’s required fields and types. Use only one editor action per request.")
+        }
+        let args = request.strings
+        let library = AlchemyLibrary()
+        if command == "list_alchemy_presets" {
+            do {
+                var report = try library.list(query: args["query"] ?? "", offset: request.offset, limit: request.limit)
+                report["operation"] = operation
+                report["state"] = "A"
+                report["verified"] = true
+                report["success"] = true
+                report["write_attempted"] = false
+                return toolTextResult(ResourceHandlers.encodeJSONObject(report))
+            } catch {
+                return refuse(.readbackUnavailable, "Check that the Alchemy preset folders are readable.",
+                              reason: (error as? AlchemyLibrary.Failure)?.rawValue)
+            }
+        }
+        guard let project = args["project_ref"], let track = args["target_ref"] else {
+            return refuse(.invalidParams, "Use the current project and track references.")
+        }
+        guard gate.tryAcquire() else { return refuse(.verifiedOpInProgress, "Another verified editor operation is in progress.") }
+        defer { gate.release() }
+        let resolved: TargetRefResolver.Resolved
+        switch await resolveAlchemyTrack(params, registry: targetRegistry, cache: cache, operation: operation) {
+        case .failure(let result):
+            let text = result.content.compactMap { item -> String? in
+                if case .text(let text, _, _) = item { return text }
+                return nil
+            }.first
+            guard let text, var payload = decodedJSONObject(text), payload["state"] as? String == "C" else {
+                return refuse(.readbackUnavailable, "Refresh the project and track references.")
+            }
+            payload["verified"] = false
+            payload["write_attempted"] = false
+            payload["operation"] = operation
+            return toolTextResult(ResourceHandlers.encodeJSONObject(payload), isError: true)
+        case .success(let value): resolved = value
+        }
+        guard let reference = resolved.reference, let binding = resolved.binding,
+              let physical = binding.physicalTrack, let targetRegistry,
+              let slot = AlchemySlot.acquire(physical: physical, index: resolved.index, name: binding.descriptor.trackName),
+              liveTrackNames == nil || liveTrackNames?()?.values.filter({ $0 == slot.name }).count == 1 else {
+            AlchemySession.current = nil
+            return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
+        }
+        var issuedDigest: String?
+        if request.writing {
+            guard let current = AlchemySession.current, current.project == project, current.track == track,
+                  current.instrument == args["instrument_ref"], CFEqual(current.slot, slot.group) else {
+                return refuse(.staleTargetReference, "Read fresh Alchemy state before editing this instrument.")
+            }
+            issuedDigest = current.sampleDigest
+            guard current.snapshot == args["expected_snapshot"] else {
+                return refuse(.staleSnapshot, "Use the snapshot from the latest Alchemy read.")
+            }
+        }
+        AlchemySession.current = nil
+        var source: AlchemyNative?
+        var saved = false
+        var recorded = false
+        var extras: [String: Any] = [:]
+        var preset: AlchemyLibrary.Preset?
+        var sample: AlchemyLibrary.Sample?
+        do {
+            if let name = args["name"] { try library.preflight(name: name) }
+            if let id = args["preset_id"] { preset = try library.load(id: id) }
+            if let path = args["path"] { sample = try library.sample(path: path) }
+            let native = try await AlchemyNative.acquire(slot: slot, openEditor: request.open)
+            source = native
+            let initial = try await native.readback()
+            let before = initial.patch
+            if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest) {
+                return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
+            }
+            var expected = before
+            var observation = before
+            var observedDigest = initial.sampleDigest
+            var sourceDigests = initial.sourceDigests
+            var expectedDigest = initial.sampleDigest
+            switch command {
+            case "initialize_alchemy":
+                try await native.initialize()
+            case "save_alchemy_patch":
+                guard let name = args["name"], native.holdsTarget(),
+                      OperationTraceContext.claimDeadlineEffect("alchemy_publish_patch", rejectTaskCancellationWithoutContext: true)
+                else { throw AlchemyNative.Failure.unavailable("save_authority") }
+                let result = try library.save(name: name, data: before.data)
+                saved = true
+                guard try AlchemyPatch(data: result.data).snapshot == before.snapshot else {
+                    throw AlchemyNative.Failure.unavailable("saved_patch_changed")
+                }
+                extras["saved_preset"] = result.report
+            case "load_alchemy_preset":
+                guard let preset else { throw AlchemyLibrary.Failure.stalePreset }
+                expected = try AlchemySampleReadback.canonical(AlchemyPatch(data: preset.data), exportedAt: nil)
+                expectedDigest = try AlchemySampleReadback.sampleDigest(expected)
+                try await native.load(expected, named: preset.name)
+                extras["loaded_preset"] = preset.report
+            case "edit_alchemy_patch", "import_alchemy_audio":
+                if let sample, let id = args["source"], let mode = args["mode"] {
+                    try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
+                    extras["sample"] = sample.report
+                } else {
+                    try expected.apply(changes: request.changes)
+                }
+                expectedDigest = try AlchemySampleReadback.sampleDigest(expected)
+                if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
+            default: break
+            }
+            if native.submitted || saved {
+                await recordClaimedWriteBoundary(traceID)
+                recorded = true
+            }
+            if native.submitted {
+                let after = try await native.readback()
+                observation = after.patch
+                observedDigest = after.sampleDigest
+                sourceDigests = after.sourceDigests
+                if command == "initialize_alchemy" {
+                    guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
+                } else if observation.snapshot != expected.snapshot || observedDigest != expectedDigest {
+                    throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
+                }
+                if let sample {
+                    guard try library.sample(path: sample.url.path).sha256 == sample.sha256 else {
+                        throw AlchemyNative.Failure.unavailable("sample_changed")
+                    }
+                }
+            }
+            guard await targetRegistry.resolve(reference) != nil,
+                  await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
+                  native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
+            let setting = try native.presetName()
+            if request.close {
+                guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }
+            }
+            let id = "alc_" + UUID().uuidString.lowercased()
+            if !request.close {
+                AlchemySession.current = .init(project: project, track: track, instrument: id, slot: slot.group,
+                                               snapshot: observation.snapshot, sampleDigest: observedDigest)
+            }
+            var result = observation.report()
+            result["sample_digest"] = observedDigest
+            result["source_digests"] = sourceDigests
+            result.merge(extras) { _, value in value }
+            result.merge([
+                "operation": operation, "state": "A", "verified": true, "success": true,
+                "write_attempted": native.submitted || saved, "changed": before.snapshot != observation.snapshot,
+                "instrument": "Alchemy", "profile": "logic13.alchemy.acp.v166", "preset": setting,
+                "snapshot_hash": observation.snapshot, "instrument_ref": id, "project_ref": project, "target_ref": track,
+                "editor_opened": native.openedEditor, "editor_closed": request.close, "editor_retained": !request.close,
+                "ui_restored": !native.openedEditor && !request.close,
+                "verify_source": "native_alchemy_save_copy",
+            ]) { _, value in value }
+            return toolTextResult(ResourceHandlers.encodeJSONObject(result))
+        } catch {
+            let attempted = saved || source?.submitted == true || (error as? AlchemyLibrary.Failure) == .unverified
+            if attempted && !recorded { await recordClaimedWriteBoundary(traceID) }
+            var restored = (error as? AlchemyNative.AcquisitionFailure)?.uiRestored ?? source?.panelRestored ?? true
+            if let source, source.openedEditor, restored { restored = await source.close() }
+            let reason: String
+            if case AlchemyNative.Failure.unavailable(let key) = error { reason = key }
+            else if let failure = error as? AlchemySampleReadback.Failure { reason = failure.rawValue }
+            else if let failure = error as? AlchemyLibrary.Failure { reason = failure.rawValue }
+            else if let failure = error as? AlchemyNative.AcquisitionFailure { reason = failure.reason }
+            else if let failure = error as? AlchemyPatch.Failure { reason = String(describing: failure) }
+            else { reason = "alchemy_observation_unavailable" }
+            if attempted {
+                return toolTextResult(ResourceHandlers.encodeJSONObject([
+                    "operation": operation, "state": "B", "success": false, "verified": false, "write_attempted": true,
+                    "ui_restored": restored, "safe_to_retry": false, "reason": reason,
+                    "hint": "Inspect the setting and read fresh state before taking any further action.",
+                ]))
+            }
+            if error is AlchemyPatch.Failure {
+                return refuse(.invalidParams, "Check the patch layout, available controls, units and supported choices.",
+                              reason: reason, restored: restored)
+            }
+            return refuse(.readbackUnavailable,
+                          "Check the Alchemy editor and preset. Keep Logic stopped, with one unlinked editor and no other dialogs.",
+                          reason: reason, restored: restored)
+        }
+    }
+
+    nonisolated private static func resolveAlchemyTrack(_ params: [String: Value], registry: TargetRegistry?,
+                                                       cache: StateCache, operation: String) async -> TargetRefResolver.Outcome {
+        await TargetRefResolver.resolveMutationIndex(params, targetRegistry: registry, cache: cache,
+            operation: operation, invalidIndexResult: toolInvalidParamsResult("A track target_ref is required."))
+    }
+}
