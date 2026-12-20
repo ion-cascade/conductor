@@ -7,6 +7,22 @@ import Testing
 struct AlchemyPatchTests {
     private typealias Patch = AlchemyPatch
 
+    @Test func extensionControlsBindTheirOwnSourceAndRespectEngineState() throws {
+        let extensionRows = ["<extensions>", "A-NsTun = 0.5000", "B-NsTun = 0.5000",
+                             "A-VAWideUnison = 1", "MorAutoGain = 0", "MorTimeAlign = 1",
+                             "OutputLimiterOn = 1", "SAArpCycleReset = 1", "S2ArpCycleReset = 1"]
+        let text = example().replacingOccurrences(of: "<extensions>", with: extensionRows.joined(separator: "\r\n"))
+        var patch = try parse(text)
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["source.a.noise.tune": 0.5625]) }
+        try patch.apply(changes: ["source.a.noise.enabled": true, "source.a.noise.tune": 0.5625,
+                                  "source.a.oscillator.wide_unison": false, "morph.auto_gain": true,
+                                  "morph.time_align": false, "arp.b.cycle_reset": false])
+        for line in ["A-NsTun = 0.5625", "B-NsTun = 0.5000", "A-VAWideUnison = 0", "MorAutoGain = 1",
+                     "MorTimeAlign = 0", "OutputLimiterOn = 1", "SAArpCycleReset = 1", "S2ArpCycleReset = 0"] {
+            #expect(patch.lines.contains(line))
+        }
+    }
+
     @Test func partialEffectsRespectSourceSlotAndActivity() throws {
         let rows = ["SAdMode = 0", "SAdE2On = 0", "SAdEfT2 = 0", "SAdEP5 = 0.0000", "SAdEP4 = 0.5000"]
         let text = example().replacingOccurrences(of: rows[0], with: rows.joined(separator: "\r\n"))

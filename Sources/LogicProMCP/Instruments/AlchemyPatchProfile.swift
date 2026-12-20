@@ -207,11 +207,24 @@ extension AlchemyPatch {
                 try add(prefix + "attack", "LfoAttck")
                 try add(prefix + "delay", "LfoDelay")
                 try add(prefix + "phase", "LfoPhase")
+            case "extensions":
+                // Logic writes these at the end of the export, outside
+                // both the source blocks and the main morph section.
+                try optional("morph.auto_gain", "MorAutoGain", .toggle)
+                try optional("morph.time_align", "MorTimeAlign", .toggle)
+                try optional("master.output_limiter", "OutputLimiterOn", .toggle)
+                try optional("arp.global.cycle_reset", "SAArpCycleReset", .toggle)
+                for (index, source) in sourceIDs.enumerated() {
+                    let key = source.uppercased()
+                    let prefix = "source.\(source)."
+                    try optional(prefix + "noise.tune", key + "-NsTun")
+                    try optional(prefix + "oscillator.wide_unison", key + "-VAWideUnison", .toggle)
+                    try optional(prefix + "granular.sync", "S\(index + 1)GrSync", .toggle)
+                    try optional("arp.\(source).cycle_reset", "S\(index + 1)ArpCycleReset", .toggle)
+                }
             case "morph":
                 try add("morph.mode", "MorAll", .mode(["0", "1", "2", "3", "4", "5"]))
                 try add("morph.linear_mode", "MorLinMd", .mode(["0", "1", "2"]))
-                try optional("morph.auto_gain", "MorAutoGain", .toggle)
-                try optional("morph.time_align", "MorTimeAlign", .toggle)
                 for (id, key) in [("time", "Time"), ("pitch", "Ptch"), ("additive", "Add"),
                                   ("spectral", "Spec"), ("filter", "Filt"), ("granular", "Gran")] {
                     try optional("morph." + id + ".x", "Mor" + key + "X")
