@@ -326,6 +326,16 @@ enum SemanticOracleTable {
     /// mutating spec, is DISJOINT from the covered set, and carries a reason —
     /// and remains separate from `conductorWriteQualificationCases`.
     static let structurallyUnverifiedMutatingOperationIDs: [OperationID: String] = [
+        .pluginsInitializeAlchemy:
+            "The generic sweep has no independently observed initial Alchemy setting. Verify the initialised patch and sound on the native fixture.",
+        .pluginsLoadAlchemyPreset:
+            "The generic sweep cannot bind a selected preset to an independent Alchemy export. Verify identity and recalled audio on the native fixture.",
+        .pluginsEditAlchemyPatch:
+            "Independent Alchemy parameter, routing and audio observations require a native project with a fixed MIDI passage.",
+        .pluginsImportAlchemyAudio:
+            "The generic sweep has no independent sample or source witness. Verify imported audio, source identity and playback after reopening.",
+        .pluginsSaveAlchemyPatch:
+            "The generic sweep cannot recall a saved Alchemy patch into a second instance. Verify the saved file, recalled state and controlled audio separately.",
         .pluginsInitializeRetroSynth:
             "The generic sweep lacks an independent factory-initialized Retro Synth witness; qualification requires the native release fixture.",
         .pluginsSetRetroSynthParameter:
@@ -610,6 +620,8 @@ enum SemanticOracleTable {
         midiListPorts,
         midiReadSelectedRegionEvents,
         midiGetRegionNotes,
+        pluginsListAlchemyPresets,
+        pluginsGetAlchemyState,
         pluginsGetRetroSynthState,
         pluginsGetGainAutomation,
         tracksListLibrary,

@@ -541,6 +541,13 @@ struct OperationRegistryTests {
         ("logic_plugins", "plugins.set_preset_verified", "set_preset_verified", .mutating, .medium, .readbackRequired),
         ("logic_plugins", "plugins.set_sidechain_verified", "set_sidechain_verified", .mutating, .medium, .readbackRequired),
         ("logic_plugins", "plugins.set_bypass_verified", "set_bypass_verified", .mutating, .medium, .readbackRequired),
+        ("logic_plugins", "plugins.list_alchemy_presets", "list_alchemy_presets", .readOnly, .medium, .readbackRequired),
+        ("logic_plugins", "plugins.get_alchemy_state", "get_alchemy_state", .readOnly, .long, .readbackRequired),
+        ("logic_plugins", "plugins.initialize_alchemy", "initialize_alchemy", .mutating, .long, .readbackRequired),
+        ("logic_plugins", "plugins.load_alchemy_preset", "load_alchemy_preset", .mutating, .long, .readbackRequired),
+        ("logic_plugins", "plugins.edit_alchemy_patch", "edit_alchemy_patch", .mutating, .long, .readbackRequired),
+        ("logic_plugins", "plugins.import_alchemy_audio", "import_alchemy_audio", .mutating, .long, .readbackRequired),
+        ("logic_plugins", "plugins.save_alchemy_patch", "save_alchemy_patch", .mutating, .long, .readbackRequired),
         ("logic_plugins", "plugins.get_retro_synth_state", "get_retro_synth_state", .readOnly, .long, .readbackRequired),
         ("logic_plugins", "plugins.initialize_retro_synth", "initialize_retro_synth", .mutating, .long, .readbackRequired),
         ("logic_plugins", "plugins.set_retro_synth_parameter", "set_retro_synth_parameter", .mutating, .long, .readbackRequired),
@@ -574,6 +581,16 @@ struct OperationRegistryTests {
 
     @Test("all small-tool metadata matches current runtime truth")
     func smallToolMetadata() throws {
+        let confirms: Set<OperationID> = [.systemClearTraces, .pluginsInitializeRetroSynth, .pluginsInitializeAlchemy]
+        let targeted: Set<OperationID> = [
+            .pluginsGetHostParameterManifest, .pluginsGetParamVerified, .pluginsGetChannelEQStateVerified,
+            .pluginsPlanParameterChanges, .pluginsSetParamVerified, .pluginsSetEQBandVerified, .pluginsInsertVerified,
+            .pluginsGetPresetVerified, .pluginsGetSidechainVerified, .pluginsSetPresetVerified, .pluginsSetSidechainVerified,
+            .pluginsSetBypassVerified, .pluginsGetGainAutomation, .pluginsSetGainAutomationPoint,
+            .pluginsGetRetroSynthState, .pluginsInitializeRetroSynth, .pluginsSetRetroSynthParameter,
+            .pluginsGetAlchemyState, .pluginsInitializeAlchemy, .pluginsLoadAlchemyPreset, .pluginsEditAlchemyPatch,
+            .pluginsImportAlchemyAudio, .pluginsSaveAlchemyPatch,
+        ]
         for entry in Self.smallToolCommands {
             let tool = try #require(ToolID(rawValue: entry.tool))
             let id = try #require(OperationID(rawValue: entry.id))
@@ -582,20 +599,8 @@ struct OperationRegistryTests {
             #expect(spec.tool == tool)
             #expect(spec.command == entry.command)
             #expect(spec.mutability == entry.mutability)
-            #expect(spec.confirmation == (id == .systemClearTraces || id == .pluginsInitializeRetroSynth ? .l2 : .none))
-            #expect(spec.target == (
-                id == .pluginsGetHostParameterManifest || id == .pluginsGetParamVerified
-                    || id == .pluginsGetChannelEQStateVerified || id == .pluginsPlanParameterChanges
-                    || id == .pluginsSetParamVerified
-                    || id == .pluginsSetEQBandVerified || id == .pluginsInsertVerified
-                    || id == .pluginsGetPresetVerified || id == .pluginsGetSidechainVerified
-                    || id == .pluginsSetPresetVerified || id == .pluginsSetSidechainVerified
-                    || id == .pluginsSetBypassVerified || id == .pluginsGetGainAutomation
-                    || id == .pluginsGetRetroSynthState || id == .pluginsInitializeRetroSynth
-                    || id == .pluginsSetRetroSynthParameter || id == .pluginsSetGainAutomationPoint
-                    ? .acceptsStableTarget
-                    : .none
-            ))
+            #expect(spec.confirmation == (confirms.contains(id) ? .l2 : .none))
+            #expect(spec.target == (targeted.contains(id) ? .acceptsStableTarget : .none))
             #expect(spec.verification == entry.verification)
             #expect(spec.retry == .neverAutomatic)
             #expect(spec.deadline == entry.deadline)
@@ -818,6 +823,7 @@ struct OperationRegistryTests {
         ("logic_project", "export_score_musicxml", .l2),
         ("logic_project", "export_adm_bwf", .l2),
         ("logic_project", "export_resume", .l2),
+        ("logic_plugins", "initialize_alchemy", .l2),
         ("logic_plugins", "initialize_retro_synth", .l2),
         ("logic_mixer", "insert_plugin", .l2),
         ("logic_system", "clear_traces", .l2),

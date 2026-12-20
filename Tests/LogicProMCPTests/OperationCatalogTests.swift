@@ -180,6 +180,13 @@ struct OperationCatalogTests {
         .pluginsGetHostParameterManifest: [
             "expected_build_fingerprint", "insert", "plugin", "plugin_id", "plugin_name",
         ],
+        .pluginsListAlchemyPresets: ["query", "offset", "limit"],
+        .pluginsGetAlchemyState: ["open_editor", "close_editor"],
+        .pluginsInitializeAlchemy: ["instrument_ref", "expected_snapshot", "confirmed"],
+        .pluginsLoadAlchemyPreset: ["instrument_ref", "expected_snapshot", "preset_id"],
+        .pluginsEditAlchemyPatch: ["instrument_ref", "expected_snapshot", "changes"],
+        .pluginsImportAlchemyAudio: ["instrument_ref", "expected_snapshot", "source", "path", "mode"],
+        .pluginsSaveAlchemyPatch: ["instrument_ref", "expected_snapshot", "name"],
         .pluginsGetRetroSynthState: ["options_for", "open_editor", "close_editor"],
         .pluginsInitializeRetroSynth: ["confirmed"],
         .pluginsSetRetroSynthParameter: ["instrument_ref", "expected_snapshot", "param", "unit", "value"],

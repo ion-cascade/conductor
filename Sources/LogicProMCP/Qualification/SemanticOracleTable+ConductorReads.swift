@@ -1,10 +1,40 @@
 extension SemanticOracleTable {
     static let conductorReceiptOnlyReadIDs: Set<OperationID> = [
+        .pluginsListAlchemyPresets, .pluginsGetAlchemyState,
         .pluginsGetRetroSynthState, .pluginsGetPresetVerified, .pluginsGetSidechainVerified, .projectGetPatternStep,
         .projectScanRegions, .projectGetRegionSmartTempo, .projectGetRegionGain, .projectGetRegionFade, .tracksGetPanAutomation, .tracksGetVolumeAutomation,
         .midiGetRegionNotes, .pluginsGetGainAutomation,
         .projectCapturePatternGrid, .projectGetChordTrack, .projectGetSessionPlayer, .projectSearchBrowserPatches,
     ]
+
+    static let pluginsListAlchemyPresets = receiptOnlyRead(
+        .pluginsListAlchemyPresets, operation: "plugin.list_alchemy_presets",
+        constraints: [
+            .integerMinimum(key: "total", min: 0),
+            .integerMinimum(key: "offset", min: 0),
+            .arrayElements(key: "presets", constraints: [
+                .typedField(key: "preset_id", type: .string),
+                .typedField(key: "name", type: .string),
+                .typedField(key: "category", type: .string),
+                .typedField(key: "origin", type: .string),
+            ]),
+        ],
+        reason: "The generic sweep does not independently inventory the installed Alchemy libraries or verify which sounds match the query."
+    )
+
+    static let pluginsGetAlchemyState = receiptOnlyRead(
+        .pluginsGetAlchemyState, operation: "plugin.get_alchemy_state",
+        constraints: [
+            .valueEquals(key: "profile", expected: .string("logic13.alchemy.acp.v166")),
+            .valueEquals(key: "instrument", expected: .string("Alchemy")),
+            .typedField(key: "project_ref", type: .string),
+            .typedField(key: "target_ref", type: .string),
+            .typedField(key: "instrument_ref", type: .string),
+            .typedField(key: "snapshot_hash", type: .string),
+            .typedField(key: "parameters", type: .object),
+        ],
+        reason: "The generic sweep has no independent Alchemy export from the selected instrument. Compare the native setting and audio after reopening."
+    )
 
     static let pluginsGetRetroSynthState = receiptOnlyRead(
         .pluginsGetRetroSynthState, operation: "plugin.get_retro_synth_state",

@@ -77,6 +77,8 @@ struct OperationRegistryCoverageTests {
             .mixerSetSendBypassVerified,
             .mixerSetSendLevelVerified,
             .mixerSetSendModeVerified,
+            .pluginsInitializeAlchemy, .pluginsLoadAlchemyPreset, .pluginsEditAlchemyPatch,
+            .pluginsImportAlchemyAudio, .pluginsSaveAlchemyPatch,
             .pluginsInitializeRetroSynth, .pluginsSetRetroSynthParameter,
             .pluginsSetParamVerified,
             .pluginsSetEQBandVerified,
@@ -126,6 +128,7 @@ struct OperationRegistryCoverageTests {
              .pluginsGetChannelEQStateVerified, .pluginsPlanParameterChanges,
              .mixerGetOutputVerified, .mixerGetInputBusVerified,
              .mixerGetSendDestinationVerified, .mixerGetSendBypassVerified,
+             .pluginsGetAlchemyState,
              .pluginsGetRetroSynthState, .pluginsGetSidechainVerified, .pluginsGetPresetVerified, .pluginsGetGainAutomation,
              .tracksGetPanAutomation, .tracksGetVolumeAutomation].contains($0.id)
                 ? $0.target == .acceptsStableTarget : $0.target == .none

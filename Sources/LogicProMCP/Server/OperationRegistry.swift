@@ -58,6 +58,13 @@ enum OperationID: String, CaseIterable, Codable, Sendable, Hashable {
     case systemSetupArmKey = "system.setup_arm_key"
     case systemSetupMIDIKeyCommands = "system.setup_midi_key_commands"
     case systemSetupControlSurface = "system.setup_control_surface"
+    case pluginsListAlchemyPresets = "plugins.list_alchemy_presets"
+    case pluginsGetAlchemyState = "plugins.get_alchemy_state"
+    case pluginsInitializeAlchemy = "plugins.initialize_alchemy"
+    case pluginsLoadAlchemyPreset = "plugins.load_alchemy_preset"
+    case pluginsEditAlchemyPatch = "plugins.edit_alchemy_patch"
+    case pluginsImportAlchemyAudio = "plugins.import_alchemy_audio"
+    case pluginsSaveAlchemyPatch = "plugins.save_alchemy_patch"
     case pluginsGetRetroSynthState = "plugins.get_retro_synth_state"
     case pluginsInitializeRetroSynth = "plugins.initialize_retro_synth"
     case pluginsSetRetroSynthParameter = "plugins.set_retro_synth_parameter"
@@ -394,6 +401,8 @@ enum OperationRegistry {
             "system.setup_arm_key", "system.setup_midi_key_commands", "system.setup_control_surface",
         ],
         ToolID.logicPlugins.rawValue: [
+            "plugins.list_alchemy_presets", "plugins.get_alchemy_state", "plugins.initialize_alchemy",
+            "plugins.load_alchemy_preset", "plugins.edit_alchemy_patch", "plugins.import_alchemy_audio", "plugins.save_alchemy_patch",
             "plugins.get_retro_synth_state", "plugins.initialize_retro_synth", "plugins.set_retro_synth_parameter",
             "plugins.get_inventory", "plugins.get_gain_automation", "plugins.set_gain_automation_point", "plugins.get_host_parameter_manifest", "plugins.get_param_verified", "plugins.get_sidechain_verified", "plugins.set_sidechain_verified", "plugins.get_preset_verified", "plugins.set_preset_verified", "plugins.set_bypass_verified", "plugins.get_channel_eq_state_verified", "plugins.plan_parameter_changes", "plugins.set_param_verified", "plugins.set_eq_band_verified", "plugins.insert_verified",
         ],
@@ -458,6 +467,8 @@ enum OperationRegistry {
             "setup_arm_key", "setup_midi_key_commands", "setup_control_surface",
         ],
         ToolID.logicPlugins.rawValue: [
+            "list_alchemy_presets", "get_alchemy_state", "initialize_alchemy",
+            "load_alchemy_preset", "edit_alchemy_patch", "import_alchemy_audio", "save_alchemy_patch",
             "get_retro_synth_state", "initialize_retro_synth", "set_retro_synth_parameter",
             "get_inventory", "get_gain_automation", "set_gain_automation_point", "get_host_parameter_manifest", "get_param_verified", "get_sidechain_verified", "set_sidechain_verified", "get_preset_verified", "set_preset_verified", "set_bypass_verified", "get_channel_eq_state_verified", "plan_parameter_changes", "set_param_verified", "set_eq_band_verified", "insert_verified",
         ],
@@ -556,7 +567,14 @@ enum OperationRegistry {
     /// contract instead of inheriting misleading legacy-index metadata. Existing
     /// legacy/corroborated commands are unchanged; the target-ref kill switch
     /// continues to refuse this physical-only command rather than invent a fallback.
-    static let refRequiredOperationIDs: Set<OperationID> = [.pluginsInitializeRetroSynth, .pluginsSetRetroSynthParameter, .mixerSetInputBusVerified, .mixerSetSendOutputVerified, .mixerSetSendBypassVerified, .mixerSetSendLevelVerified, .mixerSetSendModeVerified, .midiExportTrackMIDI, .midiReadTrackNotes, .pluginsSetBypassVerified, .tracksCreatePanAutomation, .tracksSetPanAutomationPoint]
+    static let refRequiredOperationIDs: Set<OperationID> = [
+        .pluginsInitializeAlchemy, .pluginsLoadAlchemyPreset, .pluginsEditAlchemyPatch,
+        .pluginsImportAlchemyAudio, .pluginsSaveAlchemyPatch,
+        .pluginsInitializeRetroSynth, .pluginsSetRetroSynthParameter,
+        .mixerSetInputBusVerified, .mixerSetSendOutputVerified, .mixerSetSendBypassVerified,
+        .mixerSetSendLevelVerified, .mixerSetSendModeVerified, .midiExportTrackMIDI, .midiReadTrackNotes,
+        .pluginsSetBypassVerified, .tracksCreatePanAutomation, .tracksSetPanAutomationPoint,
+    ]
 
     /// The corroboration parameter. NOT `name`: several target-bearing ops
     /// already spend `name` on an operand (`tracks.rename`'s NEW name,
@@ -804,6 +822,25 @@ enum OperationRegistry {
             capability: CapabilityID(rawValue: entry.0.rawValue)
         )
     } + ([
+        (.pluginsListAlchemyPresets, "list_alchemy_presets", Mutability.readOnly, DeadlineClass.medium,
+         VerificationPolicy.readbackRequired, TargetPolicy.none, ["query", "offset", "limit"]),
+        (.pluginsGetAlchemyState, "get_alchemy_state", Mutability.readOnly, DeadlineClass.long,
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget, ["open_editor", "close_editor"]),
+        (.pluginsInitializeAlchemy, "initialize_alchemy", Mutability.mutating, DeadlineClass.long,
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
+         ["instrument_ref", "expected_snapshot", "confirmed"]),
+        (.pluginsLoadAlchemyPreset, "load_alchemy_preset", Mutability.mutating, DeadlineClass.long,
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
+         ["instrument_ref", "expected_snapshot", "preset_id"]),
+        (.pluginsEditAlchemyPatch, "edit_alchemy_patch", Mutability.mutating, DeadlineClass.long,
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
+         ["instrument_ref", "expected_snapshot", "changes"]),
+        (.pluginsImportAlchemyAudio, "import_alchemy_audio", Mutability.mutating, DeadlineClass.long,
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
+         ["instrument_ref", "expected_snapshot", "path", "source", "mode"]),
+        (.pluginsSaveAlchemyPatch, "save_alchemy_patch", Mutability.mutating, DeadlineClass.long,
+         VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
+         ["instrument_ref", "expected_snapshot", "name"]),
         (.pluginsGetRetroSynthState, "get_retro_synth_state", Mutability.readOnly, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget, ["options_for", "open_editor", "close_editor"]),
         (.pluginsInitializeRetroSynth, "initialize_retro_synth", Mutability.mutating, DeadlineClass.long,
@@ -927,7 +964,7 @@ enum OperationRegistry {
             tool: .logicPlugins,
             command: entry.1,
             mutability: entry.2,
-            confirmation: entry.0 == .pluginsInitializeRetroSynth ? .l2 : .none,
+            confirmation: entry.0 == .pluginsInitializeRetroSynth || entry.0 == .pluginsInitializeAlchemy ? .l2 : .none,
             target: entry.5,
             verification: entry.4,
             retry: .neverAutomatic,

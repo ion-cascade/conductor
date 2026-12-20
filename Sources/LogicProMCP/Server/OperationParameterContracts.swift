@@ -28,6 +28,8 @@ enum ParamKind: String, Sendable, Equatable {
     case integer
     /// `doubleParamOrNil`: a number or a numeric string.
     case number
+    /// A JSON integer without string coercion.
+    case jsonInteger = "JSON integer"
     /// A JSON number without string coercion.
     case jsonNumber = "JSON number"
     /// `stringParam`: a string, number or boolean, read as text.
@@ -56,6 +58,8 @@ enum ParamKind: String, Sendable, Equatable {
             return .object(["anyOf": .array([.object(["type": "integer"]), .object(["type": "string"])])])
         case .number:
             return .object(["anyOf": .array([.object(["type": "number"]), .object(["type": "string"])])])
+        case .jsonInteger:
+            return .object(["type": "integer"])
         case .jsonNumber:
             return .object(["type": "number"])
         case .scalar:
@@ -82,7 +86,7 @@ enum ParamKind: String, Sendable, Equatable {
         switch self {
         case .object, .array, .listOrString, .boolean:
             return .int(7)
-        case .jsonNumber:
+        case .jsonInteger, .jsonNumber:
             return .string("1")
         default:
             return .object(["not": "this kind"])
@@ -200,6 +204,16 @@ extension OperationRegistry {
         "projects": .array([.string("/tmp/lpm-957.logicx")]),
         "output_root": .string("/tmp/lpm-957-out"), "outputRoot": .string("/tmp/lpm-957-out"),
     ]
+
+    /// Every Alchemy change binds both the track and the currently observed patch.
+    private static func alchemyWrite(_ operands: [String: ParamRule]) -> OperationParameterContract {
+        var params: [String: ParamRule] = [
+            "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,
+            "instrument_ref": .enforced(.string, "alc_reference"), "expected_snapshot": .enforced(.string, "snapshot"),
+        ]
+        params.merge(operands) { binding, _ in binding }
+        return .init(params: params, required: params.keys.sorted().map { [$0] })
+    }
 
     /// Commands with parameters. A command with none has no entry.
     static let parameterContracts: [OperationID: OperationParameterContract] = {
@@ -561,6 +575,27 @@ extension OperationRegistry {
                 "path": .enforced(.string, "02 Keyboards/Piano"),
                 "expected_current": .enforced(.string, "Factory Default"),
             ], required: [["target_ref"], ["path"], ["expected_current"]]),
+            "plugins.list_alchemy_presets": .init(params: [
+                "query": .enforced(.string, "Bass"), "offset": .enforced(.jsonInteger, .int(0)),
+                "limit": .enforced(.jsonInteger, .int(50)),
+            ], required: []),
+            "plugins.get_alchemy_state": .init(params: [
+                "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,
+                "open_editor": .enforced(.boolean, .bool(true)),
+                "close_editor": .enforced(.boolean, .bool(false)),
+            ], required: [["project_ref"], ["target_ref"]]),
+            "plugins.initialize_alchemy": alchemyWrite(["confirmed": .enforced(.boolean, .bool(true))]),
+            "plugins.load_alchemy_preset": alchemyWrite([
+                "preset_id": .enforced(.string, .string("acp_" + String(repeating: "a", count: 64))),
+            ]),
+            "plugins.edit_alchemy_patch": alchemyWrite([
+                "changes": .enforced(.object, .object(["filter.1.cutoff": .double(0.5)])),
+            ]),
+            "plugins.import_alchemy_audio": alchemyWrite([
+                "path": .enforced(.string, "/Users/Shared/Music/Tone.wav"),
+                "source": .enforced(.string, "a"), "mode": .enforced(.string, "granular"),
+            ]),
+            "plugins.save_alchemy_patch": alchemyWrite(["name": .enforced(.string, "Fixture Lead")]),
             "plugins.get_retro_synth_state": .init(params: [
                 "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,
                 "options_for": .enforced(.string, "amp_attack"),
