@@ -142,8 +142,9 @@ struct AlchemyPatch: Sendable {
     }
 
     func report() -> [String: Any] {
+        let sources = availableSources
         let routes: [[String: Any]] = fields.keys.sorted().flatMap { id in
-            fields[id]?.routes.map { $0.report(destination: id) } ?? []
+            fields[id]?.routes.map { $0.report(destination: id, sources: sources) } ?? []
         }
         return [
             "snapshot": snapshot,
@@ -164,7 +165,7 @@ struct AlchemyPatch: Sendable {
             "samples": samples,
             "choices": fields.compactMapValues { $0.kind.choices },
             "route_destinations": fields.filter { $0.value.modulatable }.keys.sorted(),
-            "route_sources": availableSources.keys.sorted(),
+            "route_sources": sources.keys.sorted(),
         ]
     }
 

@@ -548,6 +548,42 @@ struct AlchemyPatchTests {
         #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["insert_modulators": totals]) }
     }
 
+    @Test func curveAndSequencerRoutesRequireActiveSlotsAndResolveLegacyDepthEdits() throws {
+        let row = "0.00000000\t0.50000000\t1.00000000\t"
+        let blocks = ["<mseg>", "MsegEnv = 3 2", row, row, row,
+                      "<seq>", "SeqNStep = 2", "Value = 0.100 0.200 ", "Tie =   0     1     ",
+                      "Length =1.000 0.700 ", "Swing = 0.500 0.500 ", "<seq>", "SeqNStep = 7", ""]
+        let text = example().replacingOccurrences(of: "AhdNum = 1",
+            with: "AhdNum = 1\r\nMsgNum = 1\r\nSeqNum = 1") + blocks.joined(separator: "\r\n")
+        func route(_ name: String, _ action: String = "add") -> [String: Any] {
+            ["action": action, "source": name, "destination": "master.pan", "depth": 0.78]
+        }
+        var patch = try parse(text)
+        #expect(patch.availableSources["sequencer.2"] == nil)
+        #expect(patch.availableSources["mseg.2"] == nil)
+        #expect(try parse(text.replacingOccurrences(of: "MsgNum = 1", with: "MsgNum = 2"))
+            .availableSources["mseg.1"] == nil)
+        try patch.apply(changes: ["routes": [route("mseg.1"), route("sequencer.1")]])
+        #expect(patch.fields["master.pan"]?.routes.map { $0.source.type } == [3, 4])
+        let original = patch.data
+        let orphan = try parse(patch.lines.joined(separator: patch.newline)
+            .replacingOccurrences(of: "MsgNum = 1", with: "MsgNum = 2"))
+        let reported = try #require(orphan.report()["routes"] as? [[String: Any]])
+        #expect(reported.contains { $0["source"] as? String == "native.3.0" })
+        #expect(reported.contains { $0["source"] as? String == "sequencer.1" })
+        for name in ["mseg.2", "sequencer.2", "native.4.1"] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [route(name)]]) }
+        }
+        #expect(throws: Patch.Failure.self) {
+            try patch.apply(changes: ["routes": [route("native.4.0", "set"), route("sequencer.1", "set")]])
+        }
+        #expect(patch.data == original)
+        try patch.apply(changes: ["routes": [route("native.4.0", "set"), route("native.3.0", "set")]])
+        let removal = ["action": "remove", "source": "sequencer.1", "destination": "master.pan"]
+        try patch.apply(changes: ["routes": [removal]])
+        #expect(patch.fields["master.pan"]?.routes.map { $0.source.name } == ["mseg.1"])
+    }
+
     @Test func routeRequestsRefuseUnavailableSourcesAndDestinations() throws {
         var patch = try parse()
         let original = patch.data

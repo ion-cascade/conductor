@@ -5,13 +5,17 @@ extension AlchemyPatch {
         let type: Int
         let index: Int
 
+        var rawName: String { "native.\(type).\(index)" }
+
         var name: String {
             switch type {
             case 1: return "lfo.\(index + 1)"
             case 2: return "envelope.\(index + 1)"
+            case 3 where (0..<16).contains(index): return "mseg.\(index + 1)"
+            case 4 where (0..<16).contains(index): return "sequencer.\(index + 1)"
             case 7 where (0..<16).contains(index): return "envelope_follower.\(index + 1)"
             case 6 where index < 8: return "macro.\(index + 1)"
-            default: return "native.\(type).\(index)"
+            default: return rawName
             }
         }
     }
@@ -79,14 +83,15 @@ extension AlchemyPatch {
             return rows.map { indent + $0 } + children.flatMap { $0.rendered(indent: indent + "  ") }
         }
 
-        func report(destination: String) -> [String: Any] {
+        func report(destination: String, sources: [String: Modulator]) -> [String: Any] {
+            let unbound = [3, 4].contains(source.type) && sources[source.name] != source
             var result: [String: Any] = [
-                "source": source.name, "destination": destination,
+                "source": unbound ? source.rawName : source.name, "destination": destination,
                 "mod_map": map, "depth_unit": "normalized",
             ]
             result["depth"] = Double(depth)
             if !children.isEmpty {
-                result["depth_routes"] = children.map { $0.report(destination: "depth") }
+                result["depth_routes"] = children.map { $0.report(destination: "depth", sources: sources) }
             }
             return result
         }
@@ -96,6 +101,23 @@ extension AlchemyPatch {
         var result: [String: Modulator] = [:]
         for section in sections where section.kind == "lfo" || section.kind == "ahdsr" {
             let source = Modulator(type: section.kind == "lfo" ? 1 : 2, index: section.ordinal - 1)
+            result[source.name] = source
+        }
+        let banks = sections.filter { $0.kind == "modulators" }
+        let envelopes = sections.filter { $0.kind == "mseg" }
+        if banks.count == 1, (1...16).contains(envelopes.count),
+           let counts = banks[0].fields["MsgNum"], counts.count == 1,
+           lines[counts[0]] == "MsgNum = \(envelopes.count)",
+           counts[0] < envelopes[0].range.lowerBound,
+           zip(envelopes, envelopes.dropFirst()).allSatisfy({ $0.range.upperBound == $1.range.lowerBound - 1 }) {
+            for item in envelopes where fields["mseg.\(item.ordinal).levels"] != nil {
+                let source = Modulator(type: 3, index: item.ordinal - 1)
+                result[source.name] = source
+            }
+        }
+        for index in 0..<Self.activeSequencers(lines, sections)
+            where fields["sequencer.\(index + 1).steps.values"] != nil {
+            let source = Modulator(type: 4, index: index)
             result[source.name] = source
         }
         for id in Self.followerIDs where fields["envelope_follower.\(id).gain"] != nil {
@@ -123,9 +145,6 @@ extension AlchemyPatch {
                       ? ["action", "source", "destination"] : ["action", "source", "destination", "depth"]) else {
                 throw Failure.invalidValue("routes")
             }
-            guard seen.insert(sourceName + "|" + destination).inserted else {
-                throw Failure.routeConflict(destination)
-            }
             // A native type with no verified creation semantics may still
             // have a measured depth. Resolve only on the bound destination.
             // Never synthesize a modulator from client-supplied integers.
@@ -133,10 +152,16 @@ extension AlchemyPatch {
             if let known = sources[sourceName] {
                 source = known
             } else if action == "set", sourceName.hasPrefix("native."),
-                      let existing = field.routes.first(where: { $0.source.name == sourceName }) {
+                      let existing = field.routes.first(where: {
+                          $0.source.name == sourceName ||
+                          ([3, 4].contains($0.source.type) && $0.source.rawName == sourceName)
+                      }) {
                 source = existing.source
             } else {
                 throw Failure.invalidValue("routes")
+            }
+            guard seen.insert(source.rawName + "|" + destination).inserted else {
+                throw Failure.routeConflict(destination)
             }
             let matches = field.routes.indices.filter { field.routes[$0].source == source }
             switch action {

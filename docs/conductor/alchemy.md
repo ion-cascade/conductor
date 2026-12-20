@@ -114,6 +114,31 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 
 Use `set` to adjust an existing depth. For a source starting with `native.`, copy its exact source and destination from the same row in `routes`. Only the depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
+### Route a sequencer or multi-stage envelope
+
+To hear the first sequencer move the stereo image, check that `sequencer.1` appears in `route_sources` and `master.pan` appears in `route_destinations`. Start with a centered pan and a pattern containing different step values. Send this `changes` object once.
+
+```json
+{
+  "routes": [
+    {"action": "add", "source": "sequencer.1", "destination": "master.pan", "depth": 0.69}
+  ]
+}
+```
+
+To switch to a multi-stage envelope, check for `mseg.1` and replace the route in one edit.
+
+```json
+{
+  "routes": [
+    {"action": "remove", "source": "sequencer.1", "destination": "master.pan"},
+    {"action": "add", "source": "mseg.1", "destination": "master.pan", "depth": 0.69}
+  ]
+}
+```
+
+Read the patch again before the next change. Only slots with a matching bank count and step or envelope data appear as available sources. The Mac mini test covered slot 1 of each bank.
+
 ### Add LFOs, envelopes and sequencers
 
 Use `insert_modulators` inside `changes` to increase one or more banks to the specified total. An initialized patch starts with one active slot per bank. Each requested total must exceed the current count and can be at most 16. Conductor keeps existing modules and adds new ones with their native defaults.

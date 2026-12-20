@@ -1,0 +1,21 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+158,Additive Volume A,source.a.additive.level,Additive Volume A,0.3143,3143
+170,Additive Num Partials A,source.a.additive.partials,Additive Num Partials A,0.4827,4827
+166,Additive Pitch Var A,source.a.additive.pitch_variation,Additive Pitch Var A,0.0536,536
+3278,Noise HiPass A,source.a.noise.high_pass,Noise Low Cut A,0.1471,1471
+3274,Noise LoPass A,source.a.noise.low_pass,Noise High Cut A,0.7142,7142
+159,Additive Volume B,source.b.additive.level,Additive Volume B,0.3454,3454
+171,Additive Num Partials B,source.b.additive.partials,Additive Num Partials B,0.5138,5138
+167,Additive Pitch Var B,source.b.additive.pitch_variation,Additive Pitch Var B,0.0847,847
+3279,Noise HiPass B,source.b.noise.high_pass,Noise Low Cut B,0.1782,1782
+3275,Noise LoPass B,source.b.noise.low_pass,Noise High Cut B,0.7453,7453
+160,Additive Volume C,source.c.additive.level,Additive Volume C,0.3765,3765
+172,Additive Num Partials C,source.c.additive.partials,Additive Num Partials C,0.5449,5449
+168,Additive Pitch Var C,source.c.additive.pitch_variation,Additive Pitch Var C,0.1158,1158
+3280,Noise HiPass C,source.c.noise.high_pass,Noise Low Cut C,0.2093,2093
+3276,Noise LoPass C,source.c.noise.low_pass,Noise High Cut C,0.7764,7764
+161,Additive Volume D,source.d.additive.level,Additive Volume D,0.4076,4076
+173,Additive Num Partials D,source.d.additive.partials,Additive Num Partials D,0.576,5760
+169,Additive Pitch Var D,source.d.additive.pitch_variation,Additive Pitch Var D,0.1469,1469
+3281,Noise HiPass D,source.d.noise.high_pass,Noise Low Cut D,0.2404,2404
+3277,Noise LoPass D,source.d.noise.low_pass,Noise High Cut D,0.8075,8075
