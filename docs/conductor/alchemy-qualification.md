@@ -10,7 +10,7 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. The control instance stayed unchanged during an edit to the lead. The automation inventory still has gaps.
 
-**[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined imports on A–D matched native state. The A+D layer varied in level. See the isolated render checks below. Other sample-dependent configurations remain open.
+**[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined imports on A–D matched native state. The A+D layer varied with random phase. All 15 fixed-phase comparisons passed. Other sample-dependent configurations remain open.
 
 **[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. Verified an additive drop at 75%. Two unlinked Alchemy editors passed the isolation check. Alternate views, display arrangements and constrained layouts still need checks.
 
@@ -88,7 +88,9 @@ A patch contains only the modules it uses. For instance, [Apple documents 16 env
 | A + D | −21.327 → −19.162 | Failed |
 | D alone | −20.730 → −20.730 | Passed |
 
-**Layer variation.** On D, the saved and recalled snapshots and digests matched. The original layered bounce measured −19.481 dBFS RMS. Three more exports of the unchanged reopened layer spanned 2.39 dB. Only 6 of 15 layered pairs passed. Disabling A through the native Controls view changed only one parameter. All ten comparisons among five isolated D renders passed, including a reopen. The MCP then switched A on and off. Both resulting snapshots matched the independent native checks. The D-only pair after the MCP edit also measured −20.730 dBFS RMS at 130 Hz across reopening. The A+D layer still fails the level check.
+**Layer variation.** On D, the saved and recalled snapshots and digests matched. The original layered bounce measured −19.481 dBFS RMS. Three more exports of the unchanged reopened layer spanned 2.39 dB. Only 6 of 15 layered pairs passed. Disabling A through the native Controls view changed only one parameter. All ten comparisons among five isolated D renders passed, including a reopen. The MCP then switched A on and off. Both resulting snapshots matched the independent native checks. The D-only pair after the MCP edit also measured −20.730 dBFS RMS at 130 Hz across reopening. The random-phase layer still fails the level check.
+
+**Fixed phase.** With the original A+D snapshot restored, the MCP set only `source.a.oscillator.phase` from 1 to 0 in Logic’s Controls view. The other 774 parameters, routes, source digests and both analysis digests stayed unchanged. The edited state matched after saving, reopening and reconnecting. Three renders on each side of the reopen measured −18.212 dBFS RMS at 130 Hz. All 15 pairs passed the same level and spectral checks. The PCM hashes differed. Custom preset reconstruction of this edit remains unverified.
 
 **Editor recovery.** Starting in Controls, Logic’s own Initialize Setting changed eight label flags. Conductor now performs the reset in the graphical editor and returns to Controls. The initialized snapshot matched exactly. Saving or editing the changed analysis was refused without creating a preset or changing the patch. The separate A switch leaves the analysis in place and checks both digests.
 

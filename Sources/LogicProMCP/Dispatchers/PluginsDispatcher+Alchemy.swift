@@ -216,7 +216,7 @@ extension PluginsDispatcher {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
             let projectURL = URL(string: slot.physical.document)
-            let layerEdit = command == "edit_alchemy_patch" && before.canSwitchLayerA(request.changes)
+            let layerEdit = command == "edit_alchemy_patch" && before.canEditLayerA(request.changes)
             if initial.needsRetention && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
@@ -338,8 +338,18 @@ extension PluginsDispatcher {
                 try await native.load(expected, named: "Conductor Edit")
             case "edit_alchemy_patch":
                 try expected.apply(changes: request.changes)
-                if layerEdit, let enabled = expected.fields["source.a.enabled"]?.decoded as? Bool {
-                    if before.snapshot != expected.snapshot { try await native.switchLayerA(to: enabled) }
+                if layerEdit {
+                    guard before.snapshot != expected.snapshot else { break }
+                    let phase = "source.a.oscillator.phase"
+                    if request.changes[phase] != nil,
+                       let prior = before.fields[phase]?.decoded as? Double,
+                       let target = expected.fields[phase]?.decoded as? Double {
+                        try await native.editLayerA(.phase(from: Int((prior * 10000).rounded()),
+                                                           to: Int((target * 10000).rounded())))
+                    } else if request.changes["source.a.enabled"] != nil,
+                              let enabled = expected.fields["source.a.enabled"]?.decoded as? Bool {
+                        try await native.editLayerA(.enabled(enabled))
+                    } else { throw AlchemyNative.Failure.unavailable("layer_edit") }
                     break
                 }
                 try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)

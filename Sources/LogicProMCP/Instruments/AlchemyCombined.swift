@@ -49,9 +49,14 @@ extension AlchemyNative {
         try await controls.restore(original)
     }
 
-    /// Change a source switch in place. Loading the whole patch would
+    /// Edit the independent VA layer in place. Loading the whole patch would
     /// reanalyze the existing sound even though its audio was not edited.
-    func switchLayerA(to enabled: Bool) async throws {
+    enum LayerEdit {
+        case enabled(Bool)
+        case phase(from: Int, to: Int)
+    }
+
+    func editLayerA(_ edit: LayerEdit) async throws {
         let original = try viewTitle()
         guard peers.isEmpty, holdsTarget(), original == "Controls" || Self.editorZoomTitles.contains(original)
         else { throw Failure.unavailable("layer_context") }
@@ -60,7 +65,10 @@ extension AlchemyNative {
         do {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
             try controls.rememberScroll()
-            try await controls.switchSource("a", to: enabled)
+            switch edit {
+            case .enabled(let enabled): try await controls.switchSource("a", to: enabled)
+            case .phase(let prior, let target): try await controls.setPhase(from: prior, to: target)
+            }
         } catch {
             if holdsTarget() { try? await controls.restore(original) }
             throw error
@@ -100,21 +108,22 @@ extension AlchemyNative {
             let cells = try native.children(row)
             guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
             let nodes = try native.children(cells[0])
-            guard nodes.count == 2,
+            guard nodes.count == (role == kAXSliderRole ? 3 : 2),
                   (AXHelpers.getAttribute(nodes[0], kAXValueAttribute, runtime: ax) as String?) == name,
                   AXHelpers.getRole(nodes[0], runtime: ax) == kAXStaticTextRole,
-                  AXHelpers.getRole(nodes[1], runtime: ax) == role else { return nil }
-            return nodes[1]
+                  role != kAXSliderRole || AXHelpers.getRole(nodes[1], runtime: ax) == kAXGroupRole,
+                  let last = nodes.last, AXHelpers.getRole(last, runtime: ax) == role else { return nil }
+            return last
         }
 
         func control(_ name: String, role: String = kAXPopUpButtonRole) async throws -> AXUIElement {
             let (table, _) = try table()
             guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
                   (1...2048).contains(rows.count) else { throw Failure.unavailable("combined_rows") }
-            // Initialized patches expose source switches before the import
+            // Initialized patches expose source switches and VA sliders before the import
             // menus. Always resolve a unique live label and role before use.
             var hits = [(Int, AXUIElement)]()
-            let candidates = name.hasPrefix("Source On ") ? rows.indices.prefix(320) : rows.indices.suffix(128)
+            let candidates = role != kAXPopUpButtonRole ? rows.indices.prefix(320) : rows.indices.suffix(128)
             for index in candidates {
                 try Task.checkCancellation()
                 if let node = try match(rows[index], name: name, role: role) {
@@ -135,6 +144,23 @@ extension AlchemyNative {
                   (AXHelpers.getAttribute(node, kAXEnabledAttribute, runtime: ax) as Bool?) == true
             else { throw Failure.unavailable("combined_visibility") }
             return node
+        }
+
+        func setPhase(from prior: Int, to target: Int) async throws {
+            let slider = try await control("VA Phase A:", role: kAXSliderRole)
+            func value(_ key: String) -> Double? {
+                (AXHelpers.getAttribute(slider, key, runtime: ax) as NSNumber?)?.doubleValue
+            }
+            guard (0...10000).contains(target), value(kAXMinValueAttribute) == 0,
+                  value(kAXMaxValueAttribute) == 10000, value(kAXValueAttribute) == Double(prior),
+                  native.holdsTarget(), try native.presetName() == "Manual",
+                  OperationTraceContext.claimDeadlineEffect("alchemy_layer_phase", rejectTaskCancellationWithoutContext: true)
+            else { throw Failure.unavailable("combined_phase_context") }
+            native.submitted = true
+            _ = AXHelpers.setAttribute(slider, kAXValueAttribute, NSNumber(value: target), runtime: ax)
+            try await Task.sleep(for: .milliseconds(300))
+            guard native.holdsTarget(), value(kAXValueAttribute) == Double(target)
+            else { throw Failure.unavailable("combined_phase_readback") }
         }
 
         /// This first click already changes the sound, even if a subsequent

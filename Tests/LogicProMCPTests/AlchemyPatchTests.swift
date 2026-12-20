@@ -33,7 +33,7 @@ struct AlchemyPatchTests {
         }
     }
 
-    @Test func liveLayerSwitchRequiresAnIndependentActiveAnalysis() throws {
+    @Test func liveLayerEditsRequireAnIndependentActiveAnalysis() throws {
         let change = ["source.a.enabled": false]
         for (ordinal, source) in Patch.sourceIDs.enumerated() {
             var rows = example().components(separatedBy: "\r\n")
@@ -48,11 +48,25 @@ struct AlchemyPatchTests {
             rows[zones[ordinal] + 1] = "ZnFile = /tmp/sample.aaz"
             var patch = try parse(rows.joined(separator: "\r\n"))
             #expect(patch.combinedSource == source)
-            #expect(patch.canSwitchLayerA(change) == (source != "a"))
-            #expect(!patch.canSwitchLayerA(["source.a.enabled": false, "master.pan": 0.3]))
-            #expect(!patch.canSwitchLayerA(["source.d.enabled": false]))
+            #expect(patch.canEditLayerA(change) == (source != "a"))
+            #expect(!patch.canEditLayerA(["source.a.enabled": false, "master.pan": 0.3]))
+            #expect(!patch.canEditLayerA(["source.d.enabled": false]))
+            let phase = ["source.a.oscillator.phase": 0.0]
+            #expect(patch.canEditLayerA(phase) == (source != "a"))
+            #expect(!patch.canEditLayerA(["source.a.oscillator.phase": 0.0, "source.a.enabled": true]))
+            #expect(!patch.canEditLayerA(["source.b.oscillator.phase": 0.0]))
+            for invalid: Any in [true, -0.01, 1.01, 0.00001] as [Any] {
+                #expect(throws: Patch.Failure.self) {
+                    try patch.apply(changes: ["source.a.oscillator.phase": invalid])
+                }
+            }
+            var inactive = patch
+            try inactive.apply(changes: ["source.a.enabled": false])
+            #expect(!inactive.canEditLayerA(phase))
+            try patch.apply(changes: ["source.a.oscillator.enabled": false])
+            #expect(!patch.canEditLayerA(phase))
             try patch.apply(changes: ["source.\(source).enabled": false])
-            #expect(!patch.canSwitchLayerA(change))
+            #expect(!patch.canEditLayerA(change))
         }
     }
 

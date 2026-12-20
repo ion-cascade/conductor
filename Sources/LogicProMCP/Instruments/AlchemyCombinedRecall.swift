@@ -17,10 +17,14 @@ extension AlchemyPatch {
         return source
     }
 
-    func canSwitchLayerA(_ changes: [String: Any]) -> Bool {
+    func canEditLayerA(_ changes: [String: Any]) -> Bool {
         guard let source = combinedSource, source != "a", samplePaths.count == 2,
               fields["source.\(source).enabled"]?.text == "1" else { return false }
-        return changes.count == 1 && changes["source.a.enabled"] != nil
+        guard changes.count == 1 else { return false }
+        if changes["source.a.enabled"] != nil { return true }
+        return changes["source.a.oscillator.phase"] != nil &&
+            fields["source.a.enabled"]?.text == "1" &&
+            fields["source.a.oscillator.enabled"]?.text == "1"
     }
 
     func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
