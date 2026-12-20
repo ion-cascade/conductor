@@ -19,3 +19,35 @@ Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
 169,Additive Pitch Var D,source.d.additive.pitch_variation,Additive Pitch Var D,0.1469,1469
 3281,Noise HiPass D,source.d.noise.high_pass,Noise Low Cut D,0.2404,2404
 3277,Noise LoPass D,source.d.noise.low_pass,Noise High Cut D,0.8075,8075
+206,Granular Volume A,source.a.granular.level,Granular Volume A,0.5331,5331
+210,Granular Size A,source.a.granular.size,Granular Size A,0.3322,3322
+214,Granular Density A,source.a.granular.density,Granular Density A,0.1143,1143
+218,Granular RandTime A,source.a.granular.random_time,Granular Random Time A,0.0234,234
+222,Granular RandPan A,source.a.granular.random_pan,Granular Random Pan A,0.0835,835
+3282,Granular Num Taps A,source.a.granular.taps,Granular Num Taps A,0.1526,1526
+3356,Granular Tap Spacing A,source.a.granular.spacing,Granular Tap Spacing A,0.5617,5617
+3286,Granular Stereo Offset A,source.a.granular.offset,Granular Stereo Offset A,0.4638,4638
+207,Granular Volume B,source.b.granular.level,Granular Volume B,0.5642,5642
+211,Granular Size B,source.b.granular.size,Granular Size B,0.3633,3633
+215,Granular Density B,source.b.granular.density,Granular Density B,0.1454,1454
+219,Granular RandTime B,source.b.granular.random_time,Granular Random Time B,0.0545,545
+223,Granular RandPan B,source.b.granular.random_pan,Granular Random Pan B,0.1146,1146
+3283,Granular Num Taps B,source.b.granular.taps,Granular Num Taps B,0.1837,1837
+3357,Granular Tap Spacing B,source.b.granular.spacing,Granular Tap Spacing B,0.5928,5928
+3287,Granular Stereo Offset B,source.b.granular.offset,Granular Stereo Offset B,0.4949,4949
+208,Granular Volume C,source.c.granular.level,Granular Volume C,0.5953,5953
+212,Granular Size C,source.c.granular.size,Granular Size C,0.3944,3944
+216,Granular Density C,source.c.granular.density,Granular Density C,0.1765,1765
+220,Granular RandTime C,source.c.granular.random_time,Granular Random Time C,0.0856,856
+224,Granular RandPan C,source.c.granular.random_pan,Granular Random Pan C,0.1457,1457
+3284,Granular Num Taps C,source.c.granular.taps,Granular Num Taps C,0.2148,2148
+3358,Granular Tap Spacing C,source.c.granular.spacing,Granular Tap Spacing C,0.6239,6239
+3288,Granular Stereo Offset C,source.c.granular.offset,Granular Stereo Offset C,0.526,5260
+209,Granular Volume D,source.d.granular.level,Granular Volume D,0.6264,6264
+213,Granular Size D,source.d.granular.size,Granular Size D,0.4255,4255
+217,Granular Density D,source.d.granular.density,Granular Density D,0.2076,2076
+221,Granular RandTime D,source.d.granular.random_time,Granular Random Time D,0.1167,1167
+225,Granular RandPan D,source.d.granular.random_pan,Granular Random Pan D,0.1768,1768
+3285,Granular Num Taps D,source.d.granular.taps,Granular Num Taps D,0.2459,2459
+3359,Granular Tap Spacing D,source.d.granular.spacing,Granular Tap Spacing D,0.655,6550
+3289,Granular Stereo Offset D,source.d.granular.offset,Granular Stereo Offset D,0.5571,5571
