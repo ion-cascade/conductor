@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 final class AlchemyNative {
     enum Failure: Error { case unavailable(String) }
-    private(set) var submitted = false
+    var submitted = false
     private let settingsMenu = AlchemySettingsMenu()
     private var filePanelRestored = true
     private var closeUnconfirmed = false
