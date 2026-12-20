@@ -29,6 +29,17 @@ extension AlchemySampleReadback {
             }
         }
 
+        func analysisBytes(_ url: URL) throws -> Data {
+            try withFile(url, maxBytes: 32 * 1024 * 1024) { fd, size in
+                var info = stat()
+                let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                guard fstat(fd, &info) == 0, info.st_uid == getuid(),
+                      let bytes = try? input.read(upToCount: Int(size) + 1),
+                      bytes.count == Int(size) else { throw Failure.identity }
+                return bytes
+            }
+        }
+
         func audio(_ url: URL) throws -> PCM {
             let path = AlchemySampleReadback.physicalPath(url)
             if let previous = decoded[path] { return previous }

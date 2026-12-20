@@ -9,7 +9,7 @@ struct AlchemySampleReadbackTests {
 
     /// Build a synthetic document with all typed controls. No bundled preset
     /// or recorded sample is needed to run these tests.
-    private func patch(source: String, zone: String, second: String = "") throws -> AlchemyPatch {
+    func patch(source: String, zone: String, second: String = "") throws -> AlchemyPatch {
         var rows = ["<alchemypreset>", "Version = 166", "Name = Test", "Product = Alchemy", "<perform>"]
         func values(_ keys: String, _ value: String = "0.0000") {
             for name in keys.split(separator: " ") { rows.append("\(name) = \(value)") }
@@ -47,7 +47,7 @@ struct AlchemySampleReadbackTests {
         return try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
     }
 
-    private func fixture(_ run: (URL, URL, URL, URL) throws -> Void) throws {
+    func fixture(_ run: (URL, URL, URL, URL) throws -> Void) throws {
         let manager = FileManager.default
         let temp = try #require(realpath(manager.temporaryDirectory.path, nil))
         defer { free(temp) }
@@ -63,7 +63,7 @@ struct AlchemySampleReadbackTests {
         try run(root, original, exported, companion)
     }
 
-    private func audio(_ url: URL, frames: Int = 35_000, channels: UInt32 = 2,
+    func audio(_ url: URL, frames: Int = 35_000, channels: UInt32 = 2,
                        rate: Double = 48_000, changed: Bool = false, alac: Bool = false) throws {
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: rate, channels: channels))
         var settings = format.settings
@@ -309,6 +309,172 @@ struct AlchemySampleReadbackTests {
         #expect(verified.data == dry.data)
         #expect(try Readback.sampleDigest(verified) == nil)
         #expect(try Readback.observe(verified, exportedAt: nil).sourceDigests.isEmpty)
+    }
+}
+
+extension AlchemySampleReadbackTests {
+    private func additive(_ zone: URL, second: String = "") throws -> AlchemyPatch {
+        var rows = try patch(source: "~/Music/Tone.wav", zone: zone.path, second: second).lines
+        for key in ["SOn", "SAdOn", "SAdMode"] {
+            let index = try #require(rows.firstIndex(of: key + " = 0"))
+            rows[index] = key + " = 1"
+        }
+        return try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+    }
+
+    private func analysis(_ source: String = "~/Music/Tone.wav") -> Data {
+        var bytes = Data([0x41, 0x41, 0x5a, 0x14])
+        bytes.append(contentsOf: source.utf8)
+        bytes.append(0)
+        bytes.append(Data(repeating: 0x57, count: 4096))
+        return bytes
+    }
+
+    private func analysisFolder(_ home: URL) -> URL {
+        home.appendingPathComponent("Music/Audio Music Apps/Plug-In Settings/Alchemy/Conductor/Analysis",
+                                    isDirectory: true)
+    }
+
+    @Test func additiveCompanionRequiresExplicitPublicationAndSurvivesExportRemoval() throws {
+        try fixture { home, original, exported, _ in
+            let manager = FileManager.default
+            let companion = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let native = try additive(companion)
+            let bytes = analysis()
+            try bytes.write(to: companion)
+            try native.data.write(to: exported)
+            let folder = analysisFolder(home)
+            let stored = folder.appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
+            for target in [nil, "b", "A"] as [String?] {
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: target)
+                }
+            }
+            #expect(!manager.fileExists(atPath: folder.path))
+            let result = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            #expect(result.patch.samplePaths == [original.path, stored.path])
+            #expect(try Data(contentsOf: stored) == bytes)
+            #expect(result.sourceDigests.keys.sorted() == ["a"])
+            let ordinary = try Readback.observe(native, exportedAt: exported, home: home)
+            #expect(result.sampleDigest == ordinary.sampleDigest)
+            try manager.removeItem(at: exported.deletingLastPathComponent())
+            let recalled = try Readback.observe(result.patch, exportedAt: nil, home: home)
+            #expect(recalled.sourceDigests == result.sourceDigests)
+            #expect(recalled.sampleDigest == result.sampleDigest)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(result.patch, exportedAt: nil, home: home, publishingAnalysisFor: "a")
+            }
+            try manager.removeItem(at: original)
+            try audio(original, changed: true)
+            let replaced = try Readback.observe(result.patch, exportedAt: nil, home: home)
+            #expect(replaced.sourceDigests["a"] != result.sourceDigests["a"])
+            #expect(replaced.sampleDigest != result.sampleDigest)
+            try manager.removeItem(at: original)
+            #expect(throws: Readback.Failure.path) {
+                try Readback.observe(result.patch, exportedAt: nil, home: home)
+            }
+        }
+    }
+
+    @Test func managedReloadKeepsExactAnalysisIdentityEvenForOneBitDifferences() throws {
+        try fixture { home, _, exported, _ in
+            let original = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let bytes = analysis()
+            try bytes.write(to: original)
+            let input = try additive(original)
+            try input.data.write(to: exported)
+            let first = try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let hash = AlchemyLibrary.digest(bytes)
+            let next = home.appendingPathComponent("Fresh/Copy/CopyA0000-\(hash)-AF.aaz")
+            var different = bytes
+            different[123] ^= 1
+            try different.write(to: next)
+            let reload = try additive(next)
+            try reload.data.write(to: exported)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(reload, exportedAt: exported, home: home)
+            }
+            let changed = try Readback.observe(reload, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            #expect(changed.sampleDigest != first.sampleDigest)
+            #expect(changed.sourceDigests["a"] != first.sourceDigests["a"])
+            let prior = analysisFolder(home).appendingPathComponent(hash + ".aaz")
+            #expect(try Data(contentsOf: prior) == bytes)
+            let fresh = try Readback.observe(reload, exportedAt: exported, home: home)
+            #expect(fresh.sampleDigest == changed.sampleDigest)
+            try different.write(to: prior)
+            #expect(throws: Readback.Failure.identity) {
+                try Readback.observe(first.patch, exportedAt: nil, home: home)
+            }
+            try input.data.write(to: exported)
+            #expect(throws: Readback.Failure.identity) {
+                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            }
+            #expect(try Data(contentsOf: prior) == different)
+        }
+    }
+
+    @Test func malformedUnboundOrUnverifiedAnalysisNeverPublishes() throws {
+        try fixture { home, _, exported, _ in
+            let good = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let native = try additive(good)
+            try native.data.write(to: exported)
+            var wrong = analysis()
+            wrong[0] = 0
+            let invalid = [Data(), wrong, analysis("~/Music/Other.wav"), Data(analysis().dropLast(4096))]
+            for bytes in invalid {
+                try bytes.write(to: good)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                }
+            }
+            for name in ["CopyB0000-Tone-AF.aaz", "CopyA0000-Other-AF.aaz", "CopyA0001-Tone-AF.aaz"] {
+                let zone = good.deletingLastPathComponent().appendingPathComponent(name)
+                try analysis().write(to: zone)
+                let invalid = try additive(zone)
+                try invalid.data.write(to: exported)
+                #expect(throws: Readback.Failure.path) {
+                    try Readback.observe(invalid, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                }
+            }
+            try analysis().write(to: good)
+            let missing = try additive(good, second: "~/Music/Missing.wav")
+            try missing.data.write(to: exported)
+            #expect(throws: Readback.Failure.path) {
+                try Readback.observe(missing, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            }
+            #expect(!FileManager.default.fileExists(atPath: analysisFolder(home).path))
+        }
+    }
+
+    @Test func analysisPublicationRejectsSymlinksAndHardLinks() throws {
+        try fixture { home, _, exported, _ in
+            let manager = FileManager.default
+            let native = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let input = try additive(native)
+            try input.data.write(to: exported)
+            let outside = home.appendingPathComponent("Music/Other.aaz")
+            try analysis().write(to: outside)
+            for link in [false, true] {
+                if link {
+                    try manager.linkItem(at: outside, to: native)
+                } else {
+                    try manager.createSymbolicLink(at: native, withDestinationURL: outside)
+                }
+                #expect(throws: Readback.Failure.path) {
+                    try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                }
+                try manager.removeItem(at: native)
+            }
+            try analysis().write(to: native)
+            let folder = analysisFolder(home)
+            try manager.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try manager.createSymbolicLink(at: folder, withDestinationURL: outside.deletingLastPathComponent())
+            #expect(throws: Readback.Failure.path) {
+                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            }
+            let destination = folder.appendingPathComponent(AlchemyLibrary.digest(analysis()) + ".aaz")
+            #expect(!manager.fileExists(atPath: destination.path))
+        }
     }
 }
 #endif
