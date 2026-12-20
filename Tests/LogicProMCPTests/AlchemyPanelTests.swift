@@ -96,8 +96,9 @@ private struct AlchemyPanelFixture {
             b.setAttribute(element, "presses", (b.attributeValue(element, "presses") as? Int ?? 0) + 1)
             if CFEqual(element, close) { b.setChildren(panel, [split]) }
             if CFEqual(element, cancel) || (CFEqual(element, ok) && fault != "stalled_confirmation") {
-                b.setAttribute(app, kAXWindowsAttribute, [project, editor])
-                b.setAttribute(app, kAXFocusedWindowAttribute, editor)
+                let current = fault == "editor_replaced" ? extra : editor
+                b.setAttribute(app, kAXWindowsAttribute, [project, current])
+                b.setAttribute(app, kAXFocusedWindowAttribute, current)
             }
             return true
         })
@@ -105,8 +106,10 @@ private struct AlchemyPanelFixture {
             b.setAttribute(app, "key_\(code)", (b.attributeValue(app, "key_\(code)") as? Int ?? 0) + 1)
             if code == 5 {
                 guard flags == [.maskCommand, .maskShift] else { return false }
-                if fault == "editor_temporarily_hidden" || fault == "editor_lost" {
+                if ["editor_temporarily_hidden", "editor_lost", "editor_replaced", "editor_new_document"].contains(fault) {
                     b.setAttribute(app, kAXWindowsAttribute, [project, panel])
+                } else if fault == "editor_replaced_early" {
+                    b.setAttribute(app, kAXWindowsAttribute, [project, extra, panel])
                 }
                 b.setChildren(panel, [split, sheet])
                 b.setAttribute(app, kAXFocusedUIElementAttribute, fault == "wrong_path_focus" ? name : path)
@@ -117,6 +120,11 @@ private struct AlchemyPanelFixture {
             b.setChildren(panel, [split])
             switch fault {
             case "editor_temporarily_hidden": b.setAttribute(app, kAXWindowsAttribute, [project, editor, panel])
+            case "editor_replaced", "editor_new_document":
+                if fault == "editor_new_document" {
+                    b.setAttribute(project, kAXDocumentAttribute, "file:///Another.logicx/")
+                }
+                b.setAttribute(app, kAXWindowsAttribute, [project, extra, panel])
             case "other_sheet":
                 b.setRole(replacement, "AXSheet")
                 b.setAttribute(replacement, kAXIdentifierAttribute, "GoToWindow")
@@ -136,14 +144,14 @@ private struct AlchemyPanelFixture {
         })
     }
 
-    func run() async throws {
+    func run(rebind: (@MainActor (AXUIElement) -> Bool)? = nil) async throws {
         try await AlchemyPanel.complete(app: app, editor: editor, pid: 4242, url: file, saving: saving,
-                                        runtime: runtime, keyboard: keyboard, pause: {}, permitted: { true })
+                                        runtime: runtime, keyboard: keyboard, rebind: rebind, pause: {}, permitted: { true })
     }
 
-    func refusal() async throws -> AlchemyPanel.Failure {
+    func refusal(rebind: (@MainActor (AXUIElement) -> Bool)? = nil) async throws -> AlchemyPanel.Failure {
         do {
-            try await run()
+            try await run(rebind: rebind)
             throw TestError.unexpectedSuccess
         } catch let failure as AlchemyPanel.Failure { return failure }
     }
@@ -229,4 +237,30 @@ func alchemyPanelAllowsOnlyTemporaryWithdrawalDuringOwnedGoSheet(saving: Bool) a
     let refusal = try await missing.refusal()
     #expect(!refusal.submitted && !refusal.uiRestored)
     #expect(missing.submissions == 0)
+}
+
+@MainActor @Test(arguments: [true, false])
+func alchemyPanelRebindsOnlyTheCorroboratedReplacementAfterFolderReturn(saving: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: saving, fault: "editor_replaced")
+    defer { f.cleanup() }
+    var calls = 0
+    try await f.run { candidate in
+        calls += 1
+        return f.returns == 1 && CFEqual(candidate, f.b.element(21))
+    }
+    #expect(calls == 1 && f.submissions == 1 && f.cancellations == 0)
+}
+
+@MainActor @Test(arguments: ["editor_replaced", "editor_replaced_early", "editor_new_document"])
+func alchemyPanelRejectsUncorroboratedEditorWithoutRebindingDuringCleanup(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault)
+    defer { f.cleanup() }
+    var attempts = 0
+    let failure = try await f.refusal { _ in
+        attempts += 1
+        return attempts > 1
+    }
+    #expect(attempts == (fault == "editor_replaced" ? 1 : 0))
+    #expect(!failure.submitted && !failure.uiRestored)
+    #expect(f.submissions == 0 && f.cancellations == 0)
 }
