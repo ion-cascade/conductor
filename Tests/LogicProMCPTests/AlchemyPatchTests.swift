@@ -310,6 +310,24 @@ struct AlchemyPatchTests {
         #expect(patch.data == original)
     }
 
+    @Test func nativeRouteDepthRequiresAnExactExistingBinding() throws {
+        let text = example().replacingOccurrences(of: "  Type = 2", with: "  Type = 9")
+        var patch = try Patch(data: Data(text.utf8))
+        let change: [String: Any] = ["source": "native.9.0", "action": "set",
+                                     "destination": "filter.1.cutoff", "depth": 0.37]
+        try patch.apply(changes: ["routes": [change]])
+        let expected = text.replacingOccurrences(of: "Depth = 0.3300", with: "Depth = 0.3700")
+        #expect(patch.data == Data(expected.utf8))
+        for (key, value) in [("action", "add"), ("action", "remove"),
+                             ("source", "native.9.1"), ("destination", "master.pan")] {
+            var bad = change
+            bad[key] = value
+            if value == "remove" { bad["depth"] = nil }
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [bad]]) }
+            #expect(patch.data == Data(expected.utf8))
+        }
+    }
+
     @Test func routeRequestsRefuseUnavailableSourcesAndDestinations() throws {
         var patch = try parse()
         let original = patch.data

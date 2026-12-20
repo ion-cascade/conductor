@@ -112,7 +112,7 @@ extension AlchemyPatch {
         var seen = Set<String>()
         for change in changes {
             guard let action = change["action"] as? String, ["add", "set", "remove"].contains(action),
-                  let sourceName = change["source"] as? String, let source = sources[sourceName],
+                  let sourceName = change["source"] as? String,
                   let destination = change["destination"] as? String,
                   var field = edits[destination] ?? fields[destination], field.modulatable,
                   Set(change.keys) == (action == "remove"
@@ -121,6 +121,18 @@ extension AlchemyPatch {
             }
             guard seen.insert(sourceName + "|" + destination).inserted else {
                 throw Failure.routeConflict(destination)
+            }
+            // A native type with no verified creation semantics may still
+            // have a measured depth. Resolve only on the bound destination.
+            // Never synthesize a modulator from client-supplied integers.
+            let source: Modulator
+            if let known = sources[sourceName] {
+                source = known
+            } else if action == "set", sourceName.hasPrefix("native."),
+                      let existing = field.routes.first(where: { $0.source.name == sourceName }) {
+                source = existing.source
+            } else {
+                throw Failure.invalidValue("routes")
             }
             let matches = field.routes.indices.filter { field.routes[$0].source == source }
             switch action {
