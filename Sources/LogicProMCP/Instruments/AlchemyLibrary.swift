@@ -88,6 +88,10 @@ struct AlchemyLibrary {
             if origin != "user" {
                 result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
                     ? "verified_revision_after_initialize" : "browse_only"
+                if result["load_policy"] == "browse_only",
+                   AlchemyInstalledRevisions.digest(origin: origin, category: category, name: name) != nil {
+                    result["load_policy"] = "check_revision_and_media_after_initialize"
+                }
             }
             return result
         }

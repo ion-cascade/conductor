@@ -40,6 +40,10 @@ extension AlchemyNative {
         try await loadData(patch.data, named: name)
     }
 
+    func loadInstalled(_ selected: AlchemyInstalledPreset) async throws {
+        try await loadData(selected.preset.data, named: selected.preset.name)
+    }
+
     func loadFactory(_ preset: AlchemyLibrary.Preset) async throws {
         guard AlchemyFactoryProfile.resolve(preset) != nil else { throw AlchemyLibrary.Failure.invalidPreset }
         try await loadData(preset.data, named: preset.name)

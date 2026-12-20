@@ -40,8 +40,8 @@ extension AlchemySampleReadback {
             }
         }
 
-        func audio(_ url: URL) throws -> PCM {
-            let path = AlchemySampleReadback.physicalPath(url)
+        func audio(_ url: URL, factoryWave: Bool = false) throws -> PCM {
+            let path = (factoryWave ? "factory:" : "") + AlchemySampleReadback.physicalPath(url)
             if let previous = decoded[path] { return previous }
             let caf = url.pathExtension.lowercased() == "caf"
             let result = try withFile(url, maxBytes: (caf ? 40 : 32) * 1024 * 1024) { fd, size in
@@ -55,9 +55,14 @@ extension AlchemySampleReadback {
                 } else {
                     let wave = ["wav", "wave"].contains(url.pathExtension.lowercased())
                     let headers = wave ? ["RIFF", "RIFX"] : ["FORM"]
-                    guard headers.contains(where: { magic == Data($0.utf8) }),
-                          ProjectExportContainerCompletion.isComplete(at: held.path, size: size),
-                          lseek(fd, 0, SEEK_SET) == 0 else { throw Failure.audio }
+                    guard headers.contains(where: { magic == Data($0.utf8) }) else { throw Failure.audio }
+                    if !ProjectExportContainerCompletion.isComplete(at: held.path, size: size) {
+                        guard wave, factoryWave, lseek(fd, 0, SEEK_SET) == 0,
+                              let data = try input.read(upToCount: Int(size) + 1), data.count == size,
+                              AlchemyInstalledRevisions.legacyWave.contains(AlchemyLibrary.digest(data))
+                        else { throw Failure.audio }
+                    }
+                    guard lseek(fd, 0, SEEK_SET) == 0 else { throw Failure.audio }
                 }
                 return try self.decode(held, caf: caf)
             }
