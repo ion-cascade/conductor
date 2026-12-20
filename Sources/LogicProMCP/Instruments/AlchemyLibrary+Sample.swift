@@ -60,7 +60,14 @@ extension AlchemyLibrary {
         while remaining > 0 {
             let count = AVAudioFrameCount(min(remaining, Int64(buffer.frameCapacity)))
             guard !Task.isCancelled, (try? audio.read(into: buffer, frameCount: count)) != nil,
-                  buffer.frameLength == count else { throw Failure.invalidSample }
+                  buffer.frameLength == count, let samples = buffer.floatChannelData else {
+                throw Failure.invalidSample
+            }
+            for channel in 0..<Int(audio.processingFormat.channelCount) {
+                for frame in 0..<Int(count) where !samples[channel][frame * buffer.stride].isFinite {
+                    throw Failure.invalidSample
+                }
+            }
             remaining -= Int64(count)
         }
         let current = open(path, flags)

@@ -11,15 +11,18 @@ extension AlchemyLibrary {
         let url = home.appendingPathComponent(Self.destination.joined(separator: "/"), isDirectory: true)
         let parent = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
         guard parent >= 0 else {
-            if errno == ENOENT { return }
-            throw Failure.saveFailed
+            guard errno == ENOENT else { throw Failure.saveFailed }
+            // The scanner counts the new Conductor directory and its file.
+            _ = try catalog(reserving: 2)
+            return
         }
         defer { close(parent) }
         try Self.requireUnused(parent, "\(name).acp")
+        _ = try catalog(reserving: 1)
     }
 
     func save(name: String, data: Data) throws -> Preset {
-        try Self.check(name)
+        try preflight(name: name)
         let bytes = try Self.renamed(data, to: name)
         let base = open(home.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
         guard base >= 0 else { throw Failure.saveFailed }
@@ -62,7 +65,7 @@ extension AlchemyLibrary {
         }
         let url = directory.appendingPathComponent(file, isDirectory: false)
         let entry = Entry(origin: "user", relative: "Conductor/\(file)", url: url, info: saved)
-        guard let preset = try? read(entry), preset.data == bytes, ours(file) != nil,
+        guard let preset = try? load(id: entry.id), preset.data == bytes, ours(file) != nil,
               Self.bound(parent, directory) else { throw Failure.unverified }
         return preset
     }

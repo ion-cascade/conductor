@@ -38,14 +38,17 @@ struct AlchemyLibrary {
     static let userComponents = ["Music", "Audio Music Apps", "Plug-In Settings", "Alchemy"]
     let home: URL
     private let resources: URL
+    private let catalogLimit: Int
 
     init() {
+        catalogLimit = 32_768
         home = FileManager.default.homeDirectoryForCurrentUser
         resources = URL(fileURLWithPath: "/Applications/Logic Pro.app/Contents/Resources", isDirectory: true)
     }
 
     #if DEBUG
-    init(home: URL, resources: URL) {
+    init(home: URL, resources: URL, catalogLimit: Int = 32_768) {
+        self.catalogLimit = catalogLimit
         self.home = home
         self.resources = resources
     }
@@ -116,7 +119,8 @@ struct AlchemyLibrary {
         return try read(first)
     }
 
-    private func catalog() throws -> [Entry] {
+    func catalog(reserving additions: Int = 0) throws -> [Entry] {
+        guard additions >= 0, additions <= catalogLimit else { throw Failure.tooLarge }
         let roots = [
             ("user", home.appendingPathComponent(Self.userComponents.joined(separator: "/"), isDirectory: true)),
             ("factory", home.appendingPathComponent("Music/Logic Pro Library.bundle/Plug-In Settings/Alchemy", isDirectory: true)),
@@ -124,7 +128,7 @@ struct AlchemyLibrary {
             ("built_in", resources.appendingPathComponent("Plug-In Settings/Alchemy", isDirectory: true))
         ]
         var entries = [Entry]()
-        var remaining = 32_768
+        var remaining = catalogLimit - additions
         for (origin, root) in roots {
             let fd = open(root.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
             guard fd >= 0 else {

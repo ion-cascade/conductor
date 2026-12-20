@@ -82,6 +82,51 @@ struct AlchemyLibraryTests {
         }
     }
 
+    @Test func capacityIncludesNewFoldersAndCountsExistingNonPresets() throws {
+        try fixture { _, root in
+            let resources = root.appendingPathComponent("Resources")
+            let directory = root.appendingPathComponent("\(user)/Conductor")
+            let limited = AlchemyLibrary(home: root, resources: resources, catalogLimit: 2)
+            try install(root, "\(user)/ratings.db", Data([1]))
+            #expect(throws: Failure.tooLarge) { try limited.preflight(name: "No room") }
+            #expect(throws: Failure.tooLarge) { try limited.save(name: "No room", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: directory.path))
+            let allowed = AlchemyLibrary(home: root, resources: resources, catalogLimit: 3)
+            let saved = try allowed.save(name: "Last slot", data: preset)
+            #expect(try allowed.load(id: saved.id).data == saved.data)
+            #expect(throws: Failure.tooLarge) { try allowed.save(name: "Over", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("Over.acp").path))
+            let expanded = AlchemyLibrary(home: root, resources: resources, catalogLimit: 4)
+            let second = try expanded.save(name: "Now fits", data: preset)
+            #expect(try expanded.load(id: second.id).data == second.data)
+        }
+    }
+
+    @Test func unrelatedUnreadableRootPreventsAPatchWithNoRecallPath() throws {
+        try fixture { library, root in
+            try install(root, factory, Data([0]))
+            #expect(throws: Failure.unavailable) { try library.save(name: "Unlisted", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent(user).path))
+        }
+    }
+
+    @Test func nonFiniteFramesInLaterStereoBlocksAreRefused() throws {
+        try fixture { library, root in
+            let url = try writeToneWav(at: root.appendingPathComponent("Music/Float.wav"), durationSeconds: 1)
+            let valid = try library.sample(path: url.path)
+            var bytes = valid.data
+            let chunk = try #require(bytes.range(of: Data("data".utf8)))
+            let rightChannel = chunk.upperBound + 4 + 16_384 * 8 + 4
+            try #require(rightChannel + 4 <= bytes.count)
+            let badSamples: [[UInt8]] = [[0, 0, 0xc0, 0x7f], [0, 0, 0x80, 0x7f]]
+            for bits in badSamples {
+                bytes.replaceSubrange(rightChannel..<(rightChannel + 4), with: bits)
+                try bytes.write(to: url)
+                #expect(throws: Failure.invalidSample) { try library.sample(path: url.path) }
+            }
+        }
+    }
+
     @Test func libraryRefusesLinksAndOversizePresets() throws {
         try fixture { library, root in
             let outside = try install(root, "outside/test.acp", preset)
