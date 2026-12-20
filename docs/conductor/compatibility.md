@@ -6,7 +6,7 @@ The support target is the desktop version of Logic Pro on a logged-in Apple sili
 | --- | --- |
 | Mac | Apple M2 Pro Mac mini, arm64 |
 | macOS | 27.2.1 |
-| Logic Pro | Desktop 13.0, build 7801, bundle ID `com.apple.logic10` |
+| Logic Pro | Desktop 13.0.1, build 7801.111.1 for Alchemy. Earlier coverage uses 13.0, build 7801. Bundle ID `com.apple.logic10` |
 | UI | English Logic controls, visible foreground Arrange, Mixer where required |
 | Toolchain | Apple Swift 6.4.2 and system Python 3.9.6 |
 | Bridge | Managed per-user install, Terminal GUI launcher, local Unix socket and SSH stdio relay |
@@ -14,6 +14,21 @@ The support target is the desktop version of Logic Pro on a logged-in Apple sili
 
 Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, and operation without a GUI session are outside this qualification.
 
+
+## 1.17 Alchemy
+
+Use the [Alchemy guide](alchemy.md) to read a sound, build a patch and check the result. This profile requires English Logic Pro 13.0.1 on the Mac mini described above.
+
+| Workflow | Supported conditions |
+| --- | --- |
+| Target and readback | One uniquely named selected software instrument track, visible Inspector, unlinked Alchemy editor, saved foreground project, stopped transport. Logic opens file panels to export a fresh native settings copy. |
+| Sound design | The initialized patch exposes 406 fields, including read-only modes. Read the available choices for the selected sound. Values use native normalized positions. |
+| Recall | Four measured factory revisions and compatible user patches. Initialize before factory selection. Match the destination MIDI mode before user recall. |
+| Audio sources | Single-zone granular imports and initialized additive analysis. Keep the original audio and any analysis files. A sample consolidated into a project stays bound to that project. |
+| Interaction | For additive WAV import, use the 100% Advanced Global editor with space to its left. Leave the pointer free until the native drag finishes. |
+| Recovery | Read state again after interruption, a disconnected client, or a project change. A client must inspect the result of an uncertain write before making another edit. |
+
+Earlier results retain their original release and host below. Qualification of Alchemy does not extend to every factory revision, engine combination or editor layout.
 
 ## 1.16 Retro Synth Analog
 
@@ -26,7 +41,7 @@ The explicit retained Controls workflow passes native parameter, refusal, interr
 | Sound design | 22 controls for oscillator waveforms/mix/tuning, explicit filter Active/Bypass, normalized cutoff/resonance/depths, amplifier and filter ADSR, and LFO waveform/rate/sync/via amount. |
 | Targeting | Current project and physical track references, plus an issued instrument reference and expected snapshot for each parameter edit. Bare indices are refused. |
 
-The synthesis engine is **Analog** and the filter is **LP 24dB Lush**. Other engines, filter-type changes, global/FX parameters, preset loading and Alchemy sound-design controls are outside this profile. Native ADSR and LFO displays are quantized; request one advertised native choice. Cutoff is normalized, with no claimed Hz conversion. LFO Sync and Rate can change together through Logic's native conversion. Read bookends and preserved peers provide bounded verification, not an atomic host transaction.
+The synthesis engine is **Analog** and the filter is **LP 24dB Lush**. Other engines, filter-type changes, global/FX parameters and preset loading are outside this Retro Synth profile. Native ADSR and LFO displays are quantized; request one advertised native choice. Cutoff is normalized, with no claimed Hz conversion. LFO Sync and Rate can change together through Logic's native conversion. Read bookends and preserved peers provide bounded verification, not an atomic host transaction.
 
 Logic can normalize the synchronized 1/8 rate from raw position 88 to 90 when reopening while retaining the displayed division. That measured transition is recorded explicitly. Obtain fresh state after reopening; do not reuse the previous snapshot. Render comparisons measure each stereo channel’s power independently before averaging, so channel phase cannot cancel the measured energy. PCM identity is not promised.
 

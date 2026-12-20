@@ -16,6 +16,14 @@
     "logic_pro_build": "7801",
     "macos_version": "27.2.1"
   },
+  "alchemy_qualified_environment": {
+    "architecture": "arm64",
+    "logic_pro_version": "13.0.1",
+    "logic_pro_build": "7801.111.1",
+    "macos_version": "27.2.1",
+    "language": "English",
+    "guide": "docs/conductor/alchemy.md"
+  },
   "supported_logic_pro_variants": [
     {
       "name": "desktop",
