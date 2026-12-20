@@ -92,6 +92,14 @@ struct AlchemyPatch: Sendable {
         return result
     }
 
+    // Logic 13.0.1 indexes these two factory patches after the first
+    // export. Match the complete, observed rows for Filter Synth and
+    // Futuristic. Keep the original bytes and fingerprint all other tags.
+    private static let pendingBrowserTags: Set<String> = [
+        "Attribs = 4007,4013,5100,6000,6004,6008,6013,6017,7000,7001,7004,7013,8003,8014,11001",
+        "Attribs = 4009,5047,5049,6002,6008,6010,6012,6015,6020,7000,7001,7010,8008,8009,8011,8014,11001",
+    ]
+
     /// Generated copy names and optional padding after the final record
     /// must not break save/reopen comparisons. Include opaque records and
     /// inactive sources as well as the exposed controls.
@@ -103,8 +111,11 @@ struct AlchemyPatch: Sendable {
         let attributes = header.fields["Attribs"] ?? []
         let records = lines.indices.compactMap { index -> String? in
             if skip.contains(index) { return nil }
-            if attributes.count == 1, attributes.first == index, lines[index] == "Attribs = 1" {
-                return "Attribs = "
+            if attributes.count == 1, attributes.first == index {
+                if lines[index] == "Attribs = 1" { return "Attribs = " }
+                if Self.pendingBrowserTags.contains(lines[index]) {
+                    return "Attribs = 1," + String(lines[index].dropFirst("Attribs = ".count)) + ",30000,30026"
+                }
             }
             return lines[index]
         }

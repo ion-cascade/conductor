@@ -81,6 +81,28 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test(arguments: [
+        "4007,4013,5100,6000,6004,6008,6013,6017,7000,7001,7004,7013,8003,8014,11001",
+        "4009,5047,5049,6002,6008,6010,6012,6015,6020,7000,7001,7010,8008,8009,8011,8014,11001",
+    ])
+    func delayedFactoryBrowserTagsPreserveSoundIdentity(tags: String) throws {
+        let indexed = "1," + tags + ",30000,30026"
+        func document(_ value: String) -> String {
+            example().replacingOccurrences(of: "Product = Alchemy", with: "Product = Alchemy\r\nAttribs = " + value)
+        }
+        let first = try parse(document(tags))
+        let later = try parse(document(indexed))
+        #expect(first.snapshot == later.snapshot)
+        #expect(first.data != later.data)
+        for other in [tags + ",30000", indexed + ",4", tags + "\r\nAttribs = " + indexed,
+                      "1," + tags, String(indexed.dropLast()) + "7"] {
+            let unexpected = try parse(document(other))
+            #expect(first.snapshot != unexpected.snapshot)
+        }
+        let changed = try parse(document(indexed).replacingOccurrences(of: "F1Cut = 0.0100", with: "F1Cut = 0.0200"))
+        #expect(first.snapshot != changed.snapshot)
+    }
+
     @Test func opaqueRecordsSurviveAndParticipateInIdentity() throws {
         let original = example()
         let patch = try parse(original)
