@@ -12,16 +12,42 @@ extension AlchemyPatch {
     }
 
     struct LayerStep {
-        enum Action: Equatable { case phase(Int), disable }
+        enum Action: Equatable { case phase(Int), disable, sliders([AnalysisSlider]) }
         let action: Action
         let snapshot: String
     }
 
-    /// Reverse only the two edits that can be replayed natively. The
+    /// Reverse only the edits that can be replayed natively. The
     /// unedited import must still pass the full initialize/analysis checks.
     func combinedLayers(source: String) throws -> (imported: Self, steps: [LayerStep]) {
         guard combinedSource == source else { throw Failure.unsupportedLayout("combined_source") }
+        var imported = self
+        var resets = [String: Any]()
+        var edits = [String: Any]()
+        for (id, control) in analysisControls {
+            let initial = Double(control.initial) / 10000
+            guard let value = fields[id]?.decoded as? Double else { throw Failure.unavailable(id) }
+            if value != initial {
+                resets[id] = initial
+                edits[id] = value
+            }
+        }
+        if !resets.isEmpty { try imported.apply(changes: resets) }
+        let sliders = try imported.analysisSliders(to: self, keys: Set(edits.keys))
+        let layers = try imported.oscillatorLayers(source: source)
+        var replay = imported
+        var steps = layers.steps
+        if !sliders.isEmpty {
+            try replay.apply(changes: edits)
+            steps.append(.init(action: .sliders(sliders), snapshot: replay.snapshot))
+        }
+        guard replay.snapshot == snapshot else { throw Failure.unsupportedLayout("combined_sliders") }
+        return (layers.imported, steps)
+    }
+
+    private func oscillatorLayers(source: String) throws -> (imported: Self, steps: [LayerStep]) {
         if source == "a" { return (self, []) }
+        var imported = self
         let phaseID = "source.a.oscillator.phase"
         let enabledID = "source.a.enabled"
         guard let phase = fields[phaseID]?.decoded as? Double, (0...1).contains(phase),
@@ -29,21 +55,20 @@ extension AlchemyPatch {
               fields["source.a.oscillator.enabled"]?.text == "1" else {
             throw Failure.unsupportedLayout("combined_layer")
         }
-        var imported = self
         if !enabled { try imported.apply(changes: [enabledID: true]) }
         if phase != 1 { try imported.apply(changes: [phaseID: 1.0]) }
         var replay = imported
-        var steps = [LayerStep]()
+        var layerSteps = [LayerStep]()
         if phase != 1 {
             try replay.apply(changes: [phaseID: phase])
-            steps.append(.init(action: .phase(Int((phase * 10000).rounded())), snapshot: replay.snapshot))
+            layerSteps.append(.init(action: .phase(Int((phase * 10000).rounded())), snapshot: replay.snapshot))
         }
         if !enabled {
             try replay.apply(changes: [enabledID: false])
-            steps.append(.init(action: .disable, snapshot: replay.snapshot))
+            layerSteps.append(.init(action: .disable, snapshot: replay.snapshot))
         }
         guard replay.snapshot == snapshot else { throw Failure.unsupportedLayout("combined_replay") }
-        return (imported, steps)
+        return (imported, layerSteps)
     }
 
     var combinedSource: String? {

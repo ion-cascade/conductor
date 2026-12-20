@@ -216,7 +216,9 @@ extension PluginsDispatcher {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
             let projectURL = URL(string: slot.physical.document)
-            let layerEdit = command == "edit_alchemy_patch" && before.canEditLayerA(request.changes)
+            let sliderEdit = command == "edit_alchemy_patch" && !request.changes.isEmpty &&
+                Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
+            let layerEdit = sliderEdit || (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
             if initial.needsRetention && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
@@ -338,14 +340,17 @@ extension PluginsDispatcher {
                 if layerEdit {
                     guard before.snapshot != expected.snapshot else { break }
                     let phase = "source.a.oscillator.phase"
-                    if request.changes[phase] != nil,
+                    if sliderEdit {
+                        let changes = try before.analysisSliders(to: expected, keys: Set(request.changes.keys))
+                        try await native.editAnalysisLayer(.sliders(changes))
+                    } else if request.changes[phase] != nil,
                        let prior = before.fields[phase]?.decoded as? Double,
                        let target = expected.fields[phase]?.decoded as? Double {
-                        try await native.editLayerA(.phase(from: Int((prior * 10000).rounded()),
+                        try await native.editAnalysisLayer(.phase(from: Int((prior * 10000).rounded()),
                                                            to: Int((target * 10000).rounded())))
                     } else if request.changes["source.a.enabled"] != nil,
                               let enabled = expected.fields["source.a.enabled"]?.decoded as? Bool {
-                        try await native.editLayerA(.enabled(enabled))
+                        try await native.editAnalysisLayer(.enabled(enabled))
                     } else { throw AlchemyNative.Failure.unavailable("layer_edit") }
                     break
                 }
@@ -398,8 +403,9 @@ extension PluginsDispatcher {
                                   native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
                             try expectedSamples.verifyOriginals(expected, project: projectURL)
                             switch step.action {
-                            case .phase(let ticks): try await native.editLayerA(.phase(from: 10000, to: ticks))
-                            case .disable: try await native.editLayerA(.enabled(false))
+                            case .sliders(let changes): try await native.editAnalysisLayer(.sliders(changes))
+                            case .phase(let ticks): try await native.editAnalysisLayer(.phase(from: 10000, to: ticks))
+                            case .disable: try await native.editAnalysisLayer(.enabled(false))
                             }
                             let current = try await native.readback()
                             guard current.patch.snapshot == step.snapshot,

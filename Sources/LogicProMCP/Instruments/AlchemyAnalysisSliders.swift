@@ -1,0 +1,106 @@
+import ApplicationServices
+import Foundation
+
+extension AlchemyPatch {
+    struct AnalysisSlider: Equatable, Sendable {
+        let label: String
+        let prior: Int
+        let target: Int
+    }
+
+    /// Only the analysis owner's controls may use this path. Names are
+    /// selected by the server and never taken from client-supplied UI text.
+    var analysisControls: [String: (label: String, initial: Int)] {
+        guard let source = combinedSource, samplePaths.count == 2,
+              fields["source.\(source).enabled"]?.text == "1" else { return [:] }
+        let descriptors = [
+            ("spectral.level", "Spectral Volume", 7943),
+            ("spectral.high_pass", "Spectral Low Cut", 0),
+            ("spectral.low_pass", "Spectral High Cut", 10000),
+            ("formant.analysis.shift", "Formant Ana Shift", 5000),
+            ("formant.analysis.key_tracking", "Formant Ana Key Track", 10000),
+            ("formant.analysis.size", "Formant Ana Size", 5000),
+            ("formant.analysis.centre", "Formant Ana Center", 0),
+            ("formant.analysis.smooth", "Formant Ana Smooth", 5000),
+        ]
+        var result: [String: (label: String, initial: Int)] = [:]
+        for (suffix, name, initial) in descriptors {
+            let id = "source.\(source)." + suffix
+            guard let field = fields[id], field.routes.isEmpty else { continue }
+            result[id] = (name + " " + source.uppercased() + ":", initial)
+        }
+        return result
+    }
+
+    func analysisSliders(to next: Self, keys: Set<String>) throws -> [AnalysisSlider] {
+        let controls = analysisControls
+        return try keys.sorted().compactMap { id in
+            guard let control = controls[id], let prior = fields[id]?.decoded as? Double,
+                  let target = next.fields[id]?.decoded as? Double,
+                  (0...1).contains(prior), (0...1).contains(target) else {
+                throw Failure.unavailable(id)
+            }
+            guard prior != target else { return nil }
+            return AnalysisSlider(label: control.label, prior: Int((prior * 10000).rounded()),
+                                  target: Int((target * 10000).rounded()))
+        }
+    }
+}
+
+extension AlchemyNative.CombinedControls {
+    /// Resolve all labels and prior values before the first write. Retain row
+    /// identities only. SwiftUI recreates slider children as they scroll.
+    func applySliders(_ changes: [AlchemyPatch.AnalysisSlider]) async throws {
+        let (retained, _) = try table()
+        let labels = Set(changes.map(\.label))
+        guard !changes.isEmpty, labels.count == changes.count,
+              let rows: [AXUIElement] = AXHelpers.getAttribute(retained, kAXRowsAttribute, runtime: ax),
+              (1...2048).contains(rows.count) else { throw AlchemyNative.Failure.unavailable("analysis_rows") }
+        var matches = [String: Int]()
+        func checked(_ row: AXUIElement, _ change: AlchemyPatch.AnalysisSlider) throws -> AXUIElement {
+            guard let slider = try match(row, name: change.label, role: kAXSliderRole),
+                  (AXHelpers.getAttribute(slider, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
+                  (AXHelpers.getAttribute(slider, kAXMinValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == 0,
+                  (AXHelpers.getAttribute(slider, kAXMaxValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == 10000,
+                  (AXHelpers.getAttribute(slider, kAXValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == Double(change.prior)
+            else { throw AlchemyNative.Failure.unavailable("analysis_slider_changed") }
+            return slider
+        }
+        try await visitVisible(retained, rows, rows.indices) { index, row in
+            let cells = try native.children(row)
+            guard cells.count == 1, let first = try native.children(cells[0]).first else {
+                throw AlchemyNative.Failure.unavailable("analysis_cell")
+            }
+            guard let name: String = AXHelpers.getAttribute(first, kAXValueAttribute, runtime: ax),
+                  let change = changes.first(where: { $0.label == name }) else { return }
+            guard matches[name] == nil else { throw AlchemyNative.Failure.unavailable("analysis_duplicate") }
+            _ = try checked(row, change)
+            matches[name] = index
+        }
+        guard matches.count == changes.count else { throw AlchemyNative.Failure.unavailable("analysis_control_missing") }
+        for change in changes {
+            try Task.checkCancellation()
+            guard let index = matches[change.label],
+                  let page: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
+                  !page.isEmpty else { throw AlchemyNative.Failure.unavailable("analysis_viewport") }
+            let span = Double(max(1, rows.count - page.count))
+            try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)))
+            guard CFEqual(try table().0, retained),
+                  let visible: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
+                  visible.contains(where: { CFEqual($0, rows[index]) }) else {
+                throw AlchemyNative.Failure.unavailable("analysis_visibility")
+            }
+            let slider = try checked(rows[index], change)
+            guard native.holdsTarget(), try native.presetName() == "Manual",
+                  OperationTraceContext.claimDeadlineEffect("alchemy_analysis_slider", rejectTaskCancellationWithoutContext: true)
+            else { throw AlchemyNative.Failure.unavailable("analysis_slider_context") }
+            native.submitted = true
+            _ = AXHelpers.setAttribute(slider, kAXValueAttribute, NSNumber(value: change.target), runtime: ax)
+            try await Task.sleep(for: .milliseconds(300))
+            guard native.holdsTarget(), CFEqual(try table().0, retained),
+                  let live = try match(rows[index], name: change.label, role: kAXSliderRole), CFEqual(live, slider),
+                  (AXHelpers.getAttribute(live, kAXValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == Double(change.target)
+            else { throw AlchemyNative.Failure.unavailable("analysis_slider_readback") }
+        }
+    }
+}

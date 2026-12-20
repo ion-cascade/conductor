@@ -255,7 +255,26 @@ All three modes use the named source’s file picker. For B–D Conductor first 
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
 
-**Recall a combined patch.** Keep the original WAV and managed analysis. Save the patch with `save_alchemy_patch` before reopening the project. Initialize again, then pass its saved preset ID to `load_alchemy_preset`. Conductor rebuilds the sound on the original source and checks the full snapshot, source and analysis digests. For a combined import on B, C or D, you can save A’s VA phase and on/off setting too. Conductor verifies the import, restores the phase while A is active, then mutes A if requested. Each step requires a fresh native read. The two-edit recall took 154 seconds on the Mac mini. Other edits, additional zones and multiple analyses cannot be reconstructed by this operation.
+### Edit combined spectral and formant controls
+
+After importing with `"mode": "additive_spectral"`, use the source that owns the analysis. Keep its editor open and unlinked. Use a separate `edit_alchemy_patch` request for these controls. This example shows the `changes` object for source A.
+
+```json
+{
+  "source.a.spectral.level": 0.6151,
+  "source.a.spectral.high_pass": 0.0812,
+  "source.a.spectral.low_pass": 0.8643,
+  "source.a.formant.analysis.shift": 0.5374,
+  "source.a.formant.analysis.key_tracking": 0.7515,
+  "source.a.formant.analysis.size": 0.4766,
+  "source.a.formant.analysis.centre": 0.1047,
+  "source.a.formant.analysis.smooth": 0.4318
+}
+```
+
+Conductor finds the named sliders in Logic’s Controls view. It checks every starting value before writing, checks each slider immediately after writing and then compares a fresh patch export and sample digests. Logic applies the changes one at a time. If the connection drops or the editor loses focus, read the patch again and compare it with your requested values before deciding what to change.
+
+**Recall a combined patch.** Keep the original WAV and managed analysis. Save the patch with `save_alchemy_patch` before reopening the project. Initialize again, then pass its saved preset ID to `load_alchemy_preset`. Conductor rebuilds the sound on the original source and checks the full snapshot, source and analysis digests. For a combined import on B, C or D, you can save A’s VA phase and on/off setting too. Conductor verifies the import, restores the phase while A is active, then mutes A if requested. Each step requires a fresh native read. The two-edit recall took 154 seconds on the Mac mini. The source A example above took 108 seconds to recall. Other edits, additional zones and multiple analyses cannot be reconstructed by this operation.
 
 **Hear B, C or D alone.** On a single combined import, send `{"source.a.enabled": false}` as the only change to `edit_alchemy_patch`. Use `true` to bring A back. Conductor changes the native switch in place and checks the full patch and media identities. The D-only test passed after reopening. Allow time for Logic to rebuild its Controls table. These two edits took about 50 seconds each on the test Mac.
 

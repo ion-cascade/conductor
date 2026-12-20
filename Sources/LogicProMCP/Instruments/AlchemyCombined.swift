@@ -77,9 +77,10 @@ extension AlchemyNative {
     enum LayerEdit {
         case enabled(Bool)
         case phase(from: Int, to: Int)
+        case sliders([AlchemyPatch.AnalysisSlider])
     }
 
-    func editLayerA(_ edit: LayerEdit) async throws {
+    func editAnalysisLayer(_ edit: LayerEdit) async throws {
         let original = try viewTitle()
         guard peers.isEmpty, holdsTarget(), original == "Controls" || Self.editorZoomTitles.contains(original)
         else { throw Failure.unavailable("layer_context") }
@@ -89,6 +90,7 @@ extension AlchemyNative {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
             try controls.rememberScroll()
             switch edit {
+            case .sliders(let changes): try await controls.applySliders(changes)
             case .enabled(let enabled): try await controls.switchSource("a", to: enabled)
             case .phase(let prior, let target): try await controls.setPhase(from: prior, to: target)
             }

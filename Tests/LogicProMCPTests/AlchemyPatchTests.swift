@@ -72,6 +72,24 @@ struct AlchemyPatchTests {
             #expect(patch.canEditLayerA(change) == (source != "a"))
             #expect(!patch.canEditLayerA(["source.a.enabled": false, "master.pan": 0.3]))
             #expect(!patch.canEditLayerA(["source.d.enabled": false]))
+            var spectral = try parse(rows.joined(separator: "\r\n")
+                .replacingOccurrences(of: "SSpOn = 1", with: "SSpOn = 1\r\nSSpVol = 0.7943\r\nSFmtAOn = 1\r\nSFmtASh = 0.5000"))
+            if source != "a" { try spectral.apply(changes: ["source.a.oscillator.phase": 1.0]) }
+            let imported = spectral
+            let volume = "source.\(source).spectral.level", shift = "source.\(source).formant.analysis.shift"
+            #expect(Set(spectral.analysisControls.keys) == [volume, shift])
+            try spectral.apply(changes: [volume: 0.6315, shift: 0.4823])
+            let moves = try imported.analysisSliders(to: spectral, keys: [volume, shift])
+            #expect(moves.map(\.prior) == [5000, 7943])
+            #expect(moves.map(\.target) == [4823, 6315])
+            #expect(moves.allSatisfy { $0.label.hasSuffix(" \(source.uppercased()):") })
+            #expect(throws: Patch.Failure.self) {
+                _ = try imported.analysisSliders(to: spectral, keys: ["master.pan"])
+            }
+            let plan = try spectral.combinedLayers(source: source)
+            #expect(plan.imported.snapshot == imported.snapshot)
+            #expect(plan.steps.map(\.action) == [.sliders(moves)])
+            #expect(plan.steps.last?.snapshot == spectral.snapshot)
             let phase = ["source.a.oscillator.phase": 0.0]
             #expect(patch.canEditLayerA(phase) == (source != "a"))
             #expect(!patch.canEditLayerA(["source.a.oscillator.phase": 0.0, "source.a.enabled": true]))

@@ -1,0 +1,9 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+190,Spectral Volume A,source.a.spectral.level,Spectral Volume A,0.6151,6151
+202,Spectral Low Cut A,source.a.spectral.high_pass,Spectral Low Cut A,0.0812,812
+198,Spectral High Cut A,source.a.spectral.low_pass,Spectral High Cut A,0.8643,8643
+3360,Formant Ana Shift A,source.a.formant.analysis.shift,Formant Ana Shift A,0.5374,5374
+3388,Formant Ana KTrack A,source.a.formant.analysis.key_tracking,Formant Ana Key Track A,0.7515,7515
+3364,Formant Ana Size A,source.a.formant.analysis.size,Formant Ana Size A,0.4766,4766
+3392,Formant Ana Centre A,source.a.formant.analysis.centre,Formant Ana Center A,0.1047,1047
+3368,Formant Ana Smooth A,source.a.formant.analysis.smooth,Formant Ana Smooth A,0.4318,4318
