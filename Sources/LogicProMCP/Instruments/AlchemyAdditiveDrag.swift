@@ -14,29 +14,46 @@ package enum AlchemyEventLoop {
     }
 }
 
-/// Logic 13.0.1, initialized Advanced / Global page at 100%. The Additive
-/// quadrant only appears while dragging. Reject other layouts, never rescale.
+/// Logic 13.0.1 keeps the host toolbar fixed when the Advanced editor scales.
+/// Validate both the menu setting and the native dimensions before a drag.
 struct AlchemyAdditiveDrag: Equatable {
     let editor: CGRect
     let start: CGPoint
     let destination: CGPoint
     let panelFrame: CGRect
 
-    init?(source: String, editor: CGRect, primaryTop: CGFloat, screens: [CGRect]) {
-        guard editor.size == CGSize(width: 1154, height: 884),
+    init?(source: String, editor: CGRect, primaryTop: CGFloat, screens: [CGRect], zoom: Int = 100, spectral: Bool = false) {
+        guard [50, 75, 100, 125, 150, 175, 200].contains(zoom),
               let index = AlchemyPatch.sourceIDs.firstIndex(of: source) else { return nil }
-        let start = CGPoint(x: editor.minX - 105, y: editor.minY + 191)
-        let panel = CGRect(x: start.x - 16, y: start.y - 16, width: 32, height: 32)
-        // AX uses the upper left of display zero. AppKit uses its lower left.
+        let scale = CGFloat(zoom) / 100
+        guard editor.width == 4 + (1150 * scale).rounded(), editor.height == 144 + 740 * scale,
+              primaryTop.isFinite, editor.origin.x.isFinite, editor.origin.y.isFinite else { return nil }
         func flip(_ rect: CGRect) -> CGRect {
             CGRect(x: rect.minX, y: primaryTop - rect.maxY, width: rect.width, height: rect.height)
         }
-        guard screens.contains(where: { $0.contains(flip(editor.union(panel))) }) else { return nil }
+        let visible = screens.filter { $0.contains(flip(editor)) }
+        guard visible.count == 1, let screen = visible.first else { return nil }
+        let x: CGFloat = (index.isMultiple(of: 2) ? 183 : 413) + (spectral ? 30 : 0)
+        let y: CGFloat = index < 2 ? 57 : 159
+        let destination = CGPoint(x: editor.minX + 2 + (x * scale).rounded(),
+                                  y: editor.minY + 144 + (y * scale).rounded())
+        let row = editor.minY + 144 + (47 * scale).rounded()
+        let options = [
+            CGPoint(x: editor.minX - 105, y: row),
+            CGPoint(x: editor.maxX + 105, y: row),
+            CGPoint(x: editor.minX - 20, y: row),
+            CGPoint(x: editor.maxX + 20, y: row),
+            CGPoint(x: destination.x, y: editor.minY - 20),
+            CGPoint(x: destination.x, y: editor.maxY + 20)
+        ]
+        func panel(_ point: CGPoint) -> CGRect {
+            flip(CGRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32))
+        }
+        guard let start = options.first(where: { screen.contains(panel($0)) }) else { return nil }
         self.editor = editor
         self.start = start
-        self.destination = CGPoint(x: editor.minX + (index.isMultiple(of: 2) ? 185 : 415),
-                                  y: editor.minY + (index < 2 ? 201 : 303))
-        self.panelFrame = flip(panel)
+        self.destination = destination
+        self.panelFrame = panel(start)
     }
 
     static func matchesPointer(_ observed: CGPoint?, expected: CGPoint) -> Bool {
@@ -75,7 +92,7 @@ struct AlchemyAdditiveDrag: Equatable {
 
 @MainActor
 extension AlchemyNative {
-    private func additiveGeometry(source: String) -> AlchemyAdditiveDrag? {
+    private func additiveGeometry(source: String, spectral: Bool) -> AlchemyAdditiveDrag? {
         let ax = runtime.ax
         guard holdsTarget(), (try? presetName()) == "Manual",
               let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: ax),
@@ -88,24 +105,25 @@ extension AlchemyNative {
         let views = controls.filter {
             AXHelpers.getRole($0, runtime: ax) == "AXMenuButton" && AXHelpers.getDescription($0, runtime: ax) == "view"
         }
-        guard views.count == 1, AXHelpers.getTitle(views[0], runtime: ax) == "100%" else { return nil }
+        guard views.count == 1, let text = AXHelpers.getTitle(views[0], runtime: ax),
+              text.last == "%", let zoom = Int(text.dropLast()), String(zoom) + "%" == text else { return nil }
         return AlchemyAdditiveDrag(source: source, editor: CGRect(origin: origin, size: size),
-                                  primaryTop: top, screens: NSScreen.screens.map(\.visibleFrame))
+                                  primaryTop: top, screens: NSScreen.screens.map(\.visibleFrame), zoom: zoom, spectral: spectral)
     }
 
     /// The caller proves the initialized patch and its GUI mode before entry,
     /// then independently reads back the source and its analysis after return.
-    func importAdditive(_ input: AlchemySampleReadback.AdditiveInput, source: String) async throws {
+    func importAdditive(_ input: AlchemySampleReadback.AdditiveInput, source: String, spectral: Bool = false) async throws {
         let sample = input.sample
         guard CGPreflightPostEventAccess(), sample.url.pathExtension.lowercased() == "wav",
               let revision = AlchemyAdditiveDrag.revision(of: sample.url),
               try AlchemyLibrary().sample(path: sample.url.path).data == sample.data,
               AlchemyAdditiveDrag.revision(of: sample.url) == revision,
-              let plan = additiveGeometry(source: source),
+              let plan = additiveGeometry(source: source, spectral: spectral),
               let hit = runtime.ax.elementAtPosition else { throw Failure.unavailable("additive_preflight") }
         let system = AXUIElementCreateSystemWide()
         let driver = AlchemyAdditiveDriver(plan: plan, file: sample.url, permitted: { [self] in
-            guard additiveGeometry(source: source) == plan,
+            guard additiveGeometry(source: source, spectral: spectral) == plan,
                   case .success(let target?) = hit(system, plan.destination), CFEqual(target, editor),
                   AlchemyAdditiveDrag.revision(of: sample.url) == revision else { return false }
             return ProjectScore.foreground(pid, runtime: runtime)

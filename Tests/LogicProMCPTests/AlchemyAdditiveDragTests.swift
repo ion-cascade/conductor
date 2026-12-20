@@ -20,15 +20,21 @@ private func additivePlan(source: String = "a",
     }
 }
 
-@Test func alchemyAdditiveDragRefusesRescalingClippingAndSplitDisplays() {
+@Test func alchemyAdditiveDragRefusesUnmatchedDimensionsClippingAndSplitDisplays() {
     #expect(additivePlan(editor: CGRect(x: 200, y: 100, width: 1153, height: 884)) == nil)
     #expect(additivePlan(editor: CGRect(x: 200, y: 100, width: 1154, height: 885)) == nil)
-    #expect(additivePlan(editor: CGRect(x: 120, y: 100, width: 1154, height: 884)) == nil)
+    let right = additivePlan(editor: CGRect(x: 120, y: 100, width: 1154, height: 884))
+    #expect(right?.start.x == 1379)
+    #expect(right?.destination.x == 305)
     #expect(additivePlan(editor: CGRect(x: 200, y: 30, width: 1154, height: 884)) == nil)
     #expect(additivePlan(editor: CGRect(x: 200, y: 800, width: 1154, height: 884)) == nil)
     #expect(additivePlan(screens: []) == nil)
-    #expect(additivePlan(screens: [CGRect(x: 0, y: 0, width: 900, height: 1692),
-                                   CGRect(x: 900, y: 0, width: 1700, height: 1692)]) == nil)
+    // The old left-hand origin is on a separate display. Choose the
+    // right-hand side on the editor display. A split editor still fails.
+    let adjacent = [CGRect(x: 0, y: 0, width: 900, height: 1692),
+                    CGRect(x: 900, y: 0, width: 1700, height: 1692)]
+    #expect(additivePlan(screens: adjacent)?.start.x == 2181)
+    #expect(additivePlan(editor: CGRect(x: 850, y: 275, width: 1154, height: 884), screens: adjacent) == nil)
 }
 
 @Test func alchemyAdditiveDragRejectsPointerTakeover() throws {
@@ -94,4 +100,18 @@ func alchemyAdditiveDragOnlySubmitsImmediatelyBeforeAuthorizedRelease(outcome: S
     #expect(outstanding.uncertain && outstanding.unresolved)
     let missing = AlchemyAdditiveDrag.interruption(started: true, active: false, delivered: nil)
     #expect(missing.uncertain && missing.unresolved)
+}
+
+@Test func alchemyZoomFollowsTheFixedToolbarAndMeasuredCanvas() throws {
+    let screen = CGRect(x: 3008, y: 0, width: 3008, height: 1692)
+    for (zoom, width, height) in [(50, 579, 514), (75, 867, 699), (100, 1154, 884), (125, 1442, 1069)] {
+        let editor = CGRect(x: 3010, y: 40, width: width, height: height)
+        let plan = try #require(AlchemyAdditiveDrag(source: "d", editor: editor, primaryTop: 1692,
+                                                    screens: [screen], zoom: zoom))
+        #expect(editor.contains(plan.destination))
+        #expect(plan.start.x > editor.maxX)
+        #expect(screen.contains(plan.panelFrame))
+        #expect(AlchemyAdditiveDrag(source: "d", editor: editor, primaryTop: 1692,
+                                    screens: [screen], zoom: zoom + 25) == nil)
+    }
 }
