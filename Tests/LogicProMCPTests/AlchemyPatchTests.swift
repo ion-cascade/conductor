@@ -61,6 +61,9 @@ struct AlchemyPatchTests {
         let rows = ["<mseg>", "MsegEnv = 3 2", row, row, row, "<modmap>", "MmpMap = 3 2", row, row, row, ""]
         var patch = try parse(example() + rows.joined(separator: "\r\n"))
         try patch.apply(changes: ["mseg.1.times": [0, 2.5, 3], "modulation_map.1.levels": [0, 0.2, 0.5]])
+        try patch.apply(changes: ["mseg.1.levels": [1.0, 0.45, 0.0], "modulation_map.1.levels": [0.0, 0.78, 1.0]])
+        #expect(patch.lines.contains("1.00000000\t0.44999999\t0.00000000\t"))
+        #expect(patch.lines.contains("0.00000000\t0.77999997\t1.00000000\t"))
         #expect(patch.fields["mseg.1.times"]?.decoded as? [Double] == [0, 2.5, 3])
         #expect(patch.fields["modulation_map.1.positions"]?.decoded as? [Double] == [0, 0.5, 1])
         let before = patch.snapshot
@@ -408,6 +411,33 @@ struct AlchemyPatchTests {
             #expect(values["arp.\(bank).rate"] as? Double == 0.5)
         }
         #expect(throws: Patch.Failure.self) { try parse(text + "\r\nArpRate = 0.0000") }
+    }
+
+    @Test func effectInsertionChecksIdentityAndProtectsOccupiedSlots() throws {
+        var rows = ["<effects>"] + Array(repeating: "Slt1On = 0", count: 5)
+        rows += ["NumEffects = 0", "LegacyMap1 = -1", ""]
+        let empty = try parse(example() + rows.joined(separator: "\r\n"))
+        let command: [String: Any] = ["rack": 2, "slot": 1, "preset": "Compressor/Light Compression.vcp"]
+        let result = try empty.addingPart("insert_effect", value: command) { _ in
+            ["EffectRack = 0", "EffectSlot = 0", "EffectType = 22", "ExtraData = n/a",
+             "AutomatableParams = 1", "NonAutomatableParams = 0", "CoPAttck = 0.7000"]
+        }
+        #expect(result.fields["effects.2.1.enabled"]?.decoded as? Bool == true)
+        #expect(result.fields["effects.2.1.type_22.CoPAttck"]?.decoded as? Double == 0.7)
+        #expect(result.lines.contains("LegacyMap1 = -1"))
+        #expect(throws: Patch.Failure.unavailable("occupied_effect_slot")) {
+            try result.addingPart("insert_effect", value: command)
+        }
+        for (key, bad) in [("rack", 0 as Any), ("slot", false as Any), ("preset", "../bad" as Any)] {
+            var invalid = command
+            invalid[key] = bad
+            #expect(throws: Patch.Failure.self) {
+                try empty.addingPart("insert_effect", value: invalid) { _ in
+                    Issue.record("Invalid parameters must be rejected before reading a preset")
+                    return []
+                }
+            }
+        }
     }
 
     @Test func effectsBindByRackSlotAndType() throws {

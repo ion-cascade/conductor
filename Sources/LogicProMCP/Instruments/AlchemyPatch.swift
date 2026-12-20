@@ -149,6 +149,8 @@ struct AlchemyPatch: Sendable {
             "snapshot": snapshot,
             "sound_fingerprint": soundFingerprint,
             "initialized": isInitialized,
+            "effect_presets": Part.effects,
+            "pattern_presets": Part.patterns,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },
             "normalized_range": ["minimum": 0, "maximum": 1],
@@ -170,6 +172,15 @@ struct AlchemyPatch: Sendable {
     /// edit onto another source, snapshot or control.
     mutating func apply(changes: [String: Any]) throws {
         guard (1...128).contains(changes.count) else { throw Failure.invalidValue("changes") }
+        for name in ["insert_effect", "insert_pattern"] {
+            if let value = changes[name] {
+                var proposed = try addingPart(name, value: value)
+                let rest = changes.filter { $0.key != name }
+                if !rest.isEmpty { try proposed.apply(changes: rest) }
+                self = proposed
+                return
+            }
+        }
         var edits: [String: Field] = [:]
         for id in changes.keys.sorted() where id != "routes" {
             guard var field = fields[id], let value = changes[id] else { throw Failure.unavailable(id) }

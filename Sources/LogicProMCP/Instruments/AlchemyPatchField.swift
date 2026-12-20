@@ -51,9 +51,13 @@ extension AlchemyPatch {
                           !horizontal || i != count - 1 || (time ? x > 0 : x == 1)
                     else { throw Failure.invalidValue(id) }
                     previous = x
-                    let text = String(format: "%.8f", locale: Locale(identifier: "en_US_POSIX"), x == 0 ? 0 : x)
-                    guard Double(text) == x else { throw Failure.invalidValue(id) }
-                    return text + "\t"
+                    let locale = Locale(identifier: "en_US_POSIX")
+                    guard Double(String(format: "%.8f", locale: locale, x)) == x else { throw Failure.invalidValue(id) }
+                    // Logic serializes its Float32 control at eight places.
+                    // Project the exact row before writing. Keep all native
+                    // snapshot comparisons byte-exact for these controls.
+                    let native = Double(Float(x == 0 ? 0 : x))
+                    return String(format: "%.8f", locale: locale, native) + "\t"
                 }.joined()
             case let .steps(count, ties):
                 guard let values = input as? [Any], values.count == count else { throw Failure.invalidValue(id) }
