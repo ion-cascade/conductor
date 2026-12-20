@@ -128,6 +128,15 @@ struct AlchemyLibrary {
         return try read(first)
     }
 
+    /// Re-resolve the ID across the complete catalog. A changed file or
+    /// location must invalidate the load even when Logic kept the title.
+    func requireCurrent(_ preset: Preset) throws {
+        let current = try load(id: preset.id)
+        guard current.url.path.utf8.elementsEqual(preset.url.path.utf8),
+              current.origin == preset.origin, current.category == preset.category,
+              current.name == preset.name, current.data == preset.data else { throw Failure.stalePreset }
+    }
+
     func catalog(reserving additions: Int = 0) throws -> [Entry] {
         guard additions >= 0, additions <= catalogLimit else { throw Failure.tooLarge }
         let roots = [

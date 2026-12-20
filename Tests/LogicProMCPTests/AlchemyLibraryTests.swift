@@ -54,6 +54,21 @@ struct AlchemyLibraryTests {
         }
     }
 
+    @Test func presetRevisionMustSurviveTheWholeLoad() throws {
+        try fixture { library, root in
+            let first = try install(root, "\(factory)/Keys/Pad.acp", preset)
+            let next = try install(root, "\(factory)/Bass/Pad.acp", preset)
+            let entry = try #require(try library.catalog().first { $0.url == first })
+            let chosen = try library.read(entry)
+            try library.requireCurrent(chosen)
+            let wrong = AlchemyLibrary.Preset(id: chosen.id, name: chosen.name, category: chosen.category,
+                                              origin: chosen.origin, url: next, data: chosen.data)
+            #expect(throws: Failure.stalePreset) { try library.requireCurrent(wrong) }
+            try chosen.data.write(to: first, options: .atomic)
+            #expect(throws: Failure.stalePreset) { try library.requireCurrent(chosen) }
+        }
+    }
+
     @Test func matchingBundledInitializersAreConsolidated() throws {
         try fixture { library, root in
             try install(root, "Resources/Library.bundle/Plug-In Settings/Alchemy/#init.acp", preset)

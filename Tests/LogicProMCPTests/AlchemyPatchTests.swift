@@ -69,6 +69,22 @@ struct AlchemyPatchTests {
                     try patch.apply(changes: ["source.a.oscillator.phase": invalid])
                 }
             }
+            if source != "a" {
+                var base = patch
+                try base.apply(changes: ["source.a.oscillator.phase": 1.0])
+                #expect(try base.combinedLayers(source: source).steps.isEmpty)
+                var edited = base
+                try edited.apply(changes: ["source.a.oscillator.phase": 0.3421])
+                let phaseSnapshot = edited.snapshot
+                try edited.apply(changes: ["source.a.enabled": false])
+                let recipe = try edited.combinedLayers(source: source)
+                #expect(recipe.imported.snapshot == base.snapshot)
+                #expect(recipe.steps.map(\.action) == [.phase(3421), .disable])
+                #expect(recipe.steps.map(\.snapshot) == [phaseSnapshot, edited.snapshot])
+                #expect(throws: Patch.Failure.self) { _ = try edited.combinedLayers(source: "a") }
+                try edited.apply(changes: ["master.pan": 0.237])
+                #expect(try edited.combinedLayers(source: source).imported.snapshot != base.snapshot)
+            }
             var inactive = patch
             try inactive.apply(changes: ["source.a.enabled": false])
             #expect(!inactive.canEditLayerA(phase))

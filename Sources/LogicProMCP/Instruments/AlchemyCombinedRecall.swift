@@ -7,6 +7,43 @@ extension AlchemyPatch {
     struct CombinedRecipe {
         let source: String
         let sample: AlchemyLibrary.Sample
+        let importedSnapshot: String
+        let steps: [LayerStep]
+    }
+
+    struct LayerStep {
+        enum Action: Equatable { case phase(Int), disable }
+        let action: Action
+        let snapshot: String
+    }
+
+    /// Reverse only the two edits that can be replayed natively. The
+    /// unedited import must still pass the full initialize/analysis checks.
+    func combinedLayers(source: String) throws -> (imported: Self, steps: [LayerStep]) {
+        guard combinedSource == source else { throw Failure.unsupportedLayout("combined_source") }
+        if source == "a" { return (self, []) }
+        let phaseID = "source.a.oscillator.phase"
+        let enabledID = "source.a.enabled"
+        guard let phase = fields[phaseID]?.decoded as? Double, (0...1).contains(phase),
+              let enabled = fields[enabledID]?.decoded as? Bool,
+              fields["source.a.oscillator.enabled"]?.text == "1" else {
+            throw Failure.unsupportedLayout("combined_layer")
+        }
+        var imported = self
+        if !enabled { try imported.apply(changes: [enabledID: true]) }
+        if phase != 1 { try imported.apply(changes: [phaseID: 1.0]) }
+        var replay = imported
+        var steps = [LayerStep]()
+        if phase != 1 {
+            try replay.apply(changes: [phaseID: phase])
+            steps.append(.init(action: .phase(Int((phase * 10000).rounded())), snapshot: replay.snapshot))
+        }
+        if !enabled {
+            try replay.apply(changes: [enabledID: false])
+            steps.append(.init(action: .disable, snapshot: replay.snapshot))
+        }
+        guard replay.snapshot == snapshot else { throw Failure.unsupportedLayout("combined_replay") }
+        return (imported, steps)
     }
 
     var combinedSource: String? {
@@ -30,11 +67,12 @@ extension AlchemyPatch {
     func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
         guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }
         let sample = try library.sample(path: path)
-        let baseline = try combinedPredecessor(source: source)
+        let (imported, steps) = try combinedLayers(source: source)
+        let baseline = try imported.combinedPredecessor(source: source)
         guard baseline.isInitialized,
-              verifiesAdditiveImport(from: baseline, source: source, sample: sample, project: project, combined: true)
+              imported.verifiesAdditiveImport(from: baseline, source: source, sample: sample, project: project, combined: true)
         else { throw Failure.unsupportedLayout("combined_recipe") }
-        return CombinedRecipe(source: source, sample: sample)
+        return CombinedRecipe(source: source, sample: sample, importedSnapshot: imported.snapshot, steps: steps)
     }
 
     func combinedPredecessor(source: String) throws -> Self {

@@ -91,6 +91,15 @@ private struct AlchemyPanelFixture {
                 if fault == "late_source_edit" { try? Data([8, 9]).write(to: file) }
             }
             return nil
+        }, attributeValueResultHandler: { element, attribute in
+            guard CFEqual(element, app), attribute == kAXFrontmostAttribute,
+                  b.attributeValue(ok, "presses") as? Int == 1 else { return nil }
+            if fault == "background_after_open" { return .success(false as NSNumber) }
+            if fault == "busy_after_open", b.attributeValue(app, "seen_busy") == nil {
+                b.setAttribute(app, "seen_busy", true)
+                return .failure(.init(raw: AXError.cannotComplete.rawValue))
+            }
+            return nil
         }, setAttributeHandler: nil, performActionHandler: { element, action in
             guard action == kAXPressAction else { return false }
             b.setAttribute(element, "presses", (b.attributeValue(element, "presses") as? Int ?? 0) + 1)
@@ -353,4 +362,22 @@ func alchemyAnalysisPickerRefusesAmbiguousTargetsAndChangedAudio(fault: String) 
         #expect(!failure.submitted)
     }
     #expect(f.submissions == 0)
+}
+
+@MainActor @Test(arguments: ["busy_after_open", "background_after_open"])
+func alchemyAudioBusyReadNeverRepeatsOpenOrIgnoresFocusLoss(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault, audio: true)
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, pid: 4242, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
+            pause: {}, permitted: { true })
+        #expect(fault == "busy_after_open")
+        #expect(f.b.attributeValue(f.app, "seen_busy") as? Bool == true)
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(fault == "background_after_open")
+        #expect(failure.reason == "panel_not_frontmost")
+        #expect(failure.submitted)
+    }
+    #expect(f.submissions == 1 && f.cancellations == 0)
 }

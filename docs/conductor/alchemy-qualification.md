@@ -30,6 +30,10 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
+**Preset substitution.** The Mac mini audit compared all 458 installed and bundled revisions with independent native exports of Another Time-Lapse, Arp Voyage and Coal Scuttler. Each export matched one preset. All 1,371 other pairings were rejected. This checks identification against three references. The table lists the 17 sounds individually opened and tested.
+
+To repeat this read-only check, export those three references from Logic into a separate folder as `Another.acp`, `Arp.acp` and `Coal.acp`. Keep any companion media beside the files. Set `CONDUCTOR_ALCHEMY_FIXTURES` to the folder’s absolute path and run `swift test --filter installedAlchemySelectionAndIndependentReadback` from the repository on the Mac. The audit decoded the installed media and took 286 seconds in a debug build. It runs only when the folder is specified.
+
 The table separates native reopen checks from the library preflight. A preset must match its revision, controls, routing and source media. Logic can add browser tags during indexing. Conductor checks sound identity separately and keeps the complete snapshot for write authorization.
 
 <!-- results -->
@@ -92,7 +96,11 @@ A patch contains only the modules it uses. For instance, [Apple documents 16 env
 
 **Layer variation.** On D, the saved and recalled snapshots and digests matched. The original layered bounce measured −19.481 dBFS RMS. Three more exports of the unchanged reopened layer spanned 2.39 dB. Only 6 of 15 layered pairs passed. Disabling A through the native Controls view changed only one parameter. All ten comparisons among five isolated D renders passed, including a reopen. The MCP then switched A on and off. Both resulting snapshots matched the independent native checks. The D-only pair after the MCP edit also measured −20.730 dBFS RMS at 130 Hz across reopening. The random-phase layer still fails the level check.
 
-**Fixed phase.** With the original A+D snapshot restored, the MCP set only `source.a.oscillator.phase` from 1 to 0 in Logic’s Controls view. The other 774 parameters, routes, source digests and both analysis digests stayed unchanged. The edited state matched after saving, reopening and reconnecting. Three renders on each side of the reopen measured −18.212 dBFS RMS at 130 Hz. All 15 pairs passed the same level and spectral checks. The PCM hashes differed. Custom preset reconstruction of this edit remains unverified.
+**Fixed phase.** With the original A+D snapshot restored, the MCP set only `source.a.oscillator.phase` from 1 to 0 in Logic’s Controls view. The other 774 parameters, routes, source digests and both analysis digests stayed unchanged. The edited state matched after saving, reopening and reconnecting. Three renders on each side of the reopen measured −18.212 dBFS RMS at 130 Hz. All 15 pairs passed the same level and spectral checks. The PCM hashes differed. A separate edited preset test follows.
+
+**Edited combined preset.** We saved a combined import on D with A’s VA phase set to zero and A muted. After initialization the MCP rebuilt D, restored the phase and muted A. The full snapshot, 775 parameters, routes and media identities matched. The muted bounces measured −20.731 dBFS RMS before and after recall. Bringing A back recovered the earlier active snapshot. Both active renders measured −18.237 dBFS RMS, then −18.212 after reopening and reconnecting. All three active comparisons passed at 130 Hz. The packaged analysis matched. A fresh spectral export still differed.
+
+During setup, a stale preset ID was refused before any change. Two interrupted source activations left D enabled without loading media. A later picker lost confirmation after submission. A separate read identified the imported patch. The candidate now distinguishes a busy Accessibility read from a confirmed focus change and never repeats a submission.
 
 **Editor recovery.** Starting in Controls, Logic’s own Initialize Setting changed eight label flags. Conductor now performs the reset in the graphical editor and returns to Controls. The initialized snapshot matched exactly. Saving or editing the changed analysis was refused without creating a preset or changing the patch. The separate A switch leaves the analysis in place and checks both digests.
 

@@ -200,13 +200,30 @@ extension AlchemyNative {
             // Enabling a source asynchronously inserts its engine rows.
             // Let Logic finish relayout before demanding the full table again.
             // Never retry the action or proceed through a lost editor.
-            for _ in 0..<6 {
+            let deadline = ContinuousClock.now.advanced(by: .seconds(12))
+            let minimum = ContinuousClock.now.advanced(by: .milliseconds(1500))
+            while true {
                 try await Task.sleep(for: .milliseconds(250))
-                guard ProjectScore.foreground(native.pid, runtime: native.runtime),
-                      let windows: [AXUIElement] = AXHelpers.getAttribute(native.app, kAXWindowsAttribute, runtime: ax),
-                      windows.contains(where: { CFEqual($0, native.editor) }),
-                      windows.contains(where: { CFEqual($0, native.slot.physical.window) })
-                else { throw Failure.unavailable("combined_source_focus") }
+                guard ProjectScore.foreground(native.pid, runtime: native.runtime) else {
+                    throw Failure.unavailable("combined_source_focus")
+                }
+                // A busy Logic can time out AXWindows while rebuilding this
+                // table. Only wait for that precise error. A positive report
+                // of a missing window is terminal, even on the first read.
+                let read: Result<[AXUIElement]?, AXHelpers.AXStatusError> =
+                    AXHelpers.getAttributeResult(native.app, kAXWindowsAttribute, runtime: ax)
+                switch read {
+                case .failure(let error) where error.raw == AXError.cannotComplete.rawValue:
+                    guard ContinuousClock.now < deadline else { throw Failure.unavailable("combined_source_timeout") }
+                    continue
+                case .success(.some(let windows)):
+                    guard windows.contains(where: { CFEqual($0, native.editor) }),
+                          windows.contains(where: { CFEqual($0, native.slot.physical.window) }) else {
+                        throw Failure.unavailable("combined_source_window_changed")
+                    }
+                default: throw Failure.unavailable("combined_source_windows_unavailable")
+                }
+                if ContinuousClock.now >= minimum { break }
             }
             // Source activation can rebuild the table. If the original row
             // survived, verify its identity, current label and value directly.

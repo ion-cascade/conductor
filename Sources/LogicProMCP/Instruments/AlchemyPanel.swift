@@ -128,7 +128,10 @@ final class AlchemyPanel {
         // slot. Reconfirm the same editor and document without another press.
         if audio {
             try await Task.sleep(for: .seconds(1))
-            guard try presentPanel() == nil else { throw Refusal("panel_returned_after_commit") }
+            try await wait("audio_settle", retiring: true) {
+                guard try self.presentPanel() == nil else { throw Refusal("panel_returned_after_commit") }
+                return true
+            }
         }
         guard permitted() else { throw Refusal("panel_target_changed_after_commit") }
     }
@@ -218,7 +221,15 @@ final class AlchemyPanel {
         guard let current = AXLogicProElements.appRoot(runtime: runtime), CFEqual(current, app) else {
             throw Refusal("panel_host_changed")
         }
-        guard flag(app, kAXFrontmostAttribute) else { throw Refusal("panel_not_frontmost") }
+        let front: Result<AnyObject?, AXHelpers.AXStatusError> =
+            AXHelpers.getAttributeResult(app, kAXFrontmostAttribute, runtime: runtime.ax)
+        // An audio analysis can leave Logic busy after Open. Only an AX
+        // timeout during retirement permits another observation. A negative
+        // foreground response still ends the transaction immediately.
+        if audio, submitted, case .failure(let error) = front,
+           error.raw == AXError.cannotComplete.rawValue { throw Refusal("retiring_panel_element") }
+        guard case .success(.some(let frontValue)) = front, CFGetTypeID(frontValue) == CFBooleanGetTypeID(),
+              (frontValue as? Bool) == true else { throw Refusal("panel_not_frontmost") }
         let visible = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
         let windows: [AXUIElement]
         // Go to Folder can withdraw every floating editor. Only the

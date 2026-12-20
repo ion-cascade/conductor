@@ -234,7 +234,7 @@ extension PluginsDispatcher {
             var expectedSamples = AlchemySampleExpectation(initial)
             var factory: AlchemyFactoryProfile?
             var analyzing: String?
-            var combinedRecall = false
+            var combinedRecall: AlchemyPatch.CombinedRecipe?
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
@@ -261,15 +261,14 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Initialize this instance before loading a factory sound.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
-                    guard try library.load(id: preset.id).data == preset.data else {
-                        throw AlchemyLibrary.Failure.stalePreset
-                    }
+                    try library.requireCurrent(preset)
                     try await native.loadInstalled(installed)
                 } else if let profile = AlchemyFactoryProfile.resolve(preset) {
                     guard before.isInitialized else {
                         return refuse(.invalidParams, "Start from an initialized instance for factory sound recall.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
+                    try library.requireCurrent(preset)
                     factory = profile
                     try await native.loadFactory(preset)
                 } else {
@@ -289,7 +288,7 @@ extension PluginsDispatcher {
                         let input = try AlchemySampleReadback.AdditiveInput(recipe.sample, project: projectURL, library: library)
                         guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
-                        combinedRecall = true
+                        combinedRecall = recipe
                         analyzing = recipe.source
                         sample = recipe.sample
                         try await native.importAnalysis(input, source: recipe.source, mode: .combined)
@@ -385,14 +384,38 @@ extension PluginsDispatcher {
                     guard after.sourceDigests.keys.sorted() == [analyzing], after.sampleDigest != nil,
                           observation.verifiesAdditiveImport(from: before, source: analyzing, sample: sample,
                                                             project: projectURL, spectral: args["mode"] == "spectral",
-                                                            combined: combinedRecall || args["mode"] == "additive_spectral")
+                                                            combined: combinedRecall != nil || args["mode"] == "additive_spectral")
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
-                    if combinedRecall {
-                        guard observation.snapshot == expected.snapshot, let preset,
+                    if let recipe = combinedRecall {
+                        guard observation.snapshot == recipe.importedSnapshot, let preset else {
+                            throw AlchemyNative.Failure.unavailable("analysis_import_mismatch")
+                        }
+                        try expectedSamples.verify(AlchemySampleExpectation(after))
+                        for step in recipe.steps {
+                            guard try library.load(id: preset.id).data == preset.data,
+                                  await targetRegistry.resolve(reference) != nil,
+                                  await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
+                                  native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
+                            try expectedSamples.verifyOriginals(expected, project: projectURL)
+                            switch step.action {
+                            case .phase(let ticks): try await native.editLayerA(.phase(from: 10000, to: ticks))
+                            case .disable: try await native.editLayerA(.enabled(false))
+                            }
+                            let current = try await native.readback()
+                            guard current.patch.snapshot == step.snapshot,
+                                  current.packagedAnalysisDigest == after.packagedAnalysisDigest,
+                                  current.freshAnalysisDigest == after.freshAnalysisDigest else {
+                                throw AlchemyNative.Failure.unavailable("layer_recall_mismatch")
+                            }
+                            try expectedSamples.verify(AlchemySampleExpectation(current))
+                            observation = current.patch
+                            observedDigest = current.sampleDigest
+                            sourceDigests = current.sourceDigests
+                        }
+                        guard observation.snapshot == expected.snapshot,
                               try library.load(id: preset.id).data == preset.data else {
                             throw AlchemyNative.Failure.unavailable("analysis_reload_mismatch")
                         }
-                        try expectedSamples.verify(AlchemySampleExpectation(after))
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
                     }
                 } else if layerEdit {
@@ -415,6 +438,7 @@ extension PluginsDispatcher {
                     }
                     try expectedSamples.verify(AlchemySampleExpectation(after))
                 }
+                if let preset { try library.requireCurrent(preset) }
                 if publication != nil {
                     try AlchemySampleExpectation(after).verifyOriginals(observation, project: projectURL)
                 }
