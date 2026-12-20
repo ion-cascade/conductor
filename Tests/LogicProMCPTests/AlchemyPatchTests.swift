@@ -7,6 +7,29 @@ import Testing
 struct AlchemyPatchTests {
     private typealias Patch = AlchemyPatch
 
+    @Test func combinedPredecessorKeepsPeersAndRejectsAmbiguousFields() throws {
+        var rows = example().components(separatedBy: "\r\n")
+        let file = try #require(rows.firstIndex(of: "SFile = "))
+        let zone = try #require(rows.firstIndex(of: "ZnFile = "))
+        rows[zone] = "ZnFile = /tmp/sound.aaz"
+        rows.insert(contentsOf: ["ZnKey = 60", "ZnTunFin = 0.502", "ZnLoopMd = 0",
+                                 "ZnWarpMk = 4 1", "warp", "ZnSlceMk = 4 1", "slice"], at: zone + 1)
+        rows[file] = "SFile = /tmp/test.wav"
+        rows.insert(contentsOf: ["SAdEfT1 = 1", "SSpMode = 1", "SAdEP1 = 0.5000",
+                                 "SAdEP2 = 0.5000", "SFmtAOn = 1", "GpName = Group 1"], at: file)
+        let original = try parse(rows.joined(separator: "\r\n"))
+        let prior = try original.combinedPredecessor()
+        #expect(prior.samplePaths.isEmpty)
+        #expect(!prior.isInitialized)
+        #expect(prior.lines.contains("Unknown = right"))
+        #expect(prior.lines.contains("SAmp = 0.4100"))
+        #expect(prior.lines.contains("ZnTunFin = 0.500"))
+        rows.insert("GpName = Group 2", at: file)
+        #expect(throws: Patch.Failure.self) {
+            _ = try parse(rows.joined(separator: "\r\n")).combinedPredecessor()
+        }
+    }
+
     @Test func followerRequiresARealBankAndAnUnambiguousRoute() throws {
         let row = "0.00000000\t0.50000000\t1.00000000\t"
         let map = ["<modmap>", "MmpMap = 3 2", row, row, row, ""].joined(separator: "\r\n")

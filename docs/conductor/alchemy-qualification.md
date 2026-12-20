@@ -10,7 +10,7 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. The control instance stayed unchanged during an edit to the lead. The automation inventory still has gaps.
 
-**[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined import passed on source A. Sample-dependent custom recall remains open.
+**[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined import passed on source A. Custom recall passed for the single combined import described below. Other sample-dependent configurations remain open.
 
 **[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. Verified an additive drop at 75%. Two unlinked Alchemy editors passed the isolation check. Alternate views, display arrangements and constrained layouts still need checks.
 
@@ -63,7 +63,9 @@ Logic listed 564 automation entries. A patch contains only the modules it uses. 
 
 **Envelope follower 1.** A route alone lost the settings after reopening. A direct project save showed that Logic also writes a separate follower section. Conductor now creates both in [one edit](alchemy.md#envelope-follower). All 769 parameters, routes and the snapshot matched after reopening and reconnecting. With the same MIDI, the initialized patch measured −25.152 dBFS RMS. The edited patch measured −25.435 before reopening and −25.437 after, both at 130 Hz. Followers 2–16 and other input configurations remain unverified.
 
-**Add+Spec.** The native source A import with formant analysis and the MCP import produced the same analysis file. The saved project retained that file byte for byte. Both engines were enabled, 775 controls and the modulation routes matched after reconnecting, and solo bounces measured −20.731 and −20.730 dBFS RMS at 130 Hz. The fresh export had a different analysis digest. Additional sources and combined patch reload remain unverified.
+**Add+Spec.** The native source A import with formant analysis and the MCP import produced the same analysis file. The saved project retained that file byte for byte. Both engines were enabled, 775 controls and the modulation routes matched after reconnecting, and solo bounces measured −20.731 and −20.730 dBFS RMS at 130 Hz. The fresh export had a different analysis digest. Direct preset loading changed the analysis data.
+
+**Combined patch recall.** Conductor saved the unedited source A import, initialized the instrument, then rebuilt the sound from the saved preset’s original WAV. The full snapshot and source and analysis digests matched before the project closed. After reopening and reconnecting, the project still contained the original analysis and all 775 parameters and routes matched. The three solo bounces measured −20.731, −20.731 and −20.730 dBFS RMS at 130 Hz. Logic’s fresh export still differed from the packaged analysis. Conductor reports that difference. Other sources and edited combined patches remain open.
 
 **Controls view.** A separate live read returned all 470 rows of the test patch unchanged after reopening and reconnecting. Native sliders independently confirmed the edited noise tuning, FX send and two morph coordinates after reopening. The paired bounces measured −24.974 and −24.975 dBFS RMS at 130 Hz.
 

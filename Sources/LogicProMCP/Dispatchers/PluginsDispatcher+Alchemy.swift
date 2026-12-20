@@ -230,11 +230,14 @@ extension PluginsDispatcher {
             var expectedSamples = AlchemySampleExpectation(initial)
             var factory: AlchemyFactoryProfile?
             var analyzing: String?
+            var combinedRecall = false
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
             case "save_alchemy_patch":
-                try AlchemySampleReadback.validateAnalysisCandidate(before, project: projectURL)
+                if try before.combinedRecipe(library: library, project: projectURL) == nil {
+                    try AlchemySampleReadback.validateAnalysisCandidate(before, project: projectURL)
+                }
                 try expectedSamples.verifyOriginals(before, project: projectURL)
                 guard let name = args["name"], native.holdsTarget(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_publish_patch", rejectTaskCancellationWithoutContext: true)
@@ -273,9 +276,23 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Logic keeps the instance MIDI mode on load. Use a matching instance.",
                                       reason: "midi_configuration_mismatch", restored: native.panelRestored)
                     }
-                    try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                     expectedSamples = AlchemySampleExpectation(selected)
-                    try await native.load(expected, named: preset.name)
+                    if let original = try expected.combinedRecipe(library: library, project: projectURL) {
+                        guard before.isInitialized else {
+                            return refuse(.invalidParams, "Initialize this instance before restoring a combined analysis.",
+                                          reason: "initialization_required", restored: native.panelRestored)
+                        }
+                        let input = try AlchemySampleReadback.AdditiveInput(original, project: projectURL, library: library)
+                        guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
+                        try expectedSamples.verifyOriginals(expected, project: projectURL)
+                        combinedRecall = true
+                        analyzing = "a"
+                        sample = original
+                        try await native.importCombined(input)
+                    } else {
+                        try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
+                        try await native.load(expected, named: preset.name)
+                    }
                 }
                 extras["loaded_preset"] = preset.report
             case "import_alchemy_audio":
@@ -352,8 +369,16 @@ extension PluginsDispatcher {
                     guard after.sourceDigests.keys.sorted() == [analyzing], after.sampleDigest != nil,
                           observation.verifiesAdditiveImport(from: before, source: analyzing, sample: sample,
                                                             project: projectURL, spectral: args["mode"] == "spectral",
-                                                            combined: args["mode"] == "additive_spectral")
+                                                            combined: combinedRecall || args["mode"] == "additive_spectral")
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
+                    if combinedRecall {
+                        guard observation.snapshot == expected.snapshot, let preset,
+                              try library.load(id: preset.id).data == preset.data else {
+                            throw AlchemyNative.Failure.unavailable("analysis_reload_mismatch")
+                        }
+                        try expectedSamples.verify(AlchemySampleExpectation(after))
+                        try expectedSamples.verifyOriginals(expected, project: projectURL)
+                    }
                 } else if expected.analysisSource != nil {
                     guard AlchemySampleReadback.verifiesAnalysisReload(expected: expected, observed: observation,
                                                                       project: projectURL) else {
