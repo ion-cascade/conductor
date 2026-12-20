@@ -1,0 +1,215 @@
+@preconcurrency import ApplicationServices
+import Foundation
+import Testing
+@testable import LogicProMCP
+
+/// Emulates the observed Alchemy Save and Open controls. A test press only
+/// dismisses the panel. Independent native setting evidence belongs upstream.
+@MainActor
+private struct AlchemyPanelFixture {
+    let b = FakeAXRuntimeBuilder()
+    let file: URL
+    let folder: URL
+    let saving: Bool
+    let runtime: AXLogicProElements.Runtime
+    let keyboard: MIDITrackExportPanel.Keyboard
+    let app: AXUIElement
+    let editor: AXUIElement
+
+    init(saving: Bool, fault: String = "") throws {
+        self.saving = saving
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        self.folder = folder
+        let file = folder.appendingPathComponent("A warm pad.acp")
+        self.file = file
+        if !saving { try Data([1, 2, 3]).write(to: file, options: .withoutOverwriting) }
+        let target = saving ? folder : file
+        let fileReference = try #require((target as NSURL).fileReferenceURL())
+        let selectedURL = try #require(NSURL(string: fileReference.absoluteString))
+
+        let b = self.b
+        let app = b.element(0), project = b.element(1), editor = b.element(2), panel = b.element(3)
+        self.app = app
+        self.editor = editor
+        let split = b.element(4), content = b.element(5), ok = b.element(6), cancel = b.element(7)
+        let sheet = b.element(8), path = b.element(9), close = b.element(10), name = b.element(11)
+        let browser = b.element(12), area = b.element(13), list = b.element(14), group = b.element(15)
+        let field = b.element(16), row = b.element(17), outline = b.element(18), cell = b.element(19)
+        let replacement = b.element(20), extra = b.element(21)
+        for (element, role) in [
+            (app, "AXApplication"), (project, "AXWindow"), (editor, "AXWindow"), (panel, "AXWindow"),
+            (split, "AXSplitGroup"), (content, "AXSplitGroup"), (ok, "AXButton"), (cancel, "AXButton"),
+            (sheet, "AXSheet"), (path, "AXTextField"), (close, "AXButton"), (name, "AXTextField"),
+            (browser, "AXBrowser"), (area, "AXScrollArea"), (list, "AXList"), (group, "AXGroup"),
+            (field, "AXTextField"), (row, "AXRow"), (outline, "AXOutline"), (cell, "AXCell"),
+            (extra, "AXWindow")
+        ] { b.setRole(element, role) }
+        for (element, id) in [
+            (panel, saving ? "save-panel" : "open-panel"), (ok, "OKButton"), (cancel, "CancelButton"),
+            (sheet, "GoToWindow"), (path, "PathTextField"), (close, "CloseButton"), (name, "saveAsNameTextField"),
+            (browser, "ColumnView"), (outline, "ListView")
+        ] { b.setAttribute(element, kAXIdentifierAttribute, id) }
+        b.setAttribute(project, kAXDocumentAttribute, "file:///AlchemyFixture.logicx/")
+        b.setAttribute(app, kAXFrontmostAttribute, true)
+        b.setAttribute(app, kAXFocusedWindowAttribute, panel)
+        b.setAttribute(app, kAXWindowsAttribute, [project, editor, panel])
+        let title = saving ? "Save Setting as:" : "Open"
+        b.setAttribute(panel, kAXTitleAttribute, fault == "different_panel" ? "Open Project" : title)
+        b.setChildren(panel, [split])
+        b.setChildren(split, saving ? [content, name, ok, cancel] : [content, ok, cancel])
+        b.setChildren(sheet, [path, close])
+        for element in [ok, cancel, close] { b.setAttribute(element, kAXEnabledAttribute, true) }
+        if saving {
+            b.setChildren(content, [browser])
+            // Do not use the browser's projected children as columns.
+            b.setChildren(browser, [extra])
+            b.setAttribute(browser, kAXColumnsAttribute, fault == "duplicate_column" ? [area, area] : [area])
+            b.setChildren(area, [list])
+            b.setAttribute(list, kAXSelectedChildrenAttribute, [group])
+            b.setChildren(group, [field])
+        } else {
+            b.setChildren(content, [area])
+            b.setChildren(area, [outline])
+            b.setAttribute(outline, kAXSelectedRowsAttribute, fault == "duplicate_row" ? [row, row] : [row])
+            b.setAttribute(row, kAXSelectedAttribute, true)
+            b.setAttribute(field, kAXSelectedAttribute, true)
+            b.setChildren(row, [cell])
+            b.setChildren(cell, [field])
+        }
+        b.setAttribute(field, kAXURLAttribute, selectedURL)
+        if fault == "wrong_selection" {
+            b.setAttribute(field, kAXURLAttribute, folder.deletingLastPathComponent() as NSURL)
+        }
+        runtime = b.makeLogicRuntime(appElement: app, attributeValueHandler: { element, attribute in
+            if CFEqual(element, ok), attribute == kAXEnabledAttribute {
+                if fault == "late_filename" { b.setAttribute(name, kAXValueAttribute, "Wrong.acp") }
+                if fault == "late_selection" { b.setAttribute(field, kAXURLAttribute, folder.deletingLastPathComponent() as NSURL) }
+                if fault == "late_collision", !FileManager.default.fileExists(atPath: file.path) {
+                    try? Data([9]).write(to: file, options: .withoutOverwriting)
+                }
+                if fault == "late_source_edit" { try? Data([8, 9]).write(to: file) }
+            }
+            return nil
+        }, setAttributeHandler: nil, performActionHandler: { element, action in
+            guard action == kAXPressAction else { return false }
+            b.setAttribute(element, "presses", (b.attributeValue(element, "presses") as? Int ?? 0) + 1)
+            if CFEqual(element, close) { b.setChildren(panel, [split]) }
+            if CFEqual(element, cancel) || (CFEqual(element, ok) && fault != "stalled_confirmation") {
+                b.setAttribute(app, kAXWindowsAttribute, [project, editor])
+                b.setAttribute(app, kAXFocusedWindowAttribute, editor)
+            }
+            return true
+        })
+        keyboard = .init(post: { code, flags in
+            b.setAttribute(app, "key_\(code)", (b.attributeValue(app, "key_\(code)") as? Int ?? 0) + 1)
+            if code == 5 {
+                guard flags == [.maskCommand, .maskShift] else { return false }
+                b.setChildren(panel, [split, sheet])
+                b.setAttribute(app, kAXFocusedUIElementAttribute, fault == "wrong_path_focus" ? name : path)
+                return true
+            }
+            guard code == 36, flags.isEmpty else { return false }
+            if fault == "stalled_navigation" { return true }
+            b.setChildren(panel, [split])
+            switch fault {
+            case "other_sheet":
+                b.setRole(replacement, "AXSheet")
+                b.setAttribute(replacement, kAXIdentifierAttribute, "GoToWindow")
+                b.setChildren(panel, [split, replacement])
+            case "other_panel":
+                b.setRole(replacement, "AXWindow")
+                b.setAttribute(replacement, kAXIdentifierAttribute, saving ? "save-panel" : "open-panel")
+                b.setAttribute(replacement, kAXTitleAttribute, title)
+                b.setAttribute(app, kAXWindowsAttribute, [project, editor, replacement])
+                b.setAttribute(app, kAXFocusedWindowAttribute, replacement)
+            case "project_changed": b.setAttribute(project, kAXDocumentAttribute, "file:///Another.logicx/")
+            case "focus_lost": b.setAttribute(app, kAXFocusedWindowAttribute, editor)
+            case "alert": b.setAttribute(app, kAXWindowsAttribute, [project, editor, panel, extra])
+            default: break
+            }
+            return true
+        })
+    }
+
+    func run() async throws {
+        try await AlchemyPanel.complete(app: app, editor: editor, pid: 4242, url: file, saving: saving,
+                                        runtime: runtime, keyboard: keyboard, pause: {}, permitted: { true })
+    }
+
+    func refusal() async throws -> AlchemyPanel.Failure {
+        do {
+            try await run()
+            throw TestError.unexpectedSuccess
+        } catch let failure as AlchemyPanel.Failure { return failure }
+    }
+
+    enum TestError: Error { case unexpectedSuccess }
+    var submissions: Int { b.attributeValue(b.element(6), "presses") as? Int ?? 0 }
+    var cancellations: Int { b.attributeValue(b.element(7), "presses") as? Int ?? 0 }
+    var returns: Int { b.attributeValue(app, "key_36") as? Int ?? 0 }
+    func cleanup() { try? FileManager.default.removeItem(at: folder) }
+}
+
+@MainActor @Test(arguments: [true, false])
+func alchemyPanelOpensOrSavesUsingActualSelectedReference(saving: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: saving)
+    defer { f.cleanup() }
+    try await f.run()
+    #expect(f.submissions == 1 && f.returns == 1 && f.cancellations == 0)
+    let path = f.b.attributeValue(f.b.element(9), kAXValueAttribute) as? String
+    #expect(path == (saving ? f.folder.path + "/" : f.file.path))
+    if saving {
+        #expect(f.b.attributeValue(f.b.element(11), kAXValueAttribute) as? String == f.file.lastPathComponent)
+    }
+}
+
+@MainActor @Test(arguments: ["wrong_selection", "duplicate_column", "late_filename", "late_selection", "late_collision"])
+func alchemyPanelRefusesUnprovenSaveDestination(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: true, fault: fault)
+    defer { f.cleanup() }
+    let failure = try await f.refusal()
+    #expect(!failure.submitted && failure.uiRestored)
+    #expect(f.submissions == 0 && f.cancellations == 1 && f.returns == 1)
+    if fault == "late_collision" { #expect(try Data(contentsOf: f.file) == Data([9])) }
+}
+
+@MainActor @Test(arguments: ["wrong_selection", "duplicate_row", "late_selection", "late_source_edit"])
+func alchemyPanelRefusesUnprovenOpenSource(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault)
+    defer { f.cleanup() }
+    let failure = try await f.refusal()
+    #expect(!failure.submitted && failure.uiRestored)
+    #expect(f.submissions == 0 && f.cancellations == 1)
+}
+
+@MainActor @Test(arguments: ["different_panel", "other_sheet", "other_panel", "focus_lost", "project_changed", "alert"])
+func alchemyPanelNeverDismissesUnownedDialogs(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault)
+    defer { f.cleanup() }
+    let failure = try await f.refusal()
+    #expect(!failure.submitted && !failure.uiRestored)
+    #expect(f.submissions == 0 && f.cancellations == 0)
+    if fault == "different_panel" { #expect(f.returns == 0) }
+}
+
+@MainActor @Test(arguments: ["wrong_path_focus", "stalled_navigation", "stalled_confirmation"])
+func alchemyPanelTimeoutRecoveryDoesNotReplayEffects(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: true, fault: fault)
+    defer { f.cleanup() }
+    let failure = try await f.refusal()
+    #expect(failure.uiRestored && failure.submitted == (fault == "stalled_confirmation"))
+    #expect(f.returns == (fault == "wrong_path_focus" ? 0 : 1))
+    #expect(f.submissions == (fault == "stalled_confirmation" ? 1 : 0))
+    #expect(f.cancellations == 1)
+}
+
+@MainActor @Test func alchemyPanelRefusesDanglingSymlinkAndExistingFiles() async throws {
+    let f = try AlchemyPanelFixture(saving: true)
+    defer { f.cleanup() }
+    try FileManager.default.createSymbolicLink(at: f.file, withDestinationURL: f.folder.appendingPathComponent("absent"))
+    let failure = try await f.refusal()
+    #expect(failure.reason == "acp_destination_occupied")
+    #expect(f.submissions == 0 && f.returns == 0)
+    #expect(try FileManager.default.destinationOfSymbolicLink(atPath: f.file.path).hasSuffix("absent"))
+}
