@@ -717,10 +717,10 @@ For live commands, pass `project_ref` and the selected track’s `track_ref` as 
 | Command | Additional parameters | Behavior |
 | --- | --- | --- |
 | `list_alchemy_presets` | Optional `query`, `offset` and `limit` | Searches installed presets without track references. Offset starts at zero. Limit defaults to 50 and accepts 1–100. |
-| `get_alchemy_state` | Optional `open_editor` or `close_editor` | Reads a native patch copy and returns controls, units, choices, routes, sample identities and the current binding. Closing the editor ends the binding. |
+| `get_alchemy_state` | Optional `include_controls` and either `open_editor` or `close_editor` | Reads a native patch copy and returns controls, units, choices, routes, sample identities and the current binding. Closing the editor ends the binding. |
 | `initialize_alchemy` | `confirmed` must be `true` | Replaces the patch with Logic’s initialized setting and checks its native snapshot. |
 | `edit_alchemy_patch` | `changes` object with 1–128 keys | Edits supported parameters and modulation routes. Use the IDs and precision returned by the state read. |
-| `import_alchemy_audio` | `source`, `mode` and either `path` or `zones` | Choose source `a`–`d`. Use `sampler` or `granular` for a file or a zone map. Use `additive` or `spectral` for a WAV on a freshly initialized patch. Check the [analysis recall limits](conductor/alchemy.md#import-audio). |
+| `import_alchemy_audio` | `source`, `mode` and either `path` or `zones` | Choose source `a`–`d`. Use `sampler` or `granular` for a file or a zone map. Use `additive` or `spectral` for a WAV on a freshly initialized patch. Use `additive_spectral` for combined analysis on source A with formant enabled. Check the [analysis recall limits](conductor/alchemy.md#import-audio). |
 | `save_alchemy_patch` | New `name` without an extension | Creates a new patch without overwriting an existing file and checks it through the library. The result includes `saved_preset.preset_id`. |
 | `load_alchemy_preset` | `preset_id` | Loads a compatible user patch or an exact factory revision on an initialized instance. Checks a fresh native export. |
 

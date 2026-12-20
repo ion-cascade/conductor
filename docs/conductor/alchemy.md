@@ -25,6 +25,8 @@ Send the following requests to `logic_plugins`. Replace each placeholder with th
 
 This opens the editor if needed and leaves it visible. Conductor uses Logic’s **Save A Copy As** to read a fresh patch. Let the file panels finish. Check `preset`, `initialized`, `parameters`, `units` and `choices` before editing.
 
+**Read Logic’s Controls view.** Add `"include_controls": true` to the read request to inspect live values such as noise tuning in semitones and envelope follower attack in seconds. Conductor opens the Controls view temporarily and restores the previous editor zoom. Each row in `controls_view` contains the label, display value and native control elements when Logic provides them. Row numbers can change when the patch changes. Only IDs in the patch editing contract are valid for writes.
+
 **Use the latest response for every write.** Copy its `instrument_ref` and pass its `snapshot_hash` as `expected_snapshot`. Each successful state read or write replaces the previous binding. Read again after manual edits, switching tracks, reopening the project or reconnecting.
 
 ## Shape the sound
@@ -71,6 +73,19 @@ For example, this `changes` object edits four existing steps. First check that t
   "sequencer.1.steps.ties": [false, true, false, false]
 }
 ```
+
+### Match Logic’s control names
+
+Use the IDs returned for the current patch. These labels appear in Logic’s **Controls** view.
+
+| Logic label | Conductor ID |
+| --- | --- |
+| Morph Envelope X | `morph.time.x` |
+| Morph Formant X | `morph.filter.x` |
+| Noise Tune A | `source.a.noise.tune` |
+| FX Send A | `source.a.filter_mix` |
+
+Enable the noise source before changing its tuning. For example, use `{"source.a.noise.enabled": true, "source.a.noise.tune": 0.5625}` as the changes object. The normalized tuning value corresponds to 5625 on Logic’s 0–10000 slider scale. Check the returned `choices` for the available additive effect types in each slot.
 
 ### Insert an effect or pattern
 
@@ -150,7 +165,9 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
 
-**Spectral recall is still under test.** Logic can rewrite a spectral analysis when reopening a project. If `prior_analysis_equivalence` is `unverified`, the digest describes the current export. Keep the original patch and compare audio before relying on the new version.
+**Combined additive and spectral analysis.** Start from a confirmed initialization on source A with one unlinked Alchemy editor in its graphical view. In Controls, check that Import Mode Formant is on, then return to the editor. Send one WAV through `import_alchemy_audio` with `"source": "a"` and `"mode": "additive_spectral"`. Conductor chooses Add+Spec in Controls, uses the native file picker, checks both engines and restores the previous mode and editor. Keep the original and the managed analysis. Combined patch editing and custom save are unavailable until independent reload can verify the analysis.
+
+**Spectral recall is still under test.** Logic can rewrite a spectral analysis when reopening a project. If `prior_analysis_equivalence` is `unverified`, compare `packaged_analysis_sha256` with the original asset. The separate `fresh_analysis_sha256` describes the current export. Keep the original patch and compare audio before relying on the new version.
 
 ## Finish and check the result
 

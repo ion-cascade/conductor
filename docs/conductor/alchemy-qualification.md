@@ -8,15 +8,23 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Factory library](https://github.com/ion-cascade/conductor/issues/73)** — Preflight found 456 installed files across 13 categories plus two bundled entries. All 458 had distinct control signatures. Only the presets listed below have individual reopen checks in this run.
 
-**[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. Check the remaining automation controls and verify instance isolation.
+**[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. The control instance stayed unchanged during an edit to the lead. The automation inventory still has gaps.
 
-**[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined analysis and independent custom recall remain under test.
+**[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined import passed on source A. Sample-dependent custom recall remains open.
 
-**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. Verified an additive drop at 75%. Alternate views, multiple windows and constrained displays require separate checks.
+**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. Verified an additive drop at 75%. Two unlinked Alchemy editors passed the isolation check. Alternate views, display arrangements and constrained layouts still need checks.
 
 **[MIDI placement](https://github.com/ion-cascade/conductor/issues/77)** — Pitches 60 and 67 survived reopening at ticks 0 and 480, both 432 ticks long, with velocities 72 and 76. The neighbouring track retained its notes. The source lane is intentionally retained after a copy. Check the destination before cleaning up that lane.
 
 **[Delivery](https://github.com/ion-cascade/conductor/issues/78)** — The candidate passed the focused Swift checks and GitHub bridge checks. Installation, final artifact checks and release approval are pending.
+
+## Patch checks
+
+**Custom recall.** The test changed a partial effect and the depth of an existing filter cutoff route, saved the patch, initialized the instrument, loaded the saved patch, and reopened the project. All 746 controls matched. The three solo bounces had identical PCM samples. Their SHA-256 digest was `22ec0ca3d03aa35eaabb09faf0efcb07a12df2872080396c0fcf8e448b6120a5`.
+
+**Two instances.** The test selected the track through the native track header with a second unlinked editor open. The control patch stayed unchanged. The edited lead retained its pan value after reopening. One isolated server launch reported missing Accessibility trust and refused the read. A fresh launch verified the edit without a permission change. Both lead bounces measured −25.15 dBFS RMS.
+
+**Spectral import.** Logic returned the same 755 controls and routes. The two solo renders measured −28.628 and −28.644 dBFS RMS with a dominant frequency of 130 Hz. The analysis identity changed. Conductor reported `fresh_spectral_export` and `prior_analysis_equivalence` remained `unverified`.
 
 ## Factory readback
 
@@ -26,14 +34,14 @@ The table separates native reopen checks from the library preflight. A preset mu
 | Preset | Reopen check |
 | --- | --- |
 | **Another Time-Lapse** · Arpeggiated, v166 | 785 parameters matched. Mix passed. |
-| **Arp Voyage** · Arpeggiated, v166 | 687 parameters matched. Mix flagged at 260 → 390 Hz. |
+| **Arp Voyage** · Arpeggiated, v166 | 687 parameters matched. Mix flagged at 260 → 390 Hz. Solo also flagged. |
 | **Coal Scuttler** · Arpeggiated, v166 | 651 parameters matched. Mix passed. |
-| **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. |
+| **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
-| **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. |
+| **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
 | **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
-| **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. |
+| **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
@@ -51,7 +59,13 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native controls and analysis
 
-Logic listed 564 automation entries. A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section. Treat those controls as unverified.
+Logic listed 564 automation entries. A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section. With an envelope follower assigned to master volume, the modulation depth survived reopening. The requested attack, release and gain values did not. Use `include_controls` for live inspection. Follower writes remain unavailable.
+
+**Add+Spec.** The native source A import with formant analysis and the MCP import produced the same analysis file. The saved project retained that file byte for byte. Both engines were enabled, 775 controls and the modulation routes matched after reconnecting, and solo bounces measured −20.731 and −20.730 dBFS RMS at 130 Hz. The fresh export had a different analysis digest. Additional sources and combined patch reload remain unverified.
+
+**Controls view.** A separate live read returned all 470 rows of the test patch unchanged after reopening and reconnecting. Native sliders independently confirmed the edited noise tuning, FX send and two morph coordinates after reopening. The paired bounces measured −24.974 and −24.975 dBFS RMS at 130 Hz.
+
+**Arp Voyage.** Three consecutive exports of the same patch without another reopen peaked at 130 Hz. The earlier isolated pair peaked at 260 and 130 Hz. This discrepancy remains open.
 
 [Apple’s import guide](https://support.apple.com/en-am/guide/logicpro/lgsi440c233a/mac) describes the import browser. A drop onto an individual synthesis engine cannot establish support for combined analysis. If Logic rewrites a spectral asset, keep the original. Read the new identity separately and compare audio before relying on the result.
 
