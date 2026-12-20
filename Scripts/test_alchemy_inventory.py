@@ -30,3 +30,44 @@ class AlchemyInventory(unittest.TestCase):
                 self.assertEqual(bool(r['Controls slider']), r['Observation'] == 'Matching value')
                 if r['Observation'] == 'Matching value':
                     self.assertEqual(Decimal(r['Observed patch value']) * 10000, int(r['Controls slider']))
+
+    def test_reopened_controls_by_logic_id(self):
+        guide = Path(__file__).resolve().parents[1] / 'docs/conductor'
+
+        def table(name):
+            with (guide / f'alchemy-{name}.csv').open(encoding='utf-8', newline='') as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(len(rows), len({int(r['Logic ID']) for r in rows}))
+            return {int(r['Logic ID']): r for r in rows}
+
+        inventory = table('automation')
+        matched = {i for i, row in inventory.items() if row['Observation'] == 'Matching value'}
+        for name, total, added in [('source', 50, 44), ('engine', 52, 48), ('arp', 36, 36)]:
+            rows = table(name + '-readback')
+            self.assertEqual(len(rows), total)
+            self.assertEqual(len(rows.keys() - matched), added)
+            self.assertEqual(len({r['Controls label'] for r in rows.values()}), total)
+            for i, row in rows.items():
+                with self.subTest(table=name, native_id=i):
+                    parameter = inventory[i]['Candidate patch parameter']
+                    self.assertEqual(row['Patch parameter'], parameter)
+                    label = inventory[i]['Logic name']
+                    self.assertEqual(row['Logic name'], label)
+                    # Filter labels omit the source in the automation list.
+                    if label.startswith('Filt '):
+                        label = 'Filter ' + label[5:] + ' ' + parameter.split('.')[1].upper()
+                    elif label.startswith('Vol '):
+                        label = 'Volume ' + label[4:]
+                    label = label.replace('Noise HiPass', 'Noise Low Cut').replace('Noise LoPass', 'Noise High Cut')
+                    label = label.replace('RandTime', 'Random Time').replace('RandPan', 'Random Pan')
+                    self.assertEqual(row['Controls label'], label)
+                    tick = int(row['Reopened slider'])
+                    self.assertIn(tick, range(10001))
+                    self.assertEqual(Decimal(row['Edited value']) * 10000, tick)
+            matched.update(rows)
+
+        remaining = [inventory[i]['Candidate patch parameter'] for i in inventory.keys() - matched]
+        self.assertEqual(Counter(k.split('.')[2] for k in remaining),
+                         {'additive': 4, 'formant': 36, 'spectral': 12})
+        summary = f'{len(matched)} slider matches and {len(remaining)} patch-only observations'
+        self.assertIn(summary, (guide / 'alchemy-qualification.md').read_text(encoding='utf-8'))
