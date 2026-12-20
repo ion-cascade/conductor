@@ -8,6 +8,11 @@ import fcntl, json, os, queue, select, signal, socket, stat, subprocess, sys, te
 from pathlib import Path
 
 MAX_LINE = 2 * 1024 * 1024
+MAX_UPSTREAM_LINE = 8 * MAX_LINE
+# A broker reply restores the client's ID, then serializes compact ASCII
+# JSON. UTF-8 text can triple in size as escapes. Reserve additional space
+# for normalized numbers without enlarging either input limit.
+MAX_WIRE_LINE = 4 * (MAX_UPSTREAM_LINE + MAX_LINE)
 MAX_CLIENTS = 16
 IDLE_RECLAIM_SECONDS = 300
 FRAME_TIMEOUT = 8
@@ -42,7 +47,8 @@ class Broker:
         if state is None: return
         try:
             with state['write_lock']:
-                data = (json.dumps(obj, separators=(',', ':'))+'\n').encode()
+                data = memoryview((json.dumps(obj, separators=(',', ':'))+'\n').encode())
+                if len(data) > MAX_WIRE_LINE: raise ValueError('bridge response too large')
                 deadline = time.monotonic()+5
                 while data:
                     remaining = deadline-time.monotonic()
@@ -69,9 +75,9 @@ class Broker:
     def read_upstream(self):
         try:
             while not self.stopped.is_set():
-                line = self.child.stdout.readline(8 * MAX_LINE + 1)
+                line = self.child.stdout.readline(MAX_UPSTREAM_LINE + 1)
                 if not line: break
-                if len(line) > 8 * MAX_LINE: raise ValueError('upstream response too large')
+                if len(line) > MAX_UPSTREAM_LINE: raise ValueError('upstream response too large')
                 if not line.strip(): continue
                 obj = json.loads(line)
                 if not isinstance(obj, dict): raise ValueError('invalid upstream message')

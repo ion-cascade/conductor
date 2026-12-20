@@ -9,6 +9,11 @@ import sys
 import threading
 import time
 
+if __package__:
+    from .logic_bridge_server import MAX_LINE, MAX_WIRE_LINE
+else:
+    from logic_bridge_server import MAX_LINE, MAX_WIRE_LINE
+
 
 def connect(path):
     # Retry only before sending any MCP bytes. A failed connect may leave a
@@ -62,7 +67,7 @@ def relay(conn):
                     if ident is not None:
                         with lock: pending[ident] += 1
                     del buffer[:end+1]
-                if len(buffer) >= 2 * 1024 * 1024: break
+                if len(buffer) >= MAX_LINE: break
                 conn.sendall(chunk)
         except OSError:
             pass
@@ -74,12 +79,12 @@ def relay(conn):
     try:
         with conn.makefile('rb') as replies:
             while True:
-                line = replies.readline(16 * 1024 * 1024 + 1)
+                line = replies.readline(MAX_WIRE_LINE + 1)
                 if not line:
                     with lock:
                         if input_ended.is_set() and not pending: return
                     break
-                if not line.endswith(b'\n'): break
+                if len(line) > MAX_WIRE_LINE or not line.endswith(b'\n'): break
                 sys.stdout.buffer.write(line)
                 sys.stdout.buffer.flush()
                 ident = message_id(line)

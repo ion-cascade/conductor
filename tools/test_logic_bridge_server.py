@@ -8,6 +8,11 @@ for line in sys.stdin:
  if 'id' not in r: continue
  count+=1
  if r['method']=='crash': sys.exit(3)
+ if r['method']=='unicode':
+  response={'jsonrpc':'2.0','id':r['id'],'result':'界'*5200000}
+  sys.stdout.buffer.write((json.dumps(response,ensure_ascii=False)+'\\n').encode())
+  sys.stdout.buffer.flush()
+  continue
  if r['method']=='hold':
   open(os.environ['MARKER'],'a').write('hold\\n')
   end=time.monotonic()+10
@@ -157,6 +162,23 @@ class ConnectionTests(RelayCase):
         client, replies = self.connect()
         self.send(client, 'echo', 4)
         self.assertEqual(self.recv(replies)['result']['count'], 2)
+
+    def test_large_unicode_response_includes_restored_client_id(self):
+        # A 15.6 MB UTF-8 result plus a 1.5 MB client ID exceeds the native
+        # limit after ID restoration, even without JSON's ASCII escaping.
+        process = self.handshake()
+        ident = 'é' * 750000
+        request = dict(jsonrpc='2.0', id=ident, method='unicode')
+        process.stdin.write((json.dumps(request, ensure_ascii=False)+'\n').encode())
+        process.stdin.flush()
+        self.assertTrue(select.select([process.stdout], [], [], 30)[0])
+        line = process.stdout.readline()
+        self.assertTrue(line.endswith(b'\n'))
+        reply = json.loads(line)
+        self.assertTrue(reply['id'] == ident)
+        self.assertTrue(reply['result'] == '界' * 5200000)
+        out, err = process.communicate(timeout=3)
+        self.assertEqual((process.returncode, out, err), (0, b'', b''))
 
     def test_malformed_initialization_cannot_disable_new_connections(self):
         for _ in range(2):
