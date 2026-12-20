@@ -7,7 +7,8 @@ final class AlchemyNative {
     private(set) var submitted = false
     private let settingsMenu = AlchemySettingsMenu()
     private var filePanelRestored = true
-    var panelRestored: Bool { settingsMenu.restored && filePanelRestored }
+    private var closeUnconfirmed = false
+    var panelRestored: Bool { settingsMenu.restored && filePanelRestored && !closeUnconfirmed }
     struct AcquisitionFailure: Error {
         let reason: String
         let uiRestored: Bool
@@ -31,7 +32,7 @@ final class AlchemyNative {
 
     static func acquire(slot: AlchemySlot, openEditor: Bool = false) async throws -> AlchemyNative {
         let runtime = slot.physical.runtime
-        guard AXIsProcessTrusted(), let pid = runtime.logicProPID(),
+        guard slot.name != "Alchemy", AXIsProcessTrusted(), let pid = runtime.logicProPID(),
               let host = runtime.observeHost(pid), host.logicVersion == "13.0.1",
               host.logicBuild == "7801.111.1",
               ProjectScore.foreground(pid, runtime: runtime), slot.isCurrent(),
@@ -285,10 +286,16 @@ final class AlchemyNative {
                 && AXHelpers.getDescription($0, runtime: runtime.ax) == "close"
         }), buttons.count == 1, OperationTraceContext.claimDeadlineEffect("alchemy_close", rejectTaskCancellationWithoutContext: true)
         else { return false }
+        closeUnconfirmed = true
         _ = AXHelpers.performAction(buttons[0], kAXPressAction, runtime: runtime.ax)
         for _ in 0..<20 {
             if let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax),
-               !windows.contains(where: { CFEqual($0, editor) }), slot.isCurrent() { return true }
+               windows.filter({ AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }).count == 1,
+               windows.contains(where: { CFEqual($0, slot.physical.window) }),
+               ProjectScore.foreground(pid, runtime: runtime), slot.isCurrent() {
+                closeUnconfirmed = false
+                return true
+            }
             try? await Task.sleep(for: .milliseconds(50))
         }
         return false

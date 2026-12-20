@@ -103,7 +103,7 @@ struct AlchemySampleReadbackTests {
             #expect(Readback.matches(current, expected: expected, digest: digest, project: project))
             #expect(!Readback.matches(current, expected: expected, digest: digest, project: peer))
             var changed = expected
-            try changed.apply(changes: ["source.a.level": 0.3])
+            try changed.apply(changes: ["master.volume": 0.3])
             #expect(!Readback.matches(current, expected: changed, digest: digest, project: project))
             try audio(local, changed: true)
             let replaced = try Readback.observe(localPatch, exportedAt: nil, home: home, project: project)
