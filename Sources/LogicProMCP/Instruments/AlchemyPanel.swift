@@ -123,6 +123,13 @@ final class AlchemyPanel {
         // A panel press may return cannotComplete even after taking effect.
         // Observe the actual transition. Never replay the confirmation.
         try await wait("retirement", retiring: true) { try self.presentPanel() == nil }
+        // Logic rebuilds the source rows asynchronously on audio import.
+        // Spend the analysis settling interval here, before inspecting the
+        // slot. Reconfirm the same editor and document without another press.
+        if audio {
+            try await Task.sleep(for: .seconds(1))
+            guard try presentPanel() == nil else { throw Refusal("panel_returned_after_commit") }
+        }
         guard permitted() else { throw Refusal("panel_target_changed_after_commit") }
     }
 

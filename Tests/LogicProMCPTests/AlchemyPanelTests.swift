@@ -16,12 +16,12 @@ private struct AlchemyPanelFixture {
     let app: AXUIElement
     let editor: AXUIElement
 
-    init(saving: Bool, fault: String = "") throws {
+    init(saving: Bool, fault: String = "", audio: Bool = false) throws {
         self.saving = saving
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         self.folder = folder
-        let file = folder.appendingPathComponent("A warm pad.acp")
+        let file = folder.appendingPathComponent(audio ? "A warm pad.wav" : "A warm pad.acp")
         self.file = file
         if !saving { try Data([1, 2, 3]).write(to: file, options: .withoutOverwriting) }
         let target = saving ? folder : file
@@ -299,4 +299,21 @@ func alchemyPeerReconciliationRequiresEveryDistinctUnlinkedOwner(fault: String) 
         #expect(fault != "same")
         #expect(CFEqual(peer.window, previous))
     }
+}
+
+@MainActor @Test(arguments: [true, false])
+func alchemyAudioPanelChecksAuthorityAfterItsSingleSubmission(retained: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: false, audio: true)
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, pid: 4242, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
+            pause: {}, permitted: { retained || f.submissions == 0 })
+        #expect(retained)
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!retained)
+        #expect(failure.submitted)
+        #expect(failure.reason == "panel_target_changed_after_commit")
+    }
+    #expect(f.submissions == 1 && f.returns == 1 && f.cancellations == 0)
 }

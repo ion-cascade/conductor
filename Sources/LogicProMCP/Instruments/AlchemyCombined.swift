@@ -2,25 +2,31 @@ import ApplicationServices
 import Foundation
 
 extension AlchemyNative {
+    enum AnalysisMode: String {
+        case additive = "Additive"
+        case spectral = "Spectral"
+        case combined = "Add+Spec"
+    }
+
     static func analysisRows(_ rows: Range<Int>, label: String) -> Range<Int> {
         if label.hasPrefix("Source On ") || label == "VA Phase A:" { return rows.prefix(320) }
         return rows.suffix(128)
     }
 
-    /// Use Logic's Controls file chooser. The editor drop grid has no
-    /// combined cell. Never infer a successful import from panel dismissal.
-    func importCombined(_ input: AlchemySampleReadback.AdditiveInput, source: String) async throws {
+    /// Use the named Controls file chooser independently of the graphical
+    /// editor tab. Never infer a successful import from panel dismissal.
+    func importAnalysis(_ input: AlchemySampleReadback.AdditiveInput, source: String, mode: AnalysisMode) async throws {
         let sample = input.sample
         let original = try viewTitle()
         guard AlchemyPatch.sourceIDs.contains(source), peers.isEmpty, holdsTarget(), try presetName() == "Manual",
-              (original == "Controls" || original.hasSuffix("%")), let revision = AlchemyAdditiveDrag.revision(of: sample.url)
+              (original == "Controls" || Self.editorZoomTitles.contains(original)), let revision = AlchemyAdditiveDrag.revision(of: sample.url)
         else { throw Failure.unavailable("combined_context") }
         try AlchemySampleExpectation.withVerifiedInput(sample) {}
         controlsRestored = false
         let controls = CombinedControls(self)
         do {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
-            try await controls.prepare()
+            try await controls.prepare(mode)
             guard AlchemyAdditiveDrag.revision(of: sample.url) == revision,
                   try presetName() == "Manual" else { throw Failure.unavailable("combined_input_changed") }
             if source != "a" {
@@ -44,7 +50,6 @@ extension AlchemyNative {
                 filePanelRestored = error.uiRestored
                 throw Failure.unavailable(error.reason)
             }
-            try await Task.sleep(for: .seconds(1))
         } catch {
             if filePanelRestored, holdsTarget() {
                 try? await controls.restore(original)
@@ -83,7 +88,7 @@ extension AlchemyNative {
 
     @MainActor private final class CombinedControls {
         let native: AlchemyNative
-        var previousMode: String?
+        var previousMode: (prior: String, requested: String)?
         var scroll: Double?
         var ax: AXHelpers.Runtime { native.runtime.ax }
         init(_ native: AlchemyNative) { self.native = native }
@@ -212,7 +217,7 @@ extension AlchemyNative {
             scroll = value
         }
 
-        func prepare() async throws {
+        func prepare(_ requested: AnalysisMode) async throws {
             try rememberScroll()
             let formant = try await control("Import Mode Formant:", role: kAXCheckBoxRole)
             guard case .success(.some(true)) = AXValueExtractors.extractButtonStateResult(formant, runtime: ax)
@@ -221,9 +226,9 @@ extension AlchemyNative {
             guard let prior: String = AXHelpers.getAttribute(mode, kAXValueAttribute, runtime: ax),
                   ["Additive", "Spectral", "Granular", "Sampler", "Add+Spec"].contains(prior)
             else { throw Failure.unavailable("combined_mode") }
-            if prior != "Add+Spec" {
-                previousMode = prior
-                try await choose("Import Mode:", from: prior, to: "Add+Spec")
+            if prior != requested.rawValue {
+                previousMode = (prior, requested.rawValue)
+                try await choose("Import Mode:", from: prior, to: requested.rawValue)
             }
         }
 
@@ -259,7 +264,7 @@ extension AlchemyNative {
 
         func restore(_ original: String) async throws {
             if let previousMode {
-                try await choose("Import Mode:", from: "Add+Spec", to: previousMode)
+                try await choose("Import Mode:", from: previousMode.requested, to: previousMode.prior)
             }
             if let scroll {
                 try await position(scroll)

@@ -12,7 +12,7 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined imports on A–D matched native state. The A+D layer varied with random phase. All 15 fixed-phase comparisons passed. Other sample-dependent configurations remain open.
 
-**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. Verified an additive drop at 75%. Two unlinked Alchemy editors passed the isolation check. Alternate views, display arrangements and constrained layouts still need checks.
+**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. The earlier 75% test used a drag. The current file picker passed an additive import at 100% near the top left of the second display. An in-place phase edit also preserved that window’s position and size. Two unlinked Alchemy editors passed a separate isolation check. Alternate views and constrained layouts still need checks.
 
 **[MIDI placement](https://github.com/ion-cascade/conductor/issues/77)** — Pitches 60 and 67 survived reopening at ticks 0 and 480, both 432 ticks long, with velocities 72 and 76. The neighbouring track retained its notes. The source lane is intentionally retained after a copy. Check the destination before cleaning up that lane.
 
@@ -87,6 +87,8 @@ A patch contains only the modules it uses. For instance, [Apple documents 16 env
 | A + C | −19.000 → −19.941 | Passed |
 | A + D | −21.327 → −19.162 | Failed |
 | D alone | −20.730 → −20.730 | Passed |
+
+**Second display.** The first additive picker trial reported uncertainty when the panel closed. A fresh read confirmed the import. After moving the settling interval ahead of the target check, a fresh import verified the same snapshot, routing and analysis as the earlier drag. All 775 controls matched across reopening and reconnecting. Bounces measured −20.597 and −20.596 dBFS RMS at 130 Hz.
 
 **Layer variation.** On D, the saved and recalled snapshots and digests matched. The original layered bounce measured −19.481 dBFS RMS. Three more exports of the unchanged reopened layer spanned 2.39 dB. Only 6 of 15 layered pairs passed. Disabling A through the native Controls view changed only one parameter. All ten comparisons among five isolated D renders passed, including a reopen. The MCP then switched A on and off. Both resulting snapshots matched the independent native checks. The D-only pair after the MCP edit also measured −20.730 dBFS RMS at 130 Hz across reopening. The random-phase layer still fails the level check.
 

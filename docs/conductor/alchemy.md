@@ -196,13 +196,13 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 }
 ```
 
-**Additive and spectral** use a WAV file and a native file drag. Run a confirmed initialization first. Keep the **Manual** preset in **Advanced → Global**. The editor must fit entirely on one display with space for the drag. Conductor checks the zoom and measured dimensions. Leave the pointer alone until the operation finishes.
+**Additive and spectral** analysis uses one WAV. Open one unlinked Alchemy editor. In Controls, check that Import Mode Formant is on. You can stay in Controls or return to the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
+
+**Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view.
+
+All three modes use the named source’s file picker. For B–D Conductor first enables the requested source. The initialized oscillator on A stays active. If the request returns `write_attempted: true` without verification, read the instrument again. The source may have turned on or the file may already have loaded.
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
-
-**Combined additive and spectral analysis.** Open one unlinked Alchemy editor. In Controls, check that Import Mode Formant is on. You can stay in Controls or return to the graphical editor. Run a confirmed initialization, then send one WAV through `import_alchemy_audio` with `"mode": "additive_spectral"`. Set `source` to `a`, `b`, `c` or `d`.
-
-Conductor selects Add+Spec and the named source’s file picker. For B–D it first enables the requested source. The initialized oscillator on A stays active. If the request returns `write_attempted: true` without verification, read the instrument again. The source may have turned on even if the file did not load.
 
 **Recall a combined patch.** Keep the original WAV and managed analysis. Save the unedited import with `save_alchemy_patch` before reopening the project. Initialize again, then pass its saved preset ID to `load_alchemy_preset`. Conductor rebuilds the sound on the original source and checks the full snapshot, source and analysis digests. This path requires a single unedited import. Other edits, additional zones and multiple analyses cannot be reconstructed by this operation.
 

@@ -292,7 +292,7 @@ extension PluginsDispatcher {
                         combinedRecall = true
                         analyzing = recipe.source
                         sample = recipe.sample
-                        try await native.importCombined(input, source: recipe.source)
+                        try await native.importAnalysis(input, source: recipe.source, mode: .combined)
                     } else {
                         try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                         try await native.load(expected, named: preset.name)
@@ -322,11 +322,9 @@ extension PluginsDispatcher {
                     }
                     let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
                     analyzing = id
-                    if mode == "additive_spectral" {
-                        try await native.importCombined(input, source: id)
-                    } else {
-                        try await native.importAdditive(input, source: id, spectral: mode == "spectral")
-                    }
+                    let analysis: AlchemyNative.AnalysisMode = mode == "additive_spectral" ? .combined :
+                        (mode == "spectral" ? .spectral : .additive)
+                    try await native.importAnalysis(input, source: id, mode: analysis)
                     break
                 }
                 try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
