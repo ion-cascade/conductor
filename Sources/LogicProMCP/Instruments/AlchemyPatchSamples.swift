@@ -46,7 +46,7 @@ extension AlchemyPatch {
         return result
     }
 
-    private static func validPath(_ path: String) -> Bool {
+    static func validPath(_ path: String) -> Bool {
         !path.isEmpty && path.utf8.count <= 4096
             && path.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
             && path == path.trimmingCharacters(in: .whitespaces)

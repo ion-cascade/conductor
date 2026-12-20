@@ -187,6 +187,7 @@ enum AlchemySampleReadback {
             var remaining = 0
             var analysis = false
             var spectral = false
+            var companions = Set<String>()
             var factory = false
             let media = AlchemyFactoryMedia(home: home, decoder: decoder)
             for (position, section) in patch.sections.enumerated() {
@@ -200,6 +201,7 @@ enum AlchemySampleReadback {
                     guard remaining == 0, let count = Int(try value("ZnNum")),
                           (0...256).contains(count) else { throw Failure.layout }
                     ordinal = section.ordinal
+                    companions.removeAll()
                     zones = count
                     remaining = count
                     let name = try value("SFile")
@@ -273,15 +275,31 @@ enum AlchemySampleReadback {
                         continue
                     }
                     if let folder, try sameDirectory(zone.deletingLastPathComponent(), folder) {
-                        // One source file cannot prove the origins of a
-                        // multisample map, even if its first zone matches.
-                        guard let source, zones == 1, zone.pathExtension.lowercased() == "caf" else {
-                            throw Failure.layout
+                        guard let source, zone.pathExtension.lowercased() == "caf" else { throw Failure.layout }
+                        let input: URL
+                        if zones == 1 {
+                            input = source
+                        } else {
+                            // Every companion must independently match a WAV.
+                            // The first one also identifies the map's root.
+                            let stem = zone.deletingPathExtension().lastPathComponent
+                            guard zones <= 16, !stem.isEmpty, !stem.hasPrefix("."),
+                                  !stem.contains(":"), !stem.contains("\\"),
+                                  companions.insert(stem.lowercased()).inserted,
+                                  source.pathExtension == "wav" else { throw Failure.layout }
+                            let file = stem + ".wav"
+                            if zones - remaining == 1 {
+                                guard file.utf8.elementsEqual(source.lastPathComponent.utf8) else { throw Failure.mismatch }
+                                input = source
+                            } else {
+                                input = home.appendingPathComponent("Music", isDirectory: true)
+                                    .appendingPathComponent(file, isDirectory: false)
+                            }
                         }
-                        let original = try decoder.audio(source)
+                        let original = try validateOriginal(input, outside: folder)
                         let copied = try decoder.audio(zone)
                         guard original == copied else { throw Failure.mismatch }
-                        resolved.append(source.path)
+                        resolved.append(input.path)
                     } else {
                         try validateOriginal(zone, outside: folder)
                         if let source, zones == 1, zone.path != source.path { throw Failure.mismatch }

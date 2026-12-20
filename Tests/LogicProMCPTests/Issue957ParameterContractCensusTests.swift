@@ -410,7 +410,21 @@ struct Issue957ParameterContractCensusTests {
                 for (other, otherRule) in contract.params where other != key && otherRule.kind != nil {
                     beside[other] = otherRule.sample
                 }
-                for (label, context) in [("alone", alone), ("beside the others", beside)] {
+                var contexts = [("alone", alone), ("beside the others", beside)]
+                if spec.id == .pluginsImportAlchemyAudio {
+                    // One file and a map are mutually exclusive. Exercise each
+                    // common operand against both valid import forms. Also
+                    // require refusal when both sources are supplied.
+                    beside[key] = rule.sample
+                    let ambiguous = await Self.dispatch(spec, beside)
+                    if !Self.refused(ambiguous) || !Self.inputRefusal(ambiguous.result) {
+                        problems.append("Alchemy accepted simultaneous path and zones")
+                    }
+                    contexts = [("alone", alone)]
+                    if key != "zones" { contexts.append(("single WAV", beside.filter { $0.key != "zones" })) }
+                    if key != "path" { contexts.append(("zone map", beside.filter { $0.key != "path" })) }
+                }
+                for (label, context) in contexts {
                     var control = context
                     control[key] = rule.sample
                     guard let dependencyComplete = Self.satisfyingDependencies(contract, control) else {

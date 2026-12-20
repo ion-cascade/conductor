@@ -206,13 +206,15 @@ extension OperationRegistry {
     ]
 
     /// Every Alchemy change binds both the track and the currently observed patch.
-    private static func alchemyWrite(_ operands: [String: ParamRule]) -> OperationParameterContract {
+    private static func alchemyWrite(_ operands: [String: ParamRule], alternatives: [String] = []) -> OperationParameterContract {
         var params: [String: ParamRule] = [
             "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,
             "instrument_ref": .enforced(.string, "alc_reference"), "expected_snapshot": .enforced(.string, "snapshot"),
         ]
         params.merge(operands) { binding, _ in binding }
-        return .init(params: params, required: params.keys.sorted().map { [$0] })
+        var groups = params.keys.sorted().filter { !alternatives.contains($0) }.map { [$0] }
+        if !alternatives.isEmpty { groups.append(alternatives) }
+        return .init(params: params, required: groups)
     }
 
     /// Commands with parameters. A command with none has no entry.
@@ -594,7 +596,13 @@ extension OperationRegistry {
             "plugins.import_alchemy_audio": alchemyWrite([
                 "path": .enforced(.string, "/Users/producer/Music/Tone.wav"),
                 "source": .enforced(.string, "a"), "mode": .enforced(.string, "granular"),
-            ]),
+                "zones": .enforced(.array, .array([
+                    .object(["path": "/Users/producer/Music/Low.wav", "key": 48, "low_key": 0,
+                             "high_key": 59, "low_velocity": 0, "high_velocity": 127]),
+                    .object(["path": "/Users/producer/Music/High.wav", "key": 72, "low_key": 60,
+                             "high_key": 127, "low_velocity": 0, "high_velocity": 127]),
+                ])),
+            ], alternatives: ["path", "zones"]),
             "plugins.save_alchemy_patch": alchemyWrite(["name": .enforced(.string, "Fixture Lead")]),
             "plugins.get_retro_synth_state": .init(params: [
                 "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,

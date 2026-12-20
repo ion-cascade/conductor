@@ -1,0 +1,76 @@
+import Foundation
+
+extension AlchemyPatch {
+    struct ZoneInput: Decodable, Sendable {
+        let path: String
+        let key: Int
+        let lowKey: Int
+        let highKey: Int
+        let lowVelocity: Int
+        let highVelocity: Int
+
+        enum CodingKeys: String, CodingKey, CaseIterable {
+            case path, key
+            case lowKey = "low_key", highKey = "high_key"
+            case lowVelocity = "low_velocity", highVelocity = "high_velocity"
+        }
+
+        var valid: Bool {
+            !path.isEmpty && (0...127).contains(key)
+                && lowKey >= 0 && lowKey <= highKey && highKey <= 127
+                && lowVelocity >= 0 && lowVelocity <= highVelocity && highVelocity <= 127
+        }
+
+        func overlaps(_ other: ZoneInput) -> Bool {
+            lowKey <= other.highKey && other.lowKey <= highKey
+                && lowVelocity <= other.highVelocity && other.lowVelocity <= highVelocity
+        }
+
+        static func validated(_ entries: [ZoneInput]) -> Bool {
+            guard (2...16).contains(entries.count), entries.allSatisfy(\.valid) else { return false }
+            return entries.indices.allSatisfy { i in
+                !entries.prefix(i).contains(where: entries[i].overlaps)
+            }
+        }
+    }
+
+    /// Start with the instrument's own empty zone, retaining all unedited
+    /// fields and original group settings. Replace only this source's zone.
+    mutating func importZones(_ entries: [ZoneInput], samples: [AlchemyLibrary.Sample],
+                              source: String, mode: String) throws {
+        guard ZoneInput.validated(entries), entries.count == samples.count,
+              let first = samples.first, samples.allSatisfy({ $0.frames > 2 }),
+              zip(entries, samples).allSatisfy({ $0.path.utf8.elementsEqual($1.url.path.utf8) }),
+              let ordinal = Self.sourceIDs.firstIndex(of: source) else { throw Failure.invalidValue("zones") }
+        let music = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music", isDirectory: true)
+        guard Set(samples.map { $0.url.lastPathComponent.lowercased() }).count == samples.count,
+              samples.allSatisfy({ $0.url.pathExtension == "wav"
+                  && $0.url.deletingLastPathComponent().path.utf8.elementsEqual(music.path.utf8)
+                  && !$0.url.lastPathComponent.contains(":") && !$0.url.lastPathComponent.contains("\\")
+              }) else { throw Failure.invalidValue("zone_path") }
+        var prepared = self
+        try prepared.importSample(url: first.url, frames: first.frames, source: source, mode: mode)
+        guard let pos = prepared.sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
+              prepared.sections.indices.contains(pos + 1),
+              let count = prepared.sections[pos].fields["ZnNum"]?.first else { throw Failure.unavailable(source) }
+        let zone = prepared.sections[pos + 1]
+        guard zone.kind == "zone" else { throw Failure.unsupportedLayout("zone") }
+        let range = (zone.range.lowerBound - 1)..<zone.range.upperBound
+        var rows = prepared.lines
+        rows[count] = "ZnNum = " + String(entries.count)
+        var mapped = [String]()
+        for entry in entries {
+            var slice = prepared.lines[range]
+            for (key, text) in [("ZnFile", entry.path), ("ZnKey", String(entry.key)),
+                                ("ZnLoKey", String(entry.lowKey)), ("ZnHiKey", String(entry.highKey)),
+                                ("ZnLoVel", String(entry.lowVelocity)), ("ZnHiVel", String(entry.highVelocity))] {
+                guard let positions = zone.fields[key], positions.count == 1, let index = positions.first,
+                      Self.validPath(text) else { throw Failure.unsupportedLayout(key) }
+                slice[index] = key + " = " + text
+            }
+            mapped.append(contentsOf: slice)
+        }
+        rows.replaceSubrange(range, with: mapped)
+        self = try Self(data: Data(rows.joined(separator: newline).utf8))
+    }
+}

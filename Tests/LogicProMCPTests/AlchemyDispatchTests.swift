@@ -10,6 +10,32 @@ struct AlchemyDispatchTests {
         read.merging(["instrument_ref": "alc_qa", "expected_snapshot": "snapshot"]) { _, new in new }
     }
 
+    @Test func zoneMapsRejectOverlapsAmbiguousPathsAndUnknownFields() throws {
+        func zone(_ a: Int, _ b: Int, _ lo: Int = 0, _ hi: Int = 127, extra: [String: Value] = [:]) -> Value {
+            var row: [String: Value] = ["path": "tone.wav", "key": 60, "low_key": .int(a), "high_key": .int(b),
+                                        "low_velocity": .int(lo), "high_velocity": .int(hi)]
+            row.merge(extra) { _, next in next }
+            return .object(row)
+        }
+        func parse(_ entries: [Value], _ extra: [String: Value] = [:]) -> AlchemyRequest? {
+            var params = edit
+            params["source"] = "b"
+            params["mode"] = "sampler"
+            params["zones"] = .array(entries)
+            params.merge(extra) { _, next in next }
+            return AlchemyRequest("import_alchemy_audio", params)
+        }
+        let keys = [zone(0, 63), zone(64, 127)]
+        #expect(parse(keys)?.zones.count == 2)
+        #expect(parse([zone(0, 127, 0, 64), zone(0, 127, 65, 127)])?.zones.count == 2)
+        #expect(parse(keys, ["path": "other.wav"]) == nil)
+        #expect(parse(keys, ["mode": "spectral"]) == nil)
+        for bad in [zone(63, 127), zone(64, 128), zone(90, 89), zone(64, 127, 30, 20),
+                    zone(64, 127, extra: ["key": true]), zone(64, 127, extra: ["unused": 1])] {
+            #expect(parse([keys[0], bad]) == nil)
+        }
+    }
+
     private func dispatch(_ command: String, _ params: [String: Value], locked: Bool = false) async throws -> [String: Any] {
         let gate = VerifiedOpGate()
         if locked { #expect(gate.tryAcquire()) }

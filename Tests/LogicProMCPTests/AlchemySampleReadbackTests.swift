@@ -86,6 +86,31 @@ struct AlchemySampleReadbackTests {
         try file.write(from: buffer)
     }
 
+    @Test func everyZoneCompanionMustMatchItsIndependentOriginal() throws {
+        try fixture { home, original, export, first in
+            let second = first.deletingLastPathComponent().appendingPathComponent("High.caf")
+            let other = home.appendingPathComponent("Music/High.wav")
+            try audio(first)
+            try audio(second, changed: true)
+            try audio(other, changed: true)
+            let base = try patch(source: original.path, zone: first.path)
+            var rows = base.lines
+            let count = try #require(rows.firstIndex(of: "ZnNum = 1"))
+            let zone = try #require(rows.firstIndex(of: "<zone>"))
+            rows[count] = "ZnNum = 2"
+            rows.insert(contentsOf: ["<zone>", "ZnFile = " + second.path], at: zone + 6)
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            try native.data.write(to: export)
+            let read = try Readback.observe(native, exportedAt: export, home: home)
+            #expect(read.patch.samplePaths == [original.path, original.path, other.path])
+            try FileManager.default.removeItem(at: second)
+            try audio(second)
+            #expect(throws: Readback.Failure.mismatch) {
+                try Readback.observe(native, exportedAt: export, home: home)
+            }
+        }
+    }
+
     @Test func consolidationRequiresBoundPackageAndCompleteAudio() throws {
         try fixture { home, original, _, _ in
             let project = home.appendingPathComponent("Work/Case.logicx", isDirectory: true)

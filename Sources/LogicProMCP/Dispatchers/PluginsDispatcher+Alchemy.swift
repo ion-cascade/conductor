@@ -8,13 +8,14 @@ struct AlchemyRequest {
         "get_alchemy_state": ["open_editor", "close_editor"], "list_alchemy_presets": ["query", "offset", "limit"],
         "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
         "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
-        "import_alchemy_audio": ["path", "source", "mode"],
+        "import_alchemy_audio": ["path", "source", "mode", "zones"],
     ]
     static let commands = Set(extra.keys)
     let writing: Bool
     let open: Bool
     let close: Bool
     let strings: [String: String]
+    var zones = [AlchemyPatch.ZoneInput]()
     var changes: [String: Any] = [:]
     var offset = 0
     var limit = 50
@@ -25,7 +26,8 @@ struct AlchemyRequest {
         var required: Set<String> = command == "list_alchemy_presets" ? [] : ["project_ref", "target_ref"]
         if writing {
             required.formUnion(["instrument_ref", "expected_snapshot"])
-            required.formUnion(specific.subtracting(["changes", "confirmed"]))
+            required.formUnion(specific.subtracting(["changes", "confirmed", "zones"]))
+            if command == "import_alchemy_audio", params["zones"] != nil { required.remove("path") }
         }
         let keys = Set(params.keys)
         guard keys.isSubset(of: required.union(specific)), required.isSubset(of: keys) else { return nil }
@@ -65,6 +67,24 @@ struct AlchemyRequest {
         case "import_alchemy_audio":
             guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
                   let mode = strings["mode"], ["granular", "sampler", "additive", "spectral"].contains(mode) else { return nil }
+            if let raw = params["zones"] {
+                guard params["path"] == nil, mode == "sampler" || mode == "granular",
+                      case .array(let rows) = raw, (2...16).contains(rows.count) else { return nil }
+                let keys = Set(AlchemyPatch.ZoneInput.CodingKeys.allCases.map(\.rawValue))
+                for row in rows {
+                    guard case .object(let fields) = row, Set(fields.keys) == keys,
+                          case .string = fields["path"],
+                          fields.allSatisfy({ item in
+                              if item.key == "path" { return true }
+                              if case .int = item.value { return true }
+                              return false
+                          }) else { return nil }
+                }
+                guard let data = try? JSONEncoder().encode(raw),
+                      let entries = try? JSONDecoder().decode([AlchemyPatch.ZoneInput].self, from: data),
+                      AlchemyPatch.ZoneInput.validated(entries) else { return nil }
+                zones = entries
+            }
         default: break
         }
     }
@@ -162,6 +182,7 @@ extension PluginsDispatcher {
         var preset: AlchemyLibrary.Preset?
         var installed: AlchemyInstalledPreset?
         var sample: AlchemyLibrary.Sample?
+        var mapped: [AlchemyLibrary.Sample] = []
         do {
             if let name = args["name"] { try library.preflight(name: name) }
             if let id = args["preset_id"] {
@@ -177,6 +198,13 @@ extension PluginsDispatcher {
                 preset = selected
             }
             if let path = args["path"] { sample = try library.sample(path: path) }
+            var remaining = AlchemyLibrary.maximumSampleBytes
+            for entry in request.zones {
+                let selected = try library.sample(path: entry.path)
+                guard selected.data.count <= remaining else { throw AlchemyLibrary.Failure.invalidSample }
+                remaining -= selected.data.count
+                mapped.append(selected)
+            }
             let native = try await AlchemyNative.acquire(slot: slot, openEditor: request.open)
             source = native
             let initial = try await native.readback()
@@ -247,6 +275,17 @@ extension PluginsDispatcher {
                 }
                 extras["loaded_preset"] = preset.report
             case "import_alchemy_audio":
+                if !mapped.isEmpty, let id = args["source"], let mode = args["mode"] {
+                    try expected.importZones(request.zones, samples: mapped, source: id, mode: mode)
+                    let imported = try AlchemySampleExpectation.withVerifiedInputs(mapped[...]) {
+                        try AlchemySampleReadback.observe(expected, exportedAt: nil, project: projectURL)
+                    }
+                    expectedSamples = try expectedSamples.adding(id, observed: AlchemySampleExpectation(imported))
+                    expected = imported.patch
+                    extras["zones"] = mapped.map(\.report)
+                    try await native.load(expected, named: "Conductor Edit")
+                    break
+                }
                 guard let sample, let id = args["source"], let mode = args["mode"] else {
                     throw AlchemyLibrary.Failure.invalidSample
                 }
@@ -322,6 +361,7 @@ extension PluginsDispatcher {
                 if publication != nil {
                     try AlchemySampleExpectation(after).verifyOriginals(observation, project: projectURL)
                 }
+                if !mapped.isEmpty { try AlchemySampleExpectation.withVerifiedInputs(mapped[...]) {} }
                 if let sample {
                     guard try library.sample(path: sample.url.path).sha256 == sample.sha256 else {
                         throw AlchemyNative.Failure.unavailable("sample_changed")

@@ -39,6 +39,12 @@ struct AlchemySampleExpectation: Equatable, Sendable {
         return observed
     }
 
+    static func withVerifiedInputs<T>(_ inputs: ArraySlice<AlchemyLibrary.Sample>, _ read: () throws -> T) throws -> T {
+        guard let first = inputs.first else { return try read() }
+        try Task.checkCancellation()
+        return try withVerifiedInput(first) { try withVerifiedInputs(inputs.dropFirst(), read) }
+    }
+
     /// Match the bytes selected before UI acquisition and pin that exact
     /// revision across candidate decoding. Reject substitution before Load.
     static func withVerifiedInput<T>(_ input: AlchemyLibrary.Sample, _ read: () throws -> T) throws -> T {
