@@ -69,8 +69,7 @@ struct AlchemyRequest {
             changes = decoded
         case "import_alchemy_audio":
             guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
-                  let mode = strings["mode"], ["granular", "sampler", "additive", "spectral", "additive_spectral"].contains(mode),
-                  mode != "additive_spectral" || source == "a" else { return nil }
+                  let mode = strings["mode"], ["granular", "sampler", "additive", "spectral", "additive_spectral"].contains(mode) else { return nil }
             if let raw = params["zones"] {
                 guard params["path"] == nil, mode == "sampler" || mode == "granular",
                       case .array(let rows) = raw, (2...16).contains(rows.count) else { return nil }
@@ -217,7 +216,12 @@ extension PluginsDispatcher {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
             let projectURL = URL(string: slot.physical.document)
-            if initial.needsRetention && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+            let layerEdit = command == "edit_alchemy_patch" && before.canSwitchLayerA(request.changes)
+            if initial.needsRetention && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+                if before.combinedSource != nil {
+                    return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
+                                  reason: "combined_analysis_changed", restored: native.panelRestored)
+                }
                 guard native.holdsTarget(), OperationTraceContext.claimDeadlineEffect(
                     "alchemy_retain_observed_analysis", rejectTaskCancellationWithoutContext: true
                 ) else { throw AlchemyNative.Failure.unavailable("analysis_authority") }
@@ -277,18 +281,18 @@ extension PluginsDispatcher {
                                       reason: "midi_configuration_mismatch", restored: native.panelRestored)
                     }
                     expectedSamples = AlchemySampleExpectation(selected)
-                    if let original = try expected.combinedRecipe(library: library, project: projectURL) {
+                    if let recipe = try expected.combinedRecipe(library: library, project: projectURL) {
                         guard before.isInitialized else {
                             return refuse(.invalidParams, "Initialize this instance before restoring a combined analysis.",
                                           reason: "initialization_required", restored: native.panelRestored)
                         }
-                        let input = try AlchemySampleReadback.AdditiveInput(original, project: projectURL, library: library)
+                        let input = try AlchemySampleReadback.AdditiveInput(recipe.sample, project: projectURL, library: library)
                         guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
                         combinedRecall = true
-                        analyzing = "a"
-                        sample = original
-                        try await native.importCombined(input)
+                        analyzing = recipe.source
+                        sample = recipe.sample
+                        try await native.importCombined(input, source: recipe.source)
                     } else {
                         try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                         try await native.load(expected, named: preset.name)
@@ -319,7 +323,7 @@ extension PluginsDispatcher {
                     let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
                     analyzing = id
                     if mode == "additive_spectral" {
-                        try await native.importCombined(input)
+                        try await native.importCombined(input, source: id)
                     } else {
                         try await native.importAdditive(input, source: id, spectral: mode == "spectral")
                     }
@@ -334,6 +338,10 @@ extension PluginsDispatcher {
                 try await native.load(expected, named: "Conductor Edit")
             case "edit_alchemy_patch":
                 try expected.apply(changes: request.changes)
+                if layerEdit, let enabled = expected.fields["source.a.enabled"]?.decoded as? Bool {
+                    if before.snapshot != expected.snapshot { try await native.switchLayerA(to: enabled) }
+                    break
+                }
                 try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                 try expectedSamples.verifyOriginals(expected, project: projectURL)
                 if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
@@ -350,7 +358,7 @@ extension PluginsDispatcher {
                     try await Task.sleep(for: .seconds(3))
                     try AlchemySampleExpectation.withVerifiedInput(sample) {}
                 }
-                let publication = analyzing ?? (command == "initialize_alchemy" || installed != nil ? nil : expected.analysisSource)
+                let publication = analyzing ?? (command == "initialize_alchemy" || installed != nil || layerEdit ? nil : expected.analysisSource)
                 let after = try await native.readback(publishingAnalysisFor: publication)
                 observation = after.patch
                 observedDigest = after.sampleDigest
@@ -379,6 +387,13 @@ extension PluginsDispatcher {
                         try expectedSamples.verify(AlchemySampleExpectation(after))
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
                     }
+                } else if layerEdit {
+                    guard observation.snapshot == expected.snapshot,
+                          initial.packagedAnalysisDigest == after.packagedAnalysisDigest,
+                          initial.freshAnalysisDigest == after.freshAnalysisDigest else {
+                        throw AlchemyNative.Failure.unavailable("layer_readback_changed")
+                    }
+                    try expectedSamples.verify(AlchemySampleExpectation(after))
                 } else if expected.analysisSource != nil {
                     guard AlchemySampleReadback.verifiesAnalysisReload(expected: expected, observed: observation,
                                                                       project: projectURL) else {
@@ -422,7 +437,7 @@ extension PluginsDispatcher {
                                                snapshot: observation.snapshot, sampleDigest: observedDigest)
             }
             var result = observation.report()
-            if initial.needsRetention && !request.writing {
+            if initial.needsRetention && (!request.writing || layerEdit) {
                 result["packaged_analysis_sha256"] = initial.packagedAnalysisDigest
                 result["fresh_analysis_sha256"] = initial.freshAnalysisDigest
                 result["analysis_identity"] = "fresh_spectral_export"

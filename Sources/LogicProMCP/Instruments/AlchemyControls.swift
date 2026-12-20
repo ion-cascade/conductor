@@ -4,12 +4,14 @@ import Foundation
 extension AlchemyNative {
     // The Controls table is dynamic and contains duplicate labels. A row is
     // evidence about this view only. Never turn its ordinal into a write ID.
+    static let editorZoomTitles = ["50%", "75%", "100%", "125%", "150%", "175%", "200%"]
+
     func controlsInventory() async throws -> [[String: Any]] {
         guard holdsTarget() else { throw Failure.unavailable("controls_context") }
         let original = try viewTitle()
         let change = original != "Controls"
         if change {
-            guard ["50%", "75%", "100%", "125%", "150%", "175%", "200%"].contains(original) else {
+            guard Self.editorZoomTitles.contains(original) else {
                 throw Failure.unavailable("controls_view_unknown")
             }
             controlsRestored = false
@@ -80,7 +82,8 @@ extension AlchemyNative {
             for _ in 0..<25 {
                 try await Task.sleep(for: .milliseconds(80))
                 guard holdsTarget() else { throw Failure.unavailable("controls_target_changed") }
-                if try viewTitle() == expected { return }
+                let title = try viewTitle()
+                if expected == "Editor" ? Self.editorZoomTitles.contains(title) : title == expected { return }
             }
             break
         }

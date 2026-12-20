@@ -10,13 +10,17 @@ struct AlchemyDispatchTests {
         read.merging(["instrument_ref": "alc_qa", "expected_snapshot": "snapshot"]) { _, new in new }
     }
 
-    @Test func combinedAnalysisRequiresTheMeasuredSourceAndOneFile() {
+    @Test func combinedAnalysisRequiresOneNamedSourceAndOneFile() {
         var params = edit
         params["source"] = "a"
         params["mode"] = "additive_spectral"
         params["path"] = "test.wav"
         #expect(AlchemyRequest("import_alchemy_audio", params) != nil)
-        params["source"] = "b"
+        for source in ["b", "c", "d"] {
+            params["source"] = .string(source)
+            #expect(AlchemyRequest("import_alchemy_audio", params) != nil)
+        }
+        params["source"] = "e"
         #expect(AlchemyRequest("import_alchemy_audio", params) == nil)
         params["source"] = "a"
         params["path"] = nil

@@ -18,15 +18,41 @@ struct AlchemyPatchTests {
         rows.insert(contentsOf: ["SAdEfT1 = 1", "SSpMode = 1", "SAdEP1 = 0.5000",
                                  "SAdEP2 = 0.5000", "SFmtAOn = 1", "GpName = Group 1"], at: file)
         let original = try parse(rows.joined(separator: "\r\n"))
-        let prior = try original.combinedPredecessor()
+        let prior = try original.combinedPredecessor(source: "a")
         #expect(prior.samplePaths.isEmpty)
+        for source in ["b", "c", "d", "e"] {
+            #expect(throws: Patch.Failure.self) { _ = try original.combinedPredecessor(source: source) }
+        }
         #expect(!prior.isInitialized)
         #expect(prior.lines.contains("Unknown = right"))
         #expect(prior.lines.contains("SAmp = 0.4100"))
         #expect(prior.lines.contains("ZnTunFin = 0.500"))
         rows.insert("GpName = Group 2", at: file)
         #expect(throws: Patch.Failure.self) {
-            _ = try parse(rows.joined(separator: "\r\n")).combinedPredecessor()
+            _ = try parse(rows.joined(separator: "\r\n")).combinedPredecessor(source: "a")
+        }
+    }
+
+    @Test func liveLayerSwitchRequiresAnIndependentActiveAnalysis() throws {
+        let change = ["source.a.enabled": false]
+        for (ordinal, source) in Patch.sourceIDs.enumerated() {
+            var rows = example().components(separatedBy: "\r\n")
+            let owners = rows.indices.filter { rows[$0] == "<source>" }
+            let zones = rows.indices.filter { rows[$0] == "<zone>" }
+            for i in owners[ordinal]...zones[ordinal] {
+                if rows[i] == "SFile = " { rows[i] = "SFile = /tmp/sample.wav" }
+                if rows[i].hasPrefix("SOn = ") { rows[i] = "SOn = 1" }
+                if rows[i] == "SAdOn = 0" { rows[i] = "SAdOn = 1" }
+                if rows[i] == "SSpOn = 0" { rows[i] = "SSpOn = 1" }
+            }
+            rows[zones[ordinal] + 1] = "ZnFile = /tmp/sample.aaz"
+            var patch = try parse(rows.joined(separator: "\r\n"))
+            #expect(patch.combinedSource == source)
+            #expect(patch.canSwitchLayerA(change) == (source != "a"))
+            #expect(!patch.canSwitchLayerA(["source.a.enabled": false, "master.pan": 0.3]))
+            #expect(!patch.canSwitchLayerA(["source.d.enabled": false]))
+            try patch.apply(changes: ["source.\(source).enabled": false])
+            #expect(!patch.canSwitchLayerA(change))
         }
     }
 

@@ -2,23 +2,40 @@ import Foundation
 
 extension AlchemyPatch {
     /// Loading an ACP directly re-quantizes both analyses. Reconstruct only a
-    /// plain A import whose *entire* predecessor matches Initialize Setting.
+    /// single-source import whose *entire* predecessor matches Initialize Setting.
     /// Existing edits, other zones and unrecognized fields are never discarded.
-    func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> AlchemyLibrary.Sample? {
-        guard hasAnalysis, let synth = sections.first(where: { $0.kind == "source" }),
-              synth.fields["SAdOn"]?.contains(where: { lines[$0] == "SAdOn = 1" }) == true,
-              synth.fields["SSpOn"]?.contains(where: { lines[$0] == "SSpOn = 1" }) == true,
-              let path = samplePaths.first, !path.isEmpty else { return nil }
-        let sample = try library.sample(path: path)
-        let baseline = try combinedPredecessor()
-        guard baseline.isInitialized,
-              verifiesAdditiveImport(from: baseline, source: "a", sample: sample, project: project, combined: true)
-        else { throw Failure.unsupportedLayout("combined_recipe") }
-        return sample
+    struct CombinedRecipe {
+        let source: String
+        let sample: AlchemyLibrary.Sample
     }
 
-    func combinedPredecessor() throws -> Self {
-        guard let i = sections.firstIndex(where: { $0.kind == "source" }),
+    var combinedSource: String? {
+        guard let source = analysisSource, let ordinal = Self.sourceIDs.firstIndex(of: source),
+              let synth = sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
+              synth.fields["SAdOn"]?.contains(where: { lines[$0] == "SAdOn = 1" }) == true,
+              synth.fields["SSpOn"]?.contains(where: { lines[$0] == "SSpOn = 1" }) == true else { return nil }
+        return source
+    }
+
+    func canSwitchLayerA(_ changes: [String: Any]) -> Bool {
+        guard let source = combinedSource, source != "a", samplePaths.count == 2,
+              fields["source.\(source).enabled"]?.text == "1" else { return false }
+        return changes.count == 1 && changes["source.a.enabled"] != nil
+    }
+
+    func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
+        guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }
+        let sample = try library.sample(path: path)
+        let baseline = try combinedPredecessor(source: source)
+        guard baseline.isInitialized,
+              verifiesAdditiveImport(from: baseline, source: source, sample: sample, project: project, combined: true)
+        else { throw Failure.unsupportedLayout("combined_recipe") }
+        return CombinedRecipe(source: source, sample: sample)
+    }
+
+    func combinedPredecessor(source: String) throws -> Self {
+        guard analysisSource == source, let ordinal = Self.sourceIDs.firstIndex(of: source),
+              let i = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
               sections.indices.contains(i + 1), sections[i + 1].kind == "zone",
               samplePaths.count == 2 else { throw Failure.unsupportedLayout("combined_zone") }
         var rows = lines
@@ -28,7 +45,7 @@ extension AlchemyPatch {
             return index
         }
         let defaults = [
-            "SStereo": "1", "SFile": "", "SAdOn": "0", "SAdMode": "0", "SAdEfT1": "2",
+            "SOn": source == "a" ? "1" : "0", "SStereo": "1", "SFile": "", "SAdOn": "0", "SAdMode": "0", "SAdEfT1": "2",
             "SVAOn": "1", "SSpOn": "0", "SSpMode": "0", "SAdPVar": "0.0000",
             "SAdEP1": "1.0000", "SAdEP2": "0.0000", "SFmtAOn": "0", "GpName": "Group"
         ]

@@ -4,21 +4,27 @@ import Foundation
 extension AlchemyNative {
     /// Use Logic's Controls file chooser. The editor drop grid has no
     /// combined cell. Never infer a successful import from panel dismissal.
-    func importCombined(_ input: AlchemySampleReadback.AdditiveInput) async throws {
+    func importCombined(_ input: AlchemySampleReadback.AdditiveInput, source: String) async throws {
         let sample = input.sample
         let original = try viewTitle()
-        guard peers.isEmpty, holdsTarget(), try presetName() == "Manual",
-              original.hasSuffix("%"), let revision = AlchemyAdditiveDrag.revision(of: sample.url)
+        guard AlchemyPatch.sourceIDs.contains(source), peers.isEmpty, holdsTarget(), try presetName() == "Manual",
+              (original == "Controls" || original.hasSuffix("%")), let revision = AlchemyAdditiveDrag.revision(of: sample.url)
         else { throw Failure.unavailable("combined_context") }
         try AlchemySampleExpectation.withVerifiedInput(sample) {}
         controlsRestored = false
         let controls = CombinedControls(self)
         do {
-            try await switchView(from: original, to: "Controls")
+            if original != "Controls" { try await switchView(from: original, to: "Controls") }
             try await controls.prepare()
             guard AlchemyAdditiveDrag.revision(of: sample.url) == revision,
                   try presetName() == "Manual" else { throw Failure.unavailable("combined_input_changed") }
-            try await controls.choose("Source A File:", from: "", to: "Import Audio")
+            if source != "a" {
+                try await controls.switchSource(source, to: true)
+                guard AlchemyAdditiveDrag.revision(of: sample.url) == revision, try presetName() == "Manual" else {
+                    throw Failure.unavailable("combined_input_changed")
+                }
+            }
+            try await controls.choose("Source \(source.uppercased()) File:", from: "", to: "Import Audio")
             filePanelRestored = false
             do {
                 try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: sample.url,
@@ -29,7 +35,7 @@ extension AlchemyNative {
                 submitted = true
                 filePanelRestored = true
             } catch let error as AlchemyPanel.Failure {
-                submitted = error.submitted
+                submitted = submitted || error.submitted
                 filePanelRestored = error.uiRestored
                 throw Failure.unavailable(error.reason)
             }
@@ -38,6 +44,25 @@ extension AlchemyNative {
             if filePanelRestored, holdsTarget() {
                 try? await controls.restore(original)
             }
+            throw error
+        }
+        try await controls.restore(original)
+    }
+
+    /// Change a source switch in place. Loading the whole patch would
+    /// reanalyze the existing sound even though its audio was not edited.
+    func switchLayerA(to enabled: Bool) async throws {
+        let original = try viewTitle()
+        guard peers.isEmpty, holdsTarget(), original == "Controls" || Self.editorZoomTitles.contains(original)
+        else { throw Failure.unavailable("layer_context") }
+        let controls = CombinedControls(self)
+        controlsRestored = false
+        do {
+            if original != "Controls" { try await switchView(from: original, to: "Controls") }
+            try controls.rememberScroll()
+            try await controls.switchSource("a", to: enabled)
+        } catch {
+            if holdsTarget() { try? await controls.restore(original) }
             throw error
         }
         try await controls.restore(original)
@@ -71,37 +96,93 @@ extension AlchemyNative {
             try await Task.sleep(for: .milliseconds(160))
         }
 
+        func match(_ row: AXUIElement, name: String, role: String) throws -> AXUIElement? {
+            let cells = try native.children(row)
+            guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
+            let nodes = try native.children(cells[0])
+            guard nodes.count == 2,
+                  (AXHelpers.getAttribute(nodes[0], kAXValueAttribute, runtime: ax) as String?) == name,
+                  AXHelpers.getRole(nodes[0], runtime: ax) == kAXStaticTextRole,
+                  AXHelpers.getRole(nodes[1], runtime: ax) == role else { return nil }
+            return nodes[1]
+        }
+
         func control(_ name: String, role: String = kAXPopUpButtonRole) async throws -> AXUIElement {
             let (table, _) = try table()
             guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
                   (1...2048).contains(rows.count) else { throw Failure.unavailable("combined_rows") }
-            // The measured source and import controls are near the end. Use
-            // their names and live visibility, never a fixed ordinal or pixel.
+            // Initialized patches expose source switches before the import
+            // menus. Always resolve a unique live label and role before use.
             var hits = [(Int, AXUIElement)]()
-            for index in rows.indices.suffix(128) {
+            let candidates = name.hasPrefix("Source On ") ? rows.indices.prefix(320) : rows.indices.suffix(128)
+            for index in candidates {
                 try Task.checkCancellation()
-                let cells = try native.children(rows[index])
-                guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
-                let nodes = try native.children(cells[0])
-                guard nodes.count == 2, AXHelpers.getRole(nodes[0], runtime: ax) == kAXStaticTextRole,
-                      (AXHelpers.getAttribute(nodes[0], kAXValueAttribute, runtime: ax) as String?) == name,
-                      AXHelpers.getRole(nodes[1], runtime: ax) == role else { continue }
-                hits.append((index, nodes[1]))
+                if let node = try match(rows[index], name: name, role: role) {
+                    hits.append((index, node))
+                }
             }
             guard hits.count == 1, let (index, node) = hits.first else { throw Failure.unavailable("combined_control") }
-            try await position(min(1, Double(index) / Double(rows.count) + 0.015))
+            // Center the row using the actual viewport. A fixed offset
+            // overshoots early rows such as Source On B after a view switch.
+            guard let shown: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
+                  !shown.isEmpty, shown.count <= rows.count else { throw Failure.unavailable("combined_viewport") }
+            let span = Double(max(1, rows.count - shown.count))
+            let center = (Double(index) - Double(shown.count - 1) / 2) / span
+            try await position(min(1, max(0, center)))
             guard native.holdsTarget(), let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   visible.contains(where: { CFEqual($0, rows[index]) }),
+                  let current = try match(rows[index], name: name, role: role), CFEqual(current, node),
                   (AXHelpers.getAttribute(node, kAXEnabledAttribute, runtime: ax) as Bool?) == true
             else { throw Failure.unavailable("combined_visibility") }
             return node
         }
 
-        func prepare() async throws {
+        /// This first click already changes the sound, even if a subsequent
+        /// file picker fails. Check the prior state before claiming the write.
+        func switchSource(_ source: String, to enabled: Bool) async throws {
+            let name = "Source On \(source.uppercased()):"
+            let button = try await control(name, role: kAXCheckBoxRole)
+            guard case .success(.some(let prior)) = AXValueExtractors.extractButtonStateResult(button, runtime: ax), prior != enabled,
+                  native.holdsTarget(), try native.presetName() == "Manual",
+                  OperationTraceContext.claimDeadlineEffect("alchemy_enable_source", rejectTaskCancellationWithoutContext: true)
+            else { throw Failure.unavailable("combined_source_context") }
+            native.submitted = true
+            _ = AXHelpers.performAction(button, kAXPressAction, runtime: ax)
+            // Enabling a source asynchronously inserts its engine rows.
+            // Let Logic finish relayout before demanding the full table again.
+            // Never retry the action or proceed through a lost editor.
+            for _ in 0..<6 {
+                try await Task.sleep(for: .milliseconds(250))
+                guard ProjectScore.foreground(native.pid, runtime: native.runtime),
+                      let windows: [AXUIElement] = AXHelpers.getAttribute(native.app, kAXWindowsAttribute, runtime: ax),
+                      windows.contains(where: { CFEqual($0, native.editor) }),
+                      windows.contains(where: { CFEqual($0, native.slot.physical.window) })
+                else { throw Failure.unavailable("combined_source_focus") }
+            }
+            // Source activation can rebuild the table. If the original row
+            // survived, verify its identity, current label and value directly.
+            // Otherwise locate it again without repeating the press.
+            let (current, _) = try table()
+            if let visible: [AXUIElement] = AXHelpers.getAttribute(current, kAXVisibleRowsAttribute, runtime: ax) {
+                let matches = try visible.compactMap { try match($0, name: name, role: kAXCheckBoxRole) }
+                if matches.count == 1, let retained = matches.first, CFEqual(retained, button),
+                   case .success(.some(let value)) = AXValueExtractors.extractButtonStateResult(retained, runtime: ax), value == enabled,
+                   native.holdsTarget() { return }
+            }
+            let updated = try await control(name, role: kAXCheckBoxRole)
+            guard case .success(.some(let value)) = AXValueExtractors.extractButtonStateResult(updated, runtime: ax), value == enabled,
+                  native.holdsTarget() else { throw Failure.unavailable("combined_source_enable") }
+        }
+
+        func rememberScroll() throws {
             let (_, bar) = try table()
             guard let value: Double = AXHelpers.getAttribute(bar, kAXValueAttribute, runtime: ax),
                   (0...1).contains(value) else { throw Failure.unavailable("combined_scroll") }
             scroll = value
+        }
+
+        func prepare() async throws {
+            try rememberScroll()
             let formant = try await control("Import Mode Formant:", role: kAXCheckBoxRole)
             guard case .success(.some(true)) = AXValueExtractors.extractButtonStateResult(formant, runtime: ax)
             else { throw Failure.unavailable("combined_requires_formant") }
@@ -155,7 +236,8 @@ extension AlchemyNative {
                 guard let value: Double = AXHelpers.getAttribute(bar, kAXValueAttribute, runtime: ax),
                       abs(value - scroll) < 0.001 else { throw Failure.unavailable("combined_scroll_restore") }
             }
-            try await native.switchView(from: "Controls", to: original)
+            if original != "Controls" { try await native.switchView(from: "Controls", to: original) }
+            guard try native.viewTitle() == original else { throw Failure.unavailable("combined_restore") }
             native.controlsRestored = true
         }
     }
