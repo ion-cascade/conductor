@@ -66,7 +66,9 @@ func alchemyAdditiveDragOnlySubmitsImmediatelyBeforeAuthorizedRelease(outcome: S
 
 @Test func alchemyAdditiveDragInvalidatesReplacedAndLinkedFiles() throws {
     let fm = FileManager.default
-    let folder = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let root = try #require(realpath(fm.temporaryDirectory.path, nil))
+    defer { free(root) }
+    let folder = URL(fileURLWithPath: String(cString: root)).appendingPathComponent(UUID().uuidString)
     try fm.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? fm.removeItem(at: folder) }
     let url = folder.appendingPathComponent("source.wav")
@@ -81,4 +83,15 @@ func alchemyAdditiveDragOnlySubmitsImmediatelyBeforeAuthorizedRelease(outcome: S
     try fm.removeItem(at: url)
     try fm.createSymbolicLink(at: url, withDestinationURL: other)
     #expect(AlchemyAdditiveDrag.revision(of: url) == nil)
+}
+
+@Test func alchemyAdditiveInterruptionCoversEarlyDropAndUnknownRetirement() {
+    let early = AlchemyAdditiveDrag.interruption(started: true, active: false, delivered: true)
+    #expect(early.uncertain && !early.unresolved)
+    let cancelled = AlchemyAdditiveDrag.interruption(started: true, active: false, delivered: false)
+    #expect(!cancelled.uncertain && !cancelled.unresolved)
+    let outstanding = AlchemyAdditiveDrag.interruption(started: true, active: true, delivered: nil)
+    #expect(outstanding.uncertain && outstanding.unresolved)
+    let missing = AlchemyAdditiveDrag.interruption(started: true, active: false, delivered: nil)
+    #expect(missing.uncertain && missing.unresolved)
 }

@@ -191,6 +191,7 @@ extension PluginsDispatcher {
             case "initialize_alchemy":
                 try await native.initialize()
             case "save_alchemy_patch":
+                try AlchemySampleReadback.validateAnalysisCandidate(before, project: projectURL)
                 try expectedSamples.verifyOriginals(before, project: projectURL)
                 guard let name = args["name"], native.holdsTarget(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_publish_patch", rejectTaskCancellationWithoutContext: true)
@@ -220,6 +221,7 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Logic keeps the instance MIDI mode on load. Use a matching instance.",
                                       reason: "midi_configuration_mismatch", restored: native.panelRestored)
                     }
+                    try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                     expectedSamples = AlchemySampleExpectation(selected)
                     try await native.load(expected, named: preset.name)
                 }
@@ -249,6 +251,7 @@ extension PluginsDispatcher {
                 try await native.load(expected, named: "Conductor Edit")
             case "edit_alchemy_patch":
                 try expected.apply(changes: request.changes)
+                try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                 try expectedSamples.verifyOriginals(expected, project: projectURL)
                 if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
             default: break
@@ -291,6 +294,9 @@ extension PluginsDispatcher {
                         throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
                     }
                     try expectedSamples.verify(AlchemySampleExpectation(after))
+                }
+                if publication != nil {
+                    try AlchemySampleExpectation(after).verifyOriginals(observation, project: projectURL)
                 }
                 if let sample {
                     guard try library.sample(path: sample.url.path).sha256 == sample.sha256 else {

@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ---
 
+## [1.17.0] — 2026-12-20
+
+- Add seven Alchemy commands for finding presets, opening and inspecting one instrument, initializing, editing, importing audio, saving and recalling a sound. See the [Alchemy guide](docs/conductor/alchemy.md) for the qualified editor, samples and factory revisions.
+- Require fresh project, track, instrument and snapshot references for sound changes. Verify the result using an independent native settings export and check sample identity on recall.
+- Recover idle bridge capacity under pressure. Report a full broker, retain queued replies after a client closes its input and never automatically replay a write.
+- Include the missing UI labels module in managed bounce installations and check the managed share directory in the setup doctor.
+
 ## [1.16.0] — 2026-11-18
 
 - Read and initialize a physically bound Retro Synth instrument and edit 22 measured Analog controls, including oscillator waveforms, filter, envelopes and LFO.
