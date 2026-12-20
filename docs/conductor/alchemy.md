@@ -51,7 +51,7 @@ Try a square wave, a lower cutoff and a short attack on the initialized patch.
 
 Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` and `d`. You can enable a source or filter and edit it in the same request. Send 1–128 keys in `changes`.
 
-- **Oscillator.** `source.a.waveform` accepts `saw`, `square`, `sine` or `triangle` when the source and oscillator are enabled.
+- **Oscillator.** `source.a.waveform` accepts a returned waveform ID such as `saw`, `sine` or `Complex/Harmonic Edge` when the source and oscillator are enabled.
 - **Filter, envelope and LFO.** `filter.1.cutoff`, `envelope.1.release` and `lfo.1.rate` use normalized values from 0 to 1. For example, a cutoff of 0.42 represents a position on the control.
 - **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot.
 - **Sample controls.** Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine.
@@ -69,6 +69,21 @@ For example, this `changes` object edits four existing steps. First check that t
   "sequencer.1.steps.ties": [false, true, false, false]
 }
 ```
+
+### Insert an effect or pattern
+
+Choose an ID from `effect_presets` or `pattern_presets`. This example fills an empty effect slot and an unused arpeggiator pattern. Racks, slots and patterns start at 1. Conductor refuses to overwrite an existing entry, even when bypassed.
+
+```json
+{
+  "insert_effect": {"rack": 1, "slot": 1, "preset": "Compressor/Light Compression.vcp"},
+  "insert_pattern": {"pattern": 1, "preset": "Arp/Bouncing.arp"}
+}
+```
+
+### Modulation
+
+For multi-stage envelopes and modulation maps, send the complete point array. Keep the same number of points in time order. Logic stores single-precision values. For example, a level of `0.45` reads back as `0.44999999`.
 
 For modulation, check `routes`, `route_sources` and `route_destinations` first. If the pair is available and absent, use this object as `changes`.
 
@@ -117,6 +132,17 @@ Use an absolute path on the Mac under your own Music folder. Choose a local mono
 ```
 
 **Sampler and granular** accept WAV or AIFF. Set `mode` to `sampler` for sample playback or `granular` for grain controls. Use an empty, single whole-file zone. The import switches off the source’s oscillator, noise, additive and spectral engines. An existing managed analysis blocks this operation.
+
+For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV files directly inside your Music folder, up to 32 MiB combined. Use lowercase `.wav` extensions. Ranges include both endpoints. Two zones can share a key only when their velocity ranges are disjoint.
+
+```json
+{
+  "zones": [
+    {"path": "/Users/your-name/Music/Low.wav", "key": 48, "low_key": 0, "high_key": 59, "low_velocity": 0, "high_velocity": 127},
+    {"path": "/Users/your-name/Music/High.wav", "key": 72, "low_key": 60, "high_key": 127, "low_velocity": 0, "high_velocity": 127}
+  ]
+}
+```
 
 **Additive and spectral** use a WAV file and a native file drag. Run a confirmed initialization first. Keep the **Manual** preset in **Advanced → Global**. The editor must fit entirely on one display with space for the drag. Conductor checks the zoom and measured dimensions. Leave the pointer alone until the operation finishes.
 
