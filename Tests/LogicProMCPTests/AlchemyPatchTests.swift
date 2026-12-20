@@ -1,0 +1,267 @@
+import Foundation
+import Testing
+@testable import LogicProMCP
+
+/// A synthetic, deliberately sparse document. Repeated unknown keys, labels
+/// before the nine XY banks, and nested routes make accidental flattening visible.
+struct AlchemyPatchTests {
+    private typealias Patch = AlchemyPatch
+
+    private func example() -> String {
+        var rows = [
+            "<alchemypreset>", "Version = 166", "Name = Example", "Product = Alchemy", "Author = Test",
+            "<perform>", "_RemixX = 0.025", "_RemixY = 0.410",
+        ]
+        let padKeys = ["_XyPad1x", "_XyPad1y", "_XyPad2x", "_XyPad2y"]
+        rows += padKeys.map { "\($0) = label" }
+        let knobs = (1...8).map { "_Contrl\($0)" } + padKeys + ["_EnvAtt", "_EnvDec", "_EnvSust", "_EnvRel", "PerVol"]
+        for bank in 0...8 { rows += knobs.map { "\($0) = 0.\(bank)00" } }
+        rows += [
+            "<filters>", "FSerMix = 0.0200",
+            "F1Cut = 0.0100 0.0000 1", "  Type = 2", "  Id = 0", "  ModMap = 1",
+            "  Depth = 0.3300 0.0000 1", "    Type = 6", "    Id = 0", "    ModMap = 0",
+            "    Depth = 0.6700", "F2Cut = 0.0800",
+        ]
+        for i in 1...2 {
+            rows += ["F\(i)On = 1", "F\(i)Type = 6"]
+            rows += ["Res", "Drive", "FxMix"].map { "F\(i)\($0) = 0.6000" }
+        }
+        rows += ["<master>"] + ["Volume", "Amp", "Pan", "TuneCrs", "TuneFine"].map { "\($0) = 0.3800" }
+        rows += [
+            "<morph>", "MorAll = 2", "MorLinMd = 2", "MorLock = 0", "MorAllX = 0.1300",
+            "MorAllY = 0.6200", "Unknown = left", "Unknown = right",
+        ]
+        rows += (1...4).map { "S\($0)MorOn = 1" }
+        for i in 1...4 {
+            rows += [
+                "<source>", "SOn = \(i == 1 ? 1 : 0)", "SVAOn = 1", "SNsOn = 0", "SAdOn = 0",
+                "SGrOn = 0", "SSpOn = 0", "SKeyTrk = 1", "SStereo = 1", "SAmp = 0.\(i)100",
+                "SVAShpe = Alchemy/Libraries/WaveOsc/Basic/Saw.raw", "SGrMode = 0", "SAdMode = 0",
+            ]
+            rows += [
+                "SPan", "STunCrs", "STunFin", "SFilMix", "SPos", "SStrtch", "SVAVol",
+                "SVASym", "SVAPhas", "SVAUnis", "SVANOsc", "SVASync", "SNsVol", "SNsHp", "SNsLp",
+                "SAdVol", "SAdSym", "SAdPVar", "SAdNOsc", "SAdPtch", "SAdAmp", "SAdPan",
+                "SGrVol", "SGrSize", "SGrDens", "SGrRTim", "SGrRPan", "SGrTaps", "SGrSpac", "SSampVl",
+            ].map { "\($0) = 0.4050" }
+            for filter in 1...3 {
+                rows.append("SF\(filter)On = 0")
+                rows += ["Cut", "Res", "Drv"].map { "SF\(filter)\($0) = 0.2100" }
+            }
+            rows += [
+                "SFile = ", "ZnNum = 1", "GpNum = 1", "<zone>", "ZnFile = ", "ZnSmpOff = 0",
+                "ZnSmpEnd = 0", "ZnLoopS = 1", "ZnLoopE = 2", "Opaque = 2 1", "0.12\t0.98\t",
+            ]
+        }
+        rows += ["<modulators>", "LfoNum = 1", "AhdNum = 1", "<lfo>", "LfoBiPol = 1", "LfoSync = 0"]
+        rows += ["LfoRate", "LfoAttck", "LfoDelay", "LfoPhase"].map { "\($0) = 0.2500" }
+        rows += ["<ahdsr>", "AhdSync = 0"]
+        rows += ["AhdAttck", "AhdHold", "AhdDecay", "AhdSustn", "AhdRelse"].map { "\($0) = 0.9000" }
+        rows += ["<extensions>", "Other = retained", ""]
+        return rows.joined(separator: "\r\n")
+    }
+
+    private func parse(_ text: String? = nil) throws -> Patch {
+        try Patch(data: Data((text ?? example()).utf8))
+    }
+
+    private func parameters(_ patch: Patch) throws -> [String: Any] {
+        let result = patch.report()
+        #expect(JSONSerialization.isValidJSONObject(result))
+        return try #require(result["parameters"] as? [String: Any])
+    }
+
+    @Test func opaqueRecordsSurviveAndParticipateInIdentity() throws {
+        let original = example()
+        let patch = try parse(original)
+        #expect(patch.data == Data(original.utf8))
+        #expect(!patch.isInitialized)
+        let copy = original.replacingOccurrences(of: "Name = Example", with: "Name = Saved copy") + "  "
+        #expect(try parse(copy).snapshot == patch.snapshot)
+        let drift = copy.replacingOccurrences(of: "Unknown = right", with: "Unknown = changed")
+        #expect(try parse(drift).snapshot != patch.snapshot)
+        let peer = copy.replacingOccurrences(of: "SAmp = 0.4100", with: "SAmp = 0.4300")
+        #expect(try parse(peer).snapshot != patch.snapshot)
+    }
+
+    @Test func distinctSourceAndEnvelopeEditsTargetOnlyNamedControls() throws {
+        var patch = try parse()
+        try patch.apply(changes: [
+            "source.a.waveform": "square", "source.c.enabled": true, "source.c.level": 0.612,
+            "source.d.enabled": true, "source.d.tune_coarse": 0.501,
+            "filter.1.cutoff": 0.4, "envelope.1.attack": 0.134, "lfo.1.rate": 0.4,
+        ])
+        let values = try parameters(patch)
+        let units = try #require(patch.report()["units"] as? [String: String])
+        let precision = try #require(patch.report()["normalized_decimal_places"] as? [String: Int])
+        #expect(units["source.a.waveform"] == "waveform")
+        #expect(units["filter.1.cutoff"] == "normalized")
+        #expect(precision["filter.1.cutoff"] == 4)
+        #expect(precision["performance.macro.1"] == 3)
+        #expect(values["source.a.waveform"] as? String == "square")
+        #expect(values["source.b.waveform"] as? String == "saw")
+        #expect(values["source.a.level"] as? Double == 0.11)
+        #expect(values["source.c.level"] as? Double == 0.612)
+        #expect(values["source.d.tune_coarse"] as? Double == 0.501)
+        #expect(values["filter.1.cutoff"] as? Double == 0.4)
+        #expect(values["envelope.1.attack"] as? Double == 0.134)
+        #expect(values["lfo.1.rate"] as? Double == 0.4)
+        #expect(patch.lines.contains("    Depth = 0.6700"))
+        #expect(patch.lines.filter { $0 == "0.12\t0.98\t" }.count == 4)
+    }
+
+    @Test func invalidBatchesLeaveEveryByteIntact() throws {
+        var patch = try parse()
+        let original = patch.data
+        let bad: [[String: Any]] = [
+            [:], ["filter.1.cutoff": true], ["filter.1.cutoff": -0.01], ["filter.1.cutoff": 1.01],
+            ["filter.1.cutoff": "0.5"], ["filter.1.type": true], ["filter.1.type": 0.5],
+            ["source.a.enabled": 1], ["source.a.waveform": "foo\r\nSOn = 0"],
+            ["filter.1.cutoff": 0.12345], ["performance.macro.5": 0.1234],
+            ["filter.1.cutoff": Double.nan], ["filter.1.cutoff": Double.infinity],
+            ["master.pan": 0.125, "source.b.level": 0.6], ["source.a.granular.enabled": true],
+            ["source.a.additive.partials": 0.5], ["lfo.2.rate": 0.4], ["morph.mode": "unknown"],
+        ]
+        for changes in bad {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: changes) }
+            #expect(patch.data == original)
+        }
+    }
+
+    @Test func malformedLayoutsAndAmbiguousKeysRefuse() {
+        let original = example()
+        let substitutions = [
+            ("Version = 166", "Version = 101"), ("<source>", "<layer>"),
+            ("F2Cut = 0.0800", "F2Cut = 0.0800\r\nF2Cut = 0.0400"),
+            ("LfoNum = 1", "LfoNum = 2"), ("_XyPad2y = label", ""),
+            ("Depth = 0.3300 0.0000 1", "Depth = 0.3300 0.0000 2"),
+            ("Depth = 0.6700", "Depth = NaN"), ("  ModMap = 1", "  Extra = 1"),
+        ]
+        for (from, to) in substitutions {
+            let doc = original.replacingOccurrences(of: from, with: to)
+            #expect(throws: Patch.Failure.self) { _ = try parse(doc) }
+        }
+        #expect(throws: Patch.Failure.self) { _ = try Patch(data: Data([0xff])) }
+    }
+
+    @Test func currentMacroAndSnapshotLabelsRemainIndependent() throws {
+        var patch = try parse()
+        try patch.apply(changes: [
+            "performance.macro.1": 0.512,
+            "performance.snapshot.2.macro.1": 0.625,
+            "performance.snapshot.8.pad.2.y": 0.999,
+            "morph.x": 0.24, "morph.y": 0.75,
+        ])
+        let values = try parameters(patch)
+        #expect(values["performance.macro.1"] as? Double == 0.512)
+        #expect(values["performance.snapshot.1.macro.1"] as? Double == 0.1)
+        #expect(values["performance.snapshot.2.macro.1"] as? Double == 0.625)
+        #expect(values["performance.snapshot.8.pad.2.y"] as? Double == 0.999)
+        #expect(values["performance.snapshot.7.pad.2.y"] as? Double == 0.7)
+        #expect(values["morph.x"] as? Double == 0.24)
+        #expect(values["morph.y"] as? Double == 0.75)
+        #expect(patch.lines.contains("_XyPad2y = label"))
+    }
+
+    @Test func addEditAndRemoveRoutesWithoutRetargetingNestedDepth() throws {
+        var patch = try parse()
+        let original = patch.data
+        let add: [String: Any] = [
+            "action": "add", "source": "lfo.1", "destination": "filter.1.cutoff", "depth": 0.75,
+        ]
+        let set: [String: Any] = [
+            "action": "set", "source": "lfo.1", "destination": "filter.1.cutoff", "depth": 0.25,
+        ]
+        let remove = ["action": "remove", "source": "lfo.1", "destination": "filter.1.cutoff"]
+        try patch.apply(changes: ["routes": [add]])
+        #expect(patch.lines.contains("F1Cut = 0.0100 0.0000 2"))
+        #expect(patch.lines.contains("  Depth = 0.7500"))
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [add]]) }
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [set, set]]) }
+        try patch.apply(changes: ["routes": [set]])
+        #expect(patch.lines.contains("  Depth = 0.2500"))
+        let routes = try #require(patch.report()["routes"] as? [[String: Any]])
+        #expect(routes.count == 2)
+        #expect(routes.first?["source"] as? String == "envelope.1")
+        #expect(routes.first?["mod_map"] as? Int == 1)
+        #expect(routes.last?["source"] as? String == "lfo.1")
+        #expect(routes.last?["depth"] as? Double == 0.25)
+        try patch.apply(changes: ["routes": [remove]])
+        #expect(patch.data == original)
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [remove]]) }
+        let nested = ["action": "remove", "source": "envelope.1", "destination": "filter.1.cutoff"]
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [nested]]) }
+        #expect(patch.data == original)
+    }
+
+    @Test func routeRequestsRefuseUnavailableSourcesAndDestinations() throws {
+        var patch = try parse()
+        let original = patch.data
+        for (source, destination) in [
+            ("lfo.2", "filter.1.cutoff"), ("macro.9", "master.pan"),
+            ("envelope.1", "filter.1.enabled"), ("lfo.1", "lfo.1.rate"),
+        ] {
+            let change: [String: Any] = [
+                "action": "add", "source": source, "destination": destination, "depth": 0.24,
+            ]
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [change]]) }
+            #expect(patch.data == original)
+        }
+    }
+
+    @Test func additiveSynthesisKeepsTheOscillatorModeAndOtherSourcesIndependent() throws {
+        var patch = try parse()
+        try patch.apply(changes: [
+            "source.a.additive.enabled": true, "source.a.oscillator.enabled": false,
+            "source.a.additive.partials": 0.42, "source.a.additive.symmetry": 0.625,
+        ])
+        let restored = try Patch(data: patch.data)
+        let values = try parameters(restored)
+        #expect(values["source.a.additive.enabled"] as? Bool == true)
+        #expect(values["source.a.additive.mode"] as? String == "0")
+        #expect(values["source.a.oscillator.enabled"] as? Bool == false)
+        #expect(values["source.a.additive.partials"] as? Double == 0.42)
+        #expect(values["source.b.oscillator.enabled"] as? Bool == true)
+        #expect(restored.samplePaths.isEmpty)
+    }
+
+    @Test func singleZoneImportAndExplicitRemapAreScopedToOneSource() throws {
+        var patch = try parse()
+        let input = URL(fileURLWithPath: "/tmp/Test input.wav")
+        try patch.importSample(url: input, frames: 96_000, source: "b", mode: "granular")
+        try patch.apply(changes: ["source.b.granular.density": 0.217, "source.b.granular.size": 0.347])
+        let values = try parameters(patch)
+        #expect(values["source.a.granular.enabled"] as? Bool == false)
+        #expect(values["source.b.enabled"] as? Bool == true)
+        #expect(values["source.b.oscillator.enabled"] as? Bool == false)
+        #expect(values["source.b.granular.size"] as? Double == 0.347)
+        #expect(patch.samplePaths == [input.path, input.path])
+        let old = patch.snapshot
+        try patch.remapSamples { _ in "~/Music/copied.caf" }
+        #expect(patch.samplePaths == ["~/Music/copied.caf", "~/Music/copied.caf"])
+        #expect(patch.snapshot != old)
+        let edited = patch.data
+        #expect(throws: Patch.Failure.self) { try patch.remapSamples { _ in "bad\nSOn = 0" } }
+        #expect(throws: Patch.Failure.self) {
+            try patch.importSample(url: input, frames: 96_000, source: "b", mode: "granular")
+        }
+        #expect(patch.data == edited)
+    }
+
+    @Test func invalidOrAmbiguousSampleInputsRefuseBeforeMutation() throws {
+        var patch = try parse()
+        let original = patch.data
+        let url = URL(fileURLWithPath: "/tmp/example.wav")
+        for (source, mode, frames) in [("b", "unknown", 900), ("b", "granular", 0), ("e", "granular", 900)] {
+            #expect(throws: Patch.Failure.self) {
+                try patch.importSample(url: url, frames: Int64(frames), source: source, mode: mode)
+            }
+        }
+        #expect(patch.data == original)
+        let multi = example().replacingOccurrences(of: "ZnNum = 1", with: "ZnNum = 2")
+        var ambiguous = try parse(multi)
+        #expect(throws: Patch.Failure.self) {
+            try ambiguous.importSample(url: url, frames: 100, source: "a", mode: "granular")
+        }
+    }
+}

@@ -1,0 +1,151 @@
+import CryptoKit
+import Foundation
+
+/// A native Save A Copy As export. Only fields with a known layout are
+/// editable. Unknown sections, repeated records and sample data remain in place.
+struct AlchemyPatch: Sendable {
+    enum Failure: Error, Equatable {
+        case invalidDocument
+        case unsupportedLayout(String)
+        case unavailable(String)
+        case invalidValue(String)
+        case routeConflict(String)
+    }
+
+    struct Section: Sendable {
+        let kind: String
+        let ordinal: Int
+        let range: Range<Int>
+        let fields: [String: [Int]]
+    }
+
+    let lines: [String]
+    let newline: String
+    let sections: [Section]
+    let fields: [String: Field]
+    let snapshot: String
+    var data: Data { Data(lines.joined(separator: newline).utf8) }
+
+    /// Native Initialize Setting export on Logic 13.0.1, corroborated by
+    /// a second Save A Copy As after a separate native reload.
+    var isInitialized: Bool {
+        snapshot == "0280863b43baaa41e5fe353d96f81af4394b4bd9e143f0f8d8c7ba6ab9f76202"
+    }
+
+    init(data: Data) throws {
+        guard !data.isEmpty, data.count <= 8 * 1024 * 1024, !data.contains(0),
+              let text = String(data: data, encoding: .utf8) else { throw Failure.invalidDocument }
+        let eol = text.contains("\r\n") ? "\r\n" : "\n"
+        let entries = text.components(separatedBy: eol)
+        guard entries.count <= 100_000,
+              entries.allSatisfy({ !$0.utf8.contains(13) && !$0.utf8.contains(10) }) else {
+            throw Failure.invalidDocument
+        }
+        let sections = try Self.index(entries)
+        guard let header = sections.first, header.kind == "alchemypreset",
+              header.fields["Name"]?.count == 1, header.fields["Product"]?.count == 1,
+              header.fields["Version"]?.count == 1,
+              let product = header.fields["Product"]?.first, entries[product] == "Product = Alchemy",
+              let version = header.fields["Version"]?.first, entries[version] == "Version = 166" else {
+            throw Failure.unsupportedLayout("header")
+        }
+        self.newline = eol
+        self.lines = entries
+        self.sections = sections
+        self.fields = try Self.bind(entries, sections)
+        self.snapshot = Self.fingerprint(entries, header)
+    }
+
+    private static func index(_ lines: [String]) throws -> [Section] {
+        let markers = lines.indices.filter { lines[$0].hasPrefix("<") && lines[$0].hasSuffix(">") }
+        guard let first = markers.first, markers.count <= 8192,
+              lines[..<first].allSatisfy({ $0.isEmpty }) else { throw Failure.invalidDocument }
+        var counts: [String: Int] = [:]
+        var result: [Section] = []
+        for (start, end) in zip(markers, Array(markers.dropFirst()) + [lines.endIndex]) {
+            let kind = String(lines[start].dropFirst().dropLast())
+            let range = (start + 1)..<end
+            var fields: [String: [Int]] = [:]
+            for index in range {
+                let row = lines[index]
+                guard !row.hasPrefix(" "), let delimiter = row.range(of: " = ") else { continue }
+                let key = String(row[..<delimiter.lowerBound])
+                fields[key, default: []].append(index)
+            }
+            counts[kind, default: 0] += 1
+            result.append(Section(kind: kind, ordinal: counts[kind] ?? 0, range: range, fields: fields))
+        }
+        for kind in ["alchemypreset", "perform", "filters", "master", "morph", "modulators", "extensions"] {
+            guard counts[kind] == 1 else { throw Failure.unsupportedLayout(kind) }
+        }
+        guard counts["source"] == 4,
+              let modulators = result.first(where: { $0.kind == "modulators" }) else {
+            throw Failure.unsupportedLayout("source")
+        }
+        for (kind, key) in [("lfo", "LfoNum"), ("ahdsr", "AhdNum")] {
+            guard let count = counts[kind], (1...64).contains(count),
+                  let positions = modulators.fields[key], positions.count == 1,
+                  let index = positions.first, lines[index] == "\(key) = \(count)" else {
+                throw Failure.unsupportedLayout(kind)
+            }
+        }
+        return result
+    }
+
+    /// Generated copy names and optional padding after the final record
+    /// must not break save/reopen comparisons. Include opaque records and
+    /// inactive sources as well as the exposed controls.
+    private static func fingerprint(_ lines: [String], _ header: Section) -> String {
+        let skip = Set(["Name", "Author", "PresetId", "SrchAttr", "SrchText", "SrchCols", "Browse1", "Browse2"]
+            .flatMap { header.fields[$0] ?? [] })
+        let records = lines.indices.compactMap { skip.contains($0) ? nil : lines[$0] }
+        let content = records.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return SHA256.hash(data: Data(content.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func report() -> [String: Any] {
+        let routes: [[String: Any]] = fields.keys.sorted().flatMap { id in
+            fields[id]?.routes.map { $0.report(destination: id) } ?? []
+        }
+        return [
+            "snapshot": snapshot,
+            "initialized": isInitialized,
+            "parameters": fields.mapValues { $0.decoded },
+            "units": fields.mapValues { $0.kind.unit },
+            "normalized_range": ["minimum": 0, "maximum": 1],
+            "normalized_decimal_places": fields.compactMapValues { field -> Int? in
+                if case let .normalized(places) = field.kind { return places }
+                return nil
+            },
+            "route_depth_decimal_places": 4,
+            "routes": routes,
+            "samples": samples,
+            "choices": fields.compactMapValues { $0.kind.choices },
+            "route_destinations": fields.filter { $0.value.modulatable }.keys.sorted(),
+            "route_sources": availableSources.keys.sorted(),
+        ]
+    }
+
+    /// A batch either parses and validates as a whole or leaves self unchanged.
+    /// Replacements run from the end, so route insertion never shifts a later
+    /// edit onto another source, snapshot or control.
+    mutating func apply(changes: [String: Any]) throws {
+        guard (1...128).contains(changes.count) else { throw Failure.invalidValue("changes") }
+        var edits: [String: Field] = [:]
+        for id in changes.keys.sorted() where id != "routes" {
+            guard var field = fields[id], let value = changes[id] else { throw Failure.unavailable(id) }
+            field.text = try field.kind.encode(value, id: id)
+            edits[id] = field
+        }
+        if let routeEdits = changes["routes"] {
+            try applyRoutes(routeEdits, to: &edits)
+        }
+        var candidate = lines
+        for field in edits.values.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+            candidate.replaceSubrange(field.range, with: field.rendered)
+        }
+        let parsed = try Self(data: Data(candidate.joined(separator: newline).utf8))
+        try parsed.checkAvailability(changed: Set(edits.keys))
+        self = parsed
+    }
+}
