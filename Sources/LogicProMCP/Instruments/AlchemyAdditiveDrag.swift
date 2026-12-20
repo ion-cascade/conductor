@@ -3,6 +3,17 @@ import ApplicationServices
 import Darwin
 import Foundation
 
+@MainActor
+package enum AlchemyEventLoop {
+    package private(set) static var requested = false
+
+    static func begin() {
+        guard !requested else { return }
+        requested = true
+        if !NSApplication.shared.isRunning { CFRunLoopStop(CFRunLoopGetMain()) }
+    }
+}
+
 /// Logic 13.0.1, initialized Advanced / Global page at 100%. The Additive
 /// quadrant only appears while dragging. Reject other layouts, never rescale.
 struct AlchemyAdditiveDrag: Equatable {
@@ -99,7 +110,7 @@ extension AlchemyNative {
             return ProjectScore.foreground(pid, runtime: runtime)
         }, foreground: { [self] in ProjectScore.foreground(pid, runtime: runtime) })
         do {
-            try driver.run { self.submitted = true }
+            try await driver.run { self.submitted = true }
         } catch {
             if driver.uncertain { submitted = true }
             if driver.unresolved { dragRestored = false }
@@ -254,40 +265,24 @@ private final class AlchemyAdditiveDriver {
         return mouse
     }
 
-    // This is a command-line server. Give the temporary source short turns
-    // on AppKit's own event queue without starting a second application loop.
-    private func pump() {
-        let application = NSApplication.shared
-        for _ in 0..<16 {
-            guard let event = application.nextEvent(matching: .any, until: .distantPast,
-                                                     inMode: .default, dequeue: true) else { return }
-            application.sendEvent(event)
+    // Always let AppKit dispatch mouse tracking outside the operation's
+    // main-actor turn. Nested nextEvent calls can block on that same queue.
+    private func pause(_ milliseconds: Int) async throws {
+        try await Task.sleep(for: .milliseconds(milliseconds))
+        guard ContinuousClock.now < expiry else { throw Failure.unavailable("additive_timeout") }
+    }
+
+    // Pair a down even during cancellation. A cancelled Task.sleep returns
+    // immediately and would prevent AppKit from receiving the release.
+    private func cleanupTick() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(15)) { continuation.resume() }
         }
     }
 
-    // The async main executor exits if AppKit stops its outer run loop.
-    // Keep the short-lived panel in a nested event turn until it is retired.
-    // Each turn still observes cancellation and the verified operation lease.
-    private func pause(_ milliseconds: Int) throws {
-        for _ in 0..<(milliseconds / 10) {
-            try Task.checkCancellation()
-            guard ContinuousClock.now < expiry else { throw Failure.unavailable("additive_timeout") }
-            cleanupTick()
-        }
-    }
-
-    private func cleanupTick() {
-        let application = NSApplication.shared
-        if let event = application.nextEvent(matching: .any, until: Date(timeIntervalSinceNow: 0.01),
-                                             inMode: .default, dequeue: true) {
-            application.sendEvent(event)
-        }
-        pump()
-    }
-
-    private func retire(_ panel: NSPanel, view: AlchemyDragSource, release: CGEvent) {
+    private func retire(_ panel: NSPanel, view: AlchemyDragSource, release: CGEvent) async {
         view.cancelOwnedDrag()
-        if view.active { cleanupTick() }
+        if view.active { await cleanupTick() }
         if pressed {
             // A paired release may only land back on our own source. Never
             // redirect a moved pointer or release over a foreign window.
@@ -299,18 +294,19 @@ private final class AlchemyAdditiveDriver {
                 expected = nil
             }
             pressed = false
-            cleanupTick()
+            await cleanupTick()
         }
         for _ in 0..<20 where view.started && view.result == nil {
-            cleanupTick()
+            await cleanupTick()
         }
     }
 
-    func run(submitting: () -> Void) throws {
+    func run(submitting: () -> Void) async throws {
         guard let original = pointer else { throw Failure.unavailable("additive_pointer") }
         expected = original
         guard permitted(), claim("alchemy_additive_panel") else { throw Failure.unavailable("additive_context") }
         let application = NSApplication.shared
+        AlchemyEventLoop.begin()
         let policy = application.activationPolicy()
         guard policy != .prohibited || application.setActivationPolicy(.accessory) else {
             throw Failure.unavailable("additive_application")
@@ -334,7 +330,12 @@ private final class AlchemyAdditiveDriver {
         view.file = file
         view.permitted = { [weak self, weak panel] in
             guard let self, let panel else { return false }
-            return self.permitted() && self.ownsPanel(panel) && self.claim("alchemy_additive_session")
+            // AppKit dispatches the marked event outside the request Task.
+            // Re-enter only its captured, still-live lease for this callback.
+            guard OperationTraceContext.current == nil || OperationTraceContext.current === self.context else { return false }
+            return OperationTraceContext.$current.withValue(self.context) {
+                self.permitted() && self.ownsPanel(panel) && self.claim("alchemy_additive_session")
+            }
         }
         panel.level = .floating
         panel.backgroundColor = .controlBackgroundColor
@@ -344,9 +345,9 @@ private final class AlchemyAdditiveDriver {
         guard permitted(), claim("alchemy_additive_show") else { throw Failure.unavailable("additive_panel_context") }
         panel.orderFrontRegardless()
         do {
-            try drag(panel, view: view, submitting: submitting)
+            try await drag(panel, view: view, submitting: submitting)
         } catch {
-            retire(panel, view: view, release: release)
+            await retire(panel, view: view, release: release)
             (uncertain, unresolved) = AlchemyAdditiveDrag.interruption(
                 started: view.started, active: view.active, delivered: view.result.map { !$0.isEmpty }
             )
@@ -354,22 +355,23 @@ private final class AlchemyAdditiveDriver {
         }
     }
 
-    private func drag(_ panel: NSPanel, view: AlchemyDragSource, submitting: () -> Void) throws {
-        try pause(400)
+    private func drag(_ panel: NSPanel, view: AlchemyDragSource, submitting: () -> Void) async throws {
+        try await pause(400)
+        guard NSApplication.shared.isRunning else { throw Failure.unavailable("additive_application") }
         let move = try event(.mouseMoved, plan.start, view)
         guard permitted(), ownsPanel(panel), claim("alchemy_additive_pointer") else {
             throw Failure.unavailable("additive_origin")
         }
         move.post(tap: .cghidEventTap)
         expected = plan.start
-        try pause(40)
+        try await pause(40)
         let down = try event(.leftMouseDown, plan.start, view)
         guard permitted(), ownsPanel(panel), claim("alchemy_additive_down") else {
             throw Failure.unavailable("additive_click_context")
         }
         pressed = true
         down.post(tap: .cghidEventTap)
-        try pause(150)
+        try await pause(150)
         let threshold = CGPoint(x: plan.start.x + 7, y: plan.start.y)
         let start = try event(.leftMouseDragged, threshold, view)
         guard view.down, permitted(), ownsPanel(panel), claim("alchemy_additive_begin") else {
@@ -377,8 +379,10 @@ private final class AlchemyAdditiveDriver {
         }
         start.post(tap: .cghidEventTap)
         expected = threshold
-        try pause(200)
-        guard view.active, permitted() else { throw Failure.unavailable("additive_session") }
+        try await pause(200)
+        guard view.started else { throw Failure.unavailable("additive_session") }
+        guard view.active else { throw Failure.unavailable("additive_inactive") }
+        guard permitted() else { throw Failure.unavailable("additive_target") }
         for i in 1...10 {
             let fraction = CGFloat(i) / 10
             let point = CGPoint(x: plan.start.x + (plan.destination.x - plan.start.x) * fraction,
@@ -387,10 +391,10 @@ private final class AlchemyAdditiveDriver {
             guard view.active, claim("alchemy_additive_motion") else { throw Failure.unavailable("additive_interrupted") }
             motion.post(tap: .cghidEventTap)
             expected = point
-            try pause(20)
+            try await pause(20)
         }
         for _ in 0..<10 {
-            try pause(90)
+            try await pause(90)
             guard view.active, foreground(), ownsPointer else { throw Failure.unavailable("additive_hover") }
         }
         let drop = try event(.leftMouseUp, plan.destination, view)
@@ -400,7 +404,7 @@ private final class AlchemyAdditiveDriver {
             drop.post(tap: .cghidEventTap)
         }
         for _ in 0..<75 {
-            try pause(20)
+            try await pause(20)
             if let result = view.result {
                 guard result == .generic else { throw Failure.unavailable("additive_drop_refused") }
                 return
