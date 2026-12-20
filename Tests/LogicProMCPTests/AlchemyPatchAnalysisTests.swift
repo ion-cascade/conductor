@@ -43,7 +43,7 @@ struct AlchemyPatchAnalysisTests {
         ]
     }
 
-    private func restores(_ lines: [String]) -> Bool {
+    private func restores(_ lines: [String], combined: Bool = false) -> Bool {
         func section(_ kind: String, _ rows: [String], _ range: Range<Int>) -> AlchemyPatch.Section {
             var fields: [String: [Int]] = [:]
             for i in range {
@@ -52,12 +52,27 @@ struct AlchemyPatchAnalysisTests {
             }
             return .init(kind: kind, ordinal: 1, range: range, fields: fields)
         }
-        let before = original
+        var before = original
+        var lines = lines
+        let extra = combined ? 2 : 0
+        if combined {
+            before.insert(contentsOf: ["SSpOn = 0", "SSpMode = 0"], at: 17)
+            lines.insert(contentsOf: ["SSpOn = 1", "SSpMode = 1"], at: 17)
+        }
         return Analysis.restoringBaseline(
-            lines: lines, synth: section("source", lines, 2..<17), zone: section("zone", lines, 18..<28),
-            baseline: before, priorSynth: section("source", before, 2..<17), priorZone: section("zone", before, 18..<28),
-            sample: sample
+            lines: lines, synth: section("source", lines, 2..<(17 + extra)), zone: section("zone", lines, (18 + extra)..<(28 + extra)),
+            baseline: before, priorSynth: section("source", before, 2..<(17 + extra)), priorZone: section("zone", before, (18 + extra)..<(28 + extra)),
+            sample: sample, combined: combined
         ) == before
+    }
+
+    @Test func combinedRequiresBothEnginesAndFormant() {
+        #expect(restores(observed, combined: true))
+        for index in [5, 6, 12] {
+            var mutation = observed
+            mutation[index] = mutation[index].replacingOccurrences(of: " = 1", with: " = 0")
+            #expect(!restores(mutation, combined: true))
+        }
     }
 
     @Test func restoresOnlyTheObservedAnalysisDelta() {

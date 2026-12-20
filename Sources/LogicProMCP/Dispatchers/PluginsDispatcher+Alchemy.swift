@@ -69,7 +69,8 @@ struct AlchemyRequest {
             changes = decoded
         case "import_alchemy_audio":
             guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
-                  let mode = strings["mode"], ["granular", "sampler", "additive", "spectral"].contains(mode) else { return nil }
+                  let mode = strings["mode"], ["granular", "sampler", "additive", "spectral", "additive_spectral"].contains(mode),
+                  mode != "additive_spectral" || source == "a" else { return nil }
             if let raw = params["zones"] {
                 guard params["path"] == nil, mode == "sampler" || mode == "granular",
                       case .array(let rows) = raw, (2...16).contains(rows.count) else { return nil }
@@ -293,14 +294,18 @@ extension PluginsDispatcher {
                     throw AlchemyLibrary.Failure.invalidSample
                 }
                 extras["sample"] = sample.report
-                if mode == "additive" || mode == "spectral" {
+                if mode == "additive" || mode == "spectral" || mode == "additive_spectral" {
                     guard before.isInitialized else {
                         return refuse(.invalidParams, "Use an initialized Alchemy patch for native analysis.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
                     let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
                     analyzing = id
-                    try await native.importAdditive(input, source: id, spectral: mode == "spectral")
+                    if mode == "additive_spectral" {
+                        try await native.importCombined(input)
+                    } else {
+                        try await native.importAdditive(input, source: id, spectral: mode == "spectral")
+                    }
                     break
                 }
                 try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
@@ -346,7 +351,8 @@ extension PluginsDispatcher {
                 } else if let analyzing, let sample {
                     guard after.sourceDigests.keys.sorted() == [analyzing], after.sampleDigest != nil,
                           observation.verifiesAdditiveImport(from: before, source: analyzing, sample: sample,
-                                                            project: projectURL, spectral: args["mode"] == "spectral")
+                                                            project: projectURL, spectral: args["mode"] == "spectral",
+                                                            combined: args["mode"] == "additive_spectral")
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
                 } else if expected.analysisSource != nil {
                     guard AlchemySampleReadback.verifiesAnalysisReload(expected: expected, observed: observation,
@@ -392,6 +398,8 @@ extension PluginsDispatcher {
             }
             var result = observation.report()
             if initial.needsRetention && !request.writing {
+                result["packaged_analysis_sha256"] = initial.packagedAnalysisDigest
+                result["fresh_analysis_sha256"] = initial.freshAnalysisDigest
                 result["analysis_identity"] = "fresh_spectral_export"
                 result["prior_analysis_equivalence"] = "unverified"
             }

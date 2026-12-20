@@ -41,14 +41,14 @@ extension AlchemyNative {
         return button
     }
 
-    private func viewTitle() throws -> String {
+    func viewTitle() throws -> String {
         guard let title = AXHelpers.getTitle(try viewButton(), runtime: runtime.ax) else {
             throw Failure.unavailable("controls_view_title")
         }
         return title
     }
 
-    private func switchView(from previous: String, to expected: String) async throws {
+    func switchView(from previous: String, to expected: String) async throws {
         let button = try viewButton()
         guard holdsTarget(), try viewTitle() == previous,
               try children(button).isEmpty,

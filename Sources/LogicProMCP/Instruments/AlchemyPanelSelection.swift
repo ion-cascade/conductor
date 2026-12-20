@@ -10,10 +10,10 @@ struct AlchemyPanelFile {
     private let folder: stat
     private let source: stat?
 
-    init(url: URL, saving: Bool) throws {
+    init(url: URL, saving: Bool, audio: Bool = false) throws {
         let parent = url.deletingLastPathComponent()
         var directory = stat(), file = stat()
-        guard Self.local(url), url.pathExtension.lowercased() == "acp",
+        guard Self.local(url), !audio || !saving, url.pathExtension.lowercased() == (audio ? "wav" : "acp"),
               !url.deletingPathExtension().lastPathComponent.isEmpty,
               url.path.utf8.count <= 4096, url.path.rangeOfCharacter(from: .controlCharacters) == nil,
               !url.pathComponents.contains(".."), !url.pathComponents.contains("."),

@@ -22,6 +22,7 @@ final class AlchemyPanel {
     private let app: AXUIElement
     private var editor: AXUIElement
     private var rebind: (@MainActor (AXUIElement) -> Bool)?
+    private var audio = false
     private var peers = [AlchemyPeer]()
     private var target = ""
     private var withdrewEditors = false
@@ -56,7 +57,7 @@ final class AlchemyPanel {
     static func complete(
         app: AXUIElement, editor: AXUIElement, pid: pid_t, url: URL, saving: Bool,
         runtime: AXLogicProElements.Runtime, keyboard: MIDITrackExportPanel.Keyboard? = nil,
-        peers: [AlchemyPeer] = [], target: String = "",
+        peers: [AlchemyPeer] = [], target: String = "", audio: Bool = false,
         rebind: (@MainActor (AXUIElement) -> Bool)? = nil,
         pause: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) },
         permitted: @escaping @MainActor () -> Bool
@@ -64,6 +65,7 @@ final class AlchemyPanel {
         let session = AlchemyPanel(app: app, editor: editor, pid: pid, saving: saving, runtime: runtime,
                                    keyboard: keyboard, pause: pause, permitted: permitted)
         do {
+            session.audio = audio
             session.peers = peers
             session.target = target
             session.rebind = rebind
@@ -84,7 +86,7 @@ final class AlchemyPanel {
             return true
         }
         guard let panel = owned else { throw Refusal("panel_unavailable") }
-        let file = try AlchemyPanelFile(url: url, saving: saving)
+        let file = try AlchemyPanelFile(url: url, saving: saving, audio: audio)
         try await navigate(panel, file: file)
         try await wait("selection", retiring: true) {
             try self.check(panel)

@@ -21,6 +21,8 @@ enum AlchemySampleReadback {
         let patch: AlchemyPatch
         let sampleDigest: String?
         let sourceDigests: [String: String]
+        let packagedAnalysisDigest: String?
+        var freshAnalysisDigest: String? { deferred?.digest }
 
         // A spectral export can be requantized by Logic. Keep its *new*
         // identity distinct. No read may install a file, or claim that a
@@ -35,7 +37,9 @@ enum AlchemySampleReadback {
             try decoder.renew()
         }
 
-        fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: AlchemyAnalysis? = nil) {
+        fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: AlchemyAnalysis? = nil,
+                         packagedAnalysisDigest: String? = nil) {
+            self.packagedAnalysisDigest = packagedAnalysisDigest
             self.deferred = deferred
             func digest(_ bytes: Data) -> String {
                 SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
@@ -154,6 +158,7 @@ enum AlchemySampleReadback {
                 else { throw Failure.layout }
             }
             var pending: AlchemyAnalysis?
+            var packagedAnalysisDigest: String?
             var deferred: AlchemyAnalysis?
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
@@ -187,6 +192,7 @@ enum AlchemySampleReadback {
             var remaining = 0
             var analysis = false
             var spectral = false
+            var combined = false
             var companions = Set<String>()
             var factory = false
             let media = AlchemyFactoryMedia(home: home, decoder: decoder)
@@ -222,7 +228,12 @@ enum AlchemySampleReadback {
                     }
                     factory = false
                     spectral = try section.fields["SSpOn"] != nil && value("SSpOn") == "1"
-                    analysis = try spectral || (value("SAdMode") == "1" && value("SAdOn") == "1")
+                    let additive = try value("SAdMode") == "1" && value("SAdOn") == "1"
+                    combined = spectral && additive
+                    if combined {
+                        guard try value("SSpMode") == "1", try value("SFmtAOn") == "1" else { throw Failure.layout }
+                    }
+                    analysis = spectral || additive
                     if analysis {
                         guard zones == 1, !name.isEmpty else { throw Failure.layout }
                     }
@@ -252,16 +263,17 @@ enum AlchemySampleReadback {
                         }
                         let key = AlchemyPatch.sourceIDs[ordinal - 1]
                         var verified = try AlchemyAnalysis(home: home, source: source, key: key, zone: zone,
-                                                          folder: nativeFolder, spectral: spectral, decoder: decoder)
+                                                          folder: nativeFolder, spectral: spectral, combined: combined, decoder: decoder)
                         if key == target {
                             guard pending == nil, nativeFolder != nil else { throw Failure.layout }
                             pending = verified
                         } else if nativeFolder != nil {
                             do { try verified.verify(using: decoder) }
                             catch Failure.path {
-                                let recovered = try consolidated(source, key: key, spectral: spectral, observed: verified)
+                                let recovered = try consolidated(source, key: key, spectral: spectral, combined: combined, observed: verified)
                                 if spectral {
                                     guard target == nil, deferred == nil else { throw Failure.layout }
+                                    packagedAnalysisDigest = recovered.analysis.digest
                                     deferred = verified
                                 } else {
                                     verified = recovered.analysis
@@ -328,17 +340,18 @@ enum AlchemySampleReadback {
                 try pending.publish(using: decoder)
                 try decoder.renew()
             }
-            return Observation(patch: copy, records: records, deferred: deferred)
+            return Observation(patch: copy, records: records, deferred: deferred,
+                               packagedAnalysisDigest: packagedAnalysisDigest)
         }
 
         // On reopen Logic rewrites the embedded WAV path and re-encodes
         // the analysis. Bind the package to an already published original.
         // A read never creates, replaces or repairs a managed asset.
-        private func consolidated(_ copy: URL, key: String, spectral: Bool, observed: AlchemyAnalysis)
+        private func consolidated(_ copy: URL, key: String, spectral: Bool, combined: Bool, observed: AlchemyAnalysis)
             throws -> (original: URL, analysis: AlchemyAnalysis) {
             guard AlchemySampleReadback.isProjectSample(copy, project: project) else { throw Failure.path }
             let name = "#init" + key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent
-                + (spectral ? "-SF.aaz" : "-AF.aaz")
+                + (combined ? "-ASF.aaz" : spectral ? "-SF.aaz" : "-AF.aaz")
             let file = copy.deletingLastPathComponent().appendingPathComponent(name, isDirectory: false)
             let bytes = try decoder.analysisBytes(file)
             guard bytes.starts(with: [65, 65, 90, 20]),
@@ -357,7 +370,7 @@ enum AlchemySampleReadback {
                 // The caller exposes an independent observation only. This
                 // path can never satisfy a post-write equivalence check.
                 guard prior.payload.count == observed.payload.count else { throw Failure.mismatch }
-                return (copy, observed)
+                return (original, prior)
             }
             guard AnalysisReload.samePayload(prior.payload, observed.payload,
                                              duration: Double(pcm.frames) / pcm.sampleRate)

@@ -6,7 +6,7 @@ final class AlchemyNative {
     enum Failure: Error { case unavailable(String) }
     var submitted = false
     private let settingsMenu = AlchemySettingsMenu()
-    private var filePanelRestored = true
+    var filePanelRestored = true
     var dragRestored = true
     private var closeUnconfirmed = false
     var controlsRestored = true
@@ -21,7 +21,7 @@ final class AlchemyNative {
     let app: AXUIElement
     private(set) var editor: AXUIElement
     let openedEditor: Bool
-    private let peers: [AlchemyPeer]
+    let peers: [AlchemyPeer]
 
     private init(slot: AlchemySlot, pid: pid_t, app: AXUIElement,
                  editor: AXUIElement, opened: Bool, peers: [AlchemyPeer]) {
@@ -270,6 +270,17 @@ final class AlchemyNative {
 
     func initialize() async throws {
         try await performSetting("Initialize Setting") {}
+    }
+
+    func rebindControls(_ candidate: AXUIElement) -> Bool {
+        let previous = editor
+        editor = candidate
+        guard holdsTarget(panel: true), (try? presetName()) == "Manual",
+              (try? viewTitle()) == "Controls" else {
+            editor = previous
+            return false
+        }
+        return true
     }
 
     func transfer(_ url: URL, saving: Bool) async throws {

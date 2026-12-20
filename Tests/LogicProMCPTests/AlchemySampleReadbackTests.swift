@@ -454,6 +454,8 @@ extension AlchemySampleReadbackTests {
             try fresh.write(to: zone)
             let current = try Readback.observe(native, exportedAt: exported, home: home, project: project)
             #expect(current.needsRetention)
+            #expect(current.packagedAnalysisDigest == AlchemyLibrary.digest(analysis()))
+            #expect(current.freshAnalysisDigest == AlchemyLibrary.digest(fresh))
             #expect(current.sampleDigest != before.sampleDigest)
             #expect(!Readback.matches(current, expected: before.patch, digest: before.sampleDigest, project: project))
             let destination = try #require(current.patch.samplePaths.last)
