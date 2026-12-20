@@ -317,3 +317,40 @@ func alchemyAudioPanelChecksAuthorityAfterItsSingleSubmission(retained: Bool) as
     }
     #expect(f.submissions == 1 && f.returns == 1 && f.cancellations == 0)
 }
+
+@Test func alchemyAnalysisInvalidatesReplacedAndLinkedFiles() throws {
+    let fm = FileManager.default
+    let root = try #require(realpath(fm.temporaryDirectory.path, nil))
+    defer { free(root) }
+    let folder = URL(fileURLWithPath: String(cString: root)).appendingPathComponent(UUID().uuidString)
+    try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? fm.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("source.wav")
+    let other = folder.appendingPathComponent("other.wav")
+    let bytes = Data("fixture".utf8)
+    try bytes.write(to: url)
+    let before = try #require(AlchemyAnalysisFile.revision(of: url))
+    try bytes.write(to: url, options: .atomic)
+    #expect(AlchemyAnalysisFile.revision(of: url) != before)
+    try fm.linkItem(at: url, to: other)
+    #expect(AlchemyAnalysisFile.revision(of: url) == nil)
+    try fm.removeItem(at: url)
+    try fm.createSymbolicLink(at: url, withDestinationURL: other)
+    #expect(AlchemyAnalysisFile.revision(of: url) == nil)
+}
+
+@MainActor @Test(arguments: ["wrong_selection", "late_source_edit", "project_changed", "editor_lost",
+                             "focus_lost", "different_panel", "other_sheet", "other_panel", "alert"])
+func alchemyAnalysisPickerRefusesAmbiguousTargetsAndChangedAudio(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault, audio: true)
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, pid: 4242, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
+            pause: {}, permitted: { true })
+        Issue.record("Unexpected audio submission for \(fault)")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!failure.submitted)
+    }
+    #expect(f.submissions == 0)
+}

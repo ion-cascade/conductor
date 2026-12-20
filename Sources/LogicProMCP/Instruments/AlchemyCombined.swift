@@ -1,5 +1,18 @@
 import ApplicationServices
+import Darwin
 import Foundation
+
+/// Reject symlinks, hard links and nonregular files at each picker boundary.
+enum AlchemyAnalysisFile {
+    static func revision(of url: URL) -> String? {
+        let fd = open(url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW_ANY)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1 else { return nil }
+        return AlchemyLibrary.revision(info)
+    }
+}
 
 extension AlchemyNative {
     enum AnalysisMode: String {
@@ -19,7 +32,7 @@ extension AlchemyNative {
         let sample = input.sample
         let original = try viewTitle()
         guard AlchemyPatch.sourceIDs.contains(source), peers.isEmpty, holdsTarget(), try presetName() == "Manual",
-              (original == "Controls" || Self.editorZoomTitles.contains(original)), let revision = AlchemyAdditiveDrag.revision(of: sample.url)
+              (original == "Controls" || Self.editorZoomTitles.contains(original)), let revision = AlchemyAnalysisFile.revision(of: sample.url)
         else { throw Failure.unavailable("combined_context") }
         try AlchemySampleExpectation.withVerifiedInput(sample) {}
         controlsRestored = false
@@ -27,11 +40,11 @@ extension AlchemyNative {
         do {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
             try await controls.prepare(mode)
-            guard AlchemyAdditiveDrag.revision(of: sample.url) == revision,
+            guard AlchemyAnalysisFile.revision(of: sample.url) == revision,
                   try presetName() == "Manual" else { throw Failure.unavailable("combined_input_changed") }
             if source != "a" {
                 try await controls.switchSource(source, to: true)
-                guard AlchemyAdditiveDrag.revision(of: sample.url) == revision, try presetName() == "Manual" else {
+                guard AlchemyAnalysisFile.revision(of: sample.url) == revision, try presetName() == "Manual" else {
                     throw Failure.unavailable("combined_input_changed")
                 }
             }
@@ -41,7 +54,7 @@ extension AlchemyNative {
                 try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: sample.url,
                     saving: false, runtime: runtime, target: slot.name, audio: true,
                     rebind: { self.rebindControls($0) }, permitted: {
-                        self.holdsTarget(panel: true) && AlchemyAdditiveDrag.revision(of: sample.url) == revision
+                        self.holdsTarget(panel: true) && AlchemyAnalysisFile.revision(of: sample.url) == revision
                     })
                 submitted = true
                 filePanelRestored = true
