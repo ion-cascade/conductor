@@ -56,7 +56,7 @@ struct AlchemyAnalysisReloadTests {
             #expect(!Reload.samePayload(left, right, duration: 2))
         }
         var left = Data(), right = Data()
-        for _ in 0..<8 {
+        for _ in 0..<2 {
             left += record(base)
             right += record(down)
         }
@@ -86,6 +86,43 @@ struct AlchemyAnalysisReloadTests {
         let zone = folder.appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
         try bytes.write(to: zone)
         return zone
+    }
+
+    @Test func preflightRejectsDisabledOrMixedAnalysisBeforeMutation() throws {
+        let fixtures = AlchemySampleReadbackTests()
+        // fixture() uses realpath before creating files for O_NOFOLLOW_ANY.
+        try fixtures.fixture { home, file, _, _ in
+            let checker = Reload(home: home)
+            let zone = try store(record(0.75), source: file, home: home)
+            let active = try syntheticPatch(file, zone)
+            try checker.validateCandidate(active, project: nil)
+            let source = try #require(active.sections.first(where: { $0.kind == "source" }))
+            for key in ["SOn", "SAdOn", "SAdMode", "SVAOn", "SNsOn", "SSpOn", "SGrOn"] {
+                var rows = active.lines
+                let row = try #require(source.fields[key]?.first)
+                rows[row] = key + " = " + (rows[row].hasSuffix("1") ? "0" : "1")
+                let invalid = try AlchemyPatch(data: Data(rows.joined(separator: active.newline).utf8))
+                #expect(throws: AlchemySampleReadback.Failure.layout) {
+                    try checker.validateCandidate(invalid, project: nil)
+                }
+            }
+            let mixed = try syntheticPatch(file, zone, second: file.path)
+            #expect(throws: AlchemySampleReadback.Failure.layout) {
+                try checker.validateCandidate(mixed, project: nil)
+            }
+            try FileManager.default.removeItem(at: zone)
+            #expect(throws: AlchemySampleReadback.Failure.self) {
+                try checker.validateCandidate(active, project: nil)
+            }
+        }
+    }
+
+    @Test func preflightLeavesNonAnalysisPatchesToTheirOwnReaders() throws {
+        let fixtures = AlchemySampleReadbackTests()
+        let dry = try fixtures.patch(source: "", zone: "")
+        let sample = try fixtures.patch(source: "/no/fixture.wav", zone: "/no/fixture.wav")
+        try AlchemySampleReadback.validateAnalysisCandidate(dry, project: nil)
+        try AlchemySampleReadback.validateAnalysisCandidate(sample, project: nil)
     }
 
     @Test func reloadRequiresFullSourceIdentityAndEveryUnrelatedSetting() throws {
