@@ -34,8 +34,10 @@ enum AlchemySampleReadback {
         }
     }
 
-    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil) throws -> Observation {
-        try Reader(home: FileManager.default.homeDirectoryForCurrentUser, project: project).read(patch, exportedAt: exportedAt)
+    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil,
+                        publishingAnalysisFor: String? = nil) throws -> Observation {
+        try Reader(home: FileManager.default.homeDirectoryForCurrentUser, project: project)
+            .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor)
     }
 
     static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil) throws -> AlchemyPatch {
@@ -47,8 +49,10 @@ enum AlchemySampleReadback {
     }
 
     #if DEBUG
-    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil) throws -> Observation {
-        try Reader(home: home, project: project).read(patch, exportedAt: exportedAt)
+    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil,
+                        publishingAnalysisFor: String? = nil) throws -> Observation {
+        try Reader(home: home, project: project)
+            .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor)
     }
 
     static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil) throws -> AlchemyPatch {
@@ -112,7 +116,12 @@ enum AlchemySampleReadback {
             records[key, default: Data()].append(contentsOf: pcm.digest)
         }
 
-        func read(_ patch: AlchemyPatch, exportedAt: URL?) throws -> Observation {
+        func read(_ patch: AlchemyPatch, exportedAt: URL?, publishingAnalysisFor target: String?) throws -> Observation {
+            if let target {
+                guard exportedAt != nil, AlchemyPatch.sourceIDs.contains(target), !patch.samplePaths.isEmpty
+                else { throw Failure.layout }
+            }
+            var pending: AlchemyAnalysis?
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
             var hasOwner = false
@@ -143,6 +152,7 @@ enum AlchemySampleReadback {
             var ordinal = 0
             var zones = 0
             var remaining = 0
+            var analysis = false
             for section in patch.sections {
                 func value(_ key: String) throws -> String {
                     guard let indices = section.fields[key], indices.count == 1,
@@ -158,6 +168,10 @@ enum AlchemySampleReadback {
                     remaining = count
                     let name = try value("SFile")
                     source = nil
+                    analysis = try value("SAdMode") == "1" && value("SAdOn") == "1"
+                    if analysis {
+                        guard zones == 1, !name.isEmpty else { throw Failure.layout }
+                    }
                     if !name.isEmpty {
                         guard zones > 0 else { throw Failure.layout }
                         let original = try expand(name)
@@ -175,6 +189,26 @@ enum AlchemySampleReadback {
                         continue
                     }
                     let zone = try expand(name)
+                    if analysis {
+                        guard let source, zone.pathExtension == "aaz" else { throw Failure.layout }
+                        var nativeFolder: URL?
+                        if let folder, try sameDirectory(zone.deletingLastPathComponent(), folder) {
+                            nativeFolder = folder
+                        }
+                        let key = AlchemyPatch.sourceIDs[ordinal - 1]
+                        let verified = try AlchemyAnalysis(home: home, source: source, key: key, zone: zone,
+                                                          folder: nativeFolder, decoder: decoder)
+                        if key == target {
+                            guard pending == nil, nativeFolder != nil else { throw Failure.layout }
+                            pending = verified
+                        } else if nativeFolder != nil {
+                            try verified.verify(using: decoder)
+                        }
+                        resolved.append(verified.url.path)
+                        let record = "aaz1|\(key)|1|\(verified.digest)"
+                        records[key, default: Data()].append(contentsOf: record.utf8)
+                        continue
+                    }
                     if let folder, try sameDirectory(zone.deletingLastPathComponent(), folder) {
                         // One source file cannot prove the origins of a
                         // multisample map, even if its first zone matches.
@@ -208,6 +242,11 @@ enum AlchemySampleReadback {
             }
             guard index == paths.count else { throw Failure.layout }
             try decoder.renew()
+            if target != nil {
+                guard let pending else { throw Failure.layout }
+                try pending.publish(using: decoder)
+                try decoder.renew()
+            }
             return Observation(patch: copy, records: records)
         }
 
