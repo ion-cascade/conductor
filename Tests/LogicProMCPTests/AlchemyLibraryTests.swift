@@ -1,0 +1,168 @@
+#if DEBUG
+import Darwin
+import Foundation
+import Testing
+@testable import LogicProMCP
+
+struct AlchemyLibraryTests {
+    private typealias Failure = AlchemyLibrary.Failure
+    private let preset = Data("\r\n<alchemypreset>\r\nName = Test\r\nProduct = Alchemy\r\n<source>\r\nName = Keep\r\n".utf8)
+    private let user = "Music/Audio Music Apps/Plug-In Settings/Alchemy"
+    private let factory = "Music/Logic Pro Library.bundle/Plug-In Settings/Alchemy"
+
+    private func fixture(_ run: (AlchemyLibrary, URL) throws -> Void) throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.resolvingSymlinksInPath()
+            .appendingPathComponent("Alchemy-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        try run(AlchemyLibrary(home: root, resources: root.appendingPathComponent("Resources")), root)
+    }
+
+    @discardableResult
+    private func install(_ root: URL, _ path: String, _ bytes: Data) throws -> URL {
+        let url = root.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try bytes.write(to: url)
+        return url
+    }
+
+    @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {
+        try fixture { library, root in
+            let original = try install(root, "\(factory)/z_Legacy/Keys/Sound.acp", preset)
+            try install(root, "\(user)/Keys/Sound.acp", preset)
+            let first = try library.list(query: "KEYS", limit: 1)
+            #expect(first["total"] as? Int == 2)
+            #expect(first["next_offset"] as? Int == 1)
+            let page = try library.list(query: "sound", offset: 1)
+            #expect(page["next_offset"] == nil)
+            let id = try #require((first["presets"] as? [[String: String]])?.first?["preset_id"])
+            let other = try #require((page["presets"] as? [[String: String]])?.first?["preset_id"])
+            #expect(id != other)
+            let loaded = try library.load(id: id)
+            #expect(loaded.category == "Keys")
+            #expect(loaded.data == preset)
+            #expect(try library.load(id: other).url == original)
+            try preset.write(to: original, options: .atomic)
+            #expect(throws: Failure.stalePreset) { try library.load(id: other) }
+            #expect(throws: Failure.stalePreset) { try library.load(id: "Sound") }
+            #expect(throws: Failure.invalidQuery) { try library.list(offset: -1) }
+            #expect(throws: Failure.invalidQuery) { try library.list(limit: 101) }
+            #expect(try library.list(offset: Int.max)["next_offset"] == nil)
+        }
+    }
+
+    @Test func matchingBundledInitializersAreConsolidated() throws {
+        try fixture { library, root in
+            try install(root, "Resources/Library.bundle/Plug-In Settings/Alchemy/#init.acp", preset)
+            let duplicate = try install(root, "Resources/Plug-In Settings/Alchemy/#init.acp", preset)
+            #expect(try library.list()["total"] as? Int == 1)
+            try (preset + Data([10])).write(to: duplicate)
+            #expect(try library.list()["total"] as? Int == 2)
+        }
+    }
+
+    @Test func saveAndRecallPreserveOtherFieldsAndNeverOverwrite() throws {
+        try fixture { library, _ in
+            let name = "Café 1"
+            try library.preflight(name: name)
+            let saved = try library.save(name: name, data: preset)
+            let recalled = try library.load(id: saved.id)
+            #expect(recalled.data == saved.data)
+            #expect(recalled.name == name)
+            #expect(String(decoding: recalled.data, as: UTF8.self)
+                == String(decoding: preset, as: UTF8.self).replacingOccurrences(of: "Name = Test", with: "Name = Café 1"))
+            #expect(throws: Failure.exists) { try library.preflight(name: name) }
+            #expect(throws: Failure.exists) { try library.save(name: name, data: preset) }
+            #expect(try Data(contentsOf: recalled.url) == saved.data)
+            for bad in ["", " ", "../x", "Title\nInjected", "trailing ", "x.acp", String(repeating: "z", count: 97)] {
+                #expect(throws: Failure.invalidName) { try library.save(name: bad, data: preset) }
+            }
+            #expect(throws: Failure.invalidPreset) { try library.save(name: "No", data: Data("no".utf8)) }
+        }
+    }
+
+    @Test func capacityIncludesNewFoldersAndCountsExistingNonPresets() throws {
+        try fixture { _, root in
+            let resources = root.appendingPathComponent("Resources")
+            let directory = root.appendingPathComponent("\(user)/Conductor")
+            let limited = AlchemyLibrary(home: root, resources: resources, catalogLimit: 2)
+            try install(root, "\(user)/ratings.db", Data([1]))
+            #expect(throws: Failure.tooLarge) { try limited.preflight(name: "No room") }
+            #expect(throws: Failure.tooLarge) { try limited.save(name: "No room", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: directory.path))
+            let allowed = AlchemyLibrary(home: root, resources: resources, catalogLimit: 3)
+            let saved = try allowed.save(name: "Last slot", data: preset)
+            #expect(try allowed.load(id: saved.id).data == saved.data)
+            #expect(throws: Failure.tooLarge) { try allowed.save(name: "Over", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("Over.acp").path))
+            let expanded = AlchemyLibrary(home: root, resources: resources, catalogLimit: 4)
+            let second = try expanded.save(name: "Now fits", data: preset)
+            #expect(try expanded.load(id: second.id).data == second.data)
+        }
+    }
+
+    @Test func unrelatedUnreadableRootPreventsAPatchWithNoRecallPath() throws {
+        try fixture { library, root in
+            try install(root, factory, Data([0]))
+            #expect(throws: Failure.unavailable) { try library.save(name: "Unlisted", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent(user).path))
+        }
+    }
+
+    @Test func nonFiniteFramesInLaterStereoBlocksAreRefused() throws {
+        try fixture { library, root in
+            let url = try writeToneWav(at: root.appendingPathComponent("Music/Float.wav"), durationSeconds: 1)
+            let valid = try library.sample(path: url.path)
+            var bytes = valid.data
+            let chunk = try #require(bytes.range(of: Data("data".utf8)))
+            let rightChannel = chunk.upperBound + 4 + 16_384 * 8 + 4
+            try #require(rightChannel + 4 <= bytes.count)
+            let badSamples: [[UInt8]] = [[0, 0, 0xc0, 0x7f], [0, 0, 0x80, 0x7f]]
+            for bits in badSamples {
+                bytes.replaceSubrange(rightChannel..<(rightChannel + 4), with: bits)
+                try bytes.write(to: url)
+                #expect(throws: Failure.invalidSample) { try library.sample(path: url.path) }
+            }
+        }
+    }
+
+    @Test func libraryRefusesLinksAndOversizePresets() throws {
+        try fixture { library, root in
+            let outside = try install(root, "outside/test.acp", preset)
+            let file = try install(root, "\(user)/oversize.acp", preset)
+            let handle = try FileHandle(forWritingTo: file)
+            try handle.truncate(atOffset: UInt64(AlchemyLibrary.maximumPresetBytes + 1))
+            try handle.close()
+            let folder = file.deletingLastPathComponent()
+            try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("Conductor"),
+                                                       withDestinationURL: outside.deletingLastPathComponent())
+            try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("alias.acp"), withDestinationURL: outside)
+            try FileManager.default.linkItem(at: outside, to: folder.appendingPathComponent("hard.acp"))
+            #expect(try library.list()["total"] as? Int == 0)
+            #expect(throws: Failure.saveFailed) { try library.save(name: "Escape", data: preset) }
+            #expect(!FileManager.default.fileExists(atPath: outside.deletingLastPathComponent().appendingPathComponent("Escape.acp").path))
+        }
+    }
+
+    @Test func sampleRequiresCompleteLocalAudioAndRejectsAliases() throws {
+        try fixture { library, root in
+            let wav = try writeToneWav(at: root.appendingPathComponent("Music/Tone.wav"))
+            let valid = try library.sample(path: wav.path)
+            #expect(valid.frames == 8_820)
+            #expect(valid.channels == 2)
+            #expect(valid.sampleRate == 44_100)
+            let bytes = try Data(contentsOf: wav)
+            #expect(valid.data == bytes)
+            #expect(valid.sha256.count == 64)
+            let link = root.appendingPathComponent("Music/alias.wav")
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: wav)
+            for path in [link.path, "Tone.wav", root.path + "/Music/../Music/Tone.wav", root.path + "/elsewhere.wav"] {
+                #expect(throws: Failure.invalidSamplePath) { try library.sample(path: path) }
+            }
+            try valid.data.dropLast().write(to: wav)
+            #expect(throws: Failure.invalidSample) { try library.sample(path: wav.path) }
+        }
+    }
+}
+#endif
