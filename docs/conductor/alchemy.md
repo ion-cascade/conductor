@@ -128,13 +128,26 @@ Start with an initialized patch. To create the first follower and route it to ma
       "depth": 0.48
     }
   ],
+  "envelope_follower.1.input": 7,
   "envelope_follower.1.gain": 0.5555,
   "envelope_follower.1.attack": 0.358,
   "envelope_follower.1.release": 0.4625
 }
 ```
 
-Check the three values in `parameters` and the new assignment in `routes`. For later edits, send only the parameters you want to change. Use `set` for an existing route’s depth. Only the first follower in this configuration has passed the reopen check.
+Check the four values in `parameters` and the new assignment in `routes`. For later edits, send only the parameters you want to change. Use `set` for an existing route’s depth. You can create up to 16 followers. Add them in consecutive order, starting at 1. A batch may contain several new routes. Each new follower needs its own route. To change just the last follower’s gain in a full bank, send `{"envelope_follower.16.gain": 0.6317}`.
+
+Use the zero-based position in `envelope_follower_inputs` for `input`. The follower number itself starts at 1.
+
+| Input | Signal |
+| --- | --- |
+| 0–3 | Source A, B, C or D |
+| 4–5 | Filter 1 or 2 |
+| 6 | Master PreFX |
+| 7 | Master PostFX (default) |
+| 8 | SideChain |
+
+Choosing SideChain tells the follower to listen to the plug-in’s sidechain. It does not assign a track or bus to that input.
 
 ## Browse, save and recall
 

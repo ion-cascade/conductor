@@ -57,6 +57,40 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func numberedFollowersGrowAtomicallyAndStayIsolated() throws {
+        let row = "0.00000000\t0.50000000\t1.00000000\t"
+        let map = ["<modmap>", "MmpMap = 3 2", row, row, row, ""].joined(separator: "\r\n")
+        let text = example().replacingOccurrences(of: "<lfo>", with: "MmpNum = 1\r\n<lfo>") + map
+        var patch = try parse(text)
+        func route(_ id: Int) -> [String: Any] {
+            let targets = ["master.amplitude", "master.pan", "master.tune_fine", "source.a.pan"]
+            return ["action": "add", "source": "envelope_follower.\(id)",
+                    "destination": targets[min(3, (id - 1) / 4)], "depth": 0.48]
+        }
+        for ids in [[2], [1, 3], [0], [17], [1, 1]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": ids.map(route)]) }
+            #expect(patch.data == Data(text.utf8))
+        }
+        try patch.apply(changes: ["routes": [route(1)], "envelope_follower.1.attack": 0.3201])
+        try patch.apply(changes: ["routes": (2...16).reversed().map(route), "envelope_follower.16.attack": 0.8017])
+        #expect(patch.lines.contains("EfNum = 16"))
+        for index in 0...8 {
+            try patch.apply(changes: ["envelope_follower.16.input": index])
+            #expect(patch.fields["envelope_follower.16.input"]?.decoded as? Int == index)
+            #expect(patch.fields["envelope_follower.15.input"]?.decoded as? Int == 7)
+        }
+        for invalid in [-1, 9, 16] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["envelope_follower.16.input": invalid]) }
+        }
+        #expect(patch.availableSources["envelope_follower.16"]?.index == 15)
+        #expect(patch.fields["envelope_follower.1.attack"]?.text == "0.3201")
+        #expect(patch.fields["envelope_follower.15.attack"]?.text == "0.2951")
+        #expect(patch.fields["envelope_follower.16.attack"]?.text == "0.8017")
+        let prior = patch.snapshot
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["routes": [route(17)]]) }
+        #expect(patch.snapshot == prior)
+    }
+
     @Test func extensionControlsBindTheirOwnSourceAndRespectEngineState() throws {
         let extensionRows = ["<extensions>", "A-NsTun = 0.5000", "B-NsTun = 0.5000",
                              "A-VAWideUnison = 1", "MorAutoGain = 0", "MorTimeAlign = 1",

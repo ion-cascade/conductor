@@ -27,9 +27,10 @@ extension AlchemyPatch {
             switch section.kind {
             case "envfollow":
                 guard measuredFollower(lines, sections, section) else { continue }
-                try add("envelope_follower.1.gain", "EfGain")
-                try add("envelope_follower.1.attack", "EfAttck")
-                try add("envelope_follower.1.release", "EfRelse")
+                try add("envelope_follower.\(section.ordinal).input", "EfSrc", .index(Array(followerInputs.indices)))
+                try add("envelope_follower.\(section.ordinal).gain", "EfGain")
+                try add("envelope_follower.\(section.ordinal).attack", "EfAttck")
+                try add("envelope_follower.\(section.ordinal).release", "EfRelse")
             case "seq":
                 try bindSteps(lines, section, into: &result)
                 let prefix = "sequencer.\(section.ordinal)."

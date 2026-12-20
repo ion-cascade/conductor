@@ -150,6 +150,7 @@ struct AlchemyPatch: Sendable {
             "sound_fingerprint": soundFingerprint,
             "initialized": isInitialized,
             "effect_presets": Part.effects,
+            "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },
@@ -182,13 +183,7 @@ struct AlchemyPatch: Sendable {
             }
         }
         if let routes = changes["routes"] as? [[String: Any]],
-           routes.contains(where: { $0["action"] as? String == "add" &&
-               $0["source"] as? String == "envelope_follower.1" }),
-           fields["envelope_follower.1.gain"] == nil {
-            var proposed = try insertingFollower()
-            guard proposed.fields["envelope_follower.1.gain"] != nil else {
-                throw Failure.unsupportedLayout("envelope_follower")
-            }
+           var proposed = try addingFollowers(for: routes) {
             try proposed.apply(changes: changes)
             self = proposed
             return
