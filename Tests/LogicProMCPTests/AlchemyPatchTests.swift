@@ -7,6 +7,33 @@ import Testing
 struct AlchemyPatchTests {
     private typealias Patch = AlchemyPatch
 
+    @Test func followerRequiresARealBankAndAnUnambiguousRoute() throws {
+        let row = "0.00000000\t0.50000000\t1.00000000\t"
+        let map = ["<modmap>", "MmpMap = 3 2", row, row, row, ""].joined(separator: "\r\n")
+        let text = example().replacingOccurrences(of: "<lfo>", with: "MmpNum = 1\r\n<lfo>") + map
+        var patch = try parse(text)
+        let route: [String: Any] = ["action": "add", "source": "envelope_follower.1",
+                                    "destination": "master.amplitude", "depth": 0.48]
+        let changes: [String: Any] = ["routes": [route], "envelope_follower.1.gain": 0.5555,
+                                       "envelope_follower.1.attack": 0.358, "envelope_follower.1.release": 0.4625]
+        try patch.apply(changes: changes)
+        for line in ["EfNum = 1", "  Type = 7", "  Id = 0", "EfGain = 0.5555",
+                     "EfAttck = 0.3580", "EfRelse = 0.4625"] {
+            #expect(patch.lines.contains(line))
+        }
+        let snapshot = patch.snapshot
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: changes) }
+        #expect(patch.snapshot == snapshot)
+        try patch.apply(changes: ["envelope_follower.1.gain": 0.625])
+        #expect(patch.lines.contains("EfGain = 0.6250"))
+        for source in [example(), text.replacingOccurrences(of: "MmpNum = 1", with: "EfNum = 1\r\nMmpNum = 1")] {
+            var invalid = try parse(source)
+            let original = invalid.snapshot
+            #expect(throws: Patch.Failure.self) { try invalid.apply(changes: changes) }
+            #expect(invalid.snapshot == original)
+        }
+    }
+
     @Test func extensionControlsBindTheirOwnSourceAndRespectEngineState() throws {
         let extensionRows = ["<extensions>", "A-NsTun = 0.5000", "B-NsTun = 0.5000",
                              "A-VAWideUnison = 1", "MorAutoGain = 0", "MorTimeAlign = 1",

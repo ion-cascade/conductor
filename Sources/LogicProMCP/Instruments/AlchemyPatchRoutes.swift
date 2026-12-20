@@ -9,6 +9,7 @@ extension AlchemyPatch {
             switch type {
             case 1: return "lfo.\(index + 1)"
             case 2: return "envelope.\(index + 1)"
+            case 7 where index == 0: return "envelope_follower.1"
             case 6 where index < 8: return "macro.\(index + 1)"
             default: return "native.\(type).\(index)"
             }
@@ -96,6 +97,9 @@ extension AlchemyPatch {
         for section in sections where section.kind == "lfo" || section.kind == "ahdsr" {
             let source = Modulator(type: section.kind == "lfo" ? 1 : 2, index: section.ordinal - 1)
             result[source.name] = source
+        }
+        if fields["envelope_follower.1.gain"] != nil {
+            result["envelope_follower.1"] = Modulator(type: 7, index: 0)
         }
         for index in 0..<8 where fields["performance.macro.\(index + 1)"] != nil {
             let source = Modulator(type: 6, index: index)

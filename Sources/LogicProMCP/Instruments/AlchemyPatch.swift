@@ -181,6 +181,18 @@ struct AlchemyPatch: Sendable {
                 return
             }
         }
+        if let routes = changes["routes"] as? [[String: Any]],
+           routes.contains(where: { $0["action"] as? String == "add" &&
+               $0["source"] as? String == "envelope_follower.1" }),
+           fields["envelope_follower.1.gain"] == nil {
+            var proposed = try insertingFollower()
+            guard proposed.fields["envelope_follower.1.gain"] != nil else {
+                throw Failure.unsupportedLayout("envelope_follower")
+            }
+            try proposed.apply(changes: changes)
+            self = proposed
+            return
+        }
         var edits: [String: Field] = [:]
         for id in changes.keys.sorted() where id != "routes" {
             guard var field = fields[id], let value = changes[id] else { throw Failure.unavailable(id) }

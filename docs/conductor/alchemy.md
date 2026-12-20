@@ -114,6 +114,28 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 
 Use `set` to adjust an existing depth. For a source starting with `native.`, copy its exact source and destination from the same row in `routes`. Only the depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
+### Envelope follower
+
+Start with an initialized patch. To create the first follower and route it to master amplitude, send this object as `changes` in `edit_alchemy_patch`. Gain, attack and release use normalized values from 0 to 1.
+
+```json
+{
+  "routes": [
+    {
+      "action": "add",
+      "source": "envelope_follower.1",
+      "destination": "master.amplitude",
+      "depth": 0.48
+    }
+  ],
+  "envelope_follower.1.gain": 0.5555,
+  "envelope_follower.1.attack": 0.358,
+  "envelope_follower.1.release": 0.4625
+}
+```
+
+Check the three values in `parameters` and the new assignment in `routes`. For later edits, send only the parameters you want to change. Use `set` for an existing route’s depth. Only the first follower in this configuration has passed the reopen check.
+
 ## Browse, save and recall
 
 ```json

@@ -59,7 +59,9 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native controls and analysis
 
-Logic listed 564 automation entries. A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section. With an envelope follower assigned to master volume, the modulation depth survived reopening. The requested attack, release and gain values did not. Use `include_controls` for live inspection. Follower writes remain unavailable.
+Logic listed 564 automation entries. A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section.
+
+**Envelope follower 1.** A route alone lost the settings after reopening. A direct project save showed that Logic also writes a separate follower section. Conductor now creates both in [one edit](alchemy.md#envelope-follower). All 769 parameters, routes and the snapshot matched after reopening and reconnecting. With the same MIDI, the initialized patch measured −25.152 dBFS RMS. The edited patch measured −25.435 before reopening and −25.437 after, both at 130 Hz. Followers 2–16 and other input configurations remain unverified.
 
 **Add+Spec.** The native source A import with formant analysis and the MCP import produced the same analysis file. The saved project retained that file byte for byte. Both engines were enabled, 775 controls and the modulation routes matched after reconnecting, and solo bounces measured −20.731 and −20.730 dBFS RMS at 130 Hz. The fresh export had a different analysis digest. Additional sources and combined patch reload remain unverified.
 
