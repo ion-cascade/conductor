@@ -35,14 +35,20 @@ final class AlchemyNative {
 
     static func acquire(slot: AlchemySlot, openEditor: Bool = false) async throws -> AlchemyNative {
         let runtime = slot.physical.runtime
-        guard slot.name != "Alchemy", AXIsProcessTrusted(), let pid = runtime.logicProPID(),
-              let host = runtime.observeHost(pid), host.logicVersion == "13.0.1",
-              host.logicBuild == "7801.111.1",
-              ProjectScore.foreground(pid, runtime: runtime), slot.isCurrent(),
-              let app = AXLogicProElements.appRoot(runtime: runtime),
-              let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax),
-              let activity = try? AXLogicProElements.observedTransportActivity(in: slot.physical.window, runtime: runtime, checking: {}),
-              !activity.isPlaying, !activity.isRecording else { throw Failure.unavailable("instrument_context") }
+        guard slot.name != "Alchemy" else { throw Failure.unavailable("instrument_name_ambiguous") }
+        guard AXIsProcessTrusted() else { throw Failure.unavailable("instrument_accessibility") }
+        guard let pid = runtime.logicProPID(), let host = runtime.observeHost(pid),
+              host.logicVersion == "13.0.1", host.logicBuild == "7801.111.1"
+        else { throw Failure.unavailable("instrument_host") }
+        guard ProjectScore.foreground(pid, runtime: runtime) else { throw Failure.unavailable("instrument_foreground") }
+        guard slot.isCurrent() else { throw Failure.unavailable("instrument_slot_changed") }
+        guard let app = AXLogicProElements.appRoot(runtime: runtime),
+              let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax)
+        else { throw Failure.unavailable("instrument_windows") }
+        guard let activity = try? AXLogicProElements.observedTransportActivity(
+            in: slot.physical.window, runtime: runtime, checking: {}
+        ) else { throw Failure.unavailable("instrument_transport_unobserved") }
+        guard !activity.isPlaying, !activity.isRecording else { throw Failure.unavailable("instrument_transport_active") }
         let visible = windows.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
         guard visible.filter({ CFEqual($0, slot.physical.window) }).count == 1 else { throw Failure.unavailable("project_window") }
         func candidate(_ window: AXUIElement) -> Bool {
