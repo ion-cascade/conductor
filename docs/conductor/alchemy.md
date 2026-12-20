@@ -51,14 +51,24 @@ Try a square wave, a lower cutoff and a short attack on the initialized patch.
 
 Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` and `d`. You can enable a source or filter and edit it in the same request. Send 1–128 keys in `changes`.
 
-| Control | How to set it |
-| --- | --- |
-| Oscillator | `source.a.waveform` accepts `saw`, `square`, `sine` or `triangle` when the source and oscillator are enabled. |
-| Filter, envelope and LFO | `filter.1.cutoff`, `envelope.1.release` and `lfo.1.rate` use normalized values from 0 to 1. For example, a cutoff of 0.42 represents a position on the control. |
-| Morph and performance | `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot. |
-| Sample controls | Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine. |
+- **Oscillator.** `source.a.waveform` accepts `saw`, `square`, `sine` or `triangle` when the source and oscillator are enabled.
+- **Filter, envelope and LFO.** `filter.1.cutoff`, `envelope.1.release` and `lfo.1.rate` use normalized values from 0 to 1. For example, a cutoff of 0.42 represents a position on the control.
+- **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot.
+- **Sample controls.** Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine.
+- **Effects.** Use the returned ID for an occupied slot. The bank, slot and effect type are part of the ID. Read again if the effect changes.
+- **Arpeggiator and sequencer.** Edit the complete array returned for a pattern or step row. Preserve the number of steps. Use booleans for ties and numbers from 0 to 1 with up to three decimal places for the other rows.
+- **Sample mapping.** Use the returned zone number, for example `source.a.zone.1.low_key` and `source.a.zone.1.high_key`. Key and velocity bounds are integers from 0 to 127. Set both together when moving a range.
 
-Read `normalized_decimal_places` for each control. Normalized performance controls allow three decimal places. Other normalized parameters and route depths allow four. Extra precision is refused. Use JSON booleans for switches and leave fields marked `read_only` unchanged.
+Check `choices` for the exact JSON type. For example, `morph.mode` takes a string such as `"3"`. Use booleans for switches. Read `normalized_decimal_places` for each scalar and allow four decimal places for route depths. Conductor refuses extra precision.
+
+For example, this `changes` object edits four existing steps. First check that the current sequencer has four steps.
+
+```json
+{
+  "sequencer.1.steps.values": [1, 0.5, 0.75, 0.25],
+  "sequencer.1.steps.ties": [false, true, false, false]
+}
+```
 
 For modulation, check `routes`, `route_sources` and `route_destinations` first. If the pair is available and absent, use this object as `changes`.
 
@@ -83,7 +93,7 @@ Use `set` to adjust an existing depth. Use `remove` without `depth` to delete a 
 
 Search by name, category or origin. Use `next_offset` for the next page. Select the `preset_id` for the exact name, origin and category you want. Listing a sound does not guarantee that its installed revision can load.
 
-- **Factory sounds.** Start from a confirmed initialization. The four recognized profiles are **Analog Glide Lead** (Bass), **Glorious Sunrise** (Pad), **Filter Synth** (Mallets) and **Futuristic** (Pad). The hint `verified_revision_after_initialize` still requires an exact installed file match and a matching fresh export after Logic converts the legacy sound. Other factory entries are `browse_only`.
+- **Factory sounds.** Start from a confirmed initialization. For `verified_revision_after_initialize`, Conductor checks the expected native snapshot. For `check_revision_and_media_after_initialize`, it checks the installed file and source media before loading, then compares the converted controls, sample order and media identities with Logic’s export. A changed revision or missing sample can prevent loading. Check the result before editing.
 - **Save your patch.** Send `save_alchemy_patch` with the four current binding fields and a new `name`, for example `Glass Lead 01`. Use 1–96 UTF-8 bytes with letters, numbers, spaces, hyphens, underscores or parentheses. Include a letter or number and omit leading or trailing spaces and the extension. Conductor creates a new `.acp` under `~/Music/Audio Music Apps/Plug-In Settings/Alchemy/Conductor/` and reads it back. Existing files are protected.
 - **Recall.** Send `load_alchemy_preset` with the current references for the destination instance and the `preset_id` from the listing or `saved_preset`. A user patch requires a compatible layout and matching MIDI mono mode and pitch-bend range. List again if the file changed. Saving a patch and saving the Logic project are separate actions.
 
@@ -106,11 +116,13 @@ Use an absolute path on the Mac under your own Music folder. Choose a local mono
 }
 ```
 
-**Granular** accepts WAV or AIFF. Use an empty, single whole-file zone. Import enables the source and its granular engine. It switches off that source’s oscillator, noise, additive and spectral engines. A patch with an existing additive analysis cannot take this import.
+**Sampler and granular** accept WAV or AIFF. Set `mode` to `sampler` for sample playback or `granular` for grain controls. Use an empty, single whole-file zone. The import switches off the source’s oscillator, noise, additive and spectral engines. An existing managed analysis blocks this operation.
 
-**Additive** uses `mode` set to `additive` and a `.wav` file. Run a confirmed initialization first. Keep the **Manual** preset in **Advanced → Global** at **100%** with the full 1154 × 884 editor and space to its left on one display. The operation uses a native file drag. Leave the mouse and trackpad alone and pause remote pointer control until readback finishes.
+**Additive and spectral** use a WAV file and a native file drag. Run a confirmed initialization first. Keep the **Manual** preset in **Advanced → Global**. The editor must fit entirely on one display with space for the drag. Conductor checks the zoom and measured dimensions. Leave the pointer alone until the operation finishes.
 
-Keep the original audio in place for both modes. For additive recall, also retain the `.aaz` analysis files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
+Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
+
+**Spectral recall is still under test.** Logic can rewrite a spectral analysis when reopening a project. If `prior_analysis_equivalence` is `unverified`, the digest describes the current export. Keep the original patch and compare audio before relying on the new version.
 
 ## Finish and check the result
 
