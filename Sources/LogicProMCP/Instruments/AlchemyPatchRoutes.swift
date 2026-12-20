@@ -1,0 +1,150 @@
+import Foundation
+
+extension AlchemyPatch {
+    struct Modulator: Equatable, Sendable {
+        let type: Int
+        let index: Int
+
+        var name: String {
+            switch type {
+            case 1: return "lfo.\(index + 1)"
+            case 2: return "envelope.\(index + 1)"
+            case 6 where index < 8: return "macro.\(index + 1)"
+            default: return "native.\(type).\(index)"
+            }
+        }
+    }
+
+    /// A modulated parameter has a base value, offset, count, and ordered
+    /// groups. A Depth row can itself be modulated. Never flatten, reorder,
+    /// or reassign those children when editing a parent.
+    struct Route: Sendable {
+        let source: Modulator
+        let map: Int
+        var depth: String
+        let offset: String?
+        let children: [Route]
+
+        static func scalar(_ value: String, key: String) throws -> (text: String, offset: String?, count: Int) {
+            let tokens = value.components(separatedBy: " ")
+            guard tokens.count == 1 || tokens.count == 3,
+                  let text = tokens.first, let number = Double(text), (0...1).contains(number) else {
+                throw Failure.unsupportedLayout(key)
+            }
+            if tokens.count == 1 { return (text, nil, 0) }
+            guard let offset = Double(tokens[1]), offset.isFinite,
+                  let count = Int(tokens[2]), (1...64).contains(count) else {
+                throw Failure.unsupportedLayout(key)
+            }
+            return (text, tokens[1], count)
+        }
+
+        static func read(_ lines: [String], at next: inout Int, count: Int, level: Int) throws -> [Self] {
+            guard count > 0 else { return [] }
+            guard level <= 8 else { throw Failure.unsupportedLayout("route_depth") }
+            let indent = String(repeating: "  ", count: level)
+            func readValue(_ key: String, at line: Int) throws -> String {
+                let prefix = "\(indent)\(key) = "
+                guard lines.indices.contains(line), lines[line].hasPrefix(prefix) else {
+                    throw Failure.unsupportedLayout(key)
+                }
+                return String(lines[line].dropFirst(prefix.count))
+            }
+            func readIndex(_ key: String, at line: Int) throws -> Int {
+                let text = try readValue(key, at: line)
+                guard let number = Int(text), (0...65535).contains(number), String(number) == text else {
+                    throw Failure.unsupportedLayout(key)
+                }
+                return number
+            }
+            var routes: [Self] = []
+            for _ in 0..<count {
+                let type = try readIndex("Type", at: next)
+                let index = try readIndex("Id", at: next + 1)
+                let map = try readIndex("ModMap", at: next + 2)
+                let value = try scalar(readValue("Depth", at: next + 3), key: "Depth")
+                next += 4
+                let nested = try read(lines, at: &next, count: value.count, level: level + 1)
+                routes.append(Self(source: Modulator(type: type, index: index), map: map,
+                                   depth: value.text, offset: value.offset, children: nested))
+            }
+            return routes
+        }
+
+        func rendered(indent: String) -> [String] {
+            var amount = depth
+            if let offset { amount += " \(offset) \(children.count)" }
+            let rows = ["Type = \(source.type)", "Id = \(source.index)", "ModMap = \(map)", "Depth = \(amount)"]
+            return rows.map { indent + $0 } + children.flatMap { $0.rendered(indent: indent + "  ") }
+        }
+
+        func report(destination: String) -> [String: Any] {
+            var result: [String: Any] = [
+                "source": source.name, "destination": destination,
+                "mod_map": map, "depth_unit": "normalized",
+            ]
+            result["depth"] = Double(depth)
+            if !children.isEmpty {
+                result["depth_routes"] = children.map { $0.report(destination: "depth") }
+            }
+            return result
+        }
+    }
+
+    var availableSources: [String: Modulator] {
+        var result: [String: Modulator] = [:]
+        for section in sections where section.kind == "lfo" || section.kind == "ahdsr" {
+            let source = Modulator(type: section.kind == "lfo" ? 1 : 2, index: section.ordinal - 1)
+            result[source.name] = source
+        }
+        for index in 0..<8 where fields["performance.macro.\(index + 1)"] != nil {
+            let source = Modulator(type: 6, index: index)
+            result[source.name] = source
+        }
+        return result
+    }
+
+    func applyRoutes(_ input: Any, to edits: inout [String: Field]) throws {
+        guard let changes = input as? [[String: Any]], (1...32).contains(changes.count) else {
+            throw Failure.invalidValue("routes")
+        }
+        let sources = availableSources
+        var seen = Set<String>()
+        for change in changes {
+            guard let action = change["action"] as? String, ["add", "set", "remove"].contains(action),
+                  let sourceName = change["source"] as? String, let source = sources[sourceName],
+                  let destination = change["destination"] as? String,
+                  var field = edits[destination] ?? fields[destination], field.modulatable,
+                  Set(change.keys) == (action == "remove"
+                      ? ["action", "source", "destination"] : ["action", "source", "destination", "depth"]) else {
+                throw Failure.invalidValue("routes")
+            }
+            guard seen.insert(sourceName + "|" + destination).inserted else {
+                throw Failure.routeConflict(destination)
+            }
+            let matches = field.routes.indices.filter { field.routes[$0].source == source }
+            switch action {
+            case "remove":
+                guard matches.count == 1, let i = matches.first,
+                      field.routes[i].children.isEmpty,
+                      field.routes.count > 1 || field.offset.flatMap({ Double($0) }) == 0 else {
+                    throw Failure.routeConflict(destination)
+                }
+                field.routes.remove(at: i)
+            case "add", "set":
+                guard let inputDepth = change["depth"] else { throw Failure.invalidValue("depth") }
+                let depth = try Kind.normalized(4).encode(inputDepth, id: "depth")
+                if action == "add" {
+                    guard matches.isEmpty, field.routes.count < 6 else { throw Failure.routeConflict(destination) }
+                    field.routes.append(Route(source: source, map: 0, depth: depth, offset: nil, children: []))
+                } else {
+                    guard matches.count == 1, let i = matches.first else { throw Failure.routeConflict(destination) }
+                    field.routes[i].depth = depth
+                }
+            default:
+                throw Failure.invalidValue("action")
+            }
+            edits[destination] = field
+        }
+    }
+}
