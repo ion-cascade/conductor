@@ -3,6 +3,9 @@ import Foundation
 extension AlchemyPatch {
     static let sourceIDs = ["a", "b", "c", "d"]
 
+    static let arpPatterns = (["global"] + sourceIDs).map { "arp.\($0).pattern" }
+    static let arpPositions = (0...15).map { (Double($0) * 10000 / 15).rounded() / 10000 }
+
     /// Map only native Version 166 fields. Normalized ACP values are not the
     /// physical units on the editor (seconds, Hz, semitones or decibels).
     static func bind(_ lines: [String], _ sections: [Section]) throws -> [String: Field] {
@@ -278,6 +281,14 @@ extension AlchemyPatch {
     /// enable a source and configure it. Refuse accidental writes to dormant
     /// engines and edits that would assume a sample had already been imported.
     func checkAvailability(changed: Set<String>) throws {
+        // Logic snaps the active bank to one of sixteen patterns on load.
+        // Preserve legacy inactive values until edited or selected.
+        let selected = fields["arp.source"].flatMap { Int($0.text) }
+        for (index, id) in Self.arpPatterns.enumerated()
+            where changed.contains(id) || (changed.contains("arp.source") && selected == index) {
+            guard let field = fields[id], let value = Double(field.text), Self.arpPositions.contains(value)
+            else { throw Failure.invalidValue(id) }
+        }
         for id in changed.sorted() {
             let parts = id.split(separator: ".").map(String.init)
             if parts.first == "source", parts.count >= 3 {

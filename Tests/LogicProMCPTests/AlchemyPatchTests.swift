@@ -701,6 +701,20 @@ struct AlchemyPatchTests {
         for bank in ["global", "a", "b", "d"] {
             #expect(values["arp.\(bank).rate"] as? Double == 0.5)
         }
+        let original = patch.data
+        let options = try #require(patch.report()["choices"] as? [String: [Any]])
+        #expect(options["arp.d.pattern"] as? [Double] == [
+            0, 0.0667, 0.1333, 0.2, 0.2667, 0.3333, 0.4, 0.4667,
+            0.5333, 0.6, 0.6667, 0.7333, 0.8, 0.8667, 0.9333, 1,
+        ])
+        for changes in [["arp.source": 4], ["arp.a.pattern": 0.2328],
+                        ["arp.source": 4, "arp.d.pattern": 0.2328]] as [[String: Any]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: changes) }
+            #expect(patch.data == original)
+        }
+        try patch.apply(changes: ["arp.source": 4, "arp.d.pattern": 0.3333])
+        #expect(patch.fields["arp.d.pattern"]?.text == "0.3333")
+        #expect(patch.fields["arp.a.pattern"]?.text == "0.5000")
         #expect(throws: Patch.Failure.self) { try parse(text + "\r\nArpRate = 0.0000") }
     }
 

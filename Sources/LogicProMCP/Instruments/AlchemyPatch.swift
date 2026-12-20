@@ -142,6 +142,8 @@ struct AlchemyPatch: Sendable {
     }
 
     func report() -> [String: Any] {
+        var choices = fields.compactMapValues { $0.kind.choices }
+        for id in Self.arpPatterns where fields[id] != nil { choices[id] = Self.arpPositions }
         let sources = availableSources
         let routes: [[String: Any]] = fields.keys.sorted().flatMap { id in
             fields[id]?.routes.map { $0.report(destination: id, sources: sources) } ?? []
@@ -163,7 +165,7 @@ struct AlchemyPatch: Sendable {
             "route_depth_decimal_places": 4,
             "routes": routes,
             "samples": samples,
-            "choices": fields.compactMapValues { $0.kind.choices },
+            "choices": choices,
             "route_destinations": fields.filter { $0.value.modulatable }.keys.sorted(),
             "route_sources": sources.keys.sorted(),
         ]

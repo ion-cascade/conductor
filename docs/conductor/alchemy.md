@@ -65,6 +65,8 @@ Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` a
 
 Check `choices` for the exact JSON type. For example, `morph.mode` takes a string such as `"3"`. Use booleans for switches. Read `normalized_decimal_places` for each scalar and allow four decimal places for route depths. Conductor refuses extra precision.
 
+For arpeggiator pattern selection, use one of the 16 normalized values in `choices` for the bank. For instance, `{"arp.source": 4, "arp.d.pattern": 0.2}` selects source D and its fourth pattern. Logic rounds intermediate positions when it loads the active bank. Conductor rejects those values before writing. If an older patch has an intermediate position on an inactive bank, supply a valid pattern in the same edit when selecting that bank.
+
 For example, this `changes` object edits four existing steps. First check that the current sequencer has four steps.
 
 ```json
