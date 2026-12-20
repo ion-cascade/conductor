@@ -52,6 +52,7 @@ struct AlchemyPatchTests {
         #expect(AlchemyNative.analysisRows(rows, label: "Source D File:").contains(680))
         #expect(AlchemyNative.analysisRows(rows, label: "VA Phase A:").contains(133))
         #expect(AlchemyNative.analysisRows(rows, label: "Source On B:").contains(150))
+        #expect(AlchemyNative.analysisRows(rows, label: "Formant Synth On B:").contains(207))
     }
 
     @Test func liveLayerEditsRequireAnIndependentActiveAnalysis() throws {
@@ -73,7 +74,7 @@ struct AlchemyPatchTests {
             #expect(!patch.canEditLayerA(["source.a.enabled": false, "master.pan": 0.3]))
             #expect(!patch.canEditLayerA(["source.d.enabled": false]))
             var spectral = try parse(rows.joined(separator: "\r\n")
-                .replacingOccurrences(of: "SSpOn = 1", with: "SSpOn = 1\r\nSSpVol = 0.7943\r\nSFmtAOn = 1\r\nSFmtASh = 0.5000"))
+                .replacingOccurrences(of: "SSpOn = 1", with: "SSpOn = 1\r\nSSpVol = 0.7943\r\nSFmtAOn = 1\r\nSFmtASh = 0.5000\r\nSFmtSOn = 0\r\nSFmtSSh = 0.5000"))
             if source != "a" { try spectral.apply(changes: ["source.a.oscillator.phase": 1.0]) }
             let imported = spectral
             let volume = "source.\(source).spectral.level", shift = "source.\(source).formant.analysis.shift"
@@ -90,6 +91,30 @@ struct AlchemyPatchTests {
             #expect(plan.imported.snapshot == imported.snapshot)
             #expect(plan.steps.map(\.action) == [.sliders(moves)])
             #expect(plan.steps.last?.snapshot == spectral.snapshot)
+            let toggle = "source.\(source).formant.synthesis.enabled"
+            let wrong = source == "a" ? "b" : "a"
+            #expect(spectral.synthesisSwitch([toggle: true]) == source)
+            #expect(spectral.synthesisSwitch(["source.\(wrong).formant.synthesis.enabled": true]) == nil)
+            #expect(spectral.synthesisSwitch([toggle: true, volume: 0.7]) == nil)
+            try spectral.apply(changes: [toggle: true])
+            let preset = try spectral.combinedLayers(source: source)
+            #expect(preset.imported.snapshot == imported.snapshot)
+            #expect(preset.steps.map(\.action) == [.synthesis(source), .sliders(moves)])
+            #expect(preset.steps.last?.snapshot == spectral.snapshot)
+            let synthShift = "source.\(source).formant.synthesis.shift"
+            #expect(imported.analysisControls[synthShift] == nil)
+            try spectral.apply(changes: [synthShift: 0.4217])
+            let shifted = try spectral.combinedLayers(source: source)
+            #expect(shifted.imported.snapshot == imported.snapshot)
+            #expect(shifted.steps.first?.action == .synthesis(source))
+            #expect(shifted.steps.last?.snapshot == spectral.snapshot)
+            if source != "a" {
+                try spectral.apply(changes: ["source.a.enabled": false])
+                let isolated = try spectral.combinedLayers(source: source)
+                #expect(isolated.imported.snapshot == imported.snapshot)
+                #expect(isolated.steps.map(\.action).prefix(2) == [.disable, .synthesis(source)])
+                #expect(isolated.steps.last?.snapshot == spectral.snapshot)
+            }
             let phase = ["source.a.oscillator.phase": 0.0]
             #expect(patch.canEditLayerA(phase) == (source != "a"))
             #expect(!patch.canEditLayerA(["source.a.oscillator.phase": 0.0, "source.a.enabled": true]))

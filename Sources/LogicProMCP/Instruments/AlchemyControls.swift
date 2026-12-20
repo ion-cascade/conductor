@@ -50,6 +50,37 @@ extension AlchemyNative {
         return title
     }
 
+    /// Switching views and enabling engines both replace the Controls tree.
+    /// During relayout tolerate only a busy AXWindows query. Never press again.
+    func waitForAlchemyLayout(context: String) async throws {
+        let ax = runtime.ax
+        let deadline = ContinuousClock.now.advanced(by: .seconds(12))
+        let minimum = ContinuousClock.now.advanced(by: .milliseconds(1500))
+        while true {
+            try await Task.sleep(for: .milliseconds(250))
+            guard ProjectScore.foreground(pid, runtime: runtime) else {
+                throw Failure.unavailable("\(context)_focus")
+            }
+            // A busy Logic can time out AXWindows while rebuilding this
+            // table. Only wait for that precise error. A positive report
+            // of a missing window is terminal, even on the first read.
+            let read: Result<[AXUIElement]?, AXHelpers.AXStatusError> =
+                AXHelpers.getAttributeResult(app, kAXWindowsAttribute, runtime: ax)
+            switch read {
+            case .failure(let error) where error.raw == AXError.cannotComplete.rawValue:
+                guard ContinuousClock.now < deadline else { throw Failure.unavailable("\(context)_timeout") }
+                continue
+            case .success(.some(let windows)):
+                guard windows.contains(where: { CFEqual($0, editor) }),
+                      windows.contains(where: { CFEqual($0, slot.physical.window) }) else {
+                    throw Failure.unavailable("\(context)_window_changed")
+                }
+            default: throw Failure.unavailable("\(context)_windows_unavailable")
+            }
+            if ContinuousClock.now >= minimum { break }
+        }
+    }
+
     func switchView(from previous: String, to expected: String) async throws {
         let button = try viewButton()
         guard holdsTarget(), try viewTitle() == previous,
@@ -79,10 +110,9 @@ extension AlchemyNative {
                 throw Failure.unavailable("controls_choice")
             }
             _ = AXHelpers.performAction(item, kAXPressAction, runtime: ax)
-            // Let Logic finish replacing the editor tree before the first
-            // full target check. Never repeat the menu selection.
+            try await waitForAlchemyLayout(context: "controls_switch")
             for attempt in 0..<25 {
-                try await Task.sleep(for: .milliseconds(attempt == 0 ? 450 : 80))
+                if attempt > 0 { try await Task.sleep(for: .milliseconds(80)) }
                 guard holdsTarget() else { throw Failure.unavailable("controls_target_changed") }
                 let title = try viewTitle()
                 if expected == "Editor" ? Self.editorZoomTitles.contains(title) : title == expected { return }

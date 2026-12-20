@@ -42,7 +42,7 @@ class AlchemyInventory(unittest.TestCase):
 
         inventory = table('automation')
         matched = {i for i, row in inventory.items() if row['Observation'] == 'Matching value'}
-        for name, total, added in [('source', 50, 44), ('engine', 52, 48), ('arp', 36, 36), ('analysis', 8, 8)]:
+        for name, total, added in [('source', 50, 44), ('engine', 52, 48), ('arp', 36, 36), ('analysis', 20, 20)]:
             rows = table(name + '-readback')
             self.assertEqual(len(rows), total)
             self.assertEqual(len(rows.keys() - matched), added)
@@ -61,6 +61,7 @@ class AlchemyInventory(unittest.TestCase):
                     label = label.replace('Noise HiPass', 'Noise Low Cut').replace('Noise LoPass', 'Noise High Cut')
                     label = label.replace('RandTime', 'Random Time').replace('RandPan', 'Random Pan')
                     label = label.replace('Ana KTrack', 'Ana Key Track').replace('Ana Centre', 'Ana Center')
+                    label = label.replace('Synth Centre', 'Synth Center').replace('Synth Select', 'Synth Vowel')
                     self.assertEqual(row['Controls label'], label)
                     tick = int(row['Reopened slider'])
                     self.assertIn(tick, range(10001))
@@ -69,6 +70,6 @@ class AlchemyInventory(unittest.TestCase):
 
         remaining = [inventory[i]['Candidate patch parameter'] for i in inventory.keys() - matched]
         self.assertEqual(Counter(k.split('.')[2] for k in remaining),
-                         {'additive': 4, 'formant': 31, 'spectral': 9})
+                         {'additive': 4, 'formant': 22, 'spectral': 6})
         summary = f'{len(matched)} slider matches and {len(remaining)} patch-only observations'
         self.assertIn(summary, (guide / 'alchemy-qualification.md').read_text(encoding='utf-8'))

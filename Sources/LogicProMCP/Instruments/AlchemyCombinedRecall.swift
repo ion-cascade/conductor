@@ -12,7 +12,7 @@ extension AlchemyPatch {
     }
 
     struct LayerStep {
-        enum Action: Equatable { case phase(Int), disable, sliders([AnalysisSlider]) }
+        enum Action: Equatable { case phase(Int), disable, synthesis(String), sliders([AnalysisSlider]) }
         let action: Action
         let snapshot: String
     }
@@ -34,9 +34,16 @@ extension AlchemyPatch {
         }
         if !resets.isEmpty { try imported.apply(changes: resets) }
         let sliders = try imported.analysisSliders(to: self, keys: Set(edits.keys))
+        let synthesis = "source.\(source).formant.synthesis.enabled"
+        let synthOn = imported.fields[synthesis]?.text == "1"
+        if synthOn { try imported.apply(changes: [synthesis: false]) }
         let layers = try imported.oscillatorLayers(source: source)
         var replay = imported
         var steps = layers.steps
+        if synthOn {
+            try replay.apply(changes: [synthesis: true])
+            steps.append(.init(action: .synthesis(source), snapshot: replay.snapshot))
+        }
         if !sliders.isEmpty {
             try replay.apply(changes: edits)
             steps.append(.init(action: .sliders(sliders), snapshot: replay.snapshot))
@@ -76,6 +83,13 @@ extension AlchemyPatch {
               let synth = sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
               synth.fields["SAdOn"]?.contains(where: { lines[$0] == "SAdOn = 1" }) == true,
               synth.fields["SSpOn"]?.contains(where: { lines[$0] == "SSpOn = 1" }) == true else { return nil }
+        return source
+    }
+
+    func synthesisSwitch(_ changes: [String: Any]) -> String? {
+        guard let source = combinedSource, samplePaths.count == 2,
+              fields["source.\(source).enabled"]?.text == "1", changes.count == 1,
+              changes["source.\(source).formant.synthesis.enabled"] != nil else { return nil }
         return source
     }
 

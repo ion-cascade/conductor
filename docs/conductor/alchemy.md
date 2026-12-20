@@ -274,6 +274,21 @@ After importing with `"mode": "additive_spectral"`, use the source that owns the
 
 Conductor finds the named sliders in Logic’s Controls view. It checks every starting value before writing, checks each slider immediately after writing and then compares a fresh patch export and sample digests. Logic applies the changes one at a time. If the connection drops or the editor loses focus, read the patch again and compare it with your requested values before deciding what to change.
 
+### Enable formant synthesis
+
+For a combined import on B, send `{"source.b.formant.synthesis.enabled": true}` as the only change. Logic adds four sliders to its Controls view. Read back the switch and use the updated instrument reference and snapshot for the next request. For example, send this `changes` object.
+
+```json
+{
+  "source.b.formant.synthesis.shift": 0.5062,
+  "source.b.formant.synthesis.size": 0.4593,
+  "source.b.formant.synthesis.centre": 0.1654,
+  "source.b.formant.synthesis.select": 0.3175
+}
+```
+
+Logic calls the last two sliders **Center** and **Vowel**. You can edit them together with the spectral and analysis sliders on the same source. Send the switch separately because Logic rebuilds the table when it changes. Keep synthesis enabled when saving edits to its sliders.
+
 **Recall a combined patch.** Keep the original WAV and managed analysis. Save the patch with `save_alchemy_patch` before reopening the project. Initialize again, then pass its saved preset ID to `load_alchemy_preset`. Conductor rebuilds the sound on the original source and checks the full snapshot, source and analysis digests. For a combined import on B, C or D, you can save A’s VA phase and on/off setting too. Conductor verifies the import, restores the phase while A is active, then mutes A if requested. Each step requires a fresh native read. The two-edit recall took 154 seconds on the Mac mini. The source A example above took 108 seconds to recall. Other edits, additional zones and multiple analyses cannot be reconstructed by this operation.
 
 **Hear B, C or D alone.** On a single combined import, send `{"source.a.enabled": false}` as the only change to `edit_alchemy_patch`. Use `true` to bring A back. Conductor changes the native switch in place and checks the full patch and media identities. The D-only test passed after reopening. Allow time for Logic to rebuild its Controls table. These two edits took about 50 seconds each on the test Mac.

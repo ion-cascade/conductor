@@ -23,8 +23,9 @@ extension AlchemyNative.CombinedControls {
             try Task.checkCancellation()
             let position = Self.scrollPosition(next: next, count: count, total: rows.count)
             try await self.position(position)
-            guard native.holdsTarget(), CFEqual(try table().0, retained) else {
-                throw AlchemyNative.Failure.unavailable("controls_target_changed")
+            guard native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("controls_scroll_target_changed") }
+            guard CFEqual(try table().0, retained) else {
+                throw AlchemyNative.Failure.unavailable("controls_table_changed")
             }
             let page = try visible()
             count = page.count

@@ -218,7 +218,8 @@ extension PluginsDispatcher {
             let projectURL = URL(string: slot.physical.document)
             let sliderEdit = command == "edit_alchemy_patch" && !request.changes.isEmpty &&
                 Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
-            let layerEdit = sliderEdit || (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
+            let synthesis = command == "edit_alchemy_patch" ? before.synthesisSwitch(request.changes) : nil
+            let layerEdit = sliderEdit || synthesis != nil || (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
             if initial.needsRetention && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
@@ -340,7 +341,9 @@ extension PluginsDispatcher {
                 if layerEdit {
                     guard before.snapshot != expected.snapshot else { break }
                     let phase = "source.a.oscillator.phase"
-                    if sliderEdit {
+                    if let synthesis, let enabled = expected.fields["source.\(synthesis).formant.synthesis.enabled"]?.decoded as? Bool {
+                        try await native.editAnalysisLayer(.synthesis(synthesis, enabled))
+                    } else if sliderEdit {
                         let changes = try before.analysisSliders(to: expected, keys: Set(request.changes.keys))
                         try await native.editAnalysisLayer(.sliders(changes))
                     } else if request.changes[phase] != nil,
@@ -396,27 +399,32 @@ extension PluginsDispatcher {
                             throw AlchemyNative.Failure.unavailable("analysis_import_mismatch")
                         }
                         try expectedSamples.verify(AlchemySampleExpectation(after))
-                        for step in recipe.steps {
-                            guard try library.load(id: preset.id).data == preset.data,
-                                  await targetRegistry.resolve(reference) != nil,
-                                  await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
-                                  native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
-                            try expectedSamples.verifyOriginals(expected, project: projectURL)
-                            switch step.action {
-                            case .sliders(let changes): try await native.editAnalysisLayer(.sliders(changes))
-                            case .phase(let ticks): try await native.editAnalysisLayer(.phase(from: 10000, to: ticks))
-                            case .disable: try await native.editAnalysisLayer(.enabled(false))
+                        if !recipe.steps.isEmpty {
+                            try await native.withAnalysisControls { controls in
+                                for step in recipe.steps {
+                                    guard try library.load(id: preset.id).data == preset.data,
+                                          await targetRegistry.resolve(reference) != nil,
+                                          await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
+                                          native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
+                                    try expectedSamples.verifyOriginals(expected, project: projectURL)
+                                    switch step.action {
+                                    case .synthesis(let id): try await controls.apply(.synthesis(id, true))
+                                    case .sliders(let changes): try await controls.apply(.sliders(changes))
+                                    case .phase(let ticks): try await controls.apply(.phase(from: 10000, to: ticks))
+                                    case .disable: try await controls.apply(.enabled(false))
+                                    }
+                                    let current = try await native.readback()
+                                    guard current.patch.snapshot == step.snapshot,
+                                          current.packagedAnalysisDigest == after.packagedAnalysisDigest,
+                                          current.freshAnalysisDigest == after.freshAnalysisDigest else {
+                                        throw AlchemyNative.Failure.unavailable("layer_recall_mismatch")
+                                    }
+                                    try expectedSamples.verify(AlchemySampleExpectation(current))
+                                    observation = current.patch
+                                    observedDigest = current.sampleDigest
+                                    sourceDigests = current.sourceDigests
+                                }
                             }
-                            let current = try await native.readback()
-                            guard current.patch.snapshot == step.snapshot,
-                                  current.packagedAnalysisDigest == after.packagedAnalysisDigest,
-                                  current.freshAnalysisDigest == after.freshAnalysisDigest else {
-                                throw AlchemyNative.Failure.unavailable("layer_recall_mismatch")
-                            }
-                            try expectedSamples.verify(AlchemySampleExpectation(current))
-                            observation = current.patch
-                            observedDigest = current.sampleDigest
-                            sourceDigests = current.sourceDigests
                         }
                         guard observation.snapshot == expected.snapshot,
                               try library.load(id: preset.id).data == preset.data else {

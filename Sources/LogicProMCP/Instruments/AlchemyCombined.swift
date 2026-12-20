@@ -22,7 +22,7 @@ extension AlchemyNative {
     }
 
     static func analysisRows(_ rows: Range<Int>, label: String) -> Range<Int> {
-        if label.hasPrefix("Source On ") || label == "VA Phase A:" { return rows.prefix(320) }
+        if label.hasPrefix("Formant Synth On ") || label.hasPrefix("Source On ") || label == "VA Phase A:" { return rows.prefix(320) }
         return rows.suffix(128)
     }
 
@@ -72,15 +72,22 @@ extension AlchemyNative {
         try await controls.restore(original)
     }
 
-    /// Edit the independent VA layer in place. Loading the whole patch would
+    /// Edit the current analysis or an independent VA layer in place. Loading the whole patch would
     /// reanalyze the existing sound even though its audio was not edited.
     enum LayerEdit {
         case enabled(Bool)
+        case synthesis(String, Bool)
         case phase(from: Int, to: Int)
         case sliders([AlchemyPatch.AnalysisSlider])
     }
 
     func editAnalysisLayer(_ edit: LayerEdit) async throws {
+        try await withAnalysisControls { try await $0.apply(edit) }
+    }
+
+    /// Keep a single view through multi-step replay. Each operation must
+    /// resolve its own live table because toggles can replace its rows.
+    func withAnalysisControls(_ operation: @MainActor (CombinedControls) async throws -> Void) async throws {
         let original = try viewTitle()
         guard peers.isEmpty, holdsTarget(), original == "Controls" || Self.editorZoomTitles.contains(original)
         else { throw Failure.unavailable("layer_context") }
@@ -89,11 +96,7 @@ extension AlchemyNative {
         do {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
             try controls.rememberScroll()
-            switch edit {
-            case .sliders(let changes): try await controls.applySliders(changes)
-            case .enabled(let enabled): try await controls.switchSource("a", to: enabled)
-            case .phase(let prior, let target): try await controls.setPhase(from: prior, to: target)
-            }
+            try await operation(controls)
         } catch {
             if holdsTarget() { try? await controls.restore(original) }
             throw error
@@ -107,6 +110,16 @@ extension AlchemyNative {
         var scroll: Double?
         var ax: AXHelpers.Runtime { native.runtime.ax }
         init(_ native: AlchemyNative) { self.native = native }
+
+        func apply(_ edit: LayerEdit) async throws {
+            switch edit {
+            case .sliders(let changes): try await applySliders(changes)
+            case .synthesis(let source, let enabled):
+                try await switchControl("Formant Synth On \(source.uppercased()):", to: enabled)
+            case .enabled(let enabled): try await switchSource("a", to: enabled)
+            case .phase(let prior, let target): try await setPhase(from: prior, to: target)
+            }
+        }
 
         func table() throws -> (AXUIElement, AXUIElement) {
             guard native.holdsTarget(), try native.viewTitle() == "Controls" else {
@@ -189,7 +202,10 @@ extension AlchemyNative {
         /// This first click already changes the sound, even if a subsequent
         /// file picker fails. Check the prior state before claiming the write.
         func switchSource(_ source: String, to enabled: Bool) async throws {
-            let name = "Source On \(source.uppercased()):"
+            try await switchControl("Source On \(source.uppercased()):", to: enabled)
+        }
+
+        func switchControl(_ name: String, to enabled: Bool) async throws {
             let button = try await control(name, role: kAXCheckBoxRole)
             guard case .success(.some(let prior)) = AXValueExtractors.extractButtonStateResult(button, runtime: ax), prior != enabled,
                   native.holdsTarget(), try native.presetName() == "Manual",
@@ -197,34 +213,7 @@ extension AlchemyNative {
             else { throw Failure.unavailable("combined_source_context") }
             native.submitted = true
             _ = AXHelpers.performAction(button, kAXPressAction, runtime: ax)
-            // Enabling a source asynchronously inserts its engine rows.
-            // Let Logic finish relayout before demanding the full table again.
-            // Never retry the action or proceed through a lost editor.
-            let deadline = ContinuousClock.now.advanced(by: .seconds(12))
-            let minimum = ContinuousClock.now.advanced(by: .milliseconds(1500))
-            while true {
-                try await Task.sleep(for: .milliseconds(250))
-                guard ProjectScore.foreground(native.pid, runtime: native.runtime) else {
-                    throw Failure.unavailable("combined_source_focus")
-                }
-                // A busy Logic can time out AXWindows while rebuilding this
-                // table. Only wait for that precise error. A positive report
-                // of a missing window is terminal, even on the first read.
-                let read: Result<[AXUIElement]?, AXHelpers.AXStatusError> =
-                    AXHelpers.getAttributeResult(native.app, kAXWindowsAttribute, runtime: ax)
-                switch read {
-                case .failure(let error) where error.raw == AXError.cannotComplete.rawValue:
-                    guard ContinuousClock.now < deadline else { throw Failure.unavailable("combined_source_timeout") }
-                    continue
-                case .success(.some(let windows)):
-                    guard windows.contains(where: { CFEqual($0, native.editor) }),
-                          windows.contains(where: { CFEqual($0, native.slot.physical.window) }) else {
-                        throw Failure.unavailable("combined_source_window_changed")
-                    }
-                default: throw Failure.unavailable("combined_source_windows_unavailable")
-                }
-                if ContinuousClock.now >= minimum { break }
-            }
+            try await native.waitForAlchemyLayout(context: "combined_source")
             // Source activation can rebuild the table. If the original row
             // survived, verify its identity, current label and value directly.
             // Otherwise locate it again without repeating the press.

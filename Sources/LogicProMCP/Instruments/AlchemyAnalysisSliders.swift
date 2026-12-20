@@ -13,7 +13,7 @@ extension AlchemyPatch {
     var analysisControls: [String: (label: String, initial: Int)] {
         guard let source = combinedSource, samplePaths.count == 2,
               fields["source.\(source).enabled"]?.text == "1" else { return [:] }
-        let descriptors = [
+        var descriptors = [
             ("spectral.level", "Spectral Volume", 7943),
             ("spectral.high_pass", "Spectral Low Cut", 0),
             ("spectral.low_pass", "Spectral High Cut", 10000),
@@ -23,6 +23,14 @@ extension AlchemyPatch {
             ("formant.analysis.centre", "Formant Ana Center", 0),
             ("formant.analysis.smooth", "Formant Ana Smooth", 5000),
         ]
+        if fields["source.\(source).formant.synthesis.enabled"]?.text == "1" {
+            descriptors += [
+                ("formant.synthesis.shift", "Formant Synth Shift", 5000),
+                ("formant.synthesis.size", "Formant Synth Size", 5000),
+                ("formant.synthesis.centre", "Formant Synth Center", 0),
+                ("formant.synthesis.select", "Formant Synth Vowel", 0),
+            ]
+        }
         var result: [String: (label: String, initial: Int)] = [:]
         for (suffix, name, initial) in descriptors {
             let id = "source.\(source)." + suffix
