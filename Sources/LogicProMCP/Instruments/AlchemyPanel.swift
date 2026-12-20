@@ -22,6 +22,9 @@ final class AlchemyPanel {
     private let app: AXUIElement
     private var editor: AXUIElement
     private var rebind: (@MainActor (AXUIElement) -> Bool)?
+    private var peers = [AlchemyPeer]()
+    private var target = ""
+    private var withdrewEditors = false
     private var returningFromFolder = false
     private let pid: pid_t
     private let saving: Bool
@@ -53,6 +56,7 @@ final class AlchemyPanel {
     static func complete(
         app: AXUIElement, editor: AXUIElement, pid: pid_t, url: URL, saving: Bool,
         runtime: AXLogicProElements.Runtime, keyboard: MIDITrackExportPanel.Keyboard? = nil,
+        peers: [AlchemyPeer] = [], target: String = "",
         rebind: (@MainActor (AXUIElement) -> Bool)? = nil,
         pause: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) },
         permitted: @escaping @MainActor () -> Bool
@@ -60,6 +64,8 @@ final class AlchemyPanel {
         let session = AlchemyPanel(app: app, editor: editor, pid: pid, saving: saving, runtime: runtime,
                                    keyboard: keyboard, pause: pause, permitted: permitted)
         do {
+            session.peers = peers
+            session.target = target
             session.rebind = rebind
             try await session.run(url: url)
         } catch {
@@ -204,7 +210,30 @@ final class AlchemyPanel {
             throw Refusal("panel_host_changed")
         }
         guard flag(app, kAXFrontmostAttribute) else { throw Refusal("panel_not_frontmost") }
-        let windows = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
+        let visible = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
+        let windows: [AXUIElement]
+        // Go to Folder can withdraw every floating editor. Only the
+        // independently retained sheet host and project may remain.
+        if let owned, let arrange, visible.count == 2,
+           visible.contains(where: { CFEqual($0, owned) }),
+           visible.contains(where: { CFEqual($0, arrange) }) {
+            if let sheet = try sheet(on: owned), try identifier(sheet) == "GoToWindow" {
+                withdrewEditors = true
+            }
+            windows = visible
+        } else {
+            if !peers.isEmpty, withdrewEditors, returningFromFolder, go != nil,
+               let owned, let arrange, let document,
+               visible.contains(where: { CFEqual($0, owned) }),
+               visible.contains(where: { CFEqual($0, arrange) }),
+               try sheet(on: owned) == nil, focused(owned),
+               try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true {
+                withdrewEditors = false
+                let editors = visible.filter { !CFEqual($0, owned) && !CFEqual($0, arrange) }
+                try AlchemyPeer.reconcile(peers, in: editors, target: target, ax: runtime.ax)
+            }
+            windows = try AlchemyPeer.withoutPeers(peers, in: visible, target: target, ax: runtime.ax)
+        }
         // The panel service may recreate the floating AX window when it
         // dismisses Go to Folder. Require the retained modal and project,
         // an observed navigation, and a newly corroborated instrument slot.

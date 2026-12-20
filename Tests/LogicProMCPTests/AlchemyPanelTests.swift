@@ -264,3 +264,39 @@ func alchemyPanelRejectsUncorroboratedEditorWithoutRebindingDuringCleanup(fault:
     #expect(!failure.submitted && !failure.uiRestored)
     #expect(f.submissions == 0 && f.cancellations == 0)
 }
+
+@MainActor @Test(arguments: ["same", "renamed", "linked", "missing", "duplicate", "foreign"])
+func alchemyPeerReconciliationRequiresEveryDistinctUnlinkedOwner(fault: String) throws {
+    let f = try AlchemyPanelFixture(saving: true)
+    defer { f.cleanup() }
+    let b = f.b
+    func editor(_ base: Int, _ name: String, linked: Bool = false) -> AXUIElement {
+        let win = b.element(base), instrument = b.element(base + 1)
+        let owner = b.element(base + 2), link = b.element(base + 3)
+        b.setRole(win, "AXWindow")
+        b.setAttribute(win, kAXTitleAttribute, name)
+        b.setRole(instrument, "AXStaticText")
+        b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+        b.setRole(owner, "AXStaticText")
+        b.setAttribute(owner, kAXValueAttribute, name)
+        b.setRole(link, "AXCheckBox")
+        b.setAttribute(link, kAXDescriptionAttribute, "link")
+        b.setAttribute(link, kAXValueAttribute, linked ? 1 : 0)
+        b.setChildren(win, [instrument, owner, link])
+        return win
+    }
+    let previous = editor(30, "Control")
+    let peer = try AlchemyPeer(previous, excluding: "Lead", ax: f.runtime.ax)
+    let next = editor(40, fault == "renamed" ? "Other" : "Control", linked: fault == "linked")
+    var editors = [editor(50, fault == "foreign" ? "Other" : "Lead")]
+    if fault != "missing" { editors.append(next) }
+    if fault == "duplicate" { editors.append(editor(60, "Control")) }
+    do {
+        try AlchemyPeer.reconcile([peer], in: editors, target: "Lead", ax: f.runtime.ax)
+        #expect(fault == "same")
+        #expect(CFEqual(peer.window, next))
+    } catch {
+        #expect(fault != "same")
+        #expect(CFEqual(peer.window, previous))
+    }
+}

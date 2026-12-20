@@ -20,9 +20,11 @@ final class AlchemyNative {
     let app: AXUIElement
     private(set) var editor: AXUIElement
     let openedEditor: Bool
+    private let peers: [AlchemyPeer]
 
     private init(slot: AlchemySlot, pid: pid_t, app: AXUIElement,
-                 editor: AXUIElement, opened: Bool) {
+                 editor: AXUIElement, opened: Bool, peers: [AlchemyPeer]) {
+        self.peers = peers
         self.slot = slot
         runtime = slot.physical.runtime
         self.pid = pid
@@ -53,7 +55,11 @@ final class AlchemyNative {
         }
         var found = visible.filter(candidate)
         let opened = found.isEmpty
-        guard visible.count == (opened ? 1 : 2), found.count <= 1 else { throw Failure.unavailable("other_editor_or_dialog") }
+        let extras = visible.filter { window in
+            !CFEqual(window, slot.physical.window) && !found.contains(where: { CFEqual(window, $0) })
+        }
+        let peers = try extras.map { try AlchemyPeer($0, excluding: slot.name, ax: runtime.ax) }
+        guard Set(peers.map(\.owner)).count == peers.count, found.count <= 1 else { throw Failure.unavailable("other_editor_or_dialog") }
         guard !opened || openEditor else { throw Failure.unavailable("open_editor_required") }
         var pressedOpen = false
         do {
@@ -74,7 +80,8 @@ final class AlchemyNative {
                     // Logic offers to change the global default on every accessibility
                     // open. Decline only this newly presented question, leaving both
                     // the global preference and the suppression checkbox untouched.
-                    let dialogs = current.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
+                    let shown = current.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
+                    let dialogs = try AlchemyPeer.withoutPeers(peers, in: shown, target: slot.name, ax: runtime.ax)
                     if !declinedPreference, dialogs.count == 2,
                        let alert = dialogs.first(where: { !CFEqual($0, slot.physical.window) }),
                        AXHelpers.getDescription(alert, runtime: runtime.ax) == "alert",
@@ -111,7 +118,7 @@ final class AlchemyNative {
             guard views.count == 1, let view = AXHelpers.getTitle(views[0], runtime: runtime.ax), !view.isEmpty else {
                 throw Failure.unavailable("editor_view_unknown")
             }
-            let source = AlchemyNative(slot: slot, pid: pid, app: app, editor: editor, opened: opened)
+            let source = AlchemyNative(slot: slot, pid: pid, app: app, editor: editor, opened: opened, peers: peers)
             if let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: runtime.ax),
                !CFEqual(focused, editor), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
                OperationTraceContext.claimDeadlineEffect("alchemy_focus_editor", rejectTaskCancellationWithoutContext: true) {
@@ -134,7 +141,7 @@ final class AlchemyNative {
                     let owned = current.filter(candidate)
                     if owned.count == 1, let editor = owned.first {
                         let cleanup = AlchemyNative(slot: slot, pid: pid, app: app,
-                            editor: editor, opened: true)
+                            editor: editor, opened: true, peers: peers)
                         restored = await cleanup.close()
                     }
                 }
@@ -151,13 +158,15 @@ final class AlchemyNative {
               let activity = try? AXLogicProElements.observedTransportActivity(in: slot.physical.window, runtime: runtime, checking: {}),
               !activity.isPlaying, !activity.isRecording,
               let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax) else { return false }
-        let visible = windows.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
+        let shown = windows.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
         // During the owned Go to Folder sheet, the panel driver separately
         // binds the exact project, sheet and panel. It will never submit the
         // setting until this editor returns and passes the full checks.
-        if panel, visible.count == 2, !visible.contains(where: { CFEqual($0, editor) }) {
-            return visible.contains { CFEqual($0, slot.physical.window) }
+        if panel, shown.count == 2, !shown.contains(where: { CFEqual($0, editor) }) {
+            return shown.contains { CFEqual($0, slot.physical.window) }
         }
+        guard let visible = try? AlchemyPeer.withoutPeers(peers, in: shown, target: slot.name, ax: runtime.ax)
+        else { return false }
         guard slot.matches(AXHelpers.getTitle(editor, runtime: runtime.ax)),
               case .success(let controls) = AXHelpers.childrenResult(editor, runtime: runtime.ax) else { return false }
         guard case .success(let projectChildren) = AXHelpers.childrenResult(slot.physical.window, runtime: runtime.ax),
@@ -262,7 +271,7 @@ final class AlchemyNative {
             filePanelRestored = false
             do {
                 try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: url,
-                    saving: saving, runtime: runtime, rebind: { candidate in
+                    saving: saving, runtime: runtime, peers: peers, target: slot.name, rebind: { candidate in
                         let previous = self.editor
                         self.editor = candidate
                         guard self.holdsTarget(panel: true), let name = try? self.presetName(),
@@ -292,7 +301,8 @@ final class AlchemyNative {
         _ = AXHelpers.performAction(buttons[0], kAXPressAction, runtime: runtime.ax)
         for _ in 0..<20 {
             if let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax),
-               windows.filter({ AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }).count == 1,
+               let remaining = try? AlchemyPeer.withoutPeers(peers, in: windows, target: slot.name, ax: runtime.ax),
+               remaining.filter({ AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }).count == 1,
                windows.contains(where: { CFEqual($0, slot.physical.window) }),
                ProjectScore.foreground(pid, runtime: runtime), slot.isCurrent() {
                 closeUnconfirmed = false
