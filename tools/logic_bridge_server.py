@@ -9,6 +9,10 @@ from pathlib import Path
 
 MAX_LINE = 2 * 1024 * 1024
 MAX_CLIENTS = 16
+IDLE_RECLAIM_SECONDS = 300
+FRAME_TIMEOUT = 8
+DRAIN_TIMEOUT = 8
+CAPACITY_MESSAGE = 'All bridge connections are in use. Close an idle client and reconnect.'
 
 class Broker:
     def __init__(self, child):
@@ -18,6 +22,7 @@ class Broker:
         self.clients = {}
         self.lock = threading.RLock()
         self.input_lock = threading.Lock()
+        self.refusals = threading.BoundedSemaphore(2)
         self.active = None
         self.initialization = None
         self.stopped = threading.Event()
@@ -26,7 +31,8 @@ class Broker:
 
     def drop(self, conn):
         with self.lock:
-            self.clients.pop(conn, None)
+            state = self.clients.pop(conn, None)
+            if state is not None: state['drained'].set()
         try: conn.shutdown(socket.SHUT_RDWR)
         except OSError: pass
         conn.close()
@@ -46,7 +52,7 @@ class Broker:
                     except BlockingIOError: continue
                     if sent == 0: raise OSError('client closed')
                     data = data[sent:]
-        except OSError: self.drop(conn)
+        except (OSError, ValueError): self.drop(conn)
 
     def error(self, conn, ident, message, code=-32001):
         self.emit(conn, dict(jsonrpc='2.0', id=ident, error=dict(code=code, message=message)))
@@ -68,6 +74,7 @@ class Broker:
                 if len(line) > 8 * MAX_LINE: raise ValueError('upstream response too large')
                 if not line.strip(): continue
                 obj = json.loads(line)
+                if not isinstance(obj, dict): raise ValueError('invalid upstream message')
                 if 'method' in obj:
                     if 'id' in obj:
                         self.send(dict(jsonrpc='2.0', id=obj['id'], error=dict(code=-32601, message='bridge advertises no client callbacks')))
@@ -76,10 +83,20 @@ class Broker:
                         for peer in peers: self.emit(peer, obj)
                 else: self.responses.put(obj, timeout=5)
         except (OSError, ValueError, queue.Full): pass
-        finally:
-            self.stopped.set()
-            with self.lock: peers = list(self.clients)
-            for peer in peers: self.drop(peer)
+        finally: self.close()
+
+    def cached_initialize(self, conn, request):
+        with self.lock:
+            if self.initialization is None: return False
+            protocol, result = self.initialization
+            matches = request['params']['protocolVersion'] == protocol
+            if matches and conn in self.clients:
+                self.clients[conn]['initialized'] = True
+        if matches:
+            self.emit(conn, dict(result, id=request['id']))
+        else:
+            self.error(conn, request['id'], 'bridge protocol differs from active session', -32602)
+        return True
 
     def dispatch(self):
         sequence = 0
@@ -87,87 +104,184 @@ class Broker:
             while not self.stopped.is_set():
                 try: conn, request = self.requests.get(timeout=.25)
                 except queue.Empty: continue
-                with self.lock:
-                    if conn not in self.clients: continue
-                if request['method'] == 'initialize' and self.initialization is not None:
-                    protocol, result = self.initialization
-                    if request.get('params', {}).get('protocolVersion') != protocol:
-                        self.error(conn, request['id'], 'bridge protocol differs from active session', -32602)
-                    else:
-                        with self.lock:
-                            if conn in self.clients: self.clients[conn]['initialized'] = True
-                        self.emit(conn, dict(result, id=request['id']))
-                    continue
                 sequence += 1
-                upstream_id = 'broker_'+str(sequence)
-                forwarded = dict(request, id=upstream_id)
-                if request['method'] == 'initialize':
-                    forwarded['params'] = dict(request.get('params', {}), capabilities={})
-                with self.lock:
-                    state = self.clients.get(conn)
-                    if state is None: continue
-                    if request['id'] in state['cancelled']:
-                        state['cancelled'].discard(request['id'])
-                        self.error(conn, request['id'], 'request cancelled before dispatch; no action sent', -32800)
-                        continue
-                    self.active = (conn, request['id'], upstream_id)
-                self.send(forwarded)
-                while not self.stopped.is_set():
-                    try: response = self.responses.get(timeout=.25)
-                    except queue.Empty: continue
-                    if response.get('id') != upstream_id: continue
-                    if request['method'] == 'initialize' and 'result' in response:
-                        self.initialization = (request.get('params', {}).get('protocolVersion'), response)
-                        with self.lock:
-                            if conn in self.clients: self.clients[conn]['initialized'] = True
-                        self.send(dict(jsonrpc='2.0', method='notifications/initialized'))
-                    self.emit(conn, dict(response, id=request['id']))
-                    break
-                with self.lock: self.active = None
-        except (OSError, ValueError): self.stopped.set()
-
-    def client(self, conn):
-        try:
-            stream = conn.makefile('rb')
-            while not self.stopped.is_set():
-                line = stream.readline(MAX_LINE+1)
-                if not line or len(line) > MAX_LINE: break
                 try:
-                    request = json.loads(line)
-                    if not isinstance(request, dict) or not isinstance(request.get('method'), str): raise ValueError()
-                    if 'id' in request and (isinstance(request['id'], bool) or not isinstance(request['id'], (int, str))): raise ValueError()
-                except (ValueError, UnicodeDecodeError):
-                    self.error(conn, None, 'invalid JSON-RPC request', -32600)
-                    continue
-                method = request['method']
-                if 'id' not in request:
-                    with self.lock: active = self.active
-                    if method == 'notifications/cancelled':
-                        ident = request.get('params', {}).get('requestId')
-                        if not isinstance(ident, (int, str)): continue
-                        if active is not None and active[0] is conn and ident == active[1]:
-                            self.send(dict(request, params=dict(request['params'], requestId=active[2])))
-                        else:
-                            with self.lock:
-                                state = self.clients.get(conn)
-                                if state is not None:
-                                    if len(state['cancelled']) < 64: state['cancelled'].add(ident)
-                    continue
-                with self.lock: initialized = self.clients.get(conn, {}).get('initialized', False)
-                if not initialized and method != 'initialize':
-                    self.error(conn, request['id'], 'initialize this client before calling the server')
-                    continue
-                try: self.requests.put_nowait((conn, request))
-                except queue.Full: self.error(conn, request['id'], 'bridge queue full; request was not sent')
-        except OSError: pass
+                    self.dispatch_one(conn, request, 'broker_'+str(sequence))
+                finally:
+                    with self.lock:
+                        self.active = None
+                        state = self.clients.get(conn)
+                        if state is not None:
+                            state['pending'] -= 1
+                            state['idle_since'] = time.monotonic()
+                            if not state['pending']: state['drained'].set()
+        except (OSError, ValueError): pass
+        finally: self.close()
+
+    @staticmethod
+    def disconnected(conn):
+        # EOF can reach the kernel before the reader gets a turn. Check again
+        # at dispatch without consuming any data belonging to the next frame.
+        try: return not conn.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT)
+        except BlockingIOError: return False
+        except OSError: return True
+
+    def dispatch_one(self, conn, request, upstream_id):
+        initialize = request['method'] == 'initialize'
+        if initialize and self.cached_initialize(conn, request): return
+        forwarded = dict(request, id=upstream_id)
+        if initialize:
+            forwarded['params'] = dict(request['params'], capabilities={})
+        with self.lock:
+            state = self.clients.get(conn)
+            if state is None: return
+            cancelled = request['id'] in state['cancelled']
+            state['cancelled'].discard(request['id'])
+            # Half-close can drain a handshake or an already attempted action.
+            # Never start a queued action after observing a disconnect.
+            if not initialize and (state['eof'] or self.disconnected(conn)): cancelled = True
+            if not cancelled: self.active = (conn, request['id'], upstream_id)
+        if cancelled:
+            self.error(conn, request['id'], 'request cancelled before dispatch; no action sent', -32800)
+            return
+        self.send(forwarded)
+        while not self.stopped.is_set():
+            try: response = self.responses.get(timeout=.25)
+            except queue.Empty: continue
+            if response.get('id') != upstream_id: continue
+            if initialize and 'result' in response:
+                self.send(dict(jsonrpc='2.0', method='notifications/initialized'))
+                with self.lock:
+                    self.initialization = (request['params']['protocolVersion'], response)
+                    if conn in self.clients: self.clients[conn]['initialized'] = True
+            self.emit(conn, dict(response, id=request['id']))
+            return
+
+    def receive(self, conn, state, line):
+        try:
+            request = json.loads(line)
+            if not isinstance(request, dict) or not isinstance(request.get('method'), str): raise ValueError()
+            if 'id' in request and type(request['id']) not in (int, str): raise ValueError()
+        except (ValueError, RecursionError):
+            self.error(conn, None, 'invalid JSON-RPC request', -32600)
+            return
+        method = request['method']
+        params = request.get('params')
+        if 'id' not in request:
+            if method == 'notifications/cancelled' and isinstance(params, dict):
+                ident = params.get('requestId')
+                if type(ident) not in (int, str): return
+                with self.lock:
+                    active = self.active
+                    if active is None or active[0] is not conn or ident != active[1]:
+                        if len(state['cancelled']) < 64: state['cancelled'].add(ident)
+                        return
+                self.send(dict(request, params=dict(params, requestId=active[2])))
+            return
+        if method == 'initialize':
+            if not isinstance(params, dict) or not isinstance(params.get('protocolVersion'), str):
+                self.error(conn, request['id'], 'initialize requires a protocol version', -32602)
+                return
+            # A reconnect does not have to queue behind a long render.
+            if self.cached_initialize(conn, request): return
+        elif not state['initialized']:
+            self.error(conn, request['id'], 'initialize this client before calling the server')
+            return
+        with self.lock:
+            if conn not in self.clients: return
+            try:
+                self.requests.put_nowait((conn, request))
+                state['pending'] += 1
+                state['drained'].clear()
+                return
+            except queue.Full: pass
+        self.error(conn, request['id'], 'bridge queue full; request was not sent')
+
+    def client(self, conn, state):
+        buffer = bytearray()
+        try:
+            while not self.stopped.is_set():
+                timeout = FRAME_TIMEOUT if buffer else None
+                if not select.select([conn], [], [], timeout)[0]:
+                    # Don't discard previously accepted work just because
+                    # this client's next frame has stalled.
+                    with self.lock:
+                        if state['pending']: continue
+                    break
+                # Admission cannot evict this peer between reading bytes and
+                # accounting for them. Keep partial frames busy until complete.
+                with self.lock:
+                    if conn not in self.clients: break
+                    try: chunk = conn.recv(65536, socket.MSG_DONTWAIT)
+                    except BlockingIOError: continue
+                    if not chunk:
+                        state['eof'] = True
+                        break
+                    state['reading'] = True
+                buffer.extend(chunk)
+                while (end := buffer.find(b'\n')) != -1:
+                    if end >= MAX_LINE: return
+                    self.receive(conn, state, buffer[:end])
+                    del buffer[:end+1]
+                if len(buffer) >= MAX_LINE: return
+                with self.lock:
+                    state['reading'] = bool(buffer)
+                    state['idle_since'] = time.monotonic()
+            # An EOF with only queued actions releases its slot immediately.
+            # Drain a pending initialization or an already-started response.
+            with self.lock:
+                active = self.active is not None and self.active[0] is conn
+                drain = state['eof'] and state['pending'] and (not state['initialized'] or active)
+            if drain: state['drained'].wait(DRAIN_TIMEOUT)
+        except (OSError, ValueError): pass
         finally: self.drop(conn)
 
+    def refuse_capacity(self, conn, read_request):
+        # Bound handshake readers separately so stalled excess clients cannot
+        # block accept() or create arbitrarily many threads.
+        ident = None
+        try:
+            conn.settimeout(1)
+            if read_request:
+                with conn.makefile('rb') as stream:
+                    line = stream.readline(MAX_LINE+1)
+                if len(line) <= MAX_LINE:
+                    request = json.loads(line)
+                    if isinstance(request, dict) and type(request.get('id')) in (str, int):
+                        ident = request['id']
+        except (OSError, ValueError, RecursionError): pass
+        try:
+            error = dict(jsonrpc='2.0', id=ident, error=dict(code=-32001, message=CAPACITY_MESSAGE))
+            conn.sendall((json.dumps(error)+'\n').encode())
+        except OSError: pass
+        finally:
+            conn.close()
+            if read_request: self.refusals.release()
+
     def accept(self, conn):
+        victim = None
         with self.lock:
             if len(self.clients) >= MAX_CLIENTS:
-                conn.close(); return
-            self.clients[conn] = dict(initialized=False, write_lock=threading.Lock(), cancelled=set())
-        threading.Thread(target=self.client, args=(conn,), daemon=True).start()
+                cutoff = time.monotonic() - IDLE_RECLAIM_SECONDS
+                idle = [peer for peer, state in self.clients.items()
+                        if not state['pending'] and not state['reading'] and not state['write_lock'].locked()
+                        and state['idle_since'] <= cutoff and not select.select([peer], [], [], 0)[0]]
+                if idle:
+                    victim = min(idle, key=lambda peer: self.clients[peer]['idle_since'])
+                    del self.clients[victim]
+            admitted = len(self.clients) < MAX_CLIENTS
+            if admitted:
+                state = dict(initialized=False, write_lock=threading.Lock(), cancelled=set(),
+                             idle_since=time.monotonic(), reading=False, pending=0,
+                             drained=threading.Event(), eof=False)
+                self.clients[conn] = state
+        if victim is not None: self.drop(victim)
+        if admitted:
+            threading.Thread(target=self.client, args=(conn, state), daemon=True).start()
+        elif self.refusals.acquire(blocking=False):
+            threading.Thread(target=self.refuse_capacity, args=(conn, True), daemon=True).start()
+        else:
+            self.refuse_capacity(conn, False)
 
     def close(self):
         self.stopped.set()

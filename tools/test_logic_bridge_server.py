@@ -1,4 +1,4 @@
-import json, os, socket, subprocess, sys, tempfile, threading, time, unittest
+import json, os, select, socket, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 
 FAKE = '''import json,sys,time,os
@@ -8,21 +8,30 @@ for line in sys.stdin:
  if 'id' not in r: continue
  count+=1
  if r['method']=='crash': sys.exit(3)
+ if r['method']=='hold':
+  open(os.environ['MARKER'],'a').write('hold\\n')
+  end=time.monotonic()+10
+  while not os.path.exists(os.environ['MARKER']+'.release') and time.monotonic()<end:
+   time.sleep(.01)
+ if r['method']=='write':
+  open(os.environ['MARKER'],'a').write('write\\n')
  if r['method']=='slow':
   open(os.environ['MARKER'],'a').write('once\\n'); time.sleep(.3)
  if r['method']=='initialize': result={'protocolVersion':'2025-03-26','capabilities':{},'serverInfo':{'name':'fixture','version':'1'}}
  else: result={'count':count,'pid':os.getpid(),'value':r.get('params')}
  print(json.dumps({'jsonrpc':'2.0','id':r['id'],'result':result}),flush=True)
 '''
-class BrokerTests(unittest.TestCase):
+class BrokerCase(unittest.TestCase):
+ def server_command(self):
+  return [sys.executable,str(Path(__file__).with_name('logic_bridge_server.py'))]
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory(prefix='lmp-'); self.root=Path(self.tmp.name)
   fake=self.root/'fake';fake.write_text('#!'+sys.executable+'\n'+FAKE);fake.chmod(0o700)
   self.env=dict(os.environ,LOGIC_MCP_BRIDGE_DIR=str(self.root),LOGIC_MCP_EXECUTABLE=str(fake),MARKER=str(self.root/'marker'))
-  self.p=subprocess.Popen([sys.executable,str(Path(__file__).with_name('logic_bridge_server.py'))],env=self.env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  self.p=subprocess.Popen(self.server_command(),env=self.env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
   self.assertEqual(self.p.stdout.readline().strip(),b'shared bridge ready'); self.connections=[]
  def tearDown(self):
-  for c,_ in self.connections:c.close()
+  for c,f in self.connections:f.close();c.close()
   self.p.terminate();self.p.communicate(timeout=8); self.tmp.cleanup()
  def connect(self,init=True):
   c=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);c.settimeout(4);c.connect(str(self.root/'bridge.sock'))
@@ -33,6 +42,7 @@ class BrokerTests(unittest.TestCase):
   return c,f
  def send(self,c,m,i,p=None):c.sendall((json.dumps(dict(jsonrpc='2.0',method=m,id=i,params=p or {}))+'\n').encode())
  def recv(self,f):return json.loads(f.readline())
+class BrokerTests(BrokerCase):
  def test_duplicate_start_preserves_live_socket_and_pid(self):
   pid_path = self.root / 'bridge.pid'
   socket_path = self.root / 'bridge.sock'
@@ -105,4 +115,203 @@ class RelayTests(unittest.TestCase):
    p=subprocess.Popen([sys.executable,str(Path(__file__).with_name('logic_bridge_relay.py'))],env=dict(os.environ,LOGIC_MCP_BRIDGE_DIR=directory),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
    out,err=p.communicate(b'hello\n',timeout=5);thread.join(4)
    self.assertEqual((p.returncode,out,err),(0,b'world\n',b''));self.assertEqual(seen,[b'hello\n'])
-if __name__=='__main__':unittest.main()
+
+
+INIT = dict(jsonrpc='2.0', method='initialize', id='handshake',
+            params=dict(protocolVersion='2025-03-26', capabilities={},
+                        clientInfo=dict(name='test', version='1')))
+FRAME = (json.dumps(INIT)+'\n').encode()
+
+
+class RelayCase(BrokerCase):
+    def relay(self):
+        process = subprocess.Popen(
+            [sys.executable, str(Path(__file__).with_name('logic_bridge_relay.py'))],
+            env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        def close():
+            if process.poll() is None: process.terminate()
+            process.communicate(timeout=3)
+
+        self.addCleanup(close)
+        return process
+
+    def handshake(self):
+        process = self.relay()
+        process.stdin.write(FRAME)
+        process.stdin.flush()
+        self.assertTrue(select.select([process.stdout], [], [], 3)[0])
+        self.assertIn('result', self.recv(process.stdout))
+        return process
+
+
+class ConnectionTests(RelayCase):
+    def test_piped_initialize_waits_for_response_and_cached_reconnect(self):
+        for _ in range(2):
+            process = self.relay()
+            out, err = process.communicate(FRAME, timeout=4)
+            self.assertEqual((process.returncode, err), (0, b''))
+            reply = json.loads(out)
+            self.assertEqual(reply['id'], INIT['id'])
+            self.assertIn('result', reply)
+        client, replies = self.connect()
+        self.send(client, 'echo', 4)
+        self.assertEqual(self.recv(replies)['result']['count'], 2)
+
+    def test_malformed_initialization_cannot_disable_new_connections(self):
+        for _ in range(2):
+            client, replies = self.connect(False)
+            for params in [None, [], 'wrong', {}, dict(protocolVersion=None)]:
+                client.sendall((json.dumps(dict(INIT, params=params))+'\n').encode())
+                self.assertEqual(self.recv(replies)['error']['code'], -32602)
+            client.sendall(b'{"method":"notifications/cancelled","params":null}\n')
+            client.sendall(FRAME)
+            self.assertIn('result', self.recv(replies))
+        client, replies = self.connect()
+        self.send(client, 'echo', 8)
+        self.assertEqual(self.recv(replies)['result']['count'], 2)
+
+    def test_capacity_returns_matching_refusal_and_keeps_recent_clients(self):
+        clients = [self.connect() for _ in range(16)]
+        process = self.relay()
+        out, _ = process.communicate(FRAME, timeout=3)
+        reply = json.loads(out)
+        self.assertEqual(reply['id'], INIT['id'])
+        self.assertEqual(reply['error']['code'], -32001)
+        self.assertIn('connections are in use', reply['error']['message'])
+        for client, replies in clients:
+            self.send(client, 'echo', 1)
+            self.assertIn('result', self.recv(replies))
+
+    def test_eof_with_an_unanswered_handshake_is_nonzero(self):
+        # Exercise the relay with the old broker's silent capacity behavior.
+        with tempfile.TemporaryDirectory(prefix='lmr-') as root:
+            self.env['LOGIC_MCP_BRIDGE_DIR'] = root
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+                listener.bind(str(Path(root) / 'bridge.sock'))
+                listener.listen(1)
+                listener.settimeout(3)
+                client = self.relay()
+                client.stdin.write(FRAME)
+                client.stdin.close()
+                client.stdin = None
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(3)
+                    with peer.makefile('rb') as requests:
+                        self.assertEqual(requests.read(), FRAME)
+                out, err = client.communicate(timeout=3)
+                self.assertNotEqual(client.returncode, 0)
+                self.assertEqual(out, b'')
+                self.assertIn(b'Reconnect', err)
+                self.assertFalse(select.select([listener], [], [], 0)[0])
+
+    def test_upstream_exit_is_not_silent_or_retried_by_relay(self):
+        process = self.handshake()
+        process.stdin.write(b'{"jsonrpc":"2.0","id":3,"method":"crash"}\n')
+        process.stdin.flush()
+        self.assertNotEqual(process.wait(timeout=3), 0)
+        out, err = process.communicate(timeout=3)
+        self.assertEqual(out, b'')
+        self.assertIn(b'check the project', err)
+        self.p.wait(timeout=3)
+
+
+class PressureCase(RelayCase):
+    frame_timeout = 8
+
+    def server_command(self):
+        # Keep the production limit. Accelerate the idle period and, for
+        # the stalled-frame case, the inter-fragment deadline.
+        code = ('import logic_bridge_server as bridge; '
+                'bridge.IDLE_RECLAIM_SECONDS = .35; '
+                f'bridge.FRAME_TIMEOUT = {self.frame_timeout}; bridge.main()')
+        self.env['PYTHONPATH'] = str(Path(__file__).resolve().parent)
+        return [sys.executable, '-c', code]
+
+    def start_hold(self):
+        client, replies = self.connect()
+        self.send(client, 'hold', 6)
+        deadline = time.monotonic() + 2
+        while not (self.root / 'marker').exists() and time.monotonic() < deadline:
+            time.sleep(.01)
+        self.assertTrue((self.root / 'marker').exists())
+        return replies
+
+
+class StalledFrameTests(PressureCase):
+    frame_timeout = .1
+
+    def test_stalled_fragment_does_not_discard_an_earlier_queued_write(self):
+        active = self.start_hold()
+        queued, waiting = self.connect()
+        self.send(queued, 'write', 7)
+        queued.sendall(b'[]\n{')
+        self.assertEqual(self.recv(waiting)['error']['code'], -32600)
+        time.sleep(.35)
+        (self.root / 'marker.release').touch()
+        self.assertEqual(self.recv(active)['id'], 6)
+        self.assertEqual(self.recv(waiting)['id'], 7)
+        self.assertEqual(waiting.readline(), b'')
+        self.assertEqual((self.root / 'marker').read_text(), 'hold\nwrite\n')
+
+
+class PressureTests(PressureCase):
+    def test_pressure_evicts_only_oldest_idle_clients(self):
+        active = self.start_hold()
+        queued, waiting = self.connect()
+        self.send(queued, 'write', 7)
+        # An immediate parse error proves the preceding request was queued.
+        queued.sendall(b'[]\n')
+        self.assertEqual(self.recv(waiting)['error']['code'], -32600)
+        partial = self.handshake()
+        partial.stdin.write(b'[]\n{"jsonrpc":')
+        partial.stdin.flush()
+        self.assertTrue(select.select([partial.stdout], [], [], 2)[0])
+        self.assertEqual(self.recv(partial.stdout)['error']['code'], -32600)
+
+        oldest = self.handshake()
+        idle = [self.connect() for _ in range(12)]
+        time.sleep(.45)
+        # 17th through 20th clients use the real relay and handshake while
+        # the single upstream remains blocked in its first action.
+        fresh = [self.handshake() for _ in range(4)]
+        self.assertNotEqual(oldest.wait(timeout=3), 0)
+        out, err = oldest.communicate(timeout=3)
+        self.assertEqual(out, b'')
+        self.assertIn(b'Reconnect', err)
+        for _, replies in idle[:3]:
+            self.assertEqual(replies.readline(), b'')
+        partial.stdin.write(b'"2.0","method":"echo","id":8}\n')
+        partial.stdin.flush()
+        (self.root / 'marker.release').touch()
+        self.assertEqual(self.recv(active)['id'], 6)
+        self.assertEqual(self.recv(waiting)['id'], 7)
+        self.assertTrue(select.select([partial.stdout], [], [], 2)[0])
+        self.assertEqual(self.recv(partial.stdout)['id'], 8)
+        self.assertEqual((self.root / 'marker').read_text(), 'hold\nwrite\n')
+        for client in fresh:
+            client.stdin.write(b'{"jsonrpc":"2.0","method":"echo","id":10}\n')
+            client.stdin.flush()
+            self.assertTrue(select.select([client.stdout], [], [], 2)[0])
+            self.assertEqual(self.recv(client.stdout)['id'], 10)
+
+    def test_disconnect_abandons_queued_write_before_dispatch(self):
+        active = self.start_hold()
+        queued, waiting = self.connect()
+        self.send(queued, 'write', 7)
+        queued.sendall(b'[]\n')
+        self.assertEqual(self.recv(waiting)['error']['code'], -32600)
+        queued.shutdown(socket.SHUT_RDWR)
+        waiting.close()
+        queued.close()
+        next_client, replies = self.connect()
+        self.send(next_client, 'echo', 8)
+        (self.root / 'marker.release').touch()
+        self.assertEqual(self.recv(active)['id'], 6)
+        self.assertEqual(self.recv(replies)['result']['count'], 3)
+        self.assertEqual((self.root / 'marker').read_text(), 'hold\n')
+
+
+if __name__ == '__main__':
+    unittest.main()
