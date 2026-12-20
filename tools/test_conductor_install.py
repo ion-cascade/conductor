@@ -1,6 +1,8 @@
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -45,6 +47,40 @@ class ReleaseSelectionTests(unittest.TestCase):
         self.assertEqual({"current": "0.5.0", "previous": "1.0.0"}, install.read_state(self.root))
         self.assertEqual(0o700, os.stat(self.root / "conductor").st_mode & 0o777)
         self.assertTrue((self.root / "releases/1.0.0/share/SETUP.md").is_file())
+
+    def test_real_bounce_helper_starts_from_the_installed_share(self):
+        # Use the actual checkout, independent of the synthetic SHARE_FILES fixture.
+        # Only the Swift build is mocked. Isolate imports from the source tree
+        # and developer site packages so a missing installed module cannot hide.
+        source = Path(install.__file__).resolve().parent.parent
+        version = install.read_manifest(source)
+        (self.root / "LogicProMCP").touch()
+        with patch.object(install.subprocess, "run"), patch.object(
+            install.subprocess, "check_output", side_effect=[str(self.root), version]
+        ):
+            install.install(self.root, source, None)
+        release = install.release_directory(self.root, version)
+        share = Path(install.runtime_environment(self.root, release)["LOGIC_PRO_MCP_SHARE_DIR"])
+        result = subprocess.run(
+            [sys.executable, "-E", "-S", "-B", "logic_bounce.py", "--help"],
+            cwd=share, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("--target-path", result.stdout)
+        self.assertEqual(
+            (source / "Scripts/logic_ui_labels.py").read_bytes(),
+            (share / "logic_ui_labels.py").read_bytes(),
+        )
+
+    def test_missing_bounce_labels_refuses_update_before_build(self):
+        self.stage("0.5.0")
+        source = self.source("1.0.0")
+        (source / "Scripts/logic_ui_labels.py").unlink(missing_ok=True)
+        with patch.object(install.subprocess, "run") as build:
+            with self.assertRaisesRegex(install.InstallError, r"Scripts/logic_ui_labels\.py"):
+                install.install(self.root, source, None)
+            build.assert_not_called()
+        self.assertEqual("0.5.0", install.read_state(self.root)["current"])
 
     def test_failed_version_check_keeps_previous_selection(self):
         self.stage("0.5.0")

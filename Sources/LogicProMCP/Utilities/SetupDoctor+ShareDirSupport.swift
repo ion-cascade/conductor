@@ -10,6 +10,7 @@ extension SetupDoctor {
         "logic_bounce.py",
         "logic_bounce_ui.py",
         "logic_ui_jxa.py",
+        "logic_ui_labels.py",
         "logic_input_source.py",
         // #427: shared dependency of the bounce/export helpers. Listed here so the
         // runtime share-dir completeness probe DETECTS an install that dropped it
@@ -18,7 +19,16 @@ extension SetupDoctor {
     ]
 
 
-    static func productionShareDirProbe() -> ShareDirProbe {
+    static func productionShareDirProbe(
+        launchEnvironment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> ShareDirProbe {
+        // The managed launcher binds both paths to the selected release.
+        // An unrelated registration or Homebrew copy cannot vouch for it.
+        if let binary = launchEnvironment["LOGIC_MCP_EXECUTABLE"], binary.hasPrefix("/"),
+           let share = launchEnvironment["LOGIC_PRO_MCP_SHARE_DIR"], share.hasPrefix("/") {
+            return probeShareDir(path: share, source: "managed_env")
+                ?? .invalid(path: share, source: "managed_env")
+        }
         if case let .registered(_, environment) = readProductionClaudeRegistration(),
            let shareDir = environment["LOGIC_PRO_MCP_SHARE_DIR"],
            !shareDir.isEmpty,

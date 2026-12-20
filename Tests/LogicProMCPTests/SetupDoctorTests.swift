@@ -573,6 +573,29 @@ private func issue26RepositoryRootURL() -> URL {
 
 // MARK: - Install-source classification
 
+@Test func testDoctorManagedShareRequiresBounceLabels() throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent("managed-\(UUID().uuidString)")
+    let share = root.appendingPathComponent("share")
+    let environment = [
+        "LOGIC_MCP_EXECUTABLE": root.appendingPathComponent("bin/LogicProMCP").path,
+        "LOGIC_PRO_MCP_SHARE_DIR": share.path,
+    ]
+    try fm.createDirectory(at: share, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: root) }
+    for file in SetupDoctor.expectedShareDirFiles where file != "logic_ui_labels.py" {
+        try Data().write(to: share.appendingPathComponent(file))
+    }
+    let missing = SetupDoctor.productionShareDirProbe(launchEnvironment: environment)
+    #expect(missing == .missing(path: share.path, source: "managed_env", files: ["logic_ui_labels.py"]))
+    try Data().write(to: share.appendingPathComponent("logic_ui_labels.py"))
+    let complete = SetupDoctor.productionShareDirProbe(launchEnvironment: environment)
+    #expect(complete == .complete(path: share.path, source: "managed_env"))
+    try fm.removeItem(at: share)
+    let absent = SetupDoctor.productionShareDirProbe(launchEnvironment: environment)
+    #expect(absent == .invalid(path: share.path, source: "managed_env"))
+}
+
 @Test func testDoctorUpdateAndShareDirRemediationUsesInstallSource() throws {
     let cases: [(
         source: SetupDoctor.InstallSource,
