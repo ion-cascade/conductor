@@ -28,13 +28,15 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 ## Factory readback
 
+The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
+
 The table separates native reopen checks from the library preflight. A preset must match its revision, controls, routing and source media. Logic can add browser tags during indexing. Conductor checks sound identity separately and keeps the complete snapshot for write authorization.
 
 <!-- results -->
 | Preset | Reopen check |
 | --- | --- |
 | **Another Time-Lapse** · Arpeggiated, v166 | 785 parameters matched. Mix passed. |
-| **Arp Voyage** · Arpeggiated, v166 | 687 parameters matched. Mix flagged at 260 → 390 Hz. Solo also flagged. |
+| **Arp Voyage** · Arpeggiated, v166 | 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. |
 | **Coal Scuttler** · Arpeggiated, v166 | 651 parameters matched. Mix passed. |
 | **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
@@ -71,7 +73,7 @@ Logic listed 564 automation entries. A patch contains only the modules it uses. 
 
 **Controls view.** A separate live read returned all 470 rows of the test patch unchanged after reopening and reconnecting. Native sliders independently confirmed the edited noise tuning, FX send and two morph coordinates after reopening. The paired bounces measured −24.974 and −24.975 dBFS RMS at 130 Hz.
 
-**Arp Voyage.** Three consecutive exports of the same patch without another reopen peaked at 130 Hz. The earlier isolated pair peaked at 260 and 130 Hz. This discrepancy remains open.
+**Arp Voyage.** The first isolated pair peaked at 260 and 130 Hz. Both contained the fundamental and its second harmonic. In the first bounce the 130 Hz bin sat 0.62 dB below the 260 Hz bin. A fresh factory load matched the prior snapshot and all 687 originally reported values. The new build exposed 139 additional controls. All 826 values, routes and the sound fingerprint matched across reopening and reconnecting. Five solo exports before and five after peaked at 130 Hz. All 25 cross-session comparisons passed. The earlier peak shift remains unexplained.
 
 [Apple’s import guide](https://support.apple.com/en-am/guide/logicpro/lgsi440c233a/mac) describes the import browser. A drop onto an individual synthesis engine cannot establish support for combined analysis. If Logic rewrites a spectral asset, keep the original. Read the new identity separately and compare audio before relying on the result.
 
