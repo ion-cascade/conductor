@@ -25,7 +25,7 @@ Every tool in `tools/list` advertises an `outputSchema`. Mixed command tools adv
 | `logic_transport` | play, stop, record, locate, tempo, cycle, metronome, count-in, autopunch |
 | `logic_tracks` | create, select, rename, delete, duplicate, arm/arm_only, mute, solo, automation, set instrument, library scans |
 | `logic_mixer` | volume, pan, master volume, mixer strip reads, guarded legacy plugin insertion, verified output assignment |
-| `logic_plugins` | verified stock-plugin inventory, exact-slot insertion, verified parameter write/readback |
+| `logic_plugins` | stock plug-in inventory, exact-slot insertion, verified parameter edits, [Alchemy sound design](#alchemy-sound-design) and [Retro Synth](#retro-synth-sound-design) |
 | `logic_midi` | send notes/CC/SysEx/MMC, import/export track MIDI, read exported notes, step input, create/list virtual ports |
 | `logic_edit` | undo, redo, cut, copy, paste, quantize, split, join, bounce-in-place, normalize, duplicate |
 | `logic_navigate` | bars, markers, zoom, view toggles |
@@ -238,9 +238,11 @@ For `set_volume`, `set_pan` and `set_output_verified`, a physical `mix_` referen
 
 This is the stock-plugin inventory, parameter-read and verified apply-back surface.
 
-For every `logic_plugins` command, `track` is the zero-based Arrange track-header index, not the Mixer strip ordinal. `get_inventory` reports the observed `track_name` and `mixer_strip_index`; the latter is a read-only diagnostic, not a mutation selector. Aux strips can make these indices differ: if Bass is Arrange track 9 and Mixer strip 11, use `track: 9` for inventory and writes. Clients that previously compensated for the indexing bug by passing 11 must switch to 9. A `plugin_insert_ref` binds the observed Arrange identity, physical insert slot and occupied plugin identity (or a verified empty slot), rather than the Mixer ordinal; unreadable or incomplete inventory does not issue usable insert references.
+For commands that accept `track`, use the zero-based Arrange track-header index. `get_inventory` reports the observed `track_name` and a read-only `mixer_strip_index`. Aux strips can make these indices differ. If Bass is Arrange track 9 and Mixer strip 11, use `track` set to 9 for inventory and writes. A `plugin_insert_ref` binds the Arrange identity, physical slot and occupied plug-in identity or verified empty slot. Incomplete or unreadable inventory cannot supply a usable insert reference.
 
-Flow:
+[Alchemy commands](#alchemy-sound-design) use the selected track’s reference for live operations.
+
+The insert workflow has three steps.
 
 1. `get_inventory` reads the target track's plugin insert slots.
 2. `insert_verified` inserts an allowlisted stock plugin into an explicit physical slot and verifies post-write inventory.
@@ -705,3 +707,21 @@ For an ordinary 5.1 surround project, `bounce_settings.channel_layout:"5.1"` ext
 ## Retro Synth sound design
 
 `logic_plugins.get_retro_synth_state`, `initialize_retro_synth` and `set_retro_synth_parameter` bind a saved project and selected Retro Synth track through fresh references. Keep one unlinked Retro Synth Controls window open while editing. The read command accepts `open_editor:true` to open and retain that window explicitly; subsequent calls reuse it. A closed window without that option, or an existing graphical Editor, is refused before acquisition. A preparation read reports `editor_opened:true`, `ui_restored:false`, `editor_retained:true` and `ui_policy_satisfied:true`; reuse reports `editor_opened:false`, `editor_closed:false` and `ui_restored:true`. To finish before export, pass `close_editor:true` on a state read: it returns the native state and closes the bound Controls window, reporting `editor_closed:true`, `editor_retained:false` and `ui_restored:false`. The open and close flags cannot both be true. `enabled` is read from the physically bound Inspector instrument-slot bypass checkbox (`enabled_source:ax_bound_instrument_slot_bypass`). Readable editor power values must agree; an editor button without a value never supplies a guessed state. The bounded English Logic 13.0 build 7801 Analog / LP 24dB Lush profile exposes 22 oscillator, filter, envelope and LFO parameters. Writes require the issued instrument reference and expected snapshot; initialization additionally requires explicit confirmation. Cutoff is normalized, and native ADSR/LFO values are discrete. [Parameters, limits and a beginner workflow](conductor/retro-synth.md).
+
+## Alchemy sound design
+
+These seven commands use `logic_plugins`. See the [Alchemy guide](conductor/alchemy.md) for a first patch, modulation examples, the four factory profiles and the native import requirements.
+
+For live commands, pass `project_ref` and the selected track’s `track_ref` as `target_ref`. Keep the saved project stopped in the foreground with the Inspector visible and one uniquely named Alchemy track selected. Every write also requires the latest `instrument_ref` and `expected_snapshot` copied from `snapshot_hash`. Refresh both after every successful read or write that retains the editor.
+
+| Command | Additional parameters | Behavior |
+| --- | --- | --- |
+| `list_alchemy_presets` | Optional `query`, `offset` and `limit` | Searches installed presets without track references. Offset starts at zero. Limit defaults to 50 and accepts 1–100. |
+| `get_alchemy_state` | Optional `open_editor` or `close_editor` | Reads a native patch copy and returns controls, units, choices, routes, sample identities and the current binding. Closing the editor ends the binding. |
+| `initialize_alchemy` | `confirmed` must be `true` | Replaces the patch with Logic’s initialized setting and checks its native snapshot. |
+| `edit_alchemy_patch` | `changes` object with 1–128 keys | Edits supported parameters and modulation routes. Use the IDs and precision returned by the state read. |
+| `import_alchemy_audio` | `path`, `source` and `mode` | Uses an absolute local file under the Mac user’s Music folder. Sources are `a`–`d`. Use `granular` for an empty zone or `additive` for a WAV on a freshly initialized patch. |
+| `save_alchemy_patch` | New `name` without an extension | Creates a new patch without overwriting an existing file and checks it through the library. The result includes `saved_preset.preset_id`. |
+| `load_alchemy_preset` | `preset_id` | Loads a compatible user patch or an exact factory revision on an initialized instance. Checks a fresh native export. |
+
+The editor stays open between operations. Use `get_alchemy_state` with `close_editor` set to `true` before export. After a reconnect, manual change or uncertain write, inspect the project and request fresh state before any further edit.
