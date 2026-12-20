@@ -1,6 +1,8 @@
 # Alchemy sound design
 
 Start with a short MIDI phrase on a disposable software instrument track. This guide covers the English desktop Logic Pro 13.0.1 profile, build 7801.111.1, on macOS 27.2.1. Native editing uses Alchemy’s version 166 patch format. [Apple’s source overview](https://support.apple.com/guide/logicpro/source-elements-overview-lgsid3c9346a/mac) explains the synthesis elements on sources A–D.
+[Check coverage and known limits in the 1.18 development build](alchemy-qualification.md)
+
 
 ## Read the selected sound
 
@@ -95,7 +97,7 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 }
 ```
 
-Use `set` to adjust an existing depth. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+Use `set` to adjust an existing depth. For a source starting with `native.`, copy its exact source and destination from the same row in `routes`. Only the depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
 ## Browse, save and recall
 
