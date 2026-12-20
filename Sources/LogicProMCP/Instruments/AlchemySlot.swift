@@ -11,18 +11,36 @@ struct AlchemySlot {
     let group: AXUIElement
     let openButton: AXUIElement
 
+    func matches(_ observed: String?) -> Bool {
+        observed?.utf8.elementsEqual(name.utf8) == true
+    }
+
+    static func unique(_ names: [Int: String]?, index: Int, name: String) -> Bool {
+        guard let names, index >= 0, names[index]?.utf8.elementsEqual(name.utf8) == true else { return false }
+        return names.allSatisfy { key, other in
+            !other.isEmpty && (key == index || other != name)
+        }
+    }
+
+    private static func verifiedHeaders(_ headers: [AXUIElement], index: Int, name: String,
+                                        runtime: AXHelpers.Runtime) -> Bool {
+        var names = [Int: String]()
+        for (offset, element) in headers.enumerated() {
+            guard AXValueExtractors.extractSelectedState(element, runtime: runtime) == (offset == index),
+                  case .success(let observed?) = AXValueExtractors.extractTrackNameResult(from: element, runtime: runtime)
+            else { return false }
+            names[offset] = observed
+        }
+        return unique(names, index: index, name: name)
+    }
+
     static func acquire(physical: AXTrackBinding.Binding, index: Int, name: String) -> Self? {
         let runtime = physical.runtime.ax
         guard physical.currentIndex() == index,
               case .read(let headers) = AXLogicProElements.allTrackHeadersVerifiedRead(
                 in: physical.window, runtime: physical.runtime),
               headers.indices.contains(index), CFEqual(headers[index], physical.header),
-              headers.enumerated().allSatisfy({
-                  AXValueExtractors.extractSelectedState($0.element, runtime: runtime) == ($0.offset == index)
-              }),
-              headers.enumerated().filter({
-                  AXValueExtractors.extractTrackState(from: $0.element, index: $0.offset, runtime: runtime).name == name
-              }).count == 1,
+              verifiedHeaders(headers, index: index, name: name, runtime: runtime),
               case .success(let rootChildren) = AXHelpers.childrenResult(physical.window, runtime: runtime) else { return nil }
         let inspectors = rootChildren.filter {
             AXHelpers.getRole($0, runtime: runtime) == kAXGroupRole
@@ -41,7 +59,7 @@ struct AlchemySlot {
                 && AXHelpers.getDescription($0, runtime: runtime) == "name"
         }
         guard names.count == 1,
-              (AXHelpers.getAttribute(names[0], kAXValueAttribute, runtime: runtime) as String?) == name else { return nil }
+              (AXHelpers.getAttribute(names[0], kAXValueAttribute, runtime: runtime) as String?)?.utf8.elementsEqual(name.utf8) == true else { return nil }
         let groups = controls.filter {
             AXHelpers.getRole($0, runtime: runtime) == kAXGroupRole
                 && AXHelpers.getDescription($0, runtime: runtime) == "Alchemy"

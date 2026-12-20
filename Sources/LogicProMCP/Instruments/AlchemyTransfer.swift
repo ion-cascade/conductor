@@ -31,7 +31,7 @@ extension AlchemyNative {
             let data = try Data(contentsOf: url)
             guard file.unchanged(), data.count == size, holdsTarget(),
                   try presetName() == setting else { throw Failure.unavailable("readback_changed") }
-            return try AlchemySampleReadback.observe(AlchemyPatch(data: data), exportedAt: url)
+            return try AlchemySampleReadback.observe(AlchemyPatch(data: data), exportedAt: url, project: URL(string: slot.physical.document))
         }
     }
 

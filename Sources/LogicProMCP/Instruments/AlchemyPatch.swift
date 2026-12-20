@@ -98,7 +98,16 @@ struct AlchemyPatch: Sendable {
     private static func fingerprint(_ lines: [String], _ header: Section) -> String {
         let skip = Set(["Name", "Author", "PresetId", "SrchAttr", "SrchText", "SrchCols", "Browse1", "Browse2"]
             .flatMap { header.fields[$0] ?? [] })
-        let records = lines.indices.compactMap { skip.contains($0) ? nil : lines[$0] }
+        // Logic 13.0.1 writes this browser flag when reopening a project.
+        // Keep a single empty attribute and its observed default equivalent.
+        let attributes = header.fields["Attribs"] ?? []
+        let records = lines.indices.compactMap { index -> String? in
+            if skip.contains(index) { return nil }
+            if attributes.count == 1, attributes.first == index, lines[index] == "Attribs = 1" {
+                return "Attribs = "
+            }
+            return lines[index]
+        }
         let content = records.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return SHA256.hash(data: Data(content.utf8)).map { String(format: "%02x", $0) }.joined()
     }

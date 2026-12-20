@@ -71,6 +71,16 @@ struct AlchemyPatchTests {
         return try #require(result["parameters"] as? [String: Any])
     }
 
+    @Test func onlyReopenedBrowserDefaultIsEquivalent() throws {
+        let blank = example().replacingOccurrences(of: "Product = Alchemy", with: "Product = Alchemy\r\nAttribs = ")
+        let snapshot = try parse(blank).snapshot
+        for value in ["1", "2", "1\r\nAttribs = 1"] {
+            let patch = try parse(blank.replacingOccurrences(of: "Attribs = ", with: "Attribs = " + value))
+            #expect((snapshot == patch.snapshot) == (value == "1"))
+            #expect(patch.lines.contains("Attribs = " + String(value.prefix(1))))
+        }
+    }
+
     @Test func opaqueRecordsSurviveAndParticipateInIdentity() throws {
         let original = example()
         let patch = try parse(original)

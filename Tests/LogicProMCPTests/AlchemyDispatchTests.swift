@@ -57,3 +57,14 @@ struct AlchemyDispatchTests {
         #expect(body["success"] as? Bool == false)
     }
 }
+
+@Test func alchemyRequiresExactBoundHeaderAndUniqueName() {
+    let name = "Caf\u{e9}"
+    let alternate = "Cafe\u{301}"
+    #expect(AlchemySlot.unique([0: "Test", 1: name], index: 1, name: name))
+    #expect(!AlchemySlot.unique([0: name, 1: "Test"], index: 1, name: name))
+    #expect(!AlchemySlot.unique([0: alternate], index: 0, name: name))
+    #expect(!AlchemySlot.unique([0: alternate, 1: name], index: 1, name: name))
+    #expect(!AlchemySlot.unique([0: "", 1: name], index: 1, name: name))
+    #expect(!AlchemySlot.unique(nil, index: 0, name: name))
+}

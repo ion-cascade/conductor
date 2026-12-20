@@ -34,33 +34,68 @@ enum AlchemySampleReadback {
         }
     }
 
-    static func observe(_ patch: AlchemyPatch, exportedAt: URL?) throws -> Observation {
-        try Reader(home: FileManager.default.homeDirectoryForCurrentUser).read(patch, exportedAt: exportedAt)
+    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil) throws -> Observation {
+        try Reader(home: FileManager.default.homeDirectoryForCurrentUser, project: project).read(patch, exportedAt: exportedAt)
     }
 
-    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?) throws -> AlchemyPatch {
-        try observe(patch, exportedAt: exportedAt).patch
+    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil) throws -> AlchemyPatch {
+        try observe(patch, exportedAt: exportedAt, project: project).patch
     }
 
-    static func sampleDigest(_ patch: AlchemyPatch) throws -> String? {
-        try observe(patch, exportedAt: nil).sampleDigest
+    static func sampleDigest(_ patch: AlchemyPatch, project: URL? = nil) throws -> String? {
+        try observe(patch, exportedAt: nil, project: project).sampleDigest
     }
 
     #if DEBUG
-    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL) throws -> Observation {
-        try Reader(home: home).read(patch, exportedAt: exportedAt)
+    static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil) throws -> Observation {
+        try Reader(home: home, project: project).read(patch, exportedAt: exportedAt)
     }
 
-    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, home: URL) throws -> AlchemyPatch {
-        try observe(patch, exportedAt: exportedAt, home: home).patch
+    static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil) throws -> AlchemyPatch {
+        try observe(patch, exportedAt: exportedAt, home: home, project: project).patch
     }
     #endif
+
+    private static func isProjectSample(_ url: URL, project: URL?) -> Bool {
+        guard let project, project.isFileURL, project.host?.isEmpty != false,
+              project.pathExtension.lowercased() == "logicx" else { return false }
+        let folder = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+        return url.deletingLastPathComponent().path.utf8.elementsEqual(folder.path.utf8)
+    }
+
+    /// Logic may consolidate a WAV into the project's own media folder on
+    /// import. Compare all other settings, and require the complete pre-load
+    /// PCM digest (including source, zone and channel order) in either case.
+    static func matches(_ observed: Observation, expected: AlchemyPatch, digest: String?, project: URL?) -> Bool {
+        guard observed.sampleDigest == digest else { return false }
+        if observed.patch.snapshot == expected.snapshot { return true }
+        let paths = observed.patch.samplePaths
+        guard digest != nil, paths.count == expected.samplePaths.count else { return false }
+        var candidate = expected
+        var index = 0
+        do {
+            try candidate.remapSamples { original in
+                defer { index += 1 }
+                let actual = paths[index]
+                if actual.utf8.elementsEqual(original.utf8) { return actual }
+                let copy = URL(fileURLWithPath: actual)
+                guard isProjectSample(copy, project: project),
+                      copy.lastPathComponent.utf8.elementsEqual((original as NSString).lastPathComponent.utf8)
+                else { throw Failure.mismatch }
+                return actual
+            }
+        } catch { return false }
+        return candidate.snapshot == observed.patch.snapshot
+    }
 
     private final class Reader {
         let home: URL
         let decoder = Decoder()
 
-        init(home: URL) {
+        let project: URL?
+
+        init(home: URL, project: URL?) {
+            self.project = project
             self.home = home
         }
 
@@ -197,7 +232,9 @@ enum AlchemySampleReadback {
             ]
             let factory = roots.contains { path.hasPrefix($0) }
             let kind = url.pathExtension.lowercased()
-            guard (path.hasPrefix(music) || factory),
+            let projectCopy = AlchemySampleReadback.isProjectSample(url, project: project)
+            let inPackage = url.pathComponents.contains { $0.lowercased().hasSuffix(".logicx") }
+            guard (projectCopy || (!inPackage && (path.hasPrefix(music) || factory))),
                   !path.split(separator: "/").contains(where: { $0.hasPrefix(".") }),
                   ["wav", "wave", "aif", "aiff"].contains(kind) || (factory && kind == "caf")
             else { throw Failure.path }

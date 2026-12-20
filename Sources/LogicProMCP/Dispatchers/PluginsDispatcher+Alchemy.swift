@@ -139,7 +139,7 @@ extension PluginsDispatcher {
         guard let reference = resolved.reference, let binding = resolved.binding,
               let physical = binding.physicalTrack, let targetRegistry,
               let slot = AlchemySlot.acquire(physical: physical, index: resolved.index, name: binding.descriptor.trackName),
-              liveTrackNames == nil || liveTrackNames?()?.values.filter({ $0 == slot.name }).count == 1 else {
+              liveTrackNames == nil || AlchemySlot.unique(liveTrackNames?(), index: resolved.index, name: slot.name) else {
             AlchemySession.current = nil
             return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
@@ -192,8 +192,8 @@ extension PluginsDispatcher {
                 extras["saved_preset"] = result.report
             case "load_alchemy_preset":
                 guard let preset else { throw AlchemyLibrary.Failure.stalePreset }
-                expected = try AlchemySampleReadback.canonical(AlchemyPatch(data: preset.data), exportedAt: nil)
-                expectedDigest = try AlchemySampleReadback.sampleDigest(expected)
+                expected = try AlchemySampleReadback.canonical(AlchemyPatch(data: preset.data), exportedAt: nil, project: URL(string: slot.physical.document))
+                expectedDigest = try AlchemySampleReadback.sampleDigest(expected, project: URL(string: slot.physical.document))
                 try await native.load(expected, named: preset.name)
                 extras["loaded_preset"] = preset.report
             case "edit_alchemy_patch", "import_alchemy_audio":
@@ -203,7 +203,7 @@ extension PluginsDispatcher {
                 } else {
                     try expected.apply(changes: request.changes)
                 }
-                expectedDigest = try AlchemySampleReadback.sampleDigest(expected)
+                expectedDigest = try AlchemySampleReadback.sampleDigest(expected, project: URL(string: slot.physical.document))
                 if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
             default: break
             }
@@ -218,7 +218,8 @@ extension PluginsDispatcher {
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
                     guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
-                } else if observation.snapshot != expected.snapshot || observedDigest != expectedDigest {
+                } else if !AlchemySampleReadback.matches(after, expected: expected, digest: expectedDigest,
+                                                         project: URL(string: slot.physical.document)) {
                     throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
                 }
                 if let sample {

@@ -86,6 +86,31 @@ struct AlchemySampleReadbackTests {
         try file.write(from: buffer)
     }
 
+    @Test func consolidationRequiresBoundPackageAndCompleteAudio() throws {
+        try fixture { home, original, _, _ in
+            let project = home.appendingPathComponent("Work/Case.logicx", isDirectory: true)
+            let peer = home.appendingPathComponent("Work/Other.logicx", isDirectory: true)
+            let local = project.appendingPathComponent("Media/Alchemy Samples/Tone.wav")
+            try FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: original, to: local)
+            let expected = try patch(source: original.path, zone: original.path)
+            let localPatch = try patch(source: local.path, zone: local.path)
+            let digest = try Readback.observe(expected, exportedAt: nil, home: home).sampleDigest
+            #expect(throws: Readback.Failure.path) {
+                try Readback.observe(localPatch, exportedAt: nil, home: home, project: peer)
+            }
+            let current = try Readback.observe(localPatch, exportedAt: nil, home: home, project: project)
+            #expect(Readback.matches(current, expected: expected, digest: digest, project: project))
+            #expect(!Readback.matches(current, expected: expected, digest: digest, project: peer))
+            var changed = expected
+            try changed.apply(changes: ["source.a.level": 0.3])
+            #expect(!Readback.matches(current, expected: changed, digest: digest, project: project))
+            try audio(local, changed: true)
+            let replaced = try Readback.observe(localPatch, exportedAt: nil, home: home, project: project)
+            #expect(!Readback.matches(replaced, expected: expected, digest: digest, project: project))
+        }
+    }
+
     @Test func nativeLosslessCompanionBecomesAStableOriginalAfterExportRemoval() throws {
         try fixture { home, original, exported, companion in
             try audio(companion, alac: true)
