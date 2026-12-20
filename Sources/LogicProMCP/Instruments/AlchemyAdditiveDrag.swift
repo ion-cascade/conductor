@@ -95,7 +95,8 @@ extension AlchemyNative {
 
     /// The caller proves the initialized patch and its GUI mode before entry,
     /// then independently reads back the source and its analysis after return.
-    func importAdditive(_ sample: AlchemyLibrary.Sample, source: String) async throws {
+    func importAdditive(_ input: AlchemySampleReadback.AdditiveInput, source: String) async throws {
+        let sample = input.sample
         guard CGPreflightPostEventAccess(), sample.url.pathExtension.lowercased() == "wav",
               let revision = AlchemyAdditiveDrag.revision(of: sample.url),
               try AlchemyLibrary().sample(path: sample.url.path).data == sample.data,

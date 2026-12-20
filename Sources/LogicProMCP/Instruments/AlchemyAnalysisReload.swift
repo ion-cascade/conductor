@@ -26,7 +26,7 @@ extension AlchemySampleReadback {
         }
 
         func validateCandidate(_ patch: AlchemyPatch, project: URL?) throws {
-            guard patch.samplePaths.contains(where: { $0.lowercased().hasSuffix(".aaz") }) else { return }
+            guard patch.hasAnalysis else { return }
             let target = try binding(patch, project: project)
             let decoder = Decoder()
             _ = try decoder.audio(target.original)

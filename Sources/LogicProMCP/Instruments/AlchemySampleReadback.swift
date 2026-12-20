@@ -34,6 +34,24 @@ enum AlchemySampleReadback {
         }
     }
 
+    /// The drag accepts only a selected WAV that can also pass native
+    /// readback. Bind the project and decoder checks to the selected bytes.
+    struct AdditiveInput {
+        let sample: AlchemyLibrary.Sample
+
+        init(_ sample: AlchemyLibrary.Sample, project: URL?, library: AlchemyLibrary) throws {
+            guard sample.url.pathExtension.lowercased() == "wav" else { throw Failure.audio }
+            try AlchemySampleExpectation.withVerifiedInput(sample) {
+                let reader = Reader(home: library.home, project: project)
+                let pcm = try reader.validateOriginal(sample.url, outside: nil)
+                guard pcm.channels == sample.channels, pcm.frames == sample.frames,
+                      pcm.sampleRate == sample.sampleRate else { throw Failure.identity }
+                try reader.decoder.renew()
+            }
+            self.sample = sample
+        }
+    }
+
     static func observe(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil,
                         publishingAnalysisFor: String? = nil) throws -> Observation {
         try Reader(home: FileManager.default.homeDirectoryForCurrentUser, project: project)
@@ -261,7 +279,8 @@ enum AlchemySampleReadback {
             return URL(fileURLWithPath: path, isDirectory: false)
         }
 
-        private func validateOriginal(_ url: URL, outside folder: URL?) throws {
+        @discardableResult
+        func validateOriginal(_ url: URL, outside folder: URL?) throws -> PCM {
             let path = url.path
             let music = home.appendingPathComponent("Music", isDirectory: true).path + "/"
             let roots = [
@@ -282,7 +301,7 @@ enum AlchemySampleReadback {
                 // to legitimize its own source through a different spelling.
                 guard try !sameDirectory(url.deletingLastPathComponent(), folder) else { throw Failure.path }
             }
-            _ = try decoder.audio(url)
+            return try decoder.audio(url)
         }
 
         private func exportDirectory(_ url: URL, data: Data) throws -> URL {

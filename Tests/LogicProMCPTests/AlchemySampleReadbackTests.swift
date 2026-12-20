@@ -29,14 +29,14 @@ struct AlchemySampleReadbackTests {
         values("MorAll MorLinMd MorLock S1MorOn S2MorOn S3MorOn S4MorOn", "0")
         values("MorAllX MorAllY")
         for (original, reference) in [(source, zone), (second, second), ("", ""), ("", "")] {
-            rows += ["<source>", "SFile = " + original, "ZnNum = 1"]
+            rows += ["<source>", "SFile = " + original, "ZnNum = 1", "GpNum = 1", "SSpOn = 0"]
             values("SOn SVAOn SNsOn SAdOn SGrOn SGrMode SAdMode SKeyTrk SStereo SF1On SF2On SF3On", "0")
             values("SVAShpe", "Alchemy/Libraries/WaveOsc/Basic/Sine.raw")
             values("SAmp SPan STunCrs STunFin SFilMix SPos SStrtch SVAVol SVASym SVAPhas SVAUnis SVANOsc SVASync")
             values("SNsVol SNsHp SNsLp SAdVol SAdSym SAdPVar SAdNOsc SAdPtch SAdAmp SAdPan")
             values("SGrVol SGrSize SGrDens SGrRTim SGrRPan SGrTaps SGrSpac SSampVl")
             values("SF1Cut SF1Res SF1Drv SF2Cut SF2Res SF2Drv SF3Cut SF3Res SF3Drv")
-            rows += ["<zone>", "ZnFile = " + reference]
+            rows += ["<zone>", "ZnFile = " + reference, "ZnSmpOff = 0", "ZnSmpEnd = 0", "ZnLoopS = 1", "ZnLoopE = 2"]
         }
         rows += ["<modulators>", "LfoNum = 1", "AhdNum = 1", "<lfo>"]
         values("LfoBiPol LfoSync", "0")
@@ -273,6 +273,28 @@ struct AlchemySampleReadbackTests {
         }
     }
 
+    @Test func additiveDragRequiresOrdinaryMusicOrTheBoundProjectSample() throws {
+        try fixture { home, original, _, _ in
+            let library = AlchemyLibrary(home: home, resources: home)
+            let project = home.appendingPathComponent("Music/Bound.logicx", isDirectory: true)
+            let other = home.appendingPathComponent("Music/Other.logicx", isDirectory: true)
+            let file = other.appendingPathComponent("Media/Alchemy Samples/Tone.wav")
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: original, to: file)
+            let copied = try library.sample(path: file.path)
+            var attempts = [String]()
+            func drag(_ input: Readback.AdditiveInput) { attempts.append(input.sample.url.path) }
+            #expect(throws: Readback.Failure.path) {
+                try drag(Readback.AdditiveInput(copied, project: project, library: library))
+            }
+            #expect(attempts.isEmpty)
+            let normal = try library.sample(path: original.path)
+            try drag(Readback.AdditiveInput(normal, project: project, library: library))
+            try drag(Readback.AdditiveInput(copied, project: other, library: library))
+            #expect(attempts == [original.path, file.path])
+        }
+    }
+
     @Test func precisionLossIsRejectedBeforeLoad() throws {
         try fixture { home, original, _, _ in
             let input = try patch(source: original.path, zone: original.path)
@@ -299,6 +321,15 @@ struct AlchemySampleReadbackTests {
                 #expect(throws: Readback.Failure.audio) {
                     try Readback.observe(input, exportedAt: nil, home: home)
                 }
+                let selected = AlchemyLibrary.Sample(url: original, data: wav, sha256: AlchemyLibrary.digest(wav),
+                                                     sampleRate: 48_000, channels: 1, frames: 128)
+                let library = AlchemyLibrary(home: home, resources: home)
+                var attempts = 0
+                func drag(_ input: Readback.AdditiveInput) { attempts += 1 }
+                #expect(throws: Readback.Failure.audio) {
+                    try drag(Readback.AdditiveInput(selected, project: nil, library: library))
+                }
+                #expect(attempts == 0)
             }
         }
     }
@@ -333,6 +364,43 @@ extension AlchemySampleReadbackTests {
     private func analysisFolder(_ home: URL) -> URL {
         home.appendingPathComponent("Music/Audio Music Apps/Plug-In Settings/Alchemy/Conductor/Analysis",
                                     isDirectory: true)
+    }
+
+    @Test func granularImportRejectsOneOrTwoAnalysisOwnersBeforeChangingThePatch() throws {
+        try fixture { home, original, _, _ in
+            let dry = try patch(source: "", zone: "")
+            var control = dry
+            try control.importSample(url: original, frames: 35_000, source: "c", mode: "granular")
+            #expect(control.samplePaths == [original.path, original.path])
+
+            let folder = analysisFolder(home)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var rows = dry.lines
+            for ordinal in 1...2 {
+                var bytes = analysis()
+                bytes.append(UInt8(ordinal))
+                let stored = folder.appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
+                try bytes.write(to: stored)
+                let section = try #require(dry.sections.first { $0.kind == "source" && $0.ordinal == ordinal })
+                let zone = try #require(dry.sections.first { $0.kind == "zone" && $0.ordinal == ordinal })
+                for key in ["SOn", "SAdOn", "SAdMode"] {
+                    let index = try #require(section.fields[key]?.first)
+                    rows[index] = key + " = 1"
+                }
+                let sourceIndex = try #require(section.fields["SFile"]?.first)
+                let zoneIndex = try #require(zone.fields["ZnFile"]?.first)
+                rows[sourceIndex] = "SFile = " + original.path
+                rows[zoneIndex] = "ZnFile = " + stored.path
+                let combined = try AlchemyPatch(data: Data(rows.joined(separator: dry.newline).utf8))
+                let observed = try Readback.observe(combined, exportedAt: nil, home: home)
+                #expect(observed.sourceDigests.count == ordinal)
+                var candidate = observed.patch
+                #expect(throws: AlchemyPatch.Failure.unavailable("mixed_analysis")) {
+                    try candidate.importSample(url: original, frames: 35_000, source: "c", mode: "granular")
+                }
+                #expect(candidate.data == combined.data)
+            }
+        }
     }
 
     @Test func additiveCompanionRequiresExplicitPublicationAndSurvivesExportRemoval() throws {

@@ -27,6 +27,11 @@ extension AlchemyPatch {
 
     var samplePaths: [String] { sampleReferences.map(\.path) }
 
+    // A missing unique owner can also mean multiple analyses.
+    var hasAnalysis: Bool {
+        samplePaths.contains { $0.lowercased().hasSuffix(".aaz") }
+    }
+
     var samples: [String: [String]] {
         var result: [String: [String]] = [:]
         for ref in sampleReferences {
@@ -56,6 +61,7 @@ extension AlchemyPatch {
     /// Import into a single initialized zone. Preserve the native whole-file
     /// sentinels and reject a cropped or multisample map instead of retargeting it.
     mutating func importSample(url: URL, frames: Int64, source: String, mode: String) throws {
+        guard !hasAnalysis else { throw Failure.unavailable("mixed_analysis") }
         guard let ordinal = Self.sourceIDs.firstIndex(of: source), url.isFileURL,
               url.host == nil || url.host == "", url.path.hasPrefix("/"),
               Self.validPath(url.path), !url.pathComponents.contains(".."),

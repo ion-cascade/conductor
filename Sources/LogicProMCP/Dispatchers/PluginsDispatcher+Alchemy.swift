@@ -236,12 +236,11 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Use an initialized Alchemy patch for additive analysis.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
+                    let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
                     analyzing = id
-                    try AlchemySampleExpectation.withVerifiedInput(sample) {}
-                    try await native.importAdditive(sample, source: id)
+                    try await native.importAdditive(input, source: id)
                     break
                 }
-                guard before.analysisSource == nil else { throw AlchemyPatch.Failure.unavailable("mixed_analysis") }
                 try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
                 let imported = try AlchemySampleExpectation.withVerifiedInput(sample) {
                     try AlchemySampleReadback.observe(expected, exportedAt: nil, project: projectURL)
