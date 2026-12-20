@@ -39,6 +39,9 @@ The table separates native reopen checks from the library preflight. A preset mu
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
 | **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. |
 | **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. |
+| **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. |
+| **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. |
+| **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. |
 
 ## What the audio checks measure
 
