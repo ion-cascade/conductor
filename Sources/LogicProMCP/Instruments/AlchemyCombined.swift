@@ -2,6 +2,11 @@ import ApplicationServices
 import Foundation
 
 extension AlchemyNative {
+    static func analysisRows(_ rows: Range<Int>, label: String) -> Range<Int> {
+        if label.hasPrefix("Source On ") || label == "VA Phase A:" { return rows.prefix(320) }
+        return rows.suffix(128)
+    }
+
     /// Use Logic's Controls file chooser. The editor drop grid has no
     /// combined cell. Never infer a successful import from panel dismissal.
     func importCombined(_ input: AlchemySampleReadback.AdditiveInput, source: String) async throws {
@@ -123,7 +128,7 @@ extension AlchemyNative {
             // Initialized patches expose source switches and VA sliders before the import
             // menus. Always resolve a unique live label and role before use.
             var hits = [(Int, AXUIElement)]()
-            let candidates = role != kAXPopUpButtonRole ? rows.indices.prefix(320) : rows.indices.suffix(128)
+            let candidates = AlchemyNative.analysisRows(rows.indices, label: name)
             for index in candidates {
                 try Task.checkCancellation()
                 if let node = try match(rows[index], name: name, role: role) {

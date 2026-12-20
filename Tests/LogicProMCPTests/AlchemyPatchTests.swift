@@ -33,6 +33,15 @@ struct AlchemyPatchTests {
         }
     }
 
+    @MainActor @Test func analysisControlsUseTheirNativeTableSections() {
+        let rows = 0..<735
+        #expect(AlchemyNative.analysisRows(rows, label: "Import Mode Formant:").contains(663))
+        #expect(AlchemyNative.analysisRows(rows, label: "Import Mode:").contains(662))
+        #expect(AlchemyNative.analysisRows(rows, label: "Source D File:").contains(680))
+        #expect(AlchemyNative.analysisRows(rows, label: "VA Phase A:").contains(133))
+        #expect(AlchemyNative.analysisRows(rows, label: "Source On B:").contains(150))
+    }
+
     @Test func liveLayerEditsRequireAnIndependentActiveAnalysis() throws {
         let change = ["source.a.enabled": false]
         for (ordinal, source) in Patch.sourceIDs.enumerated() {
