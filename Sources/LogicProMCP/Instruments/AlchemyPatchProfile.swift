@@ -35,7 +35,12 @@ extension AlchemyPatch {
                                     ("sustain", "SeqSustn"), ("release", "SeqRelse")] {
                     try optional(prefix + name, key)
                 }
+            case "modmap":
+                try bindCurve(lines, section, into: &result)
+                let prefix = "modulation_map.\(section.ordinal)."
+                try optional(prefix + "mode", "MmpMode", .index([0, 1]))
             case "mseg":
+                try bindCurve(lines, section, into: &result)
                 let prefix = "mseg.\(section.ordinal)."
                 try optional(prefix + "trigger", "MsgTrig", .index([0, 1, 2]))
                 try optional(prefix + "sync", "MsgSync", .toggle)
@@ -89,6 +94,12 @@ extension AlchemyPatch {
                 }
                 try add(prefix + "key_tracking", "SKeyTrk", .tracking)
                 try optional(prefix + "filter_parallel", "SFiPar", .toggle)
+                try optional(prefix + "additive.waveform", "SAdShpe", .asset(.oscillator))
+                try optional(prefix + "noise.waveform", "SNsShpe", .asset(.noise))
+                try optional(prefix + "granular.window", "SGrWind", .asset(.window))
+                for n in 1...4 {
+                    try optional(prefix + "formant.synthesis.shape_\(n)", "SFmtSS\(n)", .asset(.formant))
+                }
                 try optional(prefix + "additive.detune", "SAdDet", .normalized(3))
                 try optional(prefix + "wait", "SWait")
                 for (group, flag, controls) in [
@@ -110,7 +121,7 @@ extension AlchemyPatch {
                                   ("high_pass", "SSpHp"), ("low_pass", "SSpLp")] {
                     try optional(prefix + "spectral." + id, key)
                 }
-                try add(prefix + "waveform", "SVAShpe", .oscillator)
+                try add(prefix + "waveform", "SVAShpe", .asset(.oscillator))
                 try add(prefix + "granular.mode", "SGrMode", .mode(["0", "1"]))
                 try add(prefix + "additive.mode", "SAdMode", .mode(["0", "1"]))
                 for (id, key) in [
@@ -175,6 +186,7 @@ extension AlchemyPatch {
                 try add(prefix + "release", "AhdRelse")
             case "lfo":
                 let prefix = "lfo.\(section.ordinal)."
+                try optional(prefix + "waveform", "LfoShape", .asset(.lfo))
                 try add(prefix + "bipolar", "LfoBiPol", .toggle)
                 try add(prefix + "sync", "LfoSync", .toggle)
                 try optional(prefix + "trigger", "LfoTrig", .index([0, 1, 2]))

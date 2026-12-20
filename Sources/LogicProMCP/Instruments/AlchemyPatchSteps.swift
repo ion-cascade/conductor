@@ -36,3 +36,24 @@ extension AlchemyPatch {
         }
     }
 }
+
+extension AlchemyPatch {
+    /// MSEG and modulation map points are column-aligned across three
+    /// tab-terminated rows. Never change the point count or loop indices.
+    static func bindCurve(_ lines: [String], _ section: Section, into result: inout [String: Field]) throws {
+        let envelope = section.kind == "mseg"
+        let key = envelope ? "MsegEnv" : "MmpMap"
+        guard let positions = section.fields[key] else { return }
+        guard positions.count == 1, let start = positions.first, section.range.contains(start + 3)
+        else { throw Failure.unsupportedLayout(key) }
+        let header = lines[start].dropFirst(key.count + 3).split(separator: " ")
+        guard header.count == 2, header[1] == "2", let count = Int(header[0]), (1...4096).contains(count)
+        else { throw Failure.unsupportedLayout(key) }
+        let prefix = (envelope ? "mseg" : "modulation_map") + ".\(section.ordinal)."
+        for (axis, name) in [envelope ? "times" : "positions", "levels", "curves"].enumerated() {
+            let kind = Kind.curve(count: count, horizontal: axis == 0, time: envelope && axis == 0)
+            result[prefix + name] = try Field(lines, index: start + axis + 1, key: key,
+                                               kind: kind, modulatable: false)
+        }
+    }
+}

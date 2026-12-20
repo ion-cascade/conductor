@@ -39,6 +39,38 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func installedWaveIDsRoundTripAndNeverAcceptArbitraryPaths() throws {
+        for (asset, count) in [(Patch.Asset.oscillator, 99), (.lfo, 72), (.noise, 13), (.formant, 31), (.window, 8)] {
+            #expect(Set(asset.identifiers).count == count)
+            for name in asset.identifiers {
+                let native = try asset.encode(name, id: "asset")
+                #expect(asset.decode(native) == name)
+                #expect(native.hasPrefix("Alchemy/Libraries/" + asset.rawValue + "/"))
+            }
+            for invalid in ["../Saw", "/tmp/Sine.raw", "saw\nSOn = 1", "Basic/Sine.raw"] {
+                #expect(throws: Patch.Failure.self) { try asset.encode(invalid, id: "asset") }
+            }
+        }
+        var patch = try parse()
+        try patch.apply(changes: ["source.a.waveform": "Complex/Harmonic Edge"])
+        #expect(patch.fields["source.a.waveform"]?.decoded as? String == "Complex/Harmonic Edge")
+    }
+
+    @Test func envelopeAndMapKeepTheirOwnPointCountsAndOrder() throws {
+        let row = "0.00000000\t0.50000000\t1.00000000\t"
+        let rows = ["<mseg>", "MsegEnv = 3 2", row, row, row, "<modmap>", "MmpMap = 3 2", row, row, row, ""]
+        var patch = try parse(example() + rows.joined(separator: "\r\n"))
+        try patch.apply(changes: ["mseg.1.times": [0, 2.5, 3], "modulation_map.1.levels": [0, 0.2, 0.5]])
+        #expect(patch.fields["mseg.1.times"]?.decoded as? [Double] == [0, 2.5, 3])
+        #expect(patch.fields["modulation_map.1.positions"]?.decoded as? [Double] == [0, 0.5, 1])
+        let before = patch.snapshot
+        for bad: [String: Any] in [["mseg.1.times": [0, 1, 0.1]], ["mseg.1.levels": [0, 1.5, 0.1]],
+                                   ["modulation_map.1.positions": [0, 0.2, 0.9]], ["mseg.1.curves": [0.1, 0.2]]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: bad) }
+            #expect(patch.snapshot == before)
+        }
+    }
+
     private func example() -> String {
         var rows = [
             "<alchemypreset>", "Version = 166", "Name = Example", "Product = Alchemy", "Author = Test",
