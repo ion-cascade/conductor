@@ -2,6 +2,13 @@ import Darwin
 import Foundation
 
 extension AlchemySampleReadback {
+    /// Refuse a disabled or mixed analysis before a Load or Save can have
+    /// side effects. Other sample modes retain their own qualification path.
+    static func validateAnalysisCandidate(_ patch: AlchemyPatch, project: URL?) throws {
+        try AnalysisReload(home: FileManager.default.homeDirectoryForCurrentUser)
+            .validateCandidate(patch, project: project)
+    }
+
     /// A post-write comparison only. Stored patches and retained references
     /// continue to require exact asset identities on every ordinary read.
     static func verifiesAnalysisReload(expected: AlchemyPatch, observed: AlchemyPatch, project: URL?) -> Bool {
@@ -16,6 +23,16 @@ extension AlchemySampleReadback {
             let source: Int
             let original: URL
             let analysis: URL
+        }
+
+        func validateCandidate(_ patch: AlchemyPatch, project: URL?) throws {
+            guard patch.samplePaths.contains(where: { $0.lowercased().hasSuffix(".aaz") }) else { return }
+            let target = try binding(patch, project: project)
+            let decoder = Decoder()
+            _ = try decoder.audio(target.original)
+            _ = try asset(target, decoder)
+            try decoder.renew()
+            try Task.checkCancellation()
         }
 
         func matches(expected: AlchemyPatch, observed: AlchemyPatch, project: URL?) -> Bool {
@@ -136,7 +153,7 @@ extension AlchemySampleReadback {
                             cursor += 1
                             continue
                         }
-                        guard cursor >= checkedThrough + 12, cursor + 4 < left.count, changes < 8,
+                        guard cursor >= checkedThrough + 12, cursor + 4 < left.count, changes < 2,
                               left[cursor + 4] == 0, right[cursor + 4] == 0 else { return false }
                         let start = number(left, cursor - 12)
                         let end = number(left, cursor - 8)
