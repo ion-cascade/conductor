@@ -61,7 +61,15 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native controls and analysis
 
-Logic listed 564 automation entries. A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section.
+The [automation inventory](alchemy-automation.csv) lists all 564 Logic IDs, native names and candidate patch parameters. A test patch with A–D enabled and 16 followers exposed 373 of these parameters.
+
+- **189 matching values.** One slider with that name matched the normalized patch value at a scale of 0–10,000.
+- **184 patch values only.** The field existed without a unique same-name slider for direct comparison.
+- **191 controls on absent modules.** The patch lacked the corresponding LFO, AHDSR or sequencer instance.
+
+A match at one value can be coincidental, especially for controls at their defaults. Use the inventory to identify controls that need a separate edit and readback test. The numeric Logic IDs are for reference. Send patch parameter names to Conductor.
+
+A patch contains only the modules it uses. For instance, [Apple documents 16 envelope followers](https://support.apple.com/en-euro/guide/logicpro/lgsid3b6fd41/mac), each with attack, release and scale. The inventory contains 48 corresponding entries. None of the 456 installed files exposed a separate follower section.
 
 **Envelope follower 1.** A route alone lost the settings after reopening. A direct project save showed that Logic also writes a separate follower section. Conductor now creates both in [one edit](alchemy.md#envelope-follower). All 769 parameters, routes and the snapshot matched after reopening and reconnecting. With the same MIDI, the initialized patch measured −25.152 dBFS RMS. The edited patch measured −25.435 before reopening and −25.437 after, both at 130 Hz. The next check covers the full bank.
 
