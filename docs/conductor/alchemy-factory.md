@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**74 of 458 presets matched after reopening.** 8 of those failed the audio comparison. 9 other presets lost a crossfade. 375 await individual checks.
+**77 of 458 presets matched after reopening.** 8 of those failed the audio comparison. 9 other presets lost a crossfade. 372 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -331,7 +331,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Differential Red` · v166 · M2 | Pending |
 | `Endless Strummer` · v166 · M2 | Pending |
 | `Grunge Rider` · v166 · M2 | Pending |
-| `Guitar Machine Chaos` · v162 · M2 | Pending |
+| `Guitar Machine Chaos` · v162 · M2 | Match · Solo |
 | `Hammer And Tongs` · v166 · M2 | Pending |
 | `Hawser Grunge` · v166 · M2 | Pending |
 | `Hold Me` · v166 · M2 | Pending |
@@ -342,7 +342,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Marching Forward` · v166 · M2 | Pending |
 | `Messages From Space` · v166 · M2 | Pending |
 | `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
-| `Molecular Vibration` · v162 · M2 | Pending |
+| `Molecular Vibration` · v162 · M2 | Match · Solo |
 | `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Robotic Groove` · v166 · M2 | Pending |
@@ -446,7 +446,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Amanda Ee-Aa Morph` · v162 · M2 | Pending |
 | `Anastacia Phrase Morphs` · v166 · M3 | Match · Solo |
 | `Angelic Host` · v166 · M2 | Pending |
-| `Arcadia` · v162 · M2 | Pending |
+| `Arcadia` · v162 · M2 | Match · Solo |
 | `Art Duo` · v166 · M2 | Pending |
 | `Art Shimmer` · v162 · M3 | Match · Solo |
 | `Bell Vox` · v163 · M2 | Pending |

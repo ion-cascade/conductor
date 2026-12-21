@@ -98,6 +98,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Molecular Vibration** · Rhythmic, v162 — 1,134 parameters and 68 routes matched. Solos measured −27.660 and −27.634 dBFS RMS. Both peaked at 800 Hz. <!-- audio Solo passed --> |
+| **Guitar Machine Chaos** · Rhythmic, v162 — 1,065 parameters and 50 routes matched. Both solos had identical PCM at −38.207 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **At The Ruins** · Rhythmic, v166 — 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. <!-- audio Solo passed --> |
 | **Andromeda Probe** · Rhythmic, v166 — 783 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Clockwork Guitar** · Rhythmic, v166 — 901 parameters matched. Solo passed at −35.745 and −35.752 dBFS RMS, 120 → 120 Hz. <!-- audio Solo passed --> |
@@ -134,6 +136,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Arcadia](alchemy-qualification.md#reopened-presets)** · Vocals, v162 — 1,566 parameters and 38 routes matched. Solos measured −32.485 and −32.384 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Ah Breezes** · Vocals, v162 — 1071 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **[Crow Girls](alchemy-qualification.md#morph-preset-markers)** · Vocals, v166 — 1,455 parameters and 42 routes matched. Both solos had identical PCM at −50.027 dBFS RMS. <!-- audio Solo passed --> |
 | **[Art Shimmer](alchemy-qualification.md#morph-preset-markers)** · Vocals, v162 — 1,088 parameters and 31 routes matched. Solo passed at −60.071 and −59.811 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |

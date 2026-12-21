@@ -3,6 +3,23 @@ import Foundation
 import Testing
 @testable import LogicProMCP
 
+@Test func legacyCrossfadesRequireExactRevisionAndOrderedValues() throws {
+    let revision = try #require(AlchemyInstalledRevisions.digest(
+        origin: "factory", category: "z_Legacy/Vocals", name: "Arcadia"))
+    let values = [0, 0, 1, 255, 8, 24, 216, 51, 255, 0, 41, 35, 0, 0, 38, 1, 0, 0, 255, 4, 0, 0, 0, 0, 236, 42]
+    let input = values.map { "ZnLoopXE = \($0)" } + ["ZnLoopXF = 0.100"]
+    let migrate = AlchemyInstalledPreset.migratedCrossfades
+    let output = try migrate(input, revision)
+    #expect(output.last == input.last)
+    #expect(output.dropLast().filter { $0 == "ZnLoopXE = 1" }.count == 15)
+    #expect(try migrate(input, "unknown") == input)
+    var moved = input
+    moved.swapAt(3, 4)
+    for invalid in [moved, output, Array(input.dropFirst()), input + ["ZnLoopXE = 0"]] {
+        #expect(throws: AlchemyLibrary.Failure.self) { try migrate(invalid, revision) }
+    }
+}
+
 /// Check independent Save A Copy As exports against every installed v162
 /// revision, including other categories. Keep the sound files on the Mac.
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_162"] != nil))
@@ -27,7 +44,10 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
     let fixtures = [
         "Metallic Percussion": "metal126",
         "Splashy Keys": "splash126",
-        "Carrier Wave Goodbye": "carrier126"
+        "Carrier Wave Goodbye": "carrier126",
+        "Arcadia": "arc127",
+        "Guitar Machine Chaos": "chaos127",
+        "Molecular Vibration": "molecule127"
     ]
     for (name, stem) in fixtures {
         let fingerprint = expected[name]
@@ -45,6 +65,20 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
                 for zone in [4, 5, 6] {
                     var wrong = patch
                     try wrong.apply(changes: ["source.a.zone.\(zone).loop_crossfade": false])
+                    #expect(!selected.matchesControls(in: wrong))
+                }
+            }
+            if name == "Arcadia" {
+                // Mutate the actual stored rows. This also covers disabled
+                // sources without passing through the user edit gate.
+                let rows = patch.lines.indices.filter { patch.lines[$0].hasPrefix("ZnLoopXE = ") }
+                try #require(rows.count == 26)
+                for row in rows {
+                    var edited = patch.lines
+                    let original = edited[row]
+                    try #require(original == "ZnLoopXE = 0" || original == "ZnLoopXE = 1")
+                    edited[row] = original == "ZnLoopXE = 0" ? "ZnLoopXE = 1" : "ZnLoopXE = 0"
+                    let wrong = try AlchemyPatch(data: Data(edited.joined(separator: patch.newline).utf8))
                     #expect(!selected.matchesControls(in: wrong))
                 }
             }

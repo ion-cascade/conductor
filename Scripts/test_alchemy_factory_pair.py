@@ -13,7 +13,8 @@ class FactoryPair(unittest.TestCase):
                           operation='plugin.load_alchemy_preset', success=True, verified=True,
                           write_attempted=True, state='A', verify_source='native_alchemy_save_copy',
                           sound_fingerprint='b'*64, parameters={'level': 1}, routes=[], samples=[],
-                          sample_digest='s', source_digests={}, read_only_pairs={}, read_only_zone_values={})
+                          sample_digest=hashlib.sha256(b'a=' + b'c'*64).hexdigest(),
+                          source_digests={'a': 'c'*64}, read_only_pairs={}, read_only_zone_values={})
         self.second = dict(self.first, project_ref='p2', target_ref='t2', instrument_ref='i2',
                            operation='plugin.get_alchemy_state', write_attempted=False)
         self.first['loaded_preset'] = dict(name='Example', category='z_Legacy/Pad', origin='factory', sha256='a'*64)
@@ -31,6 +32,39 @@ class FactoryPair(unittest.TestCase):
                      dict(sample_digest='different'), dict(read_only_pairs={'pan': [.2, .1]})]:
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 compare(self.first, dict(self.second, **edit), *self.references)
+
+    def test_sample_free_recall_requires_a_known_empty_media_revision(self):
+        coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+        revisions, pins = coverage['reference_tables']()
+        compare = pair['compare_state']
+
+        def states(bank, name):
+            category = 'z_Legacy/' + bank
+            location = hashlib.sha256(f'factory/{category}/{name}.acp'.encode()).hexdigest()
+            revision = revisions[location]
+            first = dict(self.first, preset=name, samples={}, source_digests={}, sound_fingerprint=pins[revision],
+                         loaded_preset=dict(origin='factory', name=name, category=category, sha256=revision))
+            second = dict(self.second, preset=name, samples={}, source_digests={}, sound_fingerprint=pins[revision])
+            del first['sample_digest'], second['sample_digest']
+            return first, second
+
+        a, b = states('Arpeggiated', 'Light Glider')
+        compare(a, b, revisions, pins)
+        for change in [dict(sample_digest=None), dict(sample_digest='unexpected'),
+                       dict(samples={'a': 'replacement'}), dict(source_digests={'a': 'other'})]:
+            with self.assertRaises(ValueError):
+                compare(dict(a, **change), dict(b, **change), revisions, pins)
+        with self.assertRaises(ValueError):
+            compare(*states('Drums', 'Metallic Percussion'), revisions, pins)
+
+    def test_matching_but_inconsistent_media(self):
+        for edit in [dict(source_digests={}), dict(source_digests={'a': 'd'*64}), dict(sample_digest='e'*64)]:
+            with self.assertRaises(ValueError):
+                pair['compare_state'](dict(self.first, **edit), dict(self.second, **edit), *self.references)
+
+    def test_parameter_types_cannot_change_on_reopen(self):
+        with self.assertRaises(ValueError):
+            pair['compare_state'](self.first, dict(self.second, parameters={'level': True}), *self.references)
 
     def test_matching_wrong_sound_or_revision(self):
         compare = pair['compare_state']
@@ -121,11 +155,22 @@ class FactorySessions(unittest.TestCase):
                              exchange('open', dict(operation='project.open', success=True, path=self.project),
                                       confirmed=True, path=self.project)])
 
+    def test_session_types(self):
+        for session, row in [(3, 3), (3, 4)]:
+            logs = deepcopy(self.logs)
+            logs[session][row]['request']['params']['arguments']['params']['confirmed'] = 1
+            with self.assertRaises(ValueError):
+                pair['check_session_logs'](logs, self.states, self.project)
+        states = deepcopy(self.states)
+        states[0]['verified'] = 1
+        with self.assertRaises(ValueError):
+            pair['check_session_logs'](self.logs, states, self.project)
+
     def test_session_chain(self):
         check = pair['check_session_logs']
         check(self.logs, self.states, self.project)
         for index, row, changes in [
-                (0, 2, dict(observed_before=True)), (7, 2, dict(observed=True)), (7, 2, dict(target_ref='t0')),
+                (0, 2, dict(track=True)), (0, 2, dict(observed_before=True)), (7, 2, dict(observed=True)), (7, 2, dict(target_ref='t0')),
                 (1, -4, dict(state='B')), (1, -3, dict(snapshot_hash='other')), (5, -2, dict(verified=False)),
                 (3, 2, dict(document_path='other')), (3, 3, dict(success=False)), (3, 4, dict(path='other')),
                 (4, 1, dict(project=dict(status='issued', file_path=self.project, project_ref='new', project_epoch=3))),

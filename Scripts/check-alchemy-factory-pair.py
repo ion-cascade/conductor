@@ -18,6 +18,11 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def same_json(left, right):
+    # Python treats True == 1 and False == 0. Preserve the wire types.
+    return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
+
+
 def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
     for state, command, write in [(first, 'load_alchemy_preset', True), (second, 'get_alchemy_state', False)]:
         require(state['state'] == 'A' and state['success'] is True and state['verified'] is True
@@ -37,17 +42,37 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
     if crossfade_loss:
         flag = 'source.a.zone.1.loop_crossfade'
         require(first['parameters'].get(flag) is True and second['parameters'].get(flag) is False
-                and json.dumps(second['parameters'], sort_keys=True, allow_nan=False)
-                == json.dumps({**first['parameters'], flag: False}, sort_keys=True, allow_nan=False)
+                and same_json(second['parameters'], {**first['parameters'], flag: False})
                 and re.fullmatch('[a-f0-9]{64}', second['sound_fingerprint'])
                 and first['sound_fingerprint'] != second['sound_fingerprint'],
                 'Expected only the first loop crossfade to be lost')
     else:
         require(first['sound_fingerprint'] == second['sound_fingerprint']
-                and first['parameters'] == second['parameters'], 'Reopened sound differs')
-    for key in ('preset', 'routes', 'samples', 'sample_digest',
-                'source_digests', 'read_only_pairs', 'read_only_zone_values'):
-        require(first[key] == second[key], 'Reopened state differs in ' + key)
+                and same_json(first['parameters'], second['parameters']), 'Reopened sound differs')
+    # Logic omits the optional digest for a patch without external media.
+    # Check the installed inventory independently of both returned states.
+    table = Path(__file__).resolve().parents[1] / 'Sources/LogicProMCP/Instruments/AlchemyInstalledMedia.swift'
+    media = dict(re.findall(r'"([a-f0-9]{64})": "([a-f0-9]{64})"', table.read_text()))
+    if media.get(preset['sha256']) == hashlib.sha256(b'').hexdigest():
+        for state in (first, second):
+            require('sample_digest' not in state and state.get('samples') == {} and state.get('source_digests') == {},
+                    'Unexpected media in a sample-free preset')
+    else:
+        sources = first.get('source_digests')
+        require(isinstance(sources, dict) and sources and all(
+            key in ('a', 'b', 'c', 'd') and isinstance(value, str) and re.fullmatch('[a-f0-9]{64}', value)
+            for key, value in sources.items()), 'Invalid sample source digests')
+        ordered = '\n'.join(f'{key}={sources[key]}' for key in sorted(sources))
+        require(first.get('sample_digest') == hashlib.sha256(ordered.encode()).hexdigest() == second.get('sample_digest'),
+                'Missing or changed sample digest')
+    for key in ('preset', 'routes', 'samples', 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
+        require(key in first and key in second and same_json(first[key], second[key]),
+                'Reopened state differs in ' + key)
+
+
+def expected_tracks(tracks):
+    return same_json([(r['track_index'], r['name']) for r in tracks['rows']],
+                     [(0, 'Conductor Control'), (1, 'Conductor Lead')])
 
 
 def check_render(state, rows, wav):
@@ -58,15 +83,14 @@ def check_render(state, rows, wav):
     session, midi, run = [r['response']['result']['structuredContent'] for r in rows[1:]]
     project, tracks = session['project'], session['tracks']
     require(project['status'] == 'issued' and Path(project['file_path']).name == 'Conductor Echo.logicx'
-            and tracks['coverage'] == 'complete' and [(r['track_index'], r['name']) for r in tracks['rows']]
-            == [(0, 'Conductor Control'), (1, 'Conductor Lead')], 'Unexpected project or tracks')
+            and tracks['coverage'] == 'complete' and expected_tracks(tracks), 'Unexpected project or tracks')
     for key, ref in [('project_ref', project['project_ref']), ('target_ref', tracks['rows'][1]['track_ref'])]:
         require(state[key] == ref == midi[key] == rows[2]['request']['params']['arguments']['params'][key],
                 'MIDI target mismatch')
     notes = [dict(channel=1, pitch=48, velocity=80, start_tick=t, end_tick=t+480, duration_ticks=480)
              for t in range(0, 7680, 960)]
     require(midi['verified'] is True and midi['state'] == 'A' and midi['success'] is True
-            and midi['provider'] == 'native_whole_project_smf_export' and midi['notes'] == notes
+            and midi['provider'] == 'native_whole_project_smf_export' and same_json(midi['notes'], notes)
             and midi['ppq'] == 480 and midi['tempo_changes'] == [dict(microseconds_per_quarter=500000, tick=0)],
             'Unexpected native MIDI')
     job, = run['projects']
@@ -146,8 +170,7 @@ def check_session_logs(logs, states, project):
         p, tracks = session['project'], session['tracks']
         require(p['status'] == 'issued' and p['file_path'] == project and p['project_ref']
                 and tracks['coverage'] == 'complete'
-                and [(r['track_index'], r['name']) for r in tracks['rows']]
-                == [(0, 'Conductor Control'), (1, 'Conductor Lead')], 'Wrong session project or tracks')
+                and expected_tracks(tracks), 'Wrong session project or tracks')
         lead = tracks['rows'][1]['track_ref']
         require(lead and session['host_observation']['logic_build'] and
                 (not sessions or session['host_observation'] == sessions[0]['host_observation']), 'Changed Logic build')
@@ -160,7 +183,7 @@ def check_session_logs(logs, states, project):
                 require(request['params']['enabled'] is enabled and action['requested'] is enabled
                         and action['observed'] is enabled and action['observed_before'] is (not enabled)
                         and action['target_ref'] == request['params']['target_ref'] == lead
-                        and request['params']['project_ref'] == p['project_ref'] and action['track'] == 1
+                        and request['params']['project_ref'] == p['project_ref'] and same_json(action['track'], 1)
                         and action['state'] == 'A' and action['verified'] is True and action['success'] is True
                         and action['verification_source'] == 'ax_value', 'Unverified lead solo transition')
         if i in (1, 5):
@@ -169,7 +192,7 @@ def check_session_logs(logs, states, project):
                         and action['verified'] is True and action['state'] == 'A', 'Unverified plug-in action')
             state = states[int(i == 5)]
             read = actions[-2]
-            require(actions[-3] == state and state['project_ref'] == p['project_ref'] and state['target_ref'] == lead,
+            require(same_json(actions[-3], state) and state['project_ref'] == p['project_ref'] and state['target_ref'] == lead,
                     'Native response does not match the session')
             require(read['editor_closed'] is True
                     and read['write_attempted'] is False and read['verify_source'] == 'native_alchemy_save_copy'
@@ -177,8 +200,8 @@ def check_session_logs(logs, states, project):
                     'Patch changed before save')
         if i == 3:
             close, opened = actions[-2:]
-            require(args[-2]['params'] == dict(confirmed=True, saving='no')
-                    and args[-1]['params'] == dict(confirmed=True, path=project)
+            require(same_json(args[-2]['params'], dict(confirmed=True, saving='no'))
+                    and same_json(args[-1]['params'], dict(confirmed=True, path=project))
                     and close['operation'] == 'project.close' and close['success'] is True
                     and opened['operation'] == 'project.open' and opened['success'] is True
                     and opened['path'] == project, 'Missing close or open acknowledgement')

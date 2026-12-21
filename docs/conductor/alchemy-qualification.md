@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 74 presets opened, saved, reopened and rendered in Logic. For 73 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 77 presets opened, saved, reopened and rendered in Logic. For 76 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -474,13 +474,18 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 
 **Carrier Wave Goodbye.** The original load returned `factory_readback_mismatch`. A fresh read and a separate copy after reopening showed that Logic converted the legacy loop-crossfade values 66 and 213 in source A zones 5 and 6 to 1. All other flags retained their values. Conductor requires this exact installed revision, all nine expected flags and the complete migrated sound fingerprint. It never treats arbitrary nonzero flags as enabled. A fresh load on the corrected build passed native verification. The sound retained all 1,189 parameters and 38 routes after reopening. Both solo bounces matched the diagnostic PCM exactly.
 
-**Check the version 162 copies.** Set `CONDUCTOR_ALCHEMY_162` to the directory containing the following independent exports and run `swift test --filter legacy162RecallMatchesOnlySelectedRevision`. Each copy matched only its own revision among the 17 installed version 162 sounds. The checker rejected 96 substitutions and six changes to the output limiter. Switching off any one of Carrier Wave Goodbye’s three enabled crossfades also failed verification.
+**Arcadia.** The first load returned `factory_readback_mismatch`. Independent exports before and after reopening showed that Logic converted 13 legacy crossfade flags to 1 across sources B and D. Conductor checks all 26 installed flags in order, the exact revision and the complete sound fingerprint. A fresh load passed after the fix. Both bounces peaked at 520 Hz and differed by 0.101 dB RMS.
+
+**Check the version 162 copies.** Set `CONDUCTOR_ALCHEMY_162` to the directory containing the following independent exports and run `swift test --filter legacy162RecallMatchesOnlySelectedRevision`. Each copy matched only its own revision among the 17 installed version 162 sounds. The checker rejected 192 substitutions and 12 changes to the output limiter. Switching off any one of Carrier Wave Goodbye’s three enabled crossfades also failed verification. Changing any single Arcadia flag failed on both copies (52 checks).
 
 | Preset | Initial copy | Reopened copy |
 | --- | --- | --- |
 | Metallic Percussion | `metal126118.acp` | `metal126back118.acp` |
 | Splashy Keys | `splash126118.acp` | `splash126back118.acp` |
 | Carrier Wave Goodbye | `carrier126118.acp` | `carrier126back118.acp` |
+| Arcadia | `arc127118.acp` | `arc127back118.acp` |
+| Guitar Machine Chaos | `chaos127118.acp` | `chaos127back118.acp` |
+| Molecular Vibration | `molecule127118.acp` | `molecule127back118.acp` |
 
 **Update the index.** After recording the [native results](alchemy-reopened.md) and checking their fingerprints against independent exports, run `python3 Scripts/check-alchemy-coverage.py --installed --update` on the qualification Mac. This refreshes the index and the summaries here and in the compatibility guide. Omit `--update` to check for drift without writing.
 
@@ -512,7 +517,7 @@ python3 Scripts/check-alchemy-factory-pair.py \
   reopened.json reopened.jsonl reopened-456.wav
 ```
 
-The check requires a verified factory load, a fresh native read with new references, a known sound fingerprint and the matching eight pitch-48 notes. It checks the export range, filename, size and peak before comparing audio. A sample at either PCM24 limit fails the check. Those six files alone cannot establish solo status or a project close.
+The check requires a verified factory load, a fresh native read with new references, a known sound fingerprint and the matching eight pitch-48 notes. It distinguishes Boolean values from numbers and rebuilds the sample digest from the ordered source digests. Only revisions listed without external media may omit that digest, and both reads must show empty sample and source tables. It checks the export range, filename, size and peak before comparing audio. A sample at either PCM24 limit fails the check. Those six files alone cannot establish solo status or a project close.
 
 **Check the session records.** For a direct load from an initialized instrument, append the following option to the command above. Use the six additional MCP logs from the same run, in this order.
 
