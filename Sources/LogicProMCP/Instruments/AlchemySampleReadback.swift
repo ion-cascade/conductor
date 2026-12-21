@@ -395,6 +395,10 @@ enum AlchemySampleReadback {
                             if zones - remaining == 1 {
                                 guard file.utf8.elementsEqual(source.lastPathComponent.utf8) else { throw Failure.mismatch }
                                 input = source
+                            } else if AlchemySampleReadback.isProjectSample(source, project: project) {
+                                // Logic consolidates the map alongside SFile. Never substitute
+                                // a same-named Music file for a missing or changed package member.
+                                input = source.deletingLastPathComponent().appendingPathComponent(file, isDirectory: false)
                             } else {
                                 input = home.appendingPathComponent("Music", isDirectory: true)
                                     .appendingPathComponent(file, isDirectory: false)

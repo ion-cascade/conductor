@@ -223,6 +223,41 @@ struct AlchemySampleReadbackTests {
         }
     }
 
+    @Test func consolidatedZonesRequireMatchingPackageMembers() throws {
+        try fixture { home, original, exported, companion in
+            let manager = FileManager.default
+            let project = home.appendingPathComponent("Test.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try manager.createDirectory(at: media, withIntermediateDirectories: true)
+            let first = media.appendingPathComponent("Tone.wav")
+            let second = media.appendingPathComponent("High.wav")
+            let high = companion.deletingLastPathComponent().appendingPathComponent("High.caf")
+            try manager.moveItem(at: original, to: first)
+            try audio(companion)
+            try audio(second, changed: true)
+            try audio(high, changed: true)
+            var rows = try patch(source: first.path, zone: companion.path).lines
+            let count = try #require(rows.firstIndex(of: "ZnNum = 1"))
+            let start = try #require(rows.firstIndex(of: "<zone>"))
+            rows[count] = "ZnNum = 2"
+            var extra = Array(rows[start..<(start + 6)])
+            extra[1] = "ZnFile = " + high.path
+            rows.insert(contentsOf: extra, at: start + 6)
+            let read = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            try read.data.write(to: exported)
+            func observe() throws -> AlchemyPatch {
+                try Readback.canonical(read, exportedAt: exported, home: home, project: project)
+            }
+            let observed = try observe()
+            #expect(observed.samplePaths == [first.path, first.path, second.path])
+            let external = home.appendingPathComponent("Music/High.wav")
+            try manager.moveItem(at: second, to: external)
+            #expect(throws: Readback.Failure.path) { try observe() }
+            try audio(second)
+            #expect(throws: Readback.Failure.mismatch) { try observe() }
+        }
+    }
+
     @Test func sourceIdentityIsIndependentAndAllReferencedFilesAreChecked() throws {
         try fixture { home, original, exported, companion in
             let other = home.appendingPathComponent("Music/Logic Pro Library.bundle/Samples/Alchemy Samples/Other.wav")

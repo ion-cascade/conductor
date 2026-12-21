@@ -443,6 +443,16 @@ python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
 
 The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
 
+### Window access after reconnecting
+
+We reproduced the missing project on the third start of a detached test bridge with the same saved window still open. The startup trust check passed. Six consecutive reads of `AXWindows` across two client connections returned macOS error −25211. The [reconnect guide](remote-bridge.md#check-or-reconnect) explains the new `accessibility_disabled` reason. A missing window or a transient read failure alone does not produce that reason.
+
+With the test launcher kept connected, four independent bridge starts returned the correct project and both tracks on the first inspection. This does not establish why window access failed on the detached launch. The earlier failures on Water Shredder and Echo Back Bass predate the diagnostics.
+
+**Two-zone recall.** Removing the external test WAVs exposed a second failure. Conductor read the first WAV from the project but looked in Music for the next one. The corrected build checked both project copies against Logic’s exported CAFs. After reopening and reconnecting to the same bridge with both external files absent, the first inspection identified both tracks. Both MIDI sequences, all 876 parameters, routes and sample digests matched. The resolved second path changed the fingerprint. The eight-second solo bounce matched the original sampler PCM byte for byte.
+
+**Mix comparison remains open.** Three full mixes differed within the first 1.32 seconds and matched exactly thereafter. The control track also varied between two consecutive solo renders without editing or reopening. That observation does not prove the cause of every mix difference. Only the sampler solo passed the exact audio comparison.
+
 ### Restart between requests
 
 With no request while Logic was offline, the previous build reused the project and track references after a normal quit and relaunch of the same saved project. The candidate checks the process start time. The same QA relay stayed running across the restart and issued fresh references for the reopened project. Separate edits using the old project, track or instrument reference stopped before writing. The old editor had also been closed before quitting.

@@ -360,6 +360,8 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 }
 ```
 
+**After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
+
 ### Fade sample zones
 
 Choose a populated sampler zone from `parameters`. Disable morphing for that source before testing the sound. [Apple’s zone inspector guide](https://support.apple.com/en-asia/guide/logicpro/lgsif61cff0d/10.7/mac/11.0) explains how morphing affects zone fades.
