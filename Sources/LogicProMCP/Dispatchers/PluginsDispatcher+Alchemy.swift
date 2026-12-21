@@ -132,6 +132,24 @@ extension PluginsDispatcher {
         return toolTextResult(ResourceHandlers.encodeJSONObject(body))
     }
 
+    // A large patch is encoded twice (text and structured MCP content). Keep
+    // the new instrument reference private until both are ready and the
+    // original host is still alive. The caller handles exits and write state.
+    @MainActor
+    static func finishAlchemyResponse(_ result: [String: Any], host: LogicHostIdentity,
+                                      currentPID: () -> pid_t?, publish: () -> Void) throws -> CallTool.Result {
+        let response = toolTextResult(ResourceHandlers.encodeJSONObject(result))
+        guard case .object(let body)? = response.structuredContent, body["state"] == .string("A"),
+              body["success"] == .bool(true), body["verified"] == .bool(true),
+              case .string? = body["instrument_ref"] else {
+            throw AlchemyNative.Failure.unavailable("alchemy_response_unavailable")
+        }
+        try Task.checkCancellation()
+        guard host.matches(currentPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
+        publish()
+        return response
+    }
+
     @MainActor
     static func retireAlchemySession() {
         AlchemySession.current = nil
@@ -613,12 +631,6 @@ extension PluginsDispatcher {
             }
             guard host.matches(physical.runtime.logicProPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
             let id = "alc_" + UUID().uuidString.lowercased()
-            if !request.close {
-                AlchemySession.current = .init(project: project, track: track, host: host, instrument: id, slot: slot.group,
-                                               snapshot: observation.snapshot, sampleDigest: observedDigest,
-                                               projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
-                                               additiveExports: observedAdditive, spectralIdentities: observedIdentities)
-            }
             var result = observation.report()
             let switched = before.snapshot == observation.snapshot ? nil : analysisLayer
             result.merge(observation.layeredRenderEvidence(afterEnabling: switched)) { _, current in current }
@@ -644,7 +656,15 @@ extension PluginsDispatcher {
                 "ui_restored": !native.openedEditor && !request.close && preserved && native.panelRestored,
                 "verify_source": "native_alchemy_save_copy",
             ]) { _, value in value }
-            return toolTextResult(ResourceHandlers.encodeJSONObject(result))
+            let next: AlchemySession.Binding? = request.close ? nil : .init(
+                project: project, track: track, host: host, instrument: id, slot: slot.group,
+                snapshot: observation.snapshot, sampleDigest: observedDigest,
+                projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
+                additiveExports: observedAdditive, spectralIdentities: observedIdentities
+            )
+            return try finishAlchemyResponse(result, host: host, currentPID: { physical.runtime.logicProPID() }) {
+                AlchemySession.current = next
+            }
         } catch {
             let attempted = saved || source?.submitted == true || (error as? AlchemyLibrary.Failure) == .unverified
             if attempted && !recorded { await recordClaimedWriteBoundary(traceID) }

@@ -872,6 +872,14 @@ This test finished at about four hours and 19 minutes of host uptime. The earlie
 
 Conductor checks the process ID and start time before acting on the editor. If Logic exits during cleanup, the result reports `logic_host_exited` and `ui_restored: false`. An attempted write remains unverified. Reopen the saved project and read fresh project, track and instrument state before deciding whether to edit again.
 
+**Before returning an instrument reference.** Conductor now builds the text and structured MCP response before registering a new reference. It checks the response, cancellation and the original Logic process ID and start time again. If the process has exited, Conductor withholds the reference. A write that may have reached Logic remains unverified and must not be replayed automatically.
+
+In the Mac mini test, a disposable child process exited between preparing a 3,400-control response and checking the host. The old PID still answered the process probe. Conductor withheld the reference. A missing PID and an unencodable response also prevented registration. The live process control returned all 3,400 entries. These tests exercise the point where a response is returned without forcing Logic to crash.
+
+**Live check.** Logic had been running for just over four hours. On the [eight-note project](#round-robin-playback), both edits reused the editor opened by the preceding read and closed it after verification. The first changed the order to `[3, 4, 1, 2]`. After saving, reopening and reconnecting through a fresh relay, all three references changed. The 1,018 parameters, four routes, sample identities and sound fingerprint matched. Both channels played 440, 550, 220 and 330 Hz twice. The two renders had identical PCM. Returning to `[4, 1, 2, 3]` restored the earlier reference PCM.
+
+This run ended before the host uptime of the earlier abort. It did not exercise the large Controls table. Both crash paths remain open under [#80](https://github.com/ion-cascade/conductor/issues/80).
+
 To repeat the process check on macOS, run `swift test --filter AlchemyHostTests`. The child exits when its input closes. The test collects it before returning.
 
 ### Window access after reconnecting

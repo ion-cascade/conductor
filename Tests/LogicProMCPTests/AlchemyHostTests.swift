@@ -15,7 +15,52 @@ struct AlchemyHostTests {
         #expect(LogicHostIdentity(pid: host.pid, seconds: host.seconds + 1, microseconds: host.microseconds).exited)
     }
 
-    @Test func exitedChildIsRetiredBeforeCollection() throws {
+    private var report: [String: Any] {
+        ["state": "A", "success": true, "verified": true, "instrument_ref": "alc_new",
+         "parameters": Dictionary(uniqueKeysWithValues: (1...3400).map { ("control.\($0)", $0) })]
+    }
+
+    @MainActor @Test func publishOnlyAfterEncodingAndHostCheck() throws {
+        let host = try #require(LogicHostIdentity.read(getpid()))
+        var events = [String]()
+        let answer = try PluginsDispatcher.finishAlchemyResponse(report, host: host, currentPID: {
+            events.append("check")
+            return getpid()
+        }) { events.append("publish") }
+        #expect(events == ["check", "publish"])
+        guard case .object(let body)? = answer.structuredContent,
+              case .object(let parameters)? = body["parameters"] else {
+            Issue.record("Missing structured controls")
+            return
+        }
+        #expect(parameters.count == 3400)
+        #expect(body["instrument_ref"] == .string("alc_new"))
+
+        for candidate: pid_t? in [nil, 0] {
+            do {
+                _ = try PluginsDispatcher.finishAlchemyResponse(report, host: host, currentPID: { candidate }) {
+                    Issue.record("Published a stale reference")
+                }
+                Issue.record("Accepted an unobserved host")
+            } catch AlchemyNative.Failure.unavailable(let reason) {
+                #expect(reason == "instrument_host")
+                #expect(!host.exited)
+            }
+        }
+        var invalid = report
+        invalid["unencodable"] = Double.nan
+        do {
+            _ = try PluginsDispatcher.finishAlchemyResponse(invalid, host: host, currentPID: {
+                Issue.record("Checked host before encoding succeeded")
+                return getpid()
+            }) { Issue.record("Published an unusable reference") }
+            Issue.record("Accepted a failed encoding")
+        } catch AlchemyNative.Failure.unavailable(let reason) {
+            #expect(reason == "alchemy_response_unavailable")
+        }
+    }
+
+    @MainActor @Test func exitedChildIsRetiredBeforeCollection() throws {
         // Keep a child alive until its identity has been captured. Closing
         // stdin then lets it exit normally without touching the user's DAW.
         var fds: [Int32] = [-1, -1]
@@ -42,10 +87,23 @@ struct AlchemyHostTests {
         }
         let host = try #require(LogicHostIdentity.read(pid))
         #expect(!host.exited)
-        close(fds[1])
-        fds[1] = -1
-        var event = siginfo_t()
-        try #require(waitid(P_PID, id_t(pid), &event, WEXITED | WNOWAIT) == 0)
+        do {
+            _ = try PluginsDispatcher.finishAlchemyResponse(report, host: host, currentPID: {
+                // The result has been prepared. Exit before publishing, while
+                // a cached PID and even kill(pid, 0) still indicate a live host.
+                close(fds[1])
+                fds[1] = -1
+                var event = siginfo_t()
+                var status: Int32
+                repeat { status = waitid(P_PID, id_t(pid), &event, WEXITED | WNOWAIT) }
+                while status == -1 && errno == EINTR
+                #expect(status == 0)
+                return pid
+            }) { Issue.record("Published a reference after host exit") }
+            Issue.record("Accepted an exited host")
+        } catch AlchemyNative.Failure.unavailable(let reason) {
+            #expect(reason == "instrument_host")
+        }
         #expect(kill(pid, 0) == 0)
         #expect(LogicHostIdentity.read(pid) == nil)
         #expect(host.exited)
