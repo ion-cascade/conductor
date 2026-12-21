@@ -491,6 +491,32 @@ All three modes use the named source’s file picker. For B–D Conductor first 
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
 
+### Shape an additive sound
+
+Read `get_alchemy_state` and look under `additive_effect_slots` for your source. In [Alchemy’s current additive engine](https://support.apple.com/guide/logicpro/additive-element-effects-lgsi0d66351f/mac), slot 1 controls amplitude, slot 2 controls pitch and slot 3 controls pan. The response lists complete slots on enabled additive sources when Logic exports `NewAdditiveEffects = 1`. An empty result means Conductor could not identify an active source with that layout.
+
+For an initialized patch, turn off the oscillator and enable additive synthesis with this `changes` object in `edit_alchemy_patch`.
+
+```json
+{
+  "source.a.oscillator.enabled": false,
+  "source.a.additive.enabled": true,
+  "source.a.additive.level": 0.55
+}
+```
+
+Use the new snapshot and instrument reference for the next edit. On source A, check that `amplitude` has `enabled` set to true and `type` set to 2. Take the first entry in `parameter_ids` and set it to 0.33.
+
+```json
+{
+  "source.a.additive.effect.1.parameter.1": 0.33
+}
+```
+
+If a slot is off, use `type_id` and `enabled_id` to choose a nonzero type from `choices` and enable it in the same request. The four parameter IDs are in native order. Their functions depend on the selected type.
+
+**Which control changes the sound?** Start with the effect slot. The separate `legacy_shape_id` points to a stored selector. Changing the three legacy selectors left the [test audio](alchemy-qualification.md#additive-effect-slots) unchanged.
+
 ### Select additive and spectral shapes
 
 Read `get_alchemy_state` and check the source’s `choices`. On Mystic Stringed Pluck, source A has both engines enabled. This example sets additive amplitude to Fifths, pan to Brightness, pitch to Dbl-Odds and spectral amplitude to Fmt 2. Send the following `changes` object to `edit_alchemy_patch`.

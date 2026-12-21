@@ -417,6 +417,26 @@ The XY captions and positions share native keys. Clearing both Y captions left t
 
 Two more renders after the separate-axis edit measured 589.547 and 578.363 Hz without another edit or reopen. The cause of the variation is unresolved. The original factory-load test in the [reopened preset table](#reopened-presets) covers a different operation.
 
+## Additive effect slots
+
+**Repeatable starting point.** We [enabled additive synthesis](alchemy.md#shape-an-additive-sound) on initialized source A with the oscillator off and level 0.55. We set amplitude, pitch and pan to 0.78, 0.67 and 0.81. The three shapes were Fundamental, Harmonic and Unison. Logic exported `NewAdditiveEffects = 1`. Each eight-second solo bounce used MIDI notes 48, 52 and 55 at velocity 80.
+
+**Stored selectors.** We changed amplitude shape to OddEven, pan shape to OddEven and pitch shape to Dbl-Odds in separate edits. The two baseline bounces, three edited bounces, reopened bounce and reset bounce all had byte-identical PCM. Logic retained the edits. This test established no audible effect from those selectors on this patch.
+
+**Effect slots.** Starting from the reset patch, we used the parameter IDs returned by `additive_effect_slots.a` and kept each edit for the next step.
+
+| Edit | Result |
+| --- | --- |
+| Amplitude · slot 1, type 2 · first parameter 0.33 | Level fell from −34.674 to −36.023 dBFS RMS. Spectral centroid fell from 2,354 to 2,107 Hz. |
+| Pan · enable slot 3, type 15 · 0.86, 0.47, 0.30, 0.38 | The channels had been identical. Left and right now measured −32.32 and −42.32 dBFS RMS. |
+| Pitch · enable slot 2, type 9 · first two parameters 0.68, 0.35 | The fundamental stayed at 130.67 Hz. The strongest overtone moved from 392.33 to 486.67 Hz. |
+
+We measured the partials with a three-second Hann window starting 100 ms into the held first note, averaging channel magnitudes. These results apply to the tested types and settings.
+
+**Recall.** After saving, reopening and reconnecting, all 864 parameters, routes and sample identities matched. The final two bounces had identical PCM at −34.925 dBFS RMS. We cleared solo, closed the fixture, stopped the private bridge and verified the original project's 11 files were unchanged.
+
+For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directory containing `Canonical118.acp` (initialized), `partialpitch118.acp` (three selector edits) and `fxpitch118.acp` (selectors reset and all three slot edits). Run `swift test --filter AlchemyAdditiveEffectsTests`.
+
 ## Partial shape checks
 
 **Source isolation.** We loaded Mystic Stringed Pluck in a disposable project and muted source B to hear A alone. The [four shape edits](alchemy.md#select-additive-and-spectral-shapes) survived saving, reopening and reconnecting. The independent export differed from the original in those four settings and the source B switch. All 1,102 parameters, routes, sample identities and the paired EQ value matched the expected state.

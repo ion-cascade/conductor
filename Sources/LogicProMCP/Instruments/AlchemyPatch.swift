@@ -159,6 +159,7 @@ struct AlchemyPatch: Sendable {
             "sound_fingerprint": soundFingerprint,
             "initialized": isInitialized,
             "effect_presets": Part.effects,
+            "additive_effect_slots": additiveEffectSlots,
             "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
             "read_only_zone_values": readOnlyZoneValues,
