@@ -462,6 +462,26 @@ extension AlchemySampleReadbackTests {
             #expect(!fm.fileExists(atPath: destination))
             try current.retainForWrite()
             #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == fresh)
+
+            // Retaining an export must not suppress the distinction on
+            // reconnect or allow it to replace missing project media.
+            let retained = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(!retained.needsRetention)
+            #expect(retained.freshAnalysisDigest == current.freshAnalysisDigest)
+            #expect(retained.packagedAnalysisDigest == current.packagedAnalysisDigest)
+            #expect(retained.sampleDigest == current.sampleDigest)
+            #expect(!Readback.matches(retained, expected: before.patch, digest: before.sampleDigest, project: project))
+            let companion = media.appendingPathComponent("#initA0000-Tone-SF.aaz")
+            var changed = analysis()
+            changed[changed.count - 1] ^= 2
+            try changed.write(to: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+            try fm.removeItem(at: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
         }
     }
 

@@ -102,6 +102,7 @@ private enum AlchemySession {
         let slot: AXUIElement
         let snapshot: String
         let sampleDigest: String?
+        let packagedAnalysisDigest: String?
     }
     static var current: Binding?
 }
@@ -167,12 +168,14 @@ extension PluginsDispatcher {
             return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
         var issuedDigest: String?
+        var issuedPackage: String?
         if request.writing {
             guard let current = AlchemySession.current, current.project == project, current.track == track,
                   current.instrument == args["instrument_ref"], CFEqual(current.slot, slot.group) else {
                 return refuse(.staleTargetReference, "Read fresh Alchemy state before editing this instrument.")
             }
             issuedDigest = current.sampleDigest
+            issuedPackage = current.packagedAnalysisDigest
             guard current.snapshot == args["expected_snapshot"] else {
                 return refuse(.staleSnapshot, "Use the snapshot from the latest Alchemy read.")
             }
@@ -212,7 +215,8 @@ extension PluginsDispatcher {
             source = native
             let initial = try await native.readback()
             let before = initial.patch
-            if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest) {
+            if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
+                issuedPackage != initial.packagedAnalysisDigest) {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
             let projectURL = URL(string: slot.physical.document)
@@ -220,7 +224,7 @@ extension PluginsDispatcher {
                 Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
             let synthesis = command == "edit_alchemy_patch" ? before.synthesisSwitch(request.changes) : nil
             let layerEdit = sliderEdit || synthesis != nil || (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
-            if initial.needsRetention && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+            if initial.freshAnalysisDigest != nil && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
                                   reason: "combined_analysis_changed", restored: native.panelRestored)
@@ -233,6 +237,8 @@ extension PluginsDispatcher {
             var expected = before
             var observation = before
             var observedDigest = initial.sampleDigest
+            var observedPackage = initial.packagedAnalysisDigest
+            var observedExport = initial.freshAnalysisDigest
             var sourceDigests = initial.sourceDigests
             var expectedSamples = AlchemySampleExpectation(initial)
             var factory: AlchemyFactoryProfile?
@@ -377,6 +383,8 @@ extension PluginsDispatcher {
                 let after = try await native.readback(publishingAnalysisFor: publication)
                 observation = after.patch
                 observedDigest = after.sampleDigest
+                observedPackage = after.packagedAnalysisDigest
+                observedExport = after.freshAnalysisDigest
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
                     guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
@@ -484,12 +492,13 @@ extension PluginsDispatcher {
             let id = "alc_" + UUID().uuidString.lowercased()
             if !request.close {
                 AlchemySession.current = .init(project: project, track: track, instrument: id, slot: slot.group,
-                                               snapshot: observation.snapshot, sampleDigest: observedDigest)
+                                               snapshot: observation.snapshot, sampleDigest: observedDigest,
+                                               packagedAnalysisDigest: observedPackage)
             }
             var result = observation.report()
-            if initial.needsRetention && (!request.writing || layerEdit) {
-                result["packaged_analysis_sha256"] = initial.packagedAnalysisDigest
-                result["fresh_analysis_sha256"] = initial.freshAnalysisDigest
+            if let observedPackage, let observedExport {
+                result["packaged_analysis_sha256"] = observedPackage
+                result["fresh_analysis_sha256"] = observedExport
                 result["analysis_identity"] = "fresh_spectral_export"
                 result["prior_analysis_equivalence"] = "unverified"
             }

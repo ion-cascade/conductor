@@ -295,7 +295,7 @@ Logic calls the last two sliders **Center** and **Vowel**. You can edit them tog
 
 **Repeat a layered bounce.** With A and its VA oscillator on, send `{"source.a.oscillator.phase": 0}` as the only change to `edit_alchemy_patch`. This sets a fixed start phase and changes the sound. Use `1` to restore the initialized [random phase](https://support.apple.com/guide/logicpro/va-element-controls-lgsi20945160/10.7/mac/11.0). Conductor leaves phase alone unless you ask. On the Mac mini the edit took 35 seconds. Save a custom preset before reopening the Logic project if you want to reuse the phase setting in another project.
 
-**Spectral recall is still under test.** Logic can rewrite a spectral analysis when reopening a project. If `prior_analysis_equivalence` is `unverified`, compare `packaged_analysis_sha256` with the original asset. The separate `fresh_analysis_sha256` describes the current export. Keep the original patch and compare audio before relying on the new version.
+**Spectral recall is still under test.** Logic can rewrite a spectral analysis when reopening a project. If `prior_analysis_equivalence` is `unverified`, compare `packaged_analysis_sha256` with the original asset. The separate `fresh_analysis_sha256` describes the current export. Conductor checks both files even when it has already retained the export. If the combined analysis changed, saving that patch stops with `combined_analysis_changed`. Keep the original patch and compare audio before relying on the new version.
 
 ## Finish and check the result
 

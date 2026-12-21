@@ -22,7 +22,7 @@ enum AlchemySampleReadback {
         let sampleDigest: String?
         let sourceDigests: [String: String]
         let packagedAnalysisDigest: String?
-        var freshAnalysisDigest: String? { deferred?.digest }
+        let freshAnalysisDigest: String?
 
         // A spectral export can be requantized by Logic. Keep its *new*
         // identity distinct. No read may install a file, or claim that a
@@ -38,7 +38,8 @@ enum AlchemySampleReadback {
         }
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: AlchemyAnalysis? = nil,
-                         packagedAnalysisDigest: String? = nil) {
+                         packagedAnalysisDigest: String? = nil, freshAnalysisDigest: String? = nil) {
+            self.freshAnalysisDigest = freshAnalysisDigest
             self.packagedAnalysisDigest = packagedAnalysisDigest
             self.deferred = deferred
             func digest(_ bytes: Data) -> String {
@@ -159,6 +160,7 @@ enum AlchemySampleReadback {
             }
             var pending: AlchemyAnalysis?
             var packagedAnalysisDigest: String?
+            var freshAnalysisDigest: String?
             var deferred: AlchemyAnalysis?
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
@@ -268,14 +270,23 @@ enum AlchemySampleReadback {
                             guard pending == nil, nativeFolder != nil else { throw Failure.layout }
                             pending = verified
                         } else if nativeFolder != nil {
-                            do { try verified.verify(using: decoder) }
-                            catch Failure.path {
-                                let recovered = try consolidated(source, key: key, spectral: spectral, combined: combined, observed: verified)
-                                if spectral {
-                                    guard target == nil, deferred == nil else { throw Failure.layout }
-                                    packagedAnalysisDigest = recovered.analysis.digest
-                                    deferred = verified
-                                } else {
+                            // A retained export proves the fresh bytes only. On
+                            // subsequent reads, still check the project companion,
+                            // its managed original and both decoded WAVs.
+                            if spectral && AlchemySampleReadback.isProjectSample(source, project: project) {
+                                guard target == nil, freshAnalysisDigest == nil else { throw Failure.layout }
+                                let recovered = try consolidated(source, key: key, spectral: true,
+                                                                 combined: combined, observed: verified)
+                                packagedAnalysisDigest = recovered.analysis.digest
+                                freshAnalysisDigest = verified.digest
+                                do { try verified.verify(using: decoder) }
+                                catch Failure.path { deferred = verified }
+                            } else {
+                                do { try verified.verify(using: decoder) }
+                                catch Failure.path {
+                                    guard !spectral else { throw Failure.path }
+                                    let recovered = try consolidated(source, key: key, spectral: false,
+                                                                     combined: combined, observed: verified)
                                     verified = recovered.analysis
                                     resolved[resolved.count - 1] = recovered.original.path
                                 }
@@ -341,7 +352,7 @@ enum AlchemySampleReadback {
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,
-                               packagedAnalysisDigest: packagedAnalysisDigest)
+                               packagedAnalysisDigest: packagedAnalysisDigest, freshAnalysisDigest: freshAnalysisDigest)
         }
 
         // On reopen Logic rewrites the embedded WAV path and re-encodes

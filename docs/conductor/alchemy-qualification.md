@@ -26,6 +26,10 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **Spectral import.** Logic returned the same 755 controls and routes. The two solo renders measured −28.628 and −28.644 dBFS RMS with a dominant frequency of 130 Hz. The analysis identity changed. Conductor reported `fresh_spectral_export` and `prior_analysis_equivalence` remained `unverified`.
 
+**Rechecking a retained export.** The combined analysis payload differed in 695 bytes after excluding the embedded source path. The spectral-only pair differed in 2,044 bytes. Two independent exports from the same reopened spectral instance were byte-identical. The difference across reopening cannot be attributed to a filename change alone.
+
+On the reopened D patch, separate MCP sessions with and without the retained fresh export reported the same 764 parameters, snapshot and two distinct analysis digests. With the fresh export present, saving the combined patch returned `combined_analysis_changed` and `write_attempted: false`. Synthetic tests also refused changed and missing package companions after retention. The instrument reference now binds the package digest as well as the fresh sample identity.
+
 ## Factory readback
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
