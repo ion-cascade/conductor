@@ -72,7 +72,7 @@ enum AlchemySampleReadback {
     }
 
     static func observe(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil,
-                        publishingAnalysisFor: String? = nil) throws -> Observation {
+                        publishingAnalysisFor: Set<String> = []) throws -> Observation {
         try Reader(home: FileManager.default.homeDirectoryForCurrentUser, project: project)
             .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor)
     }
@@ -87,7 +87,7 @@ enum AlchemySampleReadback {
 
     #if DEBUG
     static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil,
-                        publishingAnalysisFor: String? = nil) throws -> Observation {
+                        publishingAnalysisFor: Set<String> = []) throws -> Observation {
         try Reader(home: home, project: project)
             .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor)
     }
@@ -153,12 +153,13 @@ enum AlchemySampleReadback {
             records[key, default: Data()].append(contentsOf: pcm.digest)
         }
 
-        func read(_ patch: AlchemyPatch, exportedAt: URL?, publishingAnalysisFor target: String?) throws -> Observation {
-            if let target {
-                guard exportedAt != nil, AlchemyPatch.sourceIDs.contains(target), !patch.samplePaths.isEmpty
+        func read(_ patch: AlchemyPatch, exportedAt: URL?, publishingAnalysisFor targets: Set<String>) throws -> Observation {
+            if !targets.isEmpty {
+                guard exportedAt != nil, targets.isSubset(of: Set(AlchemyPatch.sourceIDs)), !patch.samplePaths.isEmpty,
+                      targets.count == 1 || (targets == patch.managedAnalysisSources && patch.samplePaths.count == targets.count * 2)
                 else { throw Failure.layout }
             }
-            var pending: AlchemyAnalysis?
+            var pending = [String: AlchemyAnalysis]()
             var packagedAnalysisDigest: String?
             var freshAnalysisDigest: String?
             var deferred: AlchemyAnalysis?
@@ -266,15 +267,16 @@ enum AlchemySampleReadback {
                         let key = AlchemyPatch.sourceIDs[ordinal - 1]
                         var verified = try AlchemyAnalysis(home: home, source: source, key: key, zone: zone,
                                                           folder: nativeFolder, spectral: spectral, combined: combined, decoder: decoder)
-                        if key == target {
-                            guard pending == nil, nativeFolder != nil else { throw Failure.layout }
-                            pending = verified
+                        if targets.contains(key) {
+                            guard pending[key] == nil, nativeFolder != nil, targets.count == 1 || !spectral
+                            else { throw Failure.layout }
+                            pending[key] = verified
                         } else if nativeFolder != nil {
                             // A retained export proves the fresh bytes only. On
                             // subsequent reads, still check the project companion,
                             // its managed original and both decoded WAVs.
                             if spectral && AlchemySampleReadback.isProjectSample(source, project: project) {
-                                guard target == nil, freshAnalysisDigest == nil else { throw Failure.layout }
+                                guard targets.isEmpty, freshAnalysisDigest == nil else { throw Failure.layout }
                                 let recovered = try consolidated(source, key: key, spectral: true,
                                                                  combined: combined, observed: verified)
                                 packagedAnalysisDigest = recovered.analysis.digest
@@ -346,9 +348,12 @@ enum AlchemySampleReadback {
             }
             guard index == paths.count else { throw Failure.layout }
             try decoder.renew()
-            if target != nil {
-                guard let pending else { throw Failure.layout }
-                try pending.publish(using: decoder)
+            if !targets.isEmpty {
+                guard Set(pending.keys) == targets else { throw Failure.layout }
+                for key in targets.sorted() {
+                    guard let entry = pending[key] else { throw Failure.layout }
+                    try entry.publish(using: decoder)
+                }
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,

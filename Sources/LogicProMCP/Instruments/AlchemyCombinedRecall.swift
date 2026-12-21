@@ -115,10 +115,16 @@ extension AlchemyPatch {
     }
 
     func combinedPredecessor(source: String) throws -> Self {
-        guard analysisSource == source, let ordinal = Self.sourceIDs.firstIndex(of: source),
+        guard analysisSource == source, samplePaths.count == 2 else { throw Failure.unsupportedLayout("combined_zone") }
+        return try analysisPredecessor(source: source)
+    }
+
+    // Reverse exactly one native import, preserving every other source.
+    func analysisPredecessor(source: String) throws -> Self {
+        guard managedAnalysisSources.contains(source), let ordinal = Self.sourceIDs.firstIndex(of: source),
               let i = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
               sections.indices.contains(i + 1), sections[i + 1].kind == "zone",
-              samplePaths.count == 2 else { throw Failure.unsupportedLayout("combined_zone") }
+              samples[source]?.count == 2 else { throw Failure.unsupportedLayout("combined_zone") }
         var rows = lines
         func position(_ section: Section, _ key: String) throws -> Int {
             guard let positions = section.fields[key], positions.count == 1, let index = positions.first

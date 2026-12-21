@@ -30,6 +30,25 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 On the reopened D patch, separate MCP sessions with and without the retained fresh export reported the same 764 parameters, snapshot and two distinct analysis digests. With the fresh export present, saving the combined patch returned `combined_analysis_changed` and `write_attempted: false`. Synthetic tests also refused changed and missing package companions after retention. The instrument reference now binds the package digest as well as the fresh sample identity.
 
+### Two additive sources
+
+We initialized Alchemy, imported distinct WAVs into A and B and saved the result as a custom patch. An attempt to overwrite A stopped before writing. Adding B preserved A’s analysis digest, controls and routes. The reopened project retained the full snapshot, both source digests and all 773 parameters.
+
+After another initialization, loading the custom patch restored all 773 parameters and routes. The native analysis files changed. Two terminal coefficients on A and one on B each moved down by one Float32 step. The existing additive check verified each payload separately and rejected unrelated changes in tests. A new relay read the same post-load snapshot and both new source digests after reopening.
+
+| Stage | RMS (dBFS) | Peak frequency |
+| --- | ---: | ---: |
+| Initial pair | −17.724 | 130 Hz |
+| Reopened pair | −17.833 | 130 Hz |
+| Recalled custom patch | −17.833 | 130 Hz |
+| Reopened custom patch | −17.833 | 130 Hz |
+
+All six pairwise audio comparisons passed. The last three bounces had identical PCM.
+
+**Layer isolation.** Disabling B changed only its enable flag. The A-only bounce dropped to −20.596 dBFS RMS, a 2.763 dB difference. Re-enabling B restored the exact snapshot and both source digests. The restored and reopened bounces matched the pre-mute PCM byte for byte. The three comparisons between active-pair renders passed. All three comparisons against the muted control differed as expected.
+
+These checks cover two additive imports on A and B. Three or four concurrent analyses, other pairings and multiple spectral analyses remain unverified.
+
 ## Factory readback
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.

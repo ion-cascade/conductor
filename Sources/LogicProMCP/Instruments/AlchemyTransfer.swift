@@ -19,7 +19,7 @@ extension AlchemyNative {
         return try await body(parent.appendingPathComponent(leaf).appendingPathExtension("acp"))
     }
 
-    func readback(publishingAnalysisFor: String? = nil) async throws -> AlchemySampleReadback.Observation {
+    func readback(publishingAnalysisFor: Set<String> = []) async throws -> AlchemySampleReadback.Observation {
         let setting = try presetName()
         return try await withSettingFile("Observation") { url in
             try await transfer(url, saving: true)

@@ -79,7 +79,7 @@ extension AlchemyNative {
     /// Edit the current analysis or an independent VA layer in place. Loading the whole patch would
     /// reanalyze the existing sound even though its audio was not edited.
     enum LayerEdit {
-        case enabled(Bool)
+        case enabled(String, Bool)
         case synthesis(String, Bool)
         case phase(from: Int, to: Int)
         case sliders([AlchemyPatch.AnalysisSlider])
@@ -120,7 +120,7 @@ extension AlchemyNative {
             case .sliders(let changes): try await applySliders(changes)
             case .synthesis(let source, let enabled):
                 try await switchControl("Formant Synth On \(source.uppercased()):", to: enabled)
-            case .enabled(let enabled): try await switchSource("a", to: enabled)
+            case .enabled(let source, let enabled): try await switchSource(source, to: enabled)
             case .phase(let prior, let target): try await setPhase(from: prior, to: target)
             }
         }

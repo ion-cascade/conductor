@@ -1,16 +1,58 @@
 import Foundation
 
 extension AlchemyPatch {
+    /// Additional analyses can only fill a vacant slot in a patch made
+    /// from native imports. Reverse the populated slots independently and
+    /// require the entire original Initialize Setting fingerprint.
+    func acceptsAnalysis(source: String, spectral: Bool, combined: Bool) -> Bool {
+        guard Self.sourceIDs.contains(source), samples[source] == nil else { return false }
+        if isInitialized { return true }
+        let owners = managedAnalysisSources
+        guard !spectral, !combined, !owners.isEmpty, Set(samples.keys) == owners,
+              samplePaths.count == 2 * owners.count else { return false }
+        var baseline = self
+        for owner in owners.sorted() {
+            guard let ordinal = Self.sourceIDs.firstIndex(of: owner),
+                  let section = baseline.sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 })
+            else { return false }
+            for (key, value) in ["SOn": "1", "SAdOn": "1", "SAdMode": "1", "SSpOn": "0", "SVAOn": "0"] {
+                guard let indices = section.fields[key], indices.count == 1, let row = indices.first,
+                      baseline.lines[row] == key + " = " + value else { return false }
+            }
+            guard let previous = try? baseline.analysisPredecessor(source: owner) else { return false }
+            baseline = previous
+        }
+        return baseline.isInitialized
+    }
+
+    /// A toggle on an existing additive layer must not reanalyze its
+    /// neighbours. Permit one source at a time and keep a peer audible.
+    func additiveLayerSwitch(_ changes: [String: Any]) -> String? {
+        let owners = managedAnalysisSources
+        guard owners.count > 1, changes.count == 1, owners == Set(samples.keys),
+              samplePaths.count == owners.count * 2,
+              let source = owners.first(where: { changes["source.\($0).enabled"] != nil }),
+              owners.contains(where: { $0 != source && fields["source.\($0).enabled"]?.text == "1" })
+        else { return nil }
+        for owner in owners {
+            let base = "source.\(owner)."
+            guard fields[base + "additive.enabled"]?.text == "1",
+                  fields[base + "additive.mode"]?.text == "1",
+                  fields[base + "spectral.enabled"]?.text == "0" else { return nil }
+        }
+        return source
+    }
+
     /// Evaluate only canonical native observations. The sample reader checks
     /// the analysis asset and the dispatcher binds the input bytes. A project
     /// copy with the same name is not sufficient evidence of that identity.
     func verifiesAdditiveImport(from initial: AlchemyPatch, source: String,
                                 sample: AlchemyLibrary.Sample, project: URL?, spectral: Bool = false, combined: Bool = false) -> Bool {
-        guard initial.isInitialized, initial.samplePaths.isEmpty,
+        guard initial.acceptsAnalysis(source: source, spectral: spectral, combined: combined),
               let ordinal = Self.sourceIDs.firstIndex(of: source),
               let target = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
               sections.indices.contains(target + 1), sections[target + 1].kind == "zone",
-              samplePaths.count == 2 else { return false }
+              samplePaths.count == initial.samplePaths.count + 2, samples[source]?.count == 2 else { return false }
         let synth = sections[target]
         let zone = sections[target + 1]
         guard let before = initial.sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),

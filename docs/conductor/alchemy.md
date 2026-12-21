@@ -247,11 +247,15 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 }
 ```
 
-**Additive and spectral** analysis uses one WAV. Open one unlinked Alchemy editor. In Controls, check that Import Mode Formant is on. You can stay in Controls or return to the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
+**Additive and spectral** analysis uses one WAV per source. Open one unlinked Alchemy editor. In Controls, check that Import Mode Formant is on. You can stay in Controls or return to the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
+
+**Layer two additive sources.** Initialize once. Import a WAV into A with `mode` set to `additive`. Use the returned instrument reference and snapshot to import the second WAV into B with the same mode. Leave other patch settings unchanged until both imports finish. Conductor rejects an occupied source and verifies that adding B preserves A’s sample, analysis, settings and routing. Keep both WAVs and both analysis files. The A+B workflow was tested on the Mac mini. Other source combinations still need native checks.
+
+**Hear one layer.** With the A+B patch active and the editor showing Manual, send `{"source.b.enabled": false}` as the only change in `edit_alchemy_patch`. Use the new reference and snapshot to switch B back on. Leave another additive source enabled. Restore both before saving the custom patch.
 
 **Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view.
 
-All three modes use the named source’s file picker. For B–D Conductor first enables the requested source. The initialized oscillator on A stays active. If the request returns `write_attempted: true` without verification, read the instrument again. The source may have turned on or the file may already have loaded.
+All three modes use the named source’s file picker. For B–D Conductor first enables the requested source. If you start with B–D, the initialized oscillator on A stays active. If the request returns `write_attempted: true` without verification, read the instrument again. The source may have turned on or the file may already have loaded.
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
 

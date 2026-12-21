@@ -223,7 +223,9 @@ extension PluginsDispatcher {
             let sliderEdit = command == "edit_alchemy_patch" && !request.changes.isEmpty &&
                 Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
             let synthesis = command == "edit_alchemy_patch" ? before.synthesisSwitch(request.changes) : nil
-            let layerEdit = sliderEdit || synthesis != nil || (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
+            let additiveLayer = command == "edit_alchemy_patch" ? before.additiveLayerSwitch(request.changes) : nil
+            let layerEdit = sliderEdit || synthesis != nil || additiveLayer != nil ||
+                (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
             if initial.freshAnalysisDigest != nil && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
@@ -324,8 +326,8 @@ extension PluginsDispatcher {
                 }
                 extras["sample"] = sample.report
                 if mode == "additive" || mode == "spectral" || mode == "additive_spectral" {
-                    guard before.isInitialized else {
-                        return refuse(.invalidParams, "Use an initialized Alchemy patch for native analysis.",
+                    guard before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral") else {
+                        return refuse(.invalidParams, "Initialize before analysis or choose a vacant source for an additional additive import.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
                     let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
@@ -352,6 +354,9 @@ extension PluginsDispatcher {
                     } else if sliderEdit {
                         let changes = try before.analysisSliders(to: expected, keys: Set(request.changes.keys))
                         try await native.editAnalysisLayer(.sliders(changes))
+                    } else if let additiveLayer,
+                              let enabled = expected.fields["source.\(additiveLayer).enabled"]?.decoded as? Bool {
+                        try await native.editAnalysisLayer(.enabled(additiveLayer, enabled))
                     } else if request.changes[phase] != nil,
                        let prior = before.fields[phase]?.decoded as? Double,
                        let target = expected.fields[phase]?.decoded as? Double {
@@ -359,7 +364,7 @@ extension PluginsDispatcher {
                                                            to: Int((target * 10000).rounded())))
                     } else if request.changes["source.a.enabled"] != nil,
                               let enabled = expected.fields["source.a.enabled"]?.decoded as? Bool {
-                        try await native.editAnalysisLayer(.enabled(enabled))
+                        try await native.editAnalysisLayer(.enabled("a", enabled))
                     } else { throw AlchemyNative.Failure.unavailable("layer_edit") }
                     break
                 }
@@ -379,8 +384,11 @@ extension PluginsDispatcher {
                     try await Task.sleep(for: .seconds(3))
                     try AlchemySampleExpectation.withVerifiedInput(sample) {}
                 }
-                let publication = analyzing ?? (command == "initialize_alchemy" || installed != nil || layerEdit ? nil : expected.analysisSource)
-                let after = try await native.readback(publishingAnalysisFor: publication)
+                // A single import may publish only its own source. Only
+                // validated whole-patch loads can replace multiple analyses.
+                let publishAll = analyzing == nil && command != "initialize_alchemy" && installed == nil && !layerEdit
+                let publications: Set<String> = publishAll ? expected.managedAnalysisSources : Set([analyzing].compactMap { $0 })
+                let after = try await native.readback(publishingAnalysisFor: publications)
                 observation = after.patch
                 observedDigest = after.sampleDigest
                 observedPackage = after.packagedAnalysisDigest
@@ -397,7 +405,10 @@ extension PluginsDispatcher {
                         throw AlchemyNative.Failure.unavailable("factory_readback_mismatch")
                     }
                 } else if let analyzing, let sample {
-                    guard after.sourceDigests.keys.sorted() == [analyzing], after.sampleDigest != nil,
+                    // Pin all prior source identities independently of the
+                    // parameter comparison, including otherwise silent peers.
+                    _ = try AlchemySampleExpectation(initial).adding(analyzing, observed: AlchemySampleExpectation(after))
+                    guard after.sampleDigest != nil,
                           observation.verifiesAdditiveImport(from: before, source: analyzing, sample: sample,
                                                             project: projectURL, spectral: args["mode"] == "spectral",
                                                             combined: combinedRecall != nil || args["mode"] == "additive_spectral")
@@ -419,7 +430,7 @@ extension PluginsDispatcher {
                                     case .synthesis(let id): try await controls.apply(.synthesis(id, true))
                                     case .sliders(let changes): try await controls.apply(.sliders(changes))
                                     case .phase(let ticks): try await controls.apply(.phase(from: 10000, to: ticks))
-                                    case .disable: try await controls.apply(.enabled(false))
+                                    case .disable: try await controls.apply(.enabled("a", false))
                                     }
                                     let current = try await native.readback()
                                     guard current.patch.snapshot == step.snapshot,
@@ -447,7 +458,7 @@ extension PluginsDispatcher {
                         throw AlchemyNative.Failure.unavailable("layer_readback_changed")
                     }
                     try expectedSamples.verify(AlchemySampleExpectation(after))
-                } else if expected.analysisSource != nil {
+                } else if expected.hasAnalysis {
                     guard AlchemySampleReadback.verifiesAnalysisReload(expected: expected, observed: observation,
                                                                       project: projectURL) else {
                         throw AlchemyNative.Failure.unavailable("analysis_reload_mismatch")
@@ -461,7 +472,7 @@ extension PluginsDispatcher {
                     try expectedSamples.verify(AlchemySampleExpectation(after))
                 }
                 if let preset { try library.requireCurrent(preset) }
-                if publication != nil {
+                if !publications.isEmpty {
                     try AlchemySampleExpectation(after).verifyOriginals(observation, project: projectURL)
                 }
                 if !mapped.isEmpty { try AlchemySampleExpectation.withVerifiedInputs(mapped[...]) {} }

@@ -419,6 +419,10 @@ extension AlchemySampleReadbackTests {
                 let combined = try AlchemyPatch(data: Data(rows.joined(separator: dry.newline).utf8))
                 let observed = try Readback.observe(combined, exportedAt: nil, home: home)
                 #expect(observed.sourceDigests.count == ordinal)
+                #expect(!observed.patch.acceptsAnalysis(source: "a", spectral: false, combined: false))
+                #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: true, combined: false))
+                #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: false, combined: true))
+                #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: false, combined: false))
                 var candidate = observed.patch
                 #expect(throws: AlchemyPatch.Failure.unavailable("mixed_analysis")) {
                     try candidate.importSample(url: original, frames: 35_000, source: "c", mode: "granular")
@@ -440,7 +444,7 @@ extension AlchemySampleReadbackTests {
             var native = try AlchemyPatch(data: Data(initial.joined(separator: "\r\n").utf8))
             try native.data.write(to: exported)
             try analysis().write(to: zone)
-            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             let project = home.appendingPathComponent("Example.logicx", isDirectory: true)
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
             try fm.createDirectory(at: media, withIntermediateDirectories: true)
@@ -492,7 +496,7 @@ extension AlchemySampleReadbackTests {
             let native = try additive(zone)
             try native.data.write(to: exported)
             try analysis().write(to: zone)
-            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             let project = home.appendingPathComponent("Test.logicx", isDirectory: true)
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
             try fm.createDirectory(at: media, withIntermediateDirectories: true)
@@ -530,13 +534,13 @@ extension AlchemySampleReadbackTests {
             try native.data.write(to: exported)
             let folder = analysisFolder(home)
             let stored = folder.appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
-            for target in [nil, "b", "A"] as [String?] {
+            for target: Set<String> in [[], ["b"], ["A"], ["a", "b"]] {
                 #expect(throws: Readback.Failure.self) {
                     try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: target)
                 }
             }
             #expect(!manager.fileExists(atPath: folder.path))
-            let result = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let result = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             #expect(result.patch.samplePaths == [original.path, stored.path])
             #expect(try Data(contentsOf: stored) == bytes)
             #expect(result.sourceDigests.keys.sorted() == ["a"])
@@ -547,7 +551,7 @@ extension AlchemySampleReadbackTests {
             #expect(recalled.sourceDigests == result.sourceDigests)
             #expect(recalled.sampleDigest == result.sampleDigest)
             #expect(throws: Readback.Failure.self) {
-                try Readback.observe(result.patch, exportedAt: nil, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(result.patch, exportedAt: nil, home: home, publishingAnalysisFor: ["a"])
             }
             try manager.removeItem(at: original)
             try audio(original, changed: true)
@@ -568,7 +572,7 @@ extension AlchemySampleReadbackTests {
             try bytes.write(to: original)
             let input = try additive(original)
             try input.data.write(to: exported)
-            let first = try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let first = try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             let hash = AlchemyLibrary.digest(bytes)
             let next = home.appendingPathComponent("Fresh/Copy/CopyA0000-\(hash)-AF.aaz")
             var different = bytes
@@ -579,7 +583,7 @@ extension AlchemySampleReadbackTests {
             #expect(throws: Readback.Failure.self) {
                 try Readback.observe(reload, exportedAt: exported, home: home)
             }
-            let changed = try Readback.observe(reload, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let changed = try Readback.observe(reload, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             #expect(changed.sampleDigest != first.sampleDigest)
             #expect(changed.sourceDigests["a"] != first.sourceDigests["a"])
             let prior = analysisFolder(home).appendingPathComponent(hash + ".aaz")
@@ -592,7 +596,7 @@ extension AlchemySampleReadbackTests {
             }
             try input.data.write(to: exported)
             #expect(throws: Readback.Failure.identity) {
-                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             }
             #expect(try Data(contentsOf: prior) == different)
         }
@@ -609,7 +613,7 @@ extension AlchemySampleReadbackTests {
             for bytes in invalid {
                 try bytes.write(to: good)
                 #expect(throws: Readback.Failure.self) {
-                    try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                    try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
                 }
             }
             for name in ["CopyB0000-Tone-AF.aaz", "CopyA0000-Other-AF.aaz", "CopyA0001-Tone-AF.aaz"] {
@@ -618,14 +622,14 @@ extension AlchemySampleReadbackTests {
                 let invalid = try additive(zone)
                 try invalid.data.write(to: exported)
                 #expect(throws: Readback.Failure.path) {
-                    try Readback.observe(invalid, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                    try Readback.observe(invalid, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
                 }
             }
             try analysis().write(to: good)
             let missing = try additive(good, second: "~/Music/Missing.wav")
             try missing.data.write(to: exported)
             #expect(throws: Readback.Failure.path) {
-                try Readback.observe(missing, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(missing, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             }
             #expect(!FileManager.default.fileExists(atPath: analysisFolder(home).path))
         }
@@ -646,7 +650,7 @@ extension AlchemySampleReadbackTests {
                     try manager.createSymbolicLink(at: native, withDestinationURL: outside)
                 }
                 #expect(throws: Readback.Failure.path) {
-                    try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                    try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
                 }
                 try manager.removeItem(at: native)
             }
@@ -655,7 +659,7 @@ extension AlchemySampleReadbackTests {
             try manager.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
             try manager.createSymbolicLink(at: folder, withDestinationURL: outside.deletingLastPathComponent())
             #expect(throws: Readback.Failure.path) {
-                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             }
             let destination = folder.appendingPathComponent(AlchemyLibrary.digest(analysis()) + ".aaz")
             #expect(!manager.fileExists(atPath: destination.path))

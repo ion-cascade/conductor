@@ -88,6 +88,62 @@ struct AlchemyAnalysisReloadTests {
         return zone
     }
 
+    @Test func twoAnalysesRequireBothAssetsInSourceOrder() throws {
+        try AlchemySampleReadbackTests().fixture { home, file, exported, _ in
+            let checker = Reload(home: home)
+            let a = try store(record(0.71), source: file, home: home)
+            let b = try store(record(0.74), source: file, home: home)
+            func pair(_ first: URL, _ second: URL) throws -> AlchemyPatch {
+                let base = try syntheticPatch(file, first, second: file.path)
+                var rows = base.lines
+                let section = try #require(base.sections.first { $0.kind == "source" && $0.ordinal == 2 })
+                let zone = try #require(base.sections.first { $0.kind == "zone" && $0.ordinal == 2 })
+                for key in ["SOn", "SAdOn", "SAdMode"] {
+                    let i = try #require(section.fields[key]?.first)
+                    rows[i] = key + " = 1"
+                }
+                let j = try #require(zone.fields["ZnFile"]?.first)
+                rows[j] = "ZnFile = " + second.path
+                return try AlchemyPatch(data: Data(rows.joined(separator: base.newline).utf8))
+            }
+            let expected = try pair(a, b)
+            try checker.validateCandidate(expected, project: nil)
+            #expect(checker.matches(expected: expected, observed: expected, project: nil))
+            #expect(expected.additiveLayerSwitch(["source.b.enabled": false]) == "b")
+            #expect(expected.additiveLayerSwitch(["source.c.enabled": false]) == nil)
+            #expect(expected.additiveLayerSwitch(["source.a.enabled": false, "source.b.enabled": false]) == nil)
+            var solo = expected
+            try solo.apply(changes: ["source.b.enabled": false])
+            #expect(solo.additiveLayerSwitch(["source.a.enabled": false]) == nil)
+            #expect(solo.additiveLayerSwitch(["source.b.enabled": true]) == "b")
+            let swapped = try pair(b, a)
+            #expect(!checker.matches(expected: expected, observed: swapped, project: nil))
+            let duplicate = try pair(a, a)
+            #expect(!checker.matches(expected: expected, observed: duplicate, project: nil))
+
+            let first = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let second = home.appendingPathComponent("Fresh/Copy/CopyB0000-Tone-AF.aaz")
+            try FileManager.default.moveItem(at: a, to: first)
+            try FileManager.default.moveItem(at: b, to: second)
+            let native = try pair(first, second)
+            try native.data.write(to: exported)
+            for invalid: Set<String> in [["a"], ["b"], ["a", "c"]] {
+                #expect(throws: AlchemySampleReadback.Failure.self) {
+                    try AlchemySampleReadback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: invalid)
+                }
+                #expect(!FileManager.default.fileExists(atPath: a.path))
+                #expect(!FileManager.default.fileExists(atPath: b.path))
+            }
+            let result = try AlchemySampleReadback.observe(native, exportedAt: exported, home: home,
+                                                            publishingAnalysisFor: ["a", "b"])
+            #expect(result.patch.snapshot == expected.snapshot)
+            #expect(result.sourceDigests.keys.sorted() == ["a", "b"])
+            try FileManager.default.removeItem(at: b)
+            #expect(throws: AlchemySampleReadback.Failure.self) { try checker.validateCandidate(expected, project: nil) }
+            #expect(!checker.matches(expected: expected, observed: expected, project: nil))
+        }
+    }
+
     @Test func preflightRejectsDisabledOrMixedAnalysisBeforeMutation() throws {
         let fixtures = AlchemySampleReadbackTests()
         // fixture() uses realpath before creating files for O_NOFOLLOW_ANY.
