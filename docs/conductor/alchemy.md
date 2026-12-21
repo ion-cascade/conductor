@@ -276,7 +276,7 @@ Conductor finds the named sliders in Logic’s Controls view. It checks every st
 
 ### Enable formant synthesis
 
-For a combined import on B, send `{"source.b.formant.synthesis.enabled": true}` as the only change. Logic adds four sliders to its Controls view. Read back the switch and use the updated instrument reference and snapshot for the next request. For example, send this `changes` object.
+Use the letter of the source that owns the combined import. For B, send `{"source.b.formant.synthesis.enabled": true}` as the only change. Logic adds four sliders to its Controls view. Read back the switch and use the updated instrument reference and snapshot for the next request. For example, send this `changes` object.
 
 ```json
 {

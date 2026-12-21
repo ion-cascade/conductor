@@ -82,7 +82,7 @@ The initialized patch exposed one active sequencer. Expanding to 16 kept the ext
 
 **Granular recall.** After saving the patch and initializing Alchemy, loading the saved preset restored the exact snapshot. Reopening and reconnecting preserved all 800 parameters, the routes and the sample identities. The recalled sound measured −20.376 before reopening and −21.019 dBFS RMS after, both at 130 Hz. The original and final renders differed by 0.070 dB in RMS level.
 
-The [engine comparisons](alchemy-engine-readback.csv) include four granular density controls already counted in the first inventory. The [arpeggiator test](alchemy-arp-readback.csv) added 36 independent slider matches. Counting each Logic ID once gives **532 slider matches and 32 patch-only observations**, including [these spectral and formant controls](alchemy-analysis-readback.csv). The remaining 32 comprise 22 formant controls, 6 spectral controls and four additive symmetry values.
+The [engine comparisons](alchemy-engine-readback.csv) include four granular density controls already counted in the first inventory. The [arpeggiator test](alchemy-arp-readback.csv) added 36 independent slider matches. Counting each Logic ID once gives **560 slider matches and 4 patch-only observations**, including [these spectral and formant controls](alchemy-analysis-readback.csv). Only additive symmetry on A–D lacks independent slider comparisons.
 
 **Arpeggiator patterns.** Logic rounded source D’s active pattern from 0.2328 to 0.2. Fresh readback found no other difference. With valid positions on A–D, all 755 parameters and routes matched across reopening and reconnecting. The two eight-second WAV files were byte-identical at −24.686 dBFS RMS and 130 Hz. The corrected build returned 16 choices per bank and rejected 0.2328 with `write_attempted: false`. A fresh native export confirmed the same snapshot.
 
@@ -105,6 +105,17 @@ A patch contains only the modules it uses. For instance, [Apple documents 16 env
 **[Formant synthesis on B](alchemy.md#enable-formant-synthesis).** We muted A, enabled synthesis on B and changed 12 spectral, formant analysis and formant synthesis sliders. The isolated sound went from −27.022 dBFS RMS at 130 Hz to −49.030 dBFS RMS at 260 Hz. An initial recall stopped when the Controls target check failed. Fresh readback confirmed that B had loaded and A was muted. The switch and slider edits had not run.
 
 The revised build keeps Controls open through the intermediate steps and reads the native patch after each one. Recall from an initialized instrument took 247 seconds against a 300-second deadline. It restored the exact saved snapshot. The recalled bounce measured −49.031 dBFS RMS before reopening and −49.045 after, both at 260 Hz. All 764 parameters, the routes and the packaged analysis matched. The fresh analysis digest differed from the packaged copy. A local client exited during the independent read after reopening. A subsequent read stopped during a view switch. After allowing Logic to rebuild the view and checking window identity throughout, all 12 sliders matched in a fresh scan of 497 controls. The cause of the local client exit remains unknown.
+
+**All four sources.** Each test used one combined import on the named source. For B–D we muted A to isolate the imported audio. On each source all 12 spectral and formant sliders matched the requested values in Logic’s Controls view after reopening and reconnecting. Each reopened patch retained all 764 parameters, routing and the original packaged analysis. This measures each source separately. Simultaneous analyses remain unverified.
+
+| Source | Before reopen (dBFS RMS) | After reopen (dBFS RMS) | Peak frequency |
+| --- | ---: | ---: | ---: |
+| A | −48.824 | −48.839 | 260 Hz |
+| B, recalled preset | −49.031 | −49.045 | 260 Hz |
+| C | −49.065 | −49.078 | 260 Hz |
+| D | −48.710 | −48.724 | 260 Hz |
+
+During C’s setup, the local client exited before reporting the mute result. An independent read confirmed only A’s enabled flag had changed. The test continued from that state without repeating the mute. The later switch, slider change, reopen and render each returned independently.
 
 **Combined patch recall.** Conductor saved the unedited source A import, initialized the instrument, then rebuilt the sound from the saved preset’s original WAV. The full snapshot and source and analysis digests matched before the project closed. After reopening and reconnecting, the project still contained the original analysis and all 775 parameters and routes matched. The three solo bounces measured −20.731, −20.731 and −20.730 dBFS RMS at 130 Hz. Logic’s fresh export still differed from the packaged analysis. Conductor reports that difference. Edited combined patches remain open.
 
