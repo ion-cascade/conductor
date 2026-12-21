@@ -31,6 +31,16 @@ extension AlchemyPatch {
         for source in combinedControlSources {
             controls.merge(analysisControls(for: source)) { existing, _ in existing }
         }
+        // Pure spectral layers also need in-place edits. Keep the native
+        // formant controls separate from the three spectral sliders.
+        if hasLayeredSpectralAnalysis {
+            for source in spectralOnlySources where fields["source.\(source).enabled"]?.text == "1" {
+                let prefix = "source.\(source).spectral."
+                for (id, control) in analysisControls(for: source) where id.hasPrefix(prefix) {
+                    controls[id] = control
+                }
+            }
+        }
         // A full settings reload can round the terminal coefficients in
         // an additive analysis. Edit only active imports in place.
         for source in additiveControlSources where fields["source.\(source).enabled"]?.text == "1" {

@@ -515,6 +515,37 @@ See the [zone fade checks](alchemy-qualification.md#sample-zone-fades) for the m
 
 The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysis) cover a single WAV on A in each analysis mode and [two additive layers](alchemy-qualification.md#two-additive-layers-without-formants) on A and B. For two additive layers without formants, include `"formant_analysis": false` in both imports. When spectral readback reports `prior_analysis_equivalence: unverified`, preserve the original WAV, project and analysis files. The fresh export has its own identity.
 
+### Layer two spectral sources
+
+Start with an initialized patch. Use `import_alchemy_audio` twice with `mode` set to `spectral` and `formant_analysis` set to `false`. Import one WAV on A, then a different WAV on B. Use the new instrument reference and snapshot from A for the second import. Leave the first sound unchanged until both imports finish.
+
+To hear A alone, send this `changes` object to `edit_alchemy_patch`.
+
+```json
+{
+  "source.b.enabled": false
+}
+```
+
+Leave at least one layer on. For an enabled, unmodulated source, use a separate edit for `source.a.spectral.level`, `source.a.spectral.high_pass` or `source.a.spectral.low_pass`. Use the latest snapshot for each edit. Restore B with `{"source.b.enabled": true}`.
+
+With A and B both enabled, the six settings can go in a single `changes` object. This example lowers the two layers to different levels and narrows their frequency ranges.
+
+```json
+{
+  "source.a.spectral.level": 0.6113,
+  "source.a.spectral.high_pass": 0.0311,
+  "source.a.spectral.low_pass": 0.9134,
+  "source.b.spectral.level": 0.5637,
+  "source.b.spectral.high_pass": 0.0532,
+  "source.b.spectral.low_pass": 0.8561
+}
+```
+
+Keep the project, both original WAVs and both managed analyses. Check each entry in `spectral_analysis_by_source` after reopening. The [spectral pair checks](alchemy-qualification.md#two-spectral-sources) cover project recall. Custom preset reconstruction for two spectral-only sources remains unverified.
+
+### Edit additive sources
+
 **Adjust one additive level.** With a single additive WAV on A and the editor showing Manual, send `{"source.a.additive.level": 0.5143}` as the only change in `edit_alchemy_patch`. Use one unlinked editor and an active source with no modulation on that level. Conductor checks the named slider and its prior value before writing. The [Mac mini comparison](alchemy-qualification.md#additive-level-without-a-reload) shows why this matters. Reloading a patch can change the analysis file.
 
 **Isolate a single import on B, C or D.** When A still plays the initialized oscillator, send `{"source.a.enabled": false}` by itself. Check the other source is active, then use the new snapshot and reference to adjust that source’s level. For example, send `{"source.b.additive.level": 0.5143}`. To bring A back, set `source.a.enabled` to `true` in a separate edit.

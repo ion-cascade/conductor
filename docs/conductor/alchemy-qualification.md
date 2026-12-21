@@ -57,7 +57,7 @@ All six pairwise audio comparisons passed. The last three bounces had identical 
 
 **Layer isolation.** Disabling B changed only its enable flag. The A-only bounce dropped to −20.596 dBFS RMS, a 2.763 dB difference. Re-enabling B restored the exact snapshot and both source digests. The restored and reopened bounces matched the pre-mute PCM byte for byte. The three comparisons between active-pair renders passed. All three comparisons against the muted control differed as expected.
 
-These checks cover two additive imports on A and B. The following check extends the pair to C and D. Multiple spectral analyses remain unverified.
+These checks cover two additive imports on A and B. The following check extends the pair to C and D. See the separate [two-source spectral checks](#two-spectral-sources).
 
 ### Four additive sources
 
@@ -170,6 +170,34 @@ The Mac mini imported one WAV on A with both engines enabled and formant analysi
 Saving the preset took 8.2 seconds. After reopening and reconnecting, all 764 settings and routes matched. The fresh analysis had a different checksum, reported separately from the original. Loading the saved preset into the initialized instrument took 48.8 seconds and restored the original analysis checksum and settings.
 
 All three eight-second bounces used the same verified MIDI and peaked at 130 Hz. The original and recalled sounds measured −20.032 dBFS RMS. The reopened sound measured −20.028 dBFS RMS. The PCM differed across renders.
+
+### Two spectral sources
+
+We imported two mono WAVs on A and B using Spectral with formant analysis off. The files contained two seconds at 330 Hz and 440 Hz respectively. Both used 48 kHz PCM. Adding B preserved A’s sample and analysis identities, all four modulation routes and every parameter outside B. The active pair reported 912 parameters.
+
+We saved, reopened and connected through a new relay. All 912 parameters and four routes matched. The original WAVs and both packaged analyses matched their hashes from import. Independent Save A Copy As exports confirmed the two new analysis hashes. Conductor reports `prior_analysis_equivalence: unverified` for each one.
+
+| Source | Original | Export |
+| --- | --- | --- |
+| A | `be42db5b` | `8018b6cd` |
+| B | `429d5787` | `47690c44` |
+
+The table shows the first eight digits of each SHA-256. The same three MIDI notes were verified before each eight-second stereo bounce. The two-layer sound measured −27.886 dBFS RMS before reopening and −27.805 afterwards. The spectral centroid moved from 138.62 to 138.69 Hz. Both peaked at 130 Hz.
+
+**Layer isolation.** Muting B changed only its enable flag. A alone measured −32.422 dBFS RMS, compared with −32.423 before adding B. Conductor rejected a level edit on muted B and an attempt to switch off the only remaining layer. Fresh native reads confirmed both refusals left the patch unchanged.
+
+Lowering A’s spectral level from 0.7943 to 0.5143 took both channels to −43.748 dBFS RMS. Restoring 0.7943 recovered the exact isolated PCM. All four routes and both layers’ analysis identities remained fixed during these edits.
+
+**Two-source edit.** With B enabled again, the bounce matched the reopened pair sample for sample. We sent six values in one edit. The native slider readback and both independent exports matched. The other 906 parameters, routes and source identities stayed fixed.
+
+| Source | Level | Low cut | High cut |
+| --- | --- | --- | --- |
+| A | 0.6113 | 0.0311 | 0.9134 |
+| B | 0.5637 | 0.0532 | 0.8561 |
+
+The edited and reopened bounces matched sample for sample at −35.586 dBFS RMS and 130 Hz. This verifies the combined audio change. The separate level test isolated one control. The test did not isolate the sound of each cut control.
+
+For the offline checks, set `CONDUCTOR_ALCHEMY_SPECTRAL_PAIR` to the folder with the single-layer export `SpectralOpen.acp` and both pair exports `spairpre118.acp` and `spairpost118.acp`. Include `spairsix118.acp` and `spairsixback118.acp` from the six-slider edit in the same folder. Set `CONDUCTOR_ALCHEMY_SPECTRAL_EXPORTS=1` and `CONDUCTOR_ALCHEMY_SPECTRAL_BANDS=1`, then run `swift test --filter spectralPair` on the Mac.
 
 ### Two combined sources without formants
 

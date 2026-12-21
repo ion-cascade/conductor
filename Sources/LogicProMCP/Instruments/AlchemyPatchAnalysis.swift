@@ -26,11 +26,17 @@ extension AlchemyPatch {
     /// from native imports. Reverse the populated slots independently and
     /// require the entire original Initialize Setting fingerprint.
     func acceptsAnalysis(source: String, spectral: Bool, combined: Bool) -> Bool {
-        guard Self.sourceIDs.contains(source), samples[source] == nil else { return false }
+        guard !(spectral && combined), Self.sourceIDs.contains(source), samples[source] == nil else { return false }
         if isInitialized { return true }
         let owners = managedAnalysisSources
-        guard !spectral, !owners.isEmpty, !hasLayeredSpectralAnalysis, Set(samples.keys) == owners,
+        guard !owners.isEmpty, !hasLayeredSpectralAnalysis, Set(samples.keys) == owners,
               samplePaths.count == 2 * owners.count else { return false }
+        if spectral {
+            guard owners.count == 1, let owner = owners.first,
+                  spectralOnlySources == owners, fields["source.\(owner).enabled"]?.text == "1",
+                  let previous = try? analysisPredecessor(source: owner) else { return false }
+            return previous.isInitialized
+        }
         var baseline = self
         for owner in owners.sorted() {
             guard let ordinal = Self.sourceIDs.firstIndex(of: owner),
@@ -49,6 +55,28 @@ extension AlchemyPatch {
             baseline = previous
         }
         return baseline.isInitialized
+    }
+
+    /// A spectral-only import keeps the additive defaults. Check them
+    /// before reversing a source, since the predecessor resets those rows.
+    var spectralOnlySources: Set<String> {
+        let owners = managedAnalysisSources
+        guard !owners.isEmpty, owners == Set(samples.keys), samplePaths.count == owners.count * 2 else { return [] }
+        let required = [
+            "SAdOn": "0", "SAdMode": "0", "SAdEfT1": "2", "SAdPVar": "0.0000",
+            "SAdEP1": "1.0000", "SAdEP2": "0.0000", "SSpOn": "1", "SSpMode": "0",
+            "SVAOn": "0", "SGrOn": "0", "ZnNum": "1", "GpNum": "1", "GpName": "Group 1"
+        ]
+        for owner in owners {
+            guard samples[owner]?.count == 2, let ordinal = Self.sourceIDs.firstIndex(of: owner),
+                  let section = sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
+                  let flag = fields["source.\(owner).formant.analysis.enabled"]?.text, flag == "0" || flag == "1",
+                  required.allSatisfy({ key, value in
+                      guard let rows = section.fields[key], rows.count == 1 else { return false }
+                      return lines[rows[0]] == key + " = " + value
+                  }) else { return [] }
+        }
+        return owners
     }
 
     /// Exactly one analysis zone per source and no unrelated sample maps.
@@ -75,7 +103,7 @@ extension AlchemyPatch {
               let source = owners.first(where: { changes["source.\($0).enabled"] != nil }),
               owners.contains(where: { $0 != source && fields["source.\($0).enabled"]?.text == "1" })
         else { return nil }
-        if !layeredCombinedSources.isEmpty { return source }
+        if !layeredCombinedSources.isEmpty || spectralOnlySources == owners { return source }
         for owner in owners {
             let base = "source.\(owner)."
             guard fields[base + "additive.enabled"]?.text == "1",
