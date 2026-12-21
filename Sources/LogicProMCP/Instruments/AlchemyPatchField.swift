@@ -102,7 +102,7 @@ extension AlchemyPatch {
         // These installed rows contain two values without a route count.
         // Preserve the exact native spelling. Never accept a truncated route
         // as a scalar or infer which member a knob would change.
-        private static let pairedRows: Set<String> = [
+        static let pairedRows: Set<String> = [
             "SStrtch = 0.0600 0.0800", "SGrDens = 0.6450 0.5000",
             "SAmp = 0.4050 0.0100", "SPan = 0.5000 0.0100", "SPan = 0.5000 0.0320",
             "F1Drive = 0.0350 0.0750", "F2Cut = 0.9950 0.1550", "Eq3LoBw = 0.1350 0.0033",

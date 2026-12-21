@@ -227,7 +227,7 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 25 presets opened, saved, reopened and rendered in Logic. For 23 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 28 presets opened, saved, reopened and rendered in Logic. For 25 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
@@ -241,13 +241,23 @@ Conductor checks the marker counts, order, offsets, non-loop times and the link 
 
 **Beyond Overdrive Lead.** The first load stopped at `factory_readback_mismatch`. Logic 13.0.1 converted filter 2 resonance from 0 to 1. The independent export and reopened patch agreed on 1. Conductor expects that conversion only for this exact v163 revision with filter type 36 and the measured sound fingerprint. Values of 0 and 0.5 failed the corrected check. All 458 control signatures remained distinct after the correction.
 
-**Paired values.** Eight rows in seven installed files contain two numbers without a modulation count. Conductor returns recognised pairs in `read_only_pairs` and excludes those controls from `parameters` and `route_destinations`. A malformed or unknown pair still stops the read. Crypt Crawlers preserved both level and pan pairs on source C after reopening and reconnecting. A scalar write to the paired grain density on Atlantean Bells returned State C before writing. The next native read matched the exact snapshot and both values.
+**Paired values.** Eight rows in seven installed files contain two numbers without a modulation count. Conductor returns recognised pairs in `read_only_pairs` and excludes those controls from `parameters` and `route_destinations`. A malformed or unknown pair still stops the read. Crypt Crawlers preserved both level and pan pairs on source C after reopening and reconnecting. A scalar write to the paired grain density on Atlantean Bells returned State C before writing. The next native read matched the exact snapshot and both values. All eight pairs survived reopening. Replacing either a filter or an EQ pair with just its first value can leave a valid patch. The factory comparison rejected all eight such changes independently of the full sound fingerprint.
 
 **At The Ruins.** The first load reached Logic but returned State B. Source A has two values in the stretch field without a modulation count. Conductor now preserves that pair and excludes it from scalar edits. After reconnecting, a fresh read recovered the loaded setting. All 938 controls and the sound fingerprint matched after reopening. The recovery bounces measured −40.327 and −40.507 dBFS RMS. A separate load from an initialized instrument passed native verification.
 
 **Repeat the checks on a Mac.** Use Logic’s Save A Copy As command to export the three reference presets as `Another.acp`, `Arp.acp` and `Coal.acp` respectively. Keep companion files alongside them. Set `CONDUCTOR_ALCHEMY_FIXTURES` to that folder’s absolute path. Set `CONDUCTOR_ALCHEMY_GUITAR` to the absolute path of a separate Beyond Overdrive Lead export. For the longer lists, export Aquaponics and At The Ruins as `aqua118.acp` and `ruins118.acp`. Set `CONDUCTOR_ALCHEMY_MARKERS` to their folder. From the repository run `swift test --filter 'installedAlchemy|alchemyLongMarkerExports|alchemyInstalledMarkerInventory|alchemyMarkerProjection'`. The export checks run only when their variables are set. The installed-media audit took about five minutes in a debug build.
 
-To check pairs, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containing separate native exports of At The Ruins, Crypt Crawlers, Atlantean Bells and Kaleidoscope Skies named `ruins118.acp`, `crypt118.acp`, `bells118.acp` and `skies118.acp`. Run `swift test --filter 'alchemyInstalledPairs|alchemyExportedPairs'`. The installed-file scan also found paired rows in Aquatic Resonator, Ashes Of Time and Mystic Stringed Pluck. These three still need native verification.
+For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containing the following native exports and run `swift test --filter 'alchemyInstalledPairs|alchemyExportedPairs'`.
+
+- **At The Ruins** · Source A stretch · `ruins118.acp`
+- **Crypt Crawlers** · Source C level and pan · `crypt118.acp`
+- **Atlantean Bells** · Source A grain density · `bells118.acp`
+- **Kaleidoscope Skies** · Source A pan · `skies118.acp`
+- **Aquatic Resonator** · Filter 1 drive · `resonator118.acp`
+- **Ashes Of Time** · Filter 2 cutoff · `ashes118.acp`
+- **Mystic Stringed Pluck** · EQ low band width · `stringed118.acp`
+
+### Reopened presets
 
 <!-- results -->
 | Preset | Reopen check |
@@ -266,6 +276,7 @@ To check pairs, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containing separate na
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
+| **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. |
 | **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. |
 | **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. |
 | **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. |
@@ -274,7 +285,9 @@ To check pairs, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containing separate na
 | **Crypt Crawlers** · Soundscapes, v166 | 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. |
 | **Kaleidoscope Skies** · Soundscapes, v166 | 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](#what-the-audio-checks-measure). |
 | **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. |
+| **Aquatic Resonator** · Synth, v166 | 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. |
 | **Aqua Mallet** · Synth, v166 | 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. |
+| **Mystic Stringed Pluck** · Synth, v166 | 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. |
 | **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. |
 | **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. |
 
@@ -285,6 +298,10 @@ Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Bo
 A mixed bounce includes another instrument in the opening bar. The separate control bounce was silent from two seconds onwards. A lead-only interval helps diagnose a mixed comparison but does not override a failed check. Changes in generated audio require investigation even when every exported control matches.
 
 **Kaleidoscope Skies remains open.** The first solo bounce peaked at 130 Hz. After reopening, three consecutive renders peaked at 260, 390 and 530 Hz without another project change. After a second reopen they peaked at 130 and 400 Hz. MIDI, source identities, routing, the sound fingerprint and the two values for source A pan matched. The level ranged from −39.257 to −30.554 dBFS RMS. Variation also occurred within one session. Its cause remains unconfirmed.
+
+**Mystic Stringed Pluck remains open.** The original pair measured −45.607 and −44.599 dBFS RMS. Both peaked at 260 Hz, but the 1.008 dB difference exceeded the limit. Two further renders in the same session peaked at 260 and 450 Hz. The sound fingerprint, MIDI, routing, media and EQ pair matched after reopening.
+
+In a disposable copy, we changed only `source.b.granular.random_time` from 0.275 to 0. All other 985 parameters and the EQ pair stayed unchanged. Two renders before reopening and two afterwards measured −43.946 to −43.947 dBFS RMS. All four peaked at 260 Hz. Restoring 0.275 recovered the original sound fingerprint and produced a −45.088 dBFS RMS bounce peaking at 450 Hz. Random grain timing appears to contribute to the variation. This experiment changes the sound, so the original failure still counts.
 
 ## Native section inventory
 

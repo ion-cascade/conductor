@@ -41,6 +41,9 @@ func alchemyExportedPairs() throws {
         ("Crypt Crawlers", "crypt118", ["source.c.level": [0.405, 0.01], "source.c.pan": [0.5, 0.01]]),
         ("Atlantean Bells", "bells118", ["source.a.granular.density": [0.645, 0.5]]),
         ("Kaleidoscope Skies", "skies118", ["source.a.pan": [0.5, 0.032]]),
+        ("Aquatic Resonator", "resonator118", ["filter.1.drive": [0.035, 0.075]]),
+        ("Ashes Of Time", "ashes118", ["filter.2.cutoff": [0.995, 0.155]]),
+        ("Mystic Stringed Pluck", "stringed118", ["effects.1.1.type_12.Eq3LoBw": [0.135, 0.0033]]),
     ]
     for (title, leaf, pairs) in cases {
         let selection = entries.filter { $0.name == title }
@@ -51,6 +54,20 @@ func alchemyExportedPairs() throws {
         let native = try AlchemySampleReadback.observe(patch, exportedAt: url)
         try #require(installed.matches(native))
         #expect(patch.readOnlyPairs == pairs)
+        // Remove just the second value. The patch still parses, but the
+        // factory comparison must fail independently of any sound pin.
+        let pairRows = patch.lines.indices.filter {
+            patch.lines[$0].wholeMatch(of: /[A-Za-z0-9]+ = [0-9]\.[0-9]{4} -?[0-9]\.[0-9]{4}/) != nil
+        }
+        try #require(pairRows.count == pairs.count)
+        for row in pairRows {
+            var lines = patch.lines
+            let split = try #require(lines[row].lastIndex(of: " "))
+            lines[row] = String(lines[row][..<split])
+            let reduced = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+            #expect(reduced.readOnlyPairs.count == pairs.count - 1)
+            #expect(!installed.matchesControls(in: reduced))
+        }
         for key in pairs.keys {
             #expect(patch.fields[key] == nil)
             #expect(throws: Error.self) { try patch.apply(changes: [key: 0.25, "master.pan": 0.25]) }

@@ -65,6 +65,10 @@ struct AlchemyInstalledPreset {
             "358ce440b6ac5e3be27caadb501120d4d3e72b0665632f7ae7af29fd1cea6533",
         "d54f183aba5ae6b0828701e266e614f001b9df41f36e13db4cd072fc29c89e10":
             "d6cf70345aab947596d4a7d8054613ae42a5b7cbb91d5f222a1985d02453022c",
+        "0ecb2f58c2e008f31ab395cb87e44d469ad26cfd41744f14224568d553bb8028":
+            "6ff906320dd9a133f2d55f5886ac5e7a6c6a4e1c7de247659e06e75221e16042",
+        "593b1e9cdb64e6038f2b65f17c1b672be6912de07e4d2f1c346868feba7536bc":
+            "2c6f921a412f135b5daba5d50b9d4afc13fb1afb24bf99f69ae26773d7b90988",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -97,6 +101,7 @@ struct AlchemyInstalledPreset {
     // Those require an independent migrated fingerprint.
     private static func collect(_ lines: [String]) -> [String: [String]] {
         var result: [String: [String]] = [:]
+        var occurrence = [String: Int]()
         for row in lines {
             guard let split = row.range(of: " = ") else { continue }
             let key = String(row[..<split.lowerBound])
@@ -108,7 +113,16 @@ struct AlchemyInstalledPreset {
                     result[key, default: []].append(String(pan))
                 }
             }
-            if keys.contains(key) { result[key, default: []].append(String(row[split.upperBound...])) }
+            if keys.contains(key) {
+                result[key, default: []].append(String(row[split.upperBound...]))
+            } else if key == "F2Cut" || key == "Eq3LoBw" {
+                // Scalar cutoff and EQ rows may migrate. Preserve the position
+                // of a recognised two-value row even among repeated effects.
+                occurrence[key, default: 0] += 1
+                if AlchemyPatch.Field.pairedRows.contains(row) {
+                    result[key, default: []].append("\(occurrence[key, default: 0])|\(row[split.upperBound...])")
+                }
+            }
         }
         return result
     }
