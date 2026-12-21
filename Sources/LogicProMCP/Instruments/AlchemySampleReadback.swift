@@ -15,32 +15,40 @@ enum AlchemySampleReadback {
         case limit = "alchemy_sample_limit"
     }
 
+    struct SpectralIdentity: Equatable, Sendable {
+        let packaged: String
+        let fresh: String
+        var report: [String: String] {
+            ["packaged_analysis_sha256": packaged, "fresh_analysis_sha256": fresh,
+             "prior_analysis_equivalence": "unverified"]
+        }
+    }
+
     /// Retain this identity with the native state receipt. Re-reading just the
     /// canonical paths later could bind the old settings to a replacement file.
     struct Observation: Sendable {
         let patch: AlchemyPatch
         let sampleDigest: String?
         let sourceDigests: [String: String]
-        let packagedAnalysisDigest: String?
-        let freshAnalysisDigest: String?
+        let spectralIdentities: [String: SpectralIdentity]
 
         // A spectral export can be requantized by Logic. Keep its *new*
         // identity distinct. No read may install a file, or claim that a
         // requantized analysis still has its pre-reopen digest.
-        fileprivate let deferred: AlchemyAnalysis?
-        var needsRetention: Bool { deferred != nil }
+        fileprivate let deferred: [AlchemyAnalysis]
+        var needsRetention: Bool { !deferred.isEmpty }
 
         func retainForWrite() throws {
-            guard let deferred else { return }
+            guard spectralIdentities.count <= 1, deferred.count <= 1 else { throw Failure.layout }
+            guard let deferred = deferred.first else { return }
             let decoder = Decoder()
             try deferred.publish(using: decoder)
             try decoder.renew()
         }
 
-        fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: AlchemyAnalysis? = nil,
-                         packagedAnalysisDigest: String? = nil, freshAnalysisDigest: String? = nil) {
-            self.freshAnalysisDigest = freshAnalysisDigest
-            self.packagedAnalysisDigest = packagedAnalysisDigest
+        fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
+                         spectralIdentities: [String: SpectralIdentity] = [:]) {
+            self.spectralIdentities = spectralIdentities
             self.deferred = deferred
             func digest(_ bytes: Data) -> String {
                 SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
@@ -160,9 +168,8 @@ enum AlchemySampleReadback {
                 else { throw Failure.layout }
             }
             var pending = [String: AlchemyAnalysis]()
-            var packagedAnalysisDigest: String?
-            var freshAnalysisDigest: String?
-            var deferred: AlchemyAnalysis?
+            var spectralIdentities = [String: SpectralIdentity]()
+            var deferred = [AlchemyAnalysis]()
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
             var hasOwner = false
@@ -276,13 +283,12 @@ enum AlchemySampleReadback {
                             // subsequent reads, still check the project companion,
                             // its managed original and both decoded WAVs.
                             if spectral && AlchemySampleReadback.isProjectSample(source, project: project) {
-                                guard targets.isEmpty, freshAnalysisDigest == nil else { throw Failure.layout }
+                                guard targets.isEmpty, spectralIdentities[key] == nil else { throw Failure.layout }
                                 let recovered = try consolidated(source, key: key, spectral: true,
                                                                  combined: combined, observed: verified)
-                                packagedAnalysisDigest = recovered.analysis.digest
-                                freshAnalysisDigest = verified.digest
+                                spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
                                 do { try verified.verify(using: decoder) }
-                                catch Failure.path { deferred = verified }
+                                catch Failure.path { deferred.append(verified) }
                             } else {
                                 do { try verified.verify(using: decoder) }
                                 catch Failure.path {
@@ -357,7 +363,7 @@ enum AlchemySampleReadback {
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,
-                               packagedAnalysisDigest: packagedAnalysisDigest, freshAnalysisDigest: freshAnalysisDigest)
+                               spectralIdentities: spectralIdentities)
         }
 
         // On reopen Logic rewrites the embedded WAV path and re-encodes

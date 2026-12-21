@@ -419,6 +419,7 @@ extension AlchemySampleReadbackTests {
                 let combined = try AlchemyPatch(data: Data(rows.joined(separator: dry.newline).utf8))
                 let observed = try Readback.observe(combined, exportedAt: nil, home: home)
                 #expect(observed.sourceDigests.count == ordinal)
+                #expect(!observed.patch.hasLayeredSpectralAnalysis)
                 #expect(!observed.patch.acceptsAnalysis(source: "a", spectral: false, combined: false))
                 #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: true, combined: false))
                 #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: false, combined: true))
@@ -428,6 +429,57 @@ extension AlchemySampleReadbackTests {
                     try candidate.importSample(url: original, frames: 35_000, source: "c", mode: "granular")
                 }
                 #expect(candidate.data == combined.data)
+            }
+        }
+    }
+
+    @Test func spectralReadBindsEachLayerAndRefusesPartialRetention() throws {
+        try fixture { home, original, exported, _ in
+            let fm = FileManager.default
+            let project = home.appendingPathComponent("Example.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            let managed = analysisFolder(home)
+            for folder in [media, managed] {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            let wav = media.appendingPathComponent("Tone.wav")
+            try fm.copyItem(at: original, to: wav)
+            let dry = try patch(source: "", zone: "")
+            var rows = dry.lines
+            var expected = [String: Readback.SpectralIdentity]()
+            for (ordinal, key) in [(1, "a"), (2, "b")] {
+                let suffix = key.uppercased() + "0000-Tone-SF.aaz"
+                let zone = home.appendingPathComponent("Fresh/Copy/Copy" + suffix)
+                var packaged = analysis()
+                packaged.append(UInt8(ordinal))
+                var fresh = analysis(wav.path)
+                fresh.append(UInt8(ordinal + 2))
+                let digest = AlchemyLibrary.digest(packaged)
+                try packaged.write(to: managed.appendingPathComponent(digest + ".aaz"))
+                try packaged.write(to: media.appendingPathComponent("#init" + suffix))
+                try fresh.write(to: zone)
+                expected[key] = .init(packaged: digest, fresh: AlchemyLibrary.digest(fresh))
+                let synth = try #require(dry.sections.first { $0.kind == "source" && $0.ordinal == ordinal })
+                let slot = try #require(dry.sections.first { $0.kind == "zone" && $0.ordinal == ordinal })
+                for field in ["SSpOn", "SOn", "SFile"] {
+                    let index = try #require(synth.fields[field]?.first)
+                    rows[index] = field + " = " + (field == "SFile" ? wav.path : "1")
+                }
+                let index = try #require(slot.fields["ZnFile"]?.first)
+                rows[index] = "ZnFile = " + zone.path
+            }
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: dry.newline).utf8))
+            try native.data.write(to: exported)
+            let result = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(result.spectralIdentities == expected)
+            #expect(result.patch.hasLayeredSpectralAnalysis)
+            #expect(!result.patch.acceptsAnalysis(source: "c", spectral: false, combined: true))
+            #expect(result.needsRetention)
+            #expect(throws: Readback.Failure.layout) { try result.retainForWrite() }
+            #expect(try fm.contentsOfDirectory(atPath: managed.path).count == 2)
+            try fm.removeItem(at: media.appendingPathComponent("#initB0000-Tone-SF.aaz"))
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
             }
         }
     }
@@ -458,8 +510,9 @@ extension AlchemySampleReadbackTests {
             try fresh.write(to: zone)
             let current = try Readback.observe(native, exportedAt: exported, home: home, project: project)
             #expect(current.needsRetention)
-            #expect(current.packagedAnalysisDigest == AlchemyLibrary.digest(analysis()))
-            #expect(current.freshAnalysisDigest == AlchemyLibrary.digest(fresh))
+            #expect(!current.patch.hasLayeredSpectralAnalysis)
+            #expect(current.spectralIdentities["a"]?.packaged == AlchemyLibrary.digest(analysis()))
+            #expect(current.spectralIdentities["a"]?.fresh == AlchemyLibrary.digest(fresh))
             #expect(current.sampleDigest != before.sampleDigest)
             #expect(!Readback.matches(current, expected: before.patch, digest: before.sampleDigest, project: project))
             let destination = try #require(current.patch.samplePaths.last)
@@ -471,8 +524,8 @@ extension AlchemySampleReadbackTests {
             // reconnect or allow it to replace missing project media.
             let retained = try Readback.observe(native, exportedAt: exported, home: home, project: project)
             #expect(!retained.needsRetention)
-            #expect(retained.freshAnalysisDigest == current.freshAnalysisDigest)
-            #expect(retained.packagedAnalysisDigest == current.packagedAnalysisDigest)
+            #expect(retained.spectralIdentities["a"]?.fresh == current.spectralIdentities["a"]?.fresh)
+            #expect(retained.spectralIdentities["a"]?.packaged == current.spectralIdentities["a"]?.packaged)
             #expect(retained.sampleDigest == current.sampleDigest)
             #expect(!Readback.matches(retained, expected: before.patch, digest: before.sampleDigest, project: project))
             let companion = media.appendingPathComponent("#initA0000-Tone-SF.aaz")

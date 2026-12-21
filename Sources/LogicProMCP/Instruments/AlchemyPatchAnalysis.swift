@@ -1,6 +1,13 @@
 import Foundation
 
 extension AlchemyPatch {
+    /// Layered spectral files may be rewritten independently during reload.
+    /// Refuse mutations until all layers can be reconstructed and verified.
+    var hasLayeredSpectralAnalysis: Bool {
+        let owners = managedAnalysisSources
+        return owners.count > 1 && owners.contains { fields["source.\($0).spectral.enabled"]?.text == "1" }
+    }
+
     /// Additional analyses can only fill a vacant slot in a patch made
     /// from native imports. Reverse the populated slots independently and
     /// require the entire original Initialize Setting fingerprint.
@@ -8,14 +15,16 @@ extension AlchemyPatch {
         guard Self.sourceIDs.contains(source), samples[source] == nil else { return false }
         if isInitialized { return true }
         let owners = managedAnalysisSources
-        guard !spectral, !combined, !owners.isEmpty, Set(samples.keys) == owners,
+        guard !spectral, !owners.isEmpty, !hasLayeredSpectralAnalysis, Set(samples.keys) == owners,
               samplePaths.count == 2 * owners.count else { return false }
         var baseline = self
         for owner in owners.sorted() {
             guard let ordinal = Self.sourceIDs.firstIndex(of: owner),
                   let section = baseline.sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 })
             else { return false }
-            for (key, value) in ["SOn": "1", "SAdOn": "1", "SAdMode": "1", "SSpOn": "0", "SVAOn": "0"] {
+            let mode = combined ? "1" : "0"
+            for (key, value) in ["SOn": "1", "SAdOn": "1", "SAdMode": "1", "SSpOn": mode,
+                                 "SSpMode": mode, "SFmtAOn": "1", "SVAOn": "0"] {
                 guard let indices = section.fields[key], indices.count == 1, let row = indices.first,
                       baseline.lines[row] == key + " = " + value else { return false }
             }

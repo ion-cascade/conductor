@@ -257,6 +257,10 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 **Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view.
 
+**Two combined sources in the development build.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import a second WAV on B with the same mode. Finish both imports before changing settings or reopening the project. Save the Logic project. After reopening, check `spectral_analysis_by_source.a` and `spectral_analysis_by_source.b` separately. Each contains the packaged and freshly exported SHA-256 values. Keep both originals. A similar bounce does not establish that Logic preserved the analysis bytes.
+
+With both sources loaded you can read the patch and render the project. Edits, additional imports and custom preset saves are blocked. A confirmed initialization will replace the patch. Save your project first. The single-source edit and recall instructions below apply only to one combined source.
+
 All three modes use the named source’s file picker. For B–D Conductor first enables the requested source. If you start with B–D, the initialized oscillator on A stays active. If the request returns `write_attempted: true` without verification, read the instrument again. The source may have turned on or the file may already have loaded.
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.

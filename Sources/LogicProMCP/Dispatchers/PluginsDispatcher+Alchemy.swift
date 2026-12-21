@@ -102,7 +102,7 @@ private enum AlchemySession {
         let slot: AXUIElement
         let snapshot: String
         let sampleDigest: String?
-        let packagedAnalysisDigest: String?
+        let spectralIdentities: [String: AlchemySampleReadback.SpectralIdentity]
     }
     static var current: Binding?
 }
@@ -168,14 +168,14 @@ extension PluginsDispatcher {
             return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
         var issuedDigest: String?
-        var issuedPackage: String?
+        var issuedIdentities = [String: AlchemySampleReadback.SpectralIdentity]()
         if request.writing {
             guard let current = AlchemySession.current, current.project == project, current.track == track,
                   current.instrument == args["instrument_ref"], CFEqual(current.slot, slot.group) else {
                 return refuse(.staleTargetReference, "Read fresh Alchemy state before editing this instrument.")
             }
             issuedDigest = current.sampleDigest
-            issuedPackage = current.packagedAnalysisDigest
+            issuedIdentities = current.spectralIdentities
             guard current.snapshot == args["expected_snapshot"] else {
                 return refuse(.staleSnapshot, "Use the snapshot from the latest Alchemy read.")
             }
@@ -217,7 +217,7 @@ extension PluginsDispatcher {
             let initial = try await native.readback()
             let before = initial.patch
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
-                issuedPackage != initial.packagedAnalysisDigest) {
+                issuedIdentities != initial.spectralIdentities) {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
             let projectURL = URL(string: slot.physical.document)
@@ -227,7 +227,11 @@ extension PluginsDispatcher {
             let additiveLayer = command == "edit_alchemy_patch" ? before.additiveLayerSwitch(request.changes) : nil
             let layerEdit = sliderEdit || synthesis != nil || additiveLayer != nil ||
                 (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
-            if initial.freshAnalysisDigest != nil && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+            if request.writing && command != "initialize_alchemy" && before.hasLayeredSpectralAnalysis {
+                return refuse(.invalidParams, "Keep the layered spectral patch intact or initialize to start again.",
+                              reason: "multiple_spectral_exports", restored: native.panelRestored)
+            }
+            if !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
                                   reason: "combined_analysis_changed", restored: native.panelRestored)
@@ -240,8 +244,7 @@ extension PluginsDispatcher {
             var expected = before
             var observation = before
             var observedDigest = initial.sampleDigest
-            var observedPackage = initial.packagedAnalysisDigest
-            var observedExport = initial.freshAnalysisDigest
+            var observedIdentities = initial.spectralIdentities
             var sourceDigests = initial.sourceDigests
             var expectedSamples = AlchemySampleExpectation(initial)
             var factory: AlchemyFactoryProfile?
@@ -327,8 +330,9 @@ extension PluginsDispatcher {
                 }
                 extras["sample"] = sample.report
                 if mode == "additive" || mode == "spectral" || mode == "additive_spectral" {
-                    guard before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral") else {
-                        return refuse(.invalidParams, "Initialize before analysis or choose a vacant source for an additional additive import.",
+                    guard initial.spectralIdentities.isEmpty,
+                          before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral") else {
+                        return refuse(.invalidParams, "Initialize first or choose a vacant source with the same analysis mode.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
                     let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
@@ -392,8 +396,7 @@ extension PluginsDispatcher {
                 let after = try await native.readback(publishingAnalysisFor: publications)
                 observation = after.patch
                 observedDigest = after.sampleDigest
-                observedPackage = after.packagedAnalysisDigest
-                observedExport = after.freshAnalysisDigest
+                observedIdentities = after.spectralIdentities
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
                     guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
@@ -435,8 +438,7 @@ extension PluginsDispatcher {
                                     }
                                     let current = try await native.readback()
                                     guard current.patch.snapshot == step.snapshot,
-                                          current.packagedAnalysisDigest == after.packagedAnalysisDigest,
-                                          current.freshAnalysisDigest == after.freshAnalysisDigest else {
+                                          current.spectralIdentities == after.spectralIdentities else {
                                         throw AlchemyNative.Failure.unavailable("layer_recall_mismatch")
                                     }
                                     try expectedSamples.verify(AlchemySampleExpectation(current))
@@ -454,8 +456,7 @@ extension PluginsDispatcher {
                     }
                 } else if layerEdit {
                     guard observation.snapshot == expected.snapshot,
-                          initial.packagedAnalysisDigest == after.packagedAnalysisDigest,
-                          initial.freshAnalysisDigest == after.freshAnalysisDigest else {
+                          initial.spectralIdentities == after.spectralIdentities else {
                         throw AlchemyNative.Failure.unavailable("layer_readback_changed")
                     }
                     try expectedSamples.verify(AlchemySampleExpectation(after))
@@ -510,12 +511,15 @@ extension PluginsDispatcher {
             if !request.close {
                 AlchemySession.current = .init(project: project, track: track, instrument: id, slot: slot.group,
                                                snapshot: observation.snapshot, sampleDigest: observedDigest,
-                                               packagedAnalysisDigest: observedPackage)
+                                               spectralIdentities: observedIdentities)
             }
             var result = observation.report()
-            if let observedPackage, let observedExport {
-                result["packaged_analysis_sha256"] = observedPackage
-                result["fresh_analysis_sha256"] = observedExport
+            if !observedIdentities.isEmpty {
+                result["spectral_analysis_by_source"] = observedIdentities.mapValues(\.report)
+                if observedIdentities.count == 1, let identity = observedIdentities.values.first {
+                    result["packaged_analysis_sha256"] = identity.packaged
+                    result["fresh_analysis_sha256"] = identity.fresh
+                }
                 result["analysis_identity"] = "fresh_spectral_export"
                 result["prior_analysis_equivalence"] = "unverified"
             }
