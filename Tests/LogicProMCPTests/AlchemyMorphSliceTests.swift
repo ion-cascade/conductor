@@ -64,6 +64,22 @@ struct AlchemyMorphSliceTests {
         }
     }
 
+    @Test func waveLoopEndStopsAtDecodedLength() throws {
+        var sampler = Data(repeating: 0, count: 60)
+        sampler[28] = 1
+        sampler[44] = 15
+        for end: UInt8 in [99, 100] {
+            sampler[48] = end
+            let loop = try #require(try parse(wave(chunk("smpl", sampler))))
+            #expect(loop.times == [0, 0.15, 1, 1.01])
+        }
+        sampler[44] = 100
+        #expect(try parse(wave(chunk("smpl", sampler))) == nil)
+        sampler[44] = 15
+        sampler[48] = 101
+        #expect(try parse(wave(chunk("smpl", sampler))) == nil)
+    }
+
     @Test func usesExclusiveCAFRegionEnd() throws {
         func big<T: FixedWidthInteger>(_ value: T) -> Data {
             withUnsafeBytes(of: value.bigEndian) { Data($0) }

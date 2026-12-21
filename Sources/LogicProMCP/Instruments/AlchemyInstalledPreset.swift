@@ -18,9 +18,11 @@ struct AlchemyInstalledPreset {
     private let decoder: AlchemySampleReadback.Decoder
     private let media: [String: Data]
     private let expectedSound: String?
+    private let expandsWarpLoops: Bool
 
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
+    private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
@@ -129,6 +131,10 @@ struct AlchemyInstalledPreset {
             "4f41fb7ce76b89bea9a841c31924135fd1f82179bb6ef5147f5ae7b7c37e9d46",
         "06f1b574393dfb4f3b06f2b36f3f91b73ce24d1b022732411f9ebe31ec66d1c6":
             "f2b9b37925be00bd5408d438d3045a39e70ed475c03d3b298627cbae60a8e300",
+        "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af":
+            "af73f679b4093492c7e918e553c0bcb4d828ae1e2037b3d093e1f7c508dfd19e",
+        "94625bf8c8344426f09c1fa371341ebcde611dd60de839468eae7fa42f6e05c4":
+            "72c5c11fbd456e2d38015b8e92785e03f2ac5866521d9a2c73f7226f833db9e6",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -250,6 +256,7 @@ struct AlchemyInstalledPreset {
               let text = String(data: preset.data, encoding: .utf8) else { throw Failure.invalidPreset }
         self.preset = preset
         expectedSound = Self.measuredSounds[hash]
+        expandsWarpLoops = hash == Self.icarus
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
         let legacy = preset.origin == "factory" && preset.category.hasPrefix("z_Legacy/")
         guard let curves = Self.curveRows(lines, legacy: legacy) else { throw Failure.invalidPreset }
@@ -270,6 +277,13 @@ struct AlchemyInstalledPreset {
             guard expectedSound != nil, expected["F2Type"] == ["36"],
                   expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
             expected["F2Res"] = ["1.0000"]
+        }
+        // Icarus also uses filter type 36, with a modulated resonance.
+        // The migrated depth and added cutoff route are in the sound pin.
+        if expandsWarpLoops {
+            guard expectedSound != nil, expected["F2Type"] == ["36"],
+                  expected["F2Res"] == ["0.0000 0.0000 1"] else { throw Failure.invalidPreset }
+            expected["F2Res"] = ["1.0000 0.0000 1"]
         }
         // Only this revision exceeds the master limit in the stored
         // device voice counts. Logic preserves the four source counts.
@@ -344,6 +358,21 @@ struct AlchemyInstalledPreset {
         catch { return false }
     }
 
+    // Only this measured revision expands warp loops to whole sample
+    // frames. Slice times are a separate projection of the original media.
+    private func matchesWarp(_ source: AlchemyFactoryMarkers.Zone, _ result: AlchemyFactoryMarkers.Zone,
+                             index: Int) -> Bool {
+        guard expandsWarpLoops else {
+            return source.warp == result.warp
+        }
+        guard let rate = zoneRates[index], rate == 44100, source.start == 2, source.end == 3,
+              source.warp.offsets == result.warp.offsets else { return false }
+        var times = source.warp.times
+        times[source.start] = floor(times[source.start] * rate) / rate
+        times[source.end] = ceil(times[source.end] * rate) / rate
+        return times == result.warp.times
+    }
+
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         let observed = Self.collect(patch.lines)
         guard observed == controls, AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
@@ -359,7 +388,7 @@ struct AlchemyInstalledPreset {
             for (index, source) in markers.zones.enumerated() {
                 let result = native.zones[index]
                 guard source.start == result.start, source.end == result.end,
-                      source.warp.times.count == 5, source.warp == result.warp,
+                      source.warp.times.count == 5, matchesWarp(source, result, index: index),
                       source.slices.times.isEmpty, let slices = morphSlices[index],
                       slices.matches(result.slices) else { return false }
             }

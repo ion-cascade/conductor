@@ -92,7 +92,11 @@ struct AlchemyMorphSlices: Equatable {
                 case 1:
                     guard length == 60, word(40) == 0, word(44) <= word(48),
                           word(52) == 0, word(56) == 0 else { return nil }
-                    loop = word(44)..<(word(48) + 1)
+                    // Logic caps a WAV sustain loop at the decoded length.
+                    // Only the separate final slice can extend one frame past it.
+                    let start = word(44), end = word(48)
+                    guard start < frames, end <= frames else { return nil }
+                    loop = start..<(end == frames ? frames : end + 1)
                 default: return nil
                 }
             }

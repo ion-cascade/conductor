@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 52 presets opened, saved, reopened and rendered in Logic. For 51 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 54 presets opened, saved, reopened and rendered in Logic. For 53 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -315,17 +315,23 @@ Conductor checks the marker counts, order, offsets, non-loop times and the link 
 
 ### Morph preset markers
 
-Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Seven presets have independent Logic exports before and after reopening. Six retained their full sound fingerprints. One lost a crossfade. The other 16 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
+Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Nine presets have independent Logic exports before and after reopening. Eight retained their full sound fingerprints. One lost a crossfade. The other 14 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
 
-All seven pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
+All nine pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
 
 | Source | How Conductor checks the four slice points |
 | --- | --- |
-| WAV | Start at zero. Read the sample loop and add one frame to its inclusive end. The last point lies one frame beyond the decoded frame count. |
+| WAV | Start at zero. Add one frame to the inclusive loop end, capped at the decoded frame count. The last point lies one frame beyond the decoded frame count. |
 | CAF | Use the sustain region’s start and exclusive end directly. The final point follows the same rule as WAV. |
 | Audio without a loop | Repeat zero and the final point. |
 | Alchemy analysis | Use the first, loop start, loop end and final warp times. Keep fractional times and repeated points. |
 | Empty zone | Check the four native defaults at 0, 1, 1.49230766 and 1.5 seconds. |
+
+**Living History.** In 13 of its 33 zones, the WAV loop end already equalled the file length. Conductor expected an extra frame and refused the first load after reading it back. Both native exports placed the first loop end at frame 282,310 and the last slice at 282,311. The corrected reader rejects a loop starting at the file length or ending beyond it.
+
+**Icarus.** Logic changed filter 2 resonance from 0 to 1 and the modulation depth from 1 to 0.25. It also added a filter 1 cutoff route. In all four 44.1 kHz WAV zones, Logic rounded the warp loop start down and the end up to whole frames. The first loop ran from frame 179,712 to 516,098. The other three warp points and every offset stayed unchanged in each zone.
+
+Conductor initially reported `factory_readback_mismatch`. A fresh read and two independent exports confirmed the conversion. Only this installed revision can use the conversion. It requires the full migrated sound fingerprint. Both solo bounces had identical PCM at −47.778 dBFS RMS and peaked at 130 Hz.
 
 **Liquid Chaos.** Four zones share a 184,480-frame WAV at 44.1 kHz. Each zone has different warp times. All four slice tables end at frame 184,481. The first two bounces measured −23.976 and −24.196 dBFS RMS. Their peaks moved from 2,310 to 2,770 Hz. This exceeds the 10 Hz limit and remains open under [#78](https://github.com/ion-cascade/conductor/issues/78).
 
@@ -349,6 +355,8 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | --- | --- | --- |
 | 90s Luscious Pad | `padmorph118.acp` | `padmorphback118.acp` |
 | Prismatic Bell | `bellrefusal118.acp` | `bellafter118.acp` |
+| Living History | `livinghistoryraw118.acp` | `livinghistoryrawback118.acp` |
+| Icarus | `icarusraw118.acp` | `icarusrawback118.acp` |
 | Liquid Chaos | `liquidraw118.acp` | `liquidrawback118.acp` |
 | Waves of Enlightenment | `wavesraw118.acp` | `wavesrawback118.acp` |
 | Oceanic Interference | `oceanicraw118.acp` | `oceanicrawback118.acp` |
@@ -432,6 +440,8 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. <!-- audio Solo passed --> |
 | **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. <!-- audio Solo passed --> |
 | **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. <!-- audio Solo passed --> |
+| **[Icarus](#morph-preset-markers)** · Pad, v166 | 1,067 parameters and 28 routes matched. Both solos had identical PCM at −47.778 dBFS RMS. <!-- audio Solo passed --> |
+| **[Living History](#morph-preset-markers)** · Pad, v166 | 1,654 parameters and 53 routes matched. Solo passed at −34.137 and −33.750 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Oceanic Interference](#morph-preset-markers)** · Pad, v166 | 1,236 parameters and 26 routes matched. Solo passed at −44.218 and −43.839 dBFS RMS. <!-- audio Solo passed --> |
 | **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. <!-- audio Solo passed --> |
 | **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. <!-- audio Solo passed --> |

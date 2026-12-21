@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**52 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 405 await individual checks.
+**54 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 403 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -271,11 +271,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Glorious Sunrise` · v166 · M2 | Pending |
 | `Grey Worlds` · v166 · M2 | Pending |
 | `High Tension` · v166 · M2 | Pending |
-| `Icarus` · v166 · M3 | Pending |
+| `Icarus` · v166 · M3 | Match · Solo |
 | `Ice Cutter` · v166 · M2 | Pending |
 | `Jupiter Red` · v166 · M2 | Pending |
 | `Klystron` · v166 · M2 | Pending |
-| `Living History` · v166 · M3 | Pending |
+| `Living History` · v166 · M3 | Match · Solo |
 | `Luscious Ambient Patterns` · v166 · M2 | Pending |
 | `Moving Through Clouds` · v166 · M2 | Pending |
 | `Noisy Organic Pad` · v166 · M2 | Pending |

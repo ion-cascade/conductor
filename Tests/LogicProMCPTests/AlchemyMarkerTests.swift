@@ -99,7 +99,7 @@ func alchemyInstalledMarkerInventory() throws {
     #expect(morphPresets == 23)
     #expect(morphZones == 671)
     #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad", "Liquid Chaos", "Waves of Enlightenment",
-                               "Unstoppable Loop", "Oceanic Interference"])
+                               "Unstoppable Loop", "Oceanic Interference", "Icarus", "Living History"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -210,6 +210,8 @@ func alchemyMorphMarkerCopies() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     for (name, count, files) in [
+        ("Living History", 33, ["livinghistoryraw118", "livinghistoryrawback118"]),
+        ("Icarus", 4, ["icarusraw118", "icarusrawback118"]),
         ("Oceanic Interference", 17, ["oceanicraw118", "oceanicrawback118"]),
         ("Unstoppable Loop", 4, ["unstoppableraw118", "unstoppablerawback118"]),
         ("Liquid Chaos", 4, ["liquidraw118", "liquidrawback118"]),
@@ -231,10 +233,39 @@ func alchemyMorphMarkerCopies() throws {
             let result = try AlchemySampleReadback.observe(patch, exportedAt: url)
             let native = try #require(AlchemyFactoryMarkers(patch.lines))
             try #require(native.zones.count == count)
-            for (before, after) in zip(source.zones, native.zones) {
-                #expect(before.warp == after.warp)
+            for (index, pair) in zip(source.zones, native.zones).enumerated() {
+                let (before, after) = pair
+                if name == "Icarus" {
+                    let frames = [(179712, 516098), (169728, 371714), (198144, 575235), (172800, 518081)]
+                    var expected = before.warp.times
+                    expected[2] = Double(frames[index].0) / 44100
+                    expected[3] = Double(frames[index].1) / 44100
+                    #expect(after.warp.times == expected)
+                    #expect(before.warp.offsets == after.warp.offsets)
+                } else {
+                    #expect(before.warp == after.warp)
+                }
                 #expect(before.slices.times.isEmpty)
                 #expect(after.slices.times.count == 4)
+            }
+            if name == "Icarus" {
+                // The v166 migration changes both the resonance and its
+                // modulation depth. Neither change alone is sufficient.
+                let index = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000 0.0000 1"))
+                try #require(patch.lines.count > index + 4)
+                try #require(patch.lines[index + 4] == "  Depth = 0.2500")
+                for (offset, replacement) in [(0, "F2Res = 0.0000 0.0000 1"), (4, "  Depth = 1.0000")] {
+                    var lines = patch.lines
+                    lines[index + offset] = replacement
+                    let changed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                    #expect(!candidate.matchesControls(in: changed))
+                }
+            }
+            if name == "Living History" {
+                let times = native.zones[0].slices.times
+                let frames = [0, 242888, 282310, 282311]
+                let expected = frames.map { Double($0) / 44100 }
+                #expect(times == expected)
             }
             if name == "Oceanic Interference" {
                 // Source A uses 44.1 kHz CAF regions. Source C has 48 kHz WAV
