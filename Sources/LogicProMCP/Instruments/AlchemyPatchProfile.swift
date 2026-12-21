@@ -165,13 +165,6 @@ extension AlchemyPatch {
                     ("granular.random_pan", "SGrRPan"), ("granular.taps", "SGrTaps"),
                     ("granular.spacing", "SGrSpac"), ("sampler.level", "SSampVl"),
                 ] {
-                    // At The Ruins exports this exact unrouted pair. Neither
-                    // number alone represents a verified scalar edit. Preserve
-                    // the whole row in the snapshot and factory comparison.
-                    if key == "SStrtch", sourceID == "a", let rows = section.fields[key],
-                       rows.count == 1, let row = rows.first,
-                       lines[row] == "SStrtch = 0.0600 0.0800",
-                       row + 1 < lines.count, lines[row + 1].hasPrefix("SFilMix = ") { continue }
                     try add(prefix + id, key, route: true)
                 }
                 for n in 1...3 {

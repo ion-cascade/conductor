@@ -99,6 +99,15 @@ extension AlchemyPatch {
     }
 
     struct Field: Sendable {
+        // These installed rows contain two values without a route count.
+        // Preserve the exact native spelling. Never accept a truncated route
+        // as a scalar or infer which member a knob would change.
+        private static let pairedRows: Set<String> = [
+            "SStrtch = 0.0600 0.0800", "SGrDens = 0.6450 0.5000",
+            "SAmp = 0.4050 0.0100", "SPan = 0.5000 0.0100", "SPan = 0.5000 0.0320",
+            "F1Drive = 0.0350 0.0750", "F2Cut = 0.9950 0.1550", "Eq3LoBw = 0.1350 0.0033",
+        ]
+        private(set) var nativePair: [Double]?
         let key: String
         let kind: Kind
         let range: Range<Int>
@@ -139,7 +148,11 @@ extension AlchemyPatch {
             var next = index + 1
             self.key = key
             self.kind = kind
-            self.modulatable = modulatable
+            if case .normalized(4) = kind, modulatable, Self.pairedRows.contains(lines[index]),
+               lines[index].hasPrefix(key + " = ") {
+                nativePair = value.split(separator: " ").compactMap { Double($0) }
+            }
+            self.modulatable = modulatable && nativePair == nil
             self.routes = []
             self.offset = nil
             self.text = value
@@ -169,6 +182,7 @@ extension AlchemyPatch {
             case .asset:
                 guard !value.isEmpty else { throw Failure.unsupportedLayout(key) }
             case .normalized:
+                if nativePair != nil { break }
                 let components = try Route.scalar(value, key: key)
                 self.text = components.text
                 self.offset = components.offset

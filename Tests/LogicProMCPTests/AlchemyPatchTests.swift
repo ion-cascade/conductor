@@ -609,6 +609,25 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func pairedSettingsStayOutsideWritesAndRoutes() throws {
+        let original = example().replacingOccurrences(of: "F1Drive = 0.6000", with: "F1Drive = 0.0350 0.0750")
+        var patch = try Patch(data: Data(original.utf8))
+        let key = "filter.1.drive"
+        #expect(patch.readOnlyPairs == [key: [0.035, 0.075]])
+        #expect(patch.fields[key] == nil)
+        let report = patch.report()
+        #expect(report["read_only_pairs"] as? [String: [Double]] == patch.readOnlyPairs)
+        #expect((report["route_destinations"] as? [String])?.contains(key) == false)
+        #expect(throws: Error.self) { try patch.apply(changes: [key: 0.3]) }
+        #expect(patch.data == Data(original.utf8))
+        try patch.apply(changes: ["master.pan": 0.4])
+        #expect(patch.lines.contains("F1Drive = 0.0350 0.0750"))
+        for row in ["0.0350 0.0751", "0.0350 0.0750\n  Type = 1", "0.0350 0.0750 1"] {
+            let bad = original.replacingOccurrences(of: "0.0350 0.0750", with: row)
+            #expect(throws: Error.self) { _ = try Patch(data: Data(bad.utf8)) }
+        }
+    }
+
     private func example() -> String {
         var rows = [
             "<alchemypreset>", "Version = 166", "Name = Example", "Product = Alchemy", "Author = Test",
