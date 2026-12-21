@@ -9,7 +9,7 @@ struct AlchemyAnalysis {
     private static let components = AlchemyLibrary.userComponents + ["Conductor", "Analysis"]
     private static let flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC
     private let home: URL
-    private let predecessor: String?
+    let predecessor: String?
     private let bytes: Data
     private let payloadOffset: Int
     var payload: Data { Data(bytes.dropFirst(payloadOffset)) }

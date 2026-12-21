@@ -208,7 +208,7 @@ With that change, two fresh exports verified before and after reopening and reco
 
 ### Native paired recall
 
-The candidate now loads the saved setting once, without paging through the Controls table. Before initialization it records the two source identities from the reopened project. A fresh export after Load must match the requested patch with only the verified media paths substituted. Original WAVs, packaged copies, managed analyses and the fresh analysis identities are checked separately. Missing prior evidence stops the paired load before any import. This does not establish standalone recall in a different project.
+The candidate now loads the saved setting once, without paging through the Controls table. Before initialization it records the two source identities from the reopened project. A fresh export after Load must match the requested patch with only the verified media paths substituted. Original WAVs, packaged copies, managed analyses and the fresh analysis identities are checked separately. Missing prior evidence stops the paired load before any import. For recall in another project, use the [separate transfer workflow](#transfer-between-projects-on-one-mac).
 
 | Saved variation | Load and readback | Recalled RMS | Reopened RMS | Comparisons |
 | --- | ---: | ---: | ---: | ---: |
@@ -219,6 +219,21 @@ The candidate now loads the saved setting once, without paging through the Contr
 All three presets retained 773 parameters, routing, the expected project snapshot and both pairs of analysis hashes. Each test read the MIDI notes before exporting, reopened the project, reconnected and exported again. The comparisons include the earlier verified reference bounces. The B synthesis test used the same saved preset as the failed Controls replay. An independent manual Load and Save A Copy As also reproduced both fresh analysis hashes.
 
 **Lost reference.** We initialized from the reopened pair, then deliberately read the empty instance again. Load refused with `paired_analysis_reference_required` and `write_attempted: false`. A fresh read confirmed the unchanged 755-parameter initialized snapshot. We discarded the blank test state and verified all 773 parameters after reopening the saved project.
+
+### Transfer between projects on one Mac
+
+**Save after reopening.** Conductor now saves the two original managed analyses with their original WAV references and stores the comparison data in a macOS extended attribute on the new preset. The checksum covers the saved preset bytes and the comparison data. It detects changes and does not authenticate the file. The [transfer steps](alchemy.md#two-combined-sources-in-the-development-build) require the original media to remain available.
+
+In an independent Load and Save A Copy As, Logic changed the embedded WAV paths when the project changed. The complete analysis payloads after the path terminators matched the earlier reopened exports for both layers. The candidate checks the entire payload for each source, both original analyses, the decoded WAV data and the requested patch. It continues to report distinct packaged and fresh hashes.
+
+| Test | Load and readback | Immediate RMS | Reopened RMS | Audio comparisons |
+| --- | ---: | ---: | ---: | ---: |
+| B formant synthesis, first implementation | 20.483 s | −22.923 dBFS | −22.923 dBFS | 6/6 |
+| Original A+B, checksum-bound implementation | 20.630 s | −17.990 dBFS | −17.991 dBFS | 6/6 |
+
+Each destination was a separate initialized test project with an empty Alchemy media folder. Before each transfer, an older preset without the comparison data was refused without writing. The initialized snapshot stayed unchanged. The new preset retained all 773 parameters and routing after reopening and reconnecting. Both hash-named analysis files in each destination matched the original managed files. Each bounce followed a MIDI note check. The comparisons include earlier verified reference audio.
+
+Focused Swift tests also rejected damaged or transplanted metadata, a changed payload, swapped inputs, replaced PCM and an invalid or linked package copy. This covers the tested A+B configuration on one Mac. Copying a preset to a different computer or moving its media has not been qualified.
 
 ### Editing a reopened pair
 

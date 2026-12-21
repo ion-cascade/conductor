@@ -231,13 +231,14 @@ extension PluginsDispatcher {
             let layerEdit = sliderEdit || synthesis != nil || analysisLayer != nil ||
                 (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
             let paired = initial.spectralIdentities.isEmpty || Set(initial.spectralIdentities.keys) == before.managedAnalysisSources
-            let originalSave = command == "save_alchemy_patch" && initial.spectralIdentities.isEmpty
+            let savingPair = command == "save_alchemy_patch" ? AlchemySampleReadback.ProjectPair(initial, project: projectURL) : nil
+            let originalSave = command == "save_alchemy_patch" && (initial.spectralIdentities.isEmpty || savingPair != nil)
             if request.writing && command != "initialize_alchemy" && !originalSave && before.hasLayeredSpectralAnalysis &&
                 (!layerEdit || !paired) {
                 return refuse(.invalidParams, "Use a source switch or active analysis controls. Keep the original layered project.",
                               reason: "multiple_spectral_exports", restored: native.panelRestored)
             }
-            if !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+            if savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
                                   reason: "combined_analysis_changed", restored: native.panelRestored)
@@ -255,6 +256,7 @@ extension PluginsDispatcher {
             var expectedSamples = AlchemySampleExpectation(initial)
             var factory: AlchemyFactoryProfile?
             var analyzing: String?
+            var portable: AlchemyPortablePair?
             var pairLoad: (AlchemySampleReadback.ProjectPair, String, AlchemyPatch)?
             var combinedRecall: AlchemyPatch.CombinedRecipe?
             let importBase = initial
@@ -262,20 +264,30 @@ extension PluginsDispatcher {
             case "initialize_alchemy":
                 try await native.initialize()
             case "save_alchemy_patch":
-                if try before.combinedRecipe(library: library, project: projectURL) == nil {
-                    try AlchemySampleReadback.validateAnalysisCandidate(before, project: projectURL)
+                let toSave = try savingPair?.originalPatch(for: before, project: projectURL) ?? before
+                if savingPair != nil {
+                    let original = try AlchemySampleReadback.observe(toSave, exportedAt: nil, project: projectURL)
+                    portable = try AlchemyPortablePair(original: original, measured: initial, project: projectURL)
+                    expectedSamples = AlchemySampleExpectation(original)
                 }
-                try expectedSamples.verifyOriginals(before, project: projectURL)
+                if try toSave.combinedRecipe(library: library, project: projectURL) == nil {
+                    try AlchemySampleReadback.validateAnalysisCandidate(toSave, project: projectURL)
+                }
+                try expectedSamples.verifyOriginals(toSave, project: projectURL)
                 guard let name = args["name"], native.holdsTarget(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_publish_patch", rejectTaskCancellationWithoutContext: true)
                 else { throw AlchemyNative.Failure.unavailable("save_authority") }
-                let result = try library.save(name: name, data: before.data)
+                let result = try library.save(name: name, data: toSave.data, pair: portable)
                 saved = true
                 let recalled = try AlchemyPatch(data: result.data)
-                guard recalled.snapshot == before.snapshot else {
+                guard recalled.snapshot == toSave.snapshot else {
                     throw AlchemyNative.Failure.unavailable("saved_patch_changed")
                 }
                 try expectedSamples.verifyOriginals(recalled, project: projectURL)
+                if let portable {
+                    guard try AlchemyPortablePair.read(result) == portable else { throw AlchemyLibrary.Failure.unverified }
+                    extras["cross_project_pair"] = true
+                }
                 extras["saved_preset"] = result.report
             case "load_alchemy_preset":
                 guard let preset else { throw AlchemyLibrary.Failure.stalePreset }
@@ -312,6 +324,13 @@ extension PluginsDispatcher {
                         guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
                         if recipe.first != nil {
+                            if let proof = try AlchemyPortablePair.read(preset) {
+                                try proof.requireOriginal(selected)
+                                portable = proof
+                                try await native.load(expected, named: preset.name)
+                                extras["loaded_preset"] = preset.report
+                                break
+                            }
                             guard let previousPair else {
                                 return refuse(.invalidParams, "Initialize from the reopened project containing both analyses, then use the returned reference.",
                                               reason: "paired_analysis_reference_required", restored: native.panelRestored)
@@ -419,7 +438,7 @@ extension PluginsDispatcher {
                 }
                 // A single import may publish only its own source. Only
                 // validated whole-patch loads can replace multiple analyses.
-                let publishAll = pairLoad == nil && analyzing == nil && command != "initialize_alchemy" && installed == nil && !layerEdit
+                let publishAll = portable == nil && pairLoad == nil && analyzing == nil && command != "initialize_alchemy" && installed == nil && !layerEdit
                 let publications: Set<String> = publishAll ? expected.managedAnalysisSources : Set([analyzing].compactMap { $0 })
                 let after = try await native.readback(publishingAnalysisFor: publications)
                 observation = after.patch
@@ -436,6 +455,10 @@ extension PluginsDispatcher {
                     guard observation.snapshot == factory.snapshot, after.sampleDigest == nil else {
                         throw AlchemyNative.Failure.unavailable("factory_readback_mismatch")
                     }
+                } else if let portable {
+                    try portable.verify(after, project: projectURL)
+                    try expectedSamples.verifyOriginals(expected, project: projectURL)
+                    extras["recall_method"] = "portable_analysis_pair"
                 } else if let (pair, snapshot, original) = pairLoad {
                     try pair.verify(after, snapshot: snapshot)
                     try expectedSamples.verifyOriginals(original, project: projectURL)

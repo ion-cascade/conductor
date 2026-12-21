@@ -1,6 +1,20 @@
+import Darwin
 import Foundation
 
 extension AlchemySampleReadback {
+    /// Logic only creates the hash-named companion on project save.
+    /// A present file must match, including when a symlink is dangling.
+    static func checkPackageCopy(_ project: URL, hash: String, reader: Decoder) throws {
+        guard project.isFileURL, project.pathExtension.lowercased() == "logicx" else { throw Failure.path }
+        let file = project.appendingPathComponent("Media/Alchemy Samples/" + hash + ".aaz")
+        var info = stat()
+        if lstat(file.path, &info) != 0 {
+            guard errno == ENOENT else { throw Failure.path }
+            return
+        }
+        guard try AlchemyLibrary.digest(reader.analysisBytes(file)) == hash else { throw Failure.identity }
+    }
+
     /// Capture both layers before replacing or editing a reopened pair.
     /// The dispatcher binds each observation to a single instrument reference.
     /// Never learn an expected digest from the result of the Load itself.
@@ -51,15 +65,23 @@ extension AlchemySampleReadback {
             for (i, key) in sources.enumerated() {
                 guard let path = requested.originalSamplePath(for: key), path.hasPrefix("/") else { throw Failure.path }
                 let original = URL(fileURLWithPath: path)
-                let copy = media.appendingPathComponent(original.lastPathComponent)
+                let external = path.utf8.elementsEqual(paths[2 * i].utf8)
+                let copy = external ? original : media.appendingPathComponent(original.lastPathComponent)
                 let suffix = key.uppercased() + "0000-" + original.deletingPathExtension().lastPathComponent + "-ASF.aaz"
                 let package = media.appendingPathComponent("#init" + suffix)
                 guard let identity = identities[key],
                       copy.path.utf8.elementsEqual(paths[2 * i].utf8),
                       requested.samples[key]?.last == identity.packaged + ".aaz",
                       (paths[2 * i + 1] as NSString).lastPathComponent == identity.fresh + ".aaz",
-                      try AlchemyLibrary.digest(reader.analysisBytes(package)) == identity.packaged,
+
                       try reader.audio(original) == reader.audio(copy) else { throw Failure.identity }
+                if external {
+                    try checkPackageCopy(project, hash: identity.packaged, reader: reader)
+                } else {
+                    guard try AlchemyLibrary.digest(reader.analysisBytes(package)) == identity.packaged else {
+                        throw Failure.identity
+                    }
+                }
                 var record = pcmRecord(try reader.audio(copy), key: key, role: 0)
                 record.append(analysisRecord(identity.fresh, key: key))
                 guard AlchemyLibrary.digest(record) == digests[key] else { throw Failure.identity }

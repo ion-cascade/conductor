@@ -261,7 +261,16 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier attempt to rebuild two sources through the Controls table. The current paired recall uses Logic’s native Load command. Creating a pair still uses the Controls table.
 
-**Create and save the pair.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import the second WAV on B with the same mode. Finish both imports before editing. Save the preset with `save_alchemy_patch` before reopening the project. Keep both original WAVs and their managed analyses. Save the Logic project separately.
+**Create and save the pair.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import the second WAV on B with the same mode. Finish both imports before editing. Keep both original WAVs and their managed analyses. Save the Logic project. A preset saved before reopening uses the same-project workflow below. For a different project, save a new preset after reopening.
+
+**Move a variation to another project on the same Mac**
+
+1. Reopen the source project. Read the instrument and confirm that `spectral_analysis_by_source` lists A and B.
+2. Call `save_alchemy_patch` with a new name. Check for `cross_project_pair: true`. Conductor saves the original media references and records what Logic actually exported after reopening.
+3. In the destination project, select an initialized Alchemy instrument with the same MIDI mode. Read its state and list the saved preset again. Load it using the current preset ID, instrument reference and snapshot.
+4. Check for `recall_method: portable_analysis_pair`. Save and reopen the destination project, reconnect and compare a bounce.
+
+Keep the original WAVs and managed analyses in place. The preset stores verification data in a macOS extended attribute. Copying through a service that drops attributes can remove this data. If that happens, return to the source project and save a new preset. The preset alone does not contain the samples.
 
 **Recall a saved variation in the same project**
 
@@ -271,7 +280,7 @@ Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier 
 4. Use the returned `instrument_ref` and `snapshot_hash` immediately with `load_alchemy_preset`. Pass the snapshot as `expected_snapshot`. An intervening read, editor close or reconnection can discard the reference.
 5. Check for `recall_method: project_analysis_pair` and compare a bounce. Conductor checks each fresh analysis against its earlier export and each packaged analysis against its original. Logic can rewrite analysis data, so the two hashes can differ.
 
-A blank instance lacks this evidence. If you receive `paired_analysis_reference_required`, reopen the saved project with the pair intact. Do not keep initializing the blank instance. If a connection drops during Load, read the current state before taking another action.
+A preset saved before reopening lacks the cross-project evidence. If you receive `paired_analysis_reference_required`, reopen the saved project with the pair intact. Do not keep initializing the blank instance. If a connection drops during Load, read the current state before taking another action.
 
 **Try an edited pair.** After importing both sources, pass these normalized values as `changes` in one `edit_alchemy_patch` request. Keep both layers enabled. Use the returned reference and snapshot to save the preset. The Mac test verified these four sliders after recall and again after reopening.
 
@@ -284,7 +293,7 @@ A blank instance lacks this evidence. If you receive `paired_analysis_reference_
 }
 ```
 
-Use the Logic project to preserve changes made after reopening. Conductor refuses to save a new paired preset from rewritten project analyses.
+When you save after reopening, Conductor uses the verified original analyses for the preset. The newly exported analyses remain separate comparison data.
 
 The Mac mini loaded the muted variation and the variation with formant synthesis on B in about 21 seconds each. These timings cover the Load call, including readback. Initialization and bouncing take additional time.
 

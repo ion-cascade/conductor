@@ -1,5 +1,6 @@
 #if DEBUG
 import AVFoundation
+import Darwin
 import Foundation
 import Testing
 @testable import LogicProMCP
@@ -433,6 +434,41 @@ extension AlchemySampleReadbackTests {
         }
     }
 
+    private func checkPortableProject(home: URL, requested: AlchemyPatch, proof: AlchemyPortablePair) throws {
+        let fm = FileManager.default
+        let project = home.appendingPathComponent("Other.logicx", isDirectory: true)
+        let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+        try fm.createDirectory(at: media, withIntermediateDirectories: true)
+        let export = home.appendingPathComponent("Fresh/Copy.acp")
+        var replay = requested
+        var ordinal = 0
+        try replay.remapSamples { path in
+            guard path.hasSuffix(".aaz") else { return path }
+            let key = ordinal == 0 ? "A" : "B"
+            ordinal += 1
+            let stem = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+            let file = home.appendingPathComponent("Fresh/Copy/Copy" + key + "0000-" + stem + "-ASF.aaz")
+            var payload = analysis()
+            payload.append(UInt8(ordinal + 2))
+            try payload.write(to: file)
+            return file.path
+        }
+        try replay.data.write(to: export)
+        func read() throws -> Readback.Observation {
+            try Readback.observe(replay, exportedAt: export, home: home, project: project)
+        }
+        try proof.verify(read(), project: project)
+        let stored = URL(fileURLWithPath: requested.samplePaths[1])
+        let copy = media.appendingPathComponent(stored.lastPathComponent)
+        try fm.copyItem(at: stored, to: copy)
+        try proof.verify(read(), project: project)
+        try Data([0]).write(to: copy)
+        #expect(throws: Readback.Failure.self) { try read() }
+        try fm.removeItem(at: copy)
+        try fm.createSymbolicLink(at: copy, withDestinationURL: stored)
+        #expect(throws: Readback.Failure.self) { try read() }
+    }
+
     @Test(arguments: [false, true]) func spectralReadBindsEachLayerAndRefusesPartialRetention(combined: Bool) throws {
         try fixture { home, original, exported, _ in
             let fm = FileManager.default
@@ -496,6 +532,36 @@ extension AlchemySampleReadbackTests {
                     defer { index += 1 }
                     return stored[index]
                 }
+                let canonical = try Readback.observe(requested, exportedAt: nil, home: home)
+                let proof = try AlchemyPortablePair(original: canonical, measured: result, project: project)
+                try proof.requireOriginal(canonical)
+                try proof.verify(result, project: project)
+                let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+                let saved = try library.save(name: "Portable", data: requested.data, pair: proof)
+                let savedData = try AlchemyLibrary.renamed(requested.data, to: "Portable")
+                #expect(saved.data == savedData)
+                #expect(try AlchemyPortablePair.read(library.load(id: saved.id)) == proof)
+                let unbound = try library.save(name: "Plain", data: requested.data)
+                #expect(try AlchemyPortablePair.read(unbound) == nil)
+                let attribute = "com.ioncascade.conductor.alchemy-pair-v1"
+                let count = getxattr(saved.url.path, attribute, nil, 0, 0, 0)
+                try #require(count > 64 && count <= 1024)
+                var bytes = Data(count: count)
+                let read = bytes.withUnsafeMutableBytes { getxattr(saved.url.path, attribute, $0.baseAddress, $0.count, 0, 0) }
+                try #require(read == count)
+                func replaceProof(at url: URL) throws -> AlchemyLibrary.Preset {
+                    let rc = bytes.withUnsafeBytes { setxattr(url.path, attribute, $0.baseAddress, $0.count, 0, 0) }
+                    try #require(rc == 0)
+                    let item = try #require(library.catalog().first { $0.url == url })
+                    return try library.load(id: item.id)
+                }
+                let transplanted = try replaceProof(at: unbound.url)
+                #expect(throws: AlchemyLibrary.Failure.self) { try AlchemyPortablePair.read(transplanted) }
+                bytes[0] ^= 1
+                let damaged = try replaceProof(at: saved.url)
+                #expect(throws: AlchemyLibrary.Failure.self) { try AlchemyPortablePair.read(damaged) }
+                try checkPortableProject(home: home, requested: requested, proof: proof)
+                try native.data.write(to: exported)
                 let restored = try pair.originalPatch(for: result.patch, project: project)
                 #expect(restored.snapshot == requested.snapshot)
                 #expect(throws: Readback.Failure.self) { try pair.originalPatch(for: requested, project: project) }
@@ -513,6 +579,7 @@ extension AlchemySampleReadbackTests {
                 try changed.write(to: second)
                 let other = try Readback.observe(native, exportedAt: exported, home: home, project: project)
                 #expect(throws: Readback.Failure.self) { try pair.verify(other, snapshot: other.patch.snapshot) }
+                #expect(throws: Readback.Failure.self) { try proof.verify(other, project: project) }
                 // Even replacing both WAVs with the same different sound
                 // cannot change the PCM bound to the prior observation.
                 let priorPCM = try Data(contentsOf: original)
@@ -521,6 +588,8 @@ extension AlchemySampleReadbackTests {
                 try audio(original, changed: true)
                 try fm.copyItem(at: original, to: wav)
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+                let changedPCM = try Readback.observe(requested, exportedAt: nil, home: home)
+                #expect(throws: Readback.Failure.self) { try proof.requireOriginal(changedPCM) }
                 try priorPCM.write(to: original)
                 try priorPCM.write(to: wav)
                 #expect(try pair.projectedSnapshot(requested, project: project) == snapshot)

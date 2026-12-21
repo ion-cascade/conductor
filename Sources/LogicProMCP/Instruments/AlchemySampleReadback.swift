@@ -34,6 +34,7 @@ enum AlchemySampleReadback {
         // Validated original WAV and managed analysis, in source order.
         // Keep these separate from the freshly exported paths.
         let packagedInputs: [String: [String]]
+        let spectralPayloads: [String: String]
 
         // A spectral export can be requantized by Logic. Keep its *new*
         // identity distinct. No read may install a file, or claim that a
@@ -51,7 +52,8 @@ enum AlchemySampleReadback {
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
                          spectralIdentities: [String: SpectralIdentity] = [:],
-                         packagedInputs: [String: [String]] = [:]) {
+                         packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
+            self.spectralPayloads = spectralPayloads
             self.packagedInputs = packagedInputs
             self.spectralIdentities = spectralIdentities
             self.deferred = deferred
@@ -184,6 +186,7 @@ enum AlchemySampleReadback {
             var spectralIdentities = [String: SpectralIdentity]()
             var deferred = [AlchemyAnalysis]()
             var inputs = [String: [String]]()
+            var payloads = [String: String]()
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
             var hasOwner = false
@@ -300,10 +303,26 @@ enum AlchemySampleReadback {
                                 guard targets.isEmpty, spectralIdentities[key] == nil else { throw Failure.layout }
                                 let recovered = try consolidated(source, key: key, spectral: true,
                                                                  combined: combined, observed: verified)
+                                payloads[key] = AlchemyLibrary.digest(verified.payload)
                                 inputs[key] = [recovered.original.path, recovered.analysis.url.path]
                                 spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
                                 do { try verified.verify(using: decoder) }
                                 catch Failure.path { deferred.append(verified) }
+                            } else if combined, patch.layeredCombinedSources.count == 2,
+                                      let hash = verified.predecessor, let project {
+                                // Loading a saved ACP into a blank project keeps the
+                                // external WAV. Logic names the exported zone after
+                                // the managed original, whose bytes must still exist.
+                                guard targets.isEmpty, spectralIdentities[key] == nil else { throw Failure.layout }
+                                let stored = verified.url.deletingLastPathComponent().appendingPathComponent(hash + ".aaz")
+                                let prior = try AlchemyAnalysis(home: home, source: source, key: key, zone: stored,
+                                                                folder: nil, decoder: decoder)
+                                guard prior.payload.count == verified.payload.count else { throw Failure.mismatch }
+                                try AlchemySampleReadback.checkPackageCopy(project, hash: hash, reader: decoder)
+                                inputs[key] = [source.path, stored.path]
+                                payloads[key] = AlchemyLibrary.digest(verified.payload)
+                                spectralIdentities[key] = .init(packaged: prior.digest, fresh: verified.digest)
+                                deferred.append(verified)
                             } else {
                                 do { try verified.verify(using: decoder) }
                                 catch Failure.path {
@@ -377,7 +396,7 @@ enum AlchemySampleReadback {
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,
-                               spectralIdentities: spectralIdentities, packagedInputs: inputs)
+                               spectralIdentities: spectralIdentities, packagedInputs: inputs, spectralPayloads: payloads)
         }
 
         // On reopen Logic rewrites the embedded WAV path and re-encodes
