@@ -71,3 +71,36 @@ func factoryZoneBounds() throws {
         #expect(throws: Error.self) { _ = try AlchemyPatch.Kind.midi.encode(root < 0 ? root : upper, id: "key") }
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_TOOL_GRAINS"] != nil))
+func factoryGrainTimingPreservesOutlierZone() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_TOOL_GRAINS"])
+    let directory = URL(fileURLWithPath: path, isDirectory: true)
+    let library = AlchemyLibrary()
+    let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == "Tools Of Construction" }
+    try #require(entries.count == 1)
+    let installed = try AlchemyInstalledPreset(library.read(entries[0]), home: library.home)
+    func observe(_ file: String) throws -> AlchemySampleReadback.Observation {
+        let url = directory.appendingPathComponent(file + "118.acp")
+        let patch = try AlchemyPatch(data: Data(contentsOf: url))
+        return try AlchemySampleReadback.observe(patch, exportedAt: url)
+    }
+
+    let factory = try observe("toolstest")
+    let reopened = try observe("toolsfixed")
+    try #require(installed.matches(factory))
+    try #require(!installed.matches(reopened))
+    try #require(factory.sourceDigests == reopened.sourceDigests)
+    try #require(factory.patch.samplePaths == reopened.patch.samplePaths)
+    let zone = ["source.a.zone.61.key": -1]
+    #expect(factory.patch.readOnlyZoneValues == zone)
+    #expect(reopened.patch.readOnlyZoneValues == zone)
+    let key = "source.a.granular.random_time"
+    var patch = factory.patch
+    try #require(patch.fields[key]?.decoded as? Double == 0.03)
+    try #require(reopened.patch.fields[key]?.decoded as? Double == 0)
+    try patch.apply(changes: [key: 0])
+    #expect(patch.soundFingerprint == reopened.patch.soundFingerprint)
+    try patch.apply(changes: [key: 0.03])
+    #expect(patch.soundFingerprint == factory.patch.soundFingerprint)
+}

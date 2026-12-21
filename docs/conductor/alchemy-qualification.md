@@ -235,7 +235,11 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 42 presets opened, saved, reopened and rendered in Logic. For 36 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 42 presets opened, saved, reopened and rendered in Logic. For 41 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+
+**Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, even though the legacy controls and source digests matched. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
+
+To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
@@ -309,7 +313,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Dimension Vortex** · Arpeggiated, v166 | 3,367 parameters and 40 routes matched. Both solos had identical PCM at −38.011 dBFS RMS and peaked at 70 Hz. |
 | **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
-| **Tools Of Construction** · Arpeggiated, v166 | 1,394 parameters and the read-only key matched. Solo peak failed at 8,860 → 7,910 Hz. |
+| **Tools Of Construction** · Arpeggiated, v166 | 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](#tools-of-construction-grain-timing). |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. |
 | **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. |
@@ -358,6 +362,14 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 **Mystic Stringed Pluck remains open.** The original pair measured −45.607 and −44.599 dBFS RMS. Both peaked at 260 Hz, but the 1.008 dB difference exceeded the limit. Two further renders in the same session peaked at 260 and 450 Hz. The sound fingerprint, MIDI, routing, media and EQ pair matched after reopening.
 
 In a disposable copy, we changed only `source.b.granular.random_time` from 0.275 to 0. All other 985 parameters and the EQ pair stayed unchanged. Two renders before reopening and two afterwards measured −43.946 to −43.947 dBFS RMS. All four peaked at 260 Hz. Restoring 0.275 recovered the original sound fingerprint and produced a −45.088 dBFS RMS bounce peaking at 450 Hz. Random grain timing appears to contribute to the variation. This experiment changes the sound, so the original failure still counts.
+
+### Tools Of Construction grain timing
+
+The factory solo peaked at 11,610 Hz before reopening and 7,910 Hz afterwards. A repeat in the same session peaked at 7,920 Hz. All 1,834 settings, 22 routes, source digests and the full sound fingerprint matched.
+
+We changed only `source.a.granular.random_time` from 0.03 to 0. The first and reopened bounces both peaked at 8,860 Hz and passed the comparison. A second bounce before reopening peaked at 7,730 Hz. Across the four bounces with timing at zero the level ranged from −32.408 to −31.400 dBFS RMS. Disabling random grain timing alone did not make the sound repeatable. Restoring 0.03 recovered the factory sound fingerprint. The next bounce peaked at 12,260 Hz.
+
+The independent Logic exports of the factory and reopened edited patches differed in the expected sound setting. Both retained the original media and the read-only root key of −1 in zone A61. To check both exports, save them as `toolstest118.acp` and `toolsfixed118.acp`, set `CONDUCTOR_ALCHEMY_TOOL_GRAINS` to their directory and run `swift test --filter factoryGrainTimingPreservesOutlierZone`.
 
 ### Mud Flats grain controls
 

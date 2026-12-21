@@ -5,7 +5,7 @@ import Testing
 
 @Test func installedAlchemySoundPinsBelongToKnownRevisions() {
     let pins = AlchemyInstalledPreset.measuredSounds
-    #expect(pins.count == 36)
+    #expect(pins.count == 41)
     #expect(Set(pins.keys).isSubset(of: Set(AlchemyInstalledRevisions.byLocation.values)))
     #expect(Set(pins.values).count == pins.count)
     #expect(pins.values.allSatisfy { $0.count == 64 && $0.allSatisfy(\.isHexDigit) })
@@ -18,13 +18,29 @@ private let references = ["Arp Voyage": "Arp", "Another Time-Lapse": "Another", 
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"] != nil))
 func installedAlchemyFingerprintRejectsChangedCutoff() throws {
     let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"])
+    try verifyCutoffRejection(path: path, presets: references)
+}
+
+/// Variable bounces do not excuse a changed patch. Use separate native
+/// exports so the original three-reference fixture set still works alone.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_VARIABLE"] != nil))
+func installedAlchemyVariableSoundsRejectChangedCutoff() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_VARIABLE"])
+    try verifyCutoffRejection(path: path, presets: [
+        "Random Phrase": "phrase118", "Mud Flats": "wetmud118",
+        "Tools Of Construction": "toolsok118", "Kaleidoscope Skies": "skies118",
+        "Mystic Stringed Pluck": "stringed118"
+    ])
+}
+
+private func verifyCutoffRejection(path: String, presets: [String: String]) throws {
     let directory = URL(fileURLWithPath: path, isDirectory: true)
     let library = AlchemyLibrary()
     let installed = try library.catalog().filter { $0.origin == "factory" }
     let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: scratch) }
-    for (name, leaf) in references {
+    for (name, leaf) in presets {
         let entries = installed.filter { $0.name == name }
         try #require(entries.count == 1)
         let candidate = try AlchemyInstalledPreset(library.read(entries[0]), home: library.home)
@@ -33,7 +49,19 @@ func installedAlchemyFingerprintRejectsChangedCutoff() throws {
         let original = try AlchemySampleReadback.observe(patch, exportedAt: url)
         try #require(candidate.matches(original))
         let cutoff = try #require(patch.fields["filter.1.cutoff"]?.decoded as? Double)
-        try patch.apply(changes: ["filter.1.cutoff": cutoff < 0.5 ? 0.75 : 0.25])
+        if name == "Random Phrase" {
+            // The filter is disabled. Keep the public edit refusal and
+            // simulate an altered native file with the filter still off.
+            try #require(patch.lines.contains("F1On = 0"))
+            #expect(throws: Error.self) { try patch.apply(changes: ["filter.1.cutoff": 0.25]) }
+            var lines = original.patch.lines
+            let row = try #require(lines.firstIndex(of: "F1Cut = 1.0000"))
+            lines[row] = "F1Cut = 0.2500"
+            patch = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+        } else {
+            try patch.apply(changes: ["filter.1.cutoff": cutoff < 0.5 ? 0.75 : 0.25])
+        }
+        try #require(patch.soundFingerprint != original.patch.soundFingerprint)
         let copy = scratch.appendingPathComponent(leaf + ".acp")
         try patch.data.write(to: copy, options: .withoutOverwriting)
         let changed = try AlchemySampleReadback.observe(patch, exportedAt: copy)
