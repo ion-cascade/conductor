@@ -1198,6 +1198,30 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func morphCrossfadeRequiresOneBooleanRow() throws {
+        let id = "morph.ep_crossfade"
+        let fixture = example().replacingOccurrences(of: "MorAll = 2", with: "MorAll = 2\r\nEPXfade = 1")
+        var patch = try parse(fixture)
+        let original = patch.data
+        #expect(try parameters(patch)[id] as? Bool == true)
+        try patch.apply(changes: [id: false])
+        #expect(try parameters(Patch(data: patch.data))[id] as? Bool == false)
+        try patch.apply(changes: [id: true])
+        #expect(patch.data == original)
+        for value: Any in [0, "true", 0.5] as [Any] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: [id: value, "morph.x": 0.1]) }
+            #expect(patch.data == original)
+        }
+        var absent = try parse()
+        #expect(try parameters(absent)[id] == nil)
+        #expect(throws: Patch.Failure.self) { try absent.apply(changes: [id: true]) }
+        for bad in ["2", "0\r\nEPXfade = 1"] {
+            #expect(throws: Patch.Failure.self) {
+                try parse(fixture.replacingOccurrences(of: "EPXfade = 1", with: "EPXfade = " + bad))
+            }
+        }
+    }
+
     @Test func nativeModesRoundTripAndRejectUnavailableEngines() throws {
         var patch = try parse()
         let input = URL(fileURLWithPath: "/tmp/Tone.wav")

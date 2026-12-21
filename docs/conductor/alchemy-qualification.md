@@ -275,7 +275,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 195 named fields when present, plus scalar master pan and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 211 named fields when present, plus scalar master pan and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -543,6 +543,28 @@ python3 Scripts/check-alchemy-loops.py /path/to/bounces
 
 **Project copies.** Logic copied the source WAVs into the project on save. The new file paths changed the patch fingerprint even though the files matched byte for byte. Read the current fingerprint after reopening before sending another edit.
 
+## Morph crossfade
+
+The [two-source example](alchemy.md#blend-two-sources) uses fixed-phase saw oscillators, hard left and right, at level 0.4 in mode `"2"`. Source A is on the left and B on the right. Sources C and D are off. We sent eight half-second notes at MIDI pitch 48 and velocity 80, one per second, to the soloed track. Conductor checked the MIDI before each eight-second, 48 kHz stereo PCM24 bounce.
+
+**At the centre** (`x = 0.5`, `y = 0.5`), both channels measured 0.2500 of the isolated A level with `morph.ep_crossfade` off and 0.3827 with it on. The increase was 3.698 dB per channel.
+
+**On the A–B edge** (`x = 0.25`, `y = 1`), the left and right ratios were 0.7500 and 0.2500 with the switch off, then 0.9239 and 0.3827 with it on. These measurements match a sine applied to each weight at the tested positions. They do not establish constant total power across the whole square.
+
+**Controls.** With the switch off, the upper-left corner played A alone. The lower-left corner selected an inactive source. The export verifier flagged that file as near silent and all 384,000 stereo frames were zero. It remains excluded from the successful bounces. A numeric switch value submitted with an X change failed before writing. A fresh read confirmed the initialized sound was unchanged.
+
+**Recall.** Both the centre with the switch off and the upper edge with it on matched the original edit after saving, reopening and starting a new relay. The 927 parameters, four routes and sound fingerprint matched, and each pair of bounces contained identical PCM. Returning to the centre with the switch on reproduced the first bounce. The initial centre check used an earlier name for the same native field. The upper-edge check and restoration used the final parameter ID.
+
+The checker compares each channel with the left endpoint from 100 to 250 ms into every note. It requires the same waveform, level ratios within 0.01 dB and identical full PCM for the reopen and restoration pairs.
+
+```sh
+python3 Scripts/check-alchemy-morph-blend.py \
+  centre-on.wav centre-off.wav centre-reopened.wav left.wav \
+  quarter-off.wav quarter-on.wav quarter-reopened.wav restored.wav
+```
+
+**Factory verification.** All 456 installed settings contained one `EPXfade` value. Of those, 282 were on and 174 were off. Twenty independent Logic exports matched their installed settings. Toggling only this switch failed the control comparison in all twenty, before checking the full fingerprint. Run `swift test --filter factoryStepsMatchIndependentExports` with the same exports used for [factory readback](#factory-readback).
+
 ## Factory performance snapshots
 
 When verifying a factory preset, Conductor compares the current performance and all eight stored snapshots in order. That includes each snapshot’s volume, macros, XY positions and envelope settings. An incorrect stored value can now stop recall even when the active sound matches and no complete sound fingerprint is available.
@@ -764,9 +786,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,501 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,502 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 36 varied by occurrence and 195 had no direct binding. **128 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 406 had a direct parameter for every occurrence, 36 varied by occurrence and 194 had no direct binding. **127 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
 
 The other 67 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 40 have specific roles.
 
@@ -779,7 +801,7 @@ The other 67 keys without direct bindings include ten general metadata keys, fou
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,161 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,169 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

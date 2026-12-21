@@ -41,6 +41,10 @@ func factoryStepsMatchIndependentExports() throws {
         var patch = try AlchemyPatch(data: Data(contentsOf: root.appendingPathComponent(name + ".acp")))
         let accepted = installed.matchesControls(in: patch)
         try #require(accepted, "Unmodified \(title)")
+        let crossfade = try #require(patch.fields["morph.ep_crossfade"]?.decoded as? Bool)
+        var changedFade = patch
+        try changedFade.apply(changes: ["morph.ep_crossfade": !crossfade])
+        #expect(!installed.matchesControls(in: changedFade), "Changed crossfade in \(title)")
         if title == "Mystic Stringed Pluck" {
             let substitute = try AlchemyPatch(data: Data(contentsOf: root.appendingPathComponent("pluckme118.acp")))
             let substituted = installed.matchesControls(in: substitute)

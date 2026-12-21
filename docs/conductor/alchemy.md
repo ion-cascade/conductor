@@ -82,6 +82,35 @@ For example, this `changes` object edits four existing steps. First check that t
 }
 ```
 
+### Blend two sources
+
+The `morph.ep_crossfade` switch changes how Alchemy blends sources as you move the morph point. Look for it in `get_alchemy_state`. Conductor exposes it when the native Morph section has one `EPXfade` switch. Use a JSON boolean.
+
+To hear the difference, start with an initialized patch. Send this `changes` object to `edit_alchemy_patch`. Both oscillators start at a fixed phase. Source A plays on the left and B on the right.
+
+```json
+{
+  "source.a.oscillator.phase": 0,
+  "source.b.oscillator.phase": 0,
+  "source.b.enabled": true,
+  "source.a.pan": 0,
+  "source.b.pan": 1,
+  "source.a.level": 0.4,
+  "source.b.level": 0.4,
+  "morph.mode": "2",
+  "morph.x": 0.5,
+  "morph.y": 0.5
+}
+```
+
+Use the fresh reference and snapshot for the next edit. Play the same notes with the switch off.
+
+```json
+{"morph.ep_crossfade": false}
+```
+
+On the reference patch the centre became 3.698 dB quieter on both channels. Set `morph.y` to 1 to blend along the A–B edge. With C and D disabled, the opposite edge can be silent. See [Apple’s morph controls](https://support.apple.com/guide/logicpro/morph-controls-lgsib359659f/mac) and the [Mac mini measurements](alchemy-qualification.md#morph-crossfade).
+
 ### Check filter drive
 
 Read `filter_versions` and `parameters` in `get_alchemy_state`. Match each filter to its own version. For example, check `filter_versions["filter.1"]` alongside `parameters["filter.1.type"]`. The version is read-only. An omitted entry means the patch does not expose a recognized version for that filter.

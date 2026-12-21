@@ -122,7 +122,7 @@ struct AlchemyInstalledPreset {
     SOn SVAOn SNsOn SAdOn SSpOn SGrOn SKeyTrk SStereo SAmp SPan STunCrs STunFin SPos SStrtch SFilMix
     SAdVol SAdSym SAdPVar SAdNOsc SAdPtch SAdAmp SAdPan SVAVol SVASym SVAPhas SVAUnis SVANOsc SVASync
     SNsVol SNsHp SNsLp SSpVol SGrVol SGrSize SGrDens F1Type F2Type F1Res F2Res F1Drive F2Drive FSerMix
-    MorAll MorLinMd MorAllX MorAllY AhdAttck AhdHold AhdDecay AhdSustn AhdRelse LfoRate LfoPhase
+    MorAll MorLinMd EPXfade MorAllX MorAllY AhdAttck AhdHold AhdDecay AhdSustn AhdRelse LfoRate LfoPhase
     ArpRate ArpMode Amp Volume
     PerSrcVc PlayMode S1PlayMd S2PlayMd S3PlayMd S4PlayMd
     NmVoices S1NmVoc S2NmVoc S3NmVoc S4NmVoc NmViPho3 NmViPho4 NmViPad1 NmViPad2

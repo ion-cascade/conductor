@@ -311,6 +311,7 @@ extension AlchemyPatch {
                     try optional("morph." + id + ".x", "Mor" + key + "X")
                     try optional("morph." + id + ".y", "Mor" + key + "Y")
                 }
+                try optional("morph.ep_crossfade", "EPXfade", .toggle)
                 try add("morph.lock", "MorLock", .toggle)
                 try add("morph.x", "MorAllX", route: true)
                 try add("morph.y", "MorAllY", route: true)

@@ -345,7 +345,7 @@ modulators,LfoNum,0,8,Structure
 modulators,MmpNum,0,8,Structure
 modulators,MsgNum,0,8,Structure
 modulators,SeqNum,0,8,Structure
-morph,EPXfade,0,8,Review
+morph,EPXfade,8,0,Direct
 morph,LegLogN,0,8,Review
 morph,LegMorph,0,8,Review
 morph,LegPchMr,0,8,Review
