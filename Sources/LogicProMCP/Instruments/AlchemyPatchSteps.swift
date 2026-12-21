@@ -39,7 +39,7 @@ extension AlchemyPatch {
 
 extension AlchemyPatch {
     /// MSEG and modulation map points are column-aligned across three
-    /// tab-terminated rows. Never change the point count or loop indices.
+    /// tab-terminated rows. Loop endpoints index this envelope’s own points.
     static func bindCurve(_ lines: [String], _ section: Section, into result: inout [String: Field]) throws {
         let envelope = section.kind == "mseg"
         let key = envelope ? "MsegEnv" : "MmpMap"
@@ -50,6 +50,21 @@ extension AlchemyPatch {
         guard header.count == 2, header[1] == "2", let count = Int(header[0]), (1...4096).contains(count)
         else { throw Failure.unsupportedLayout(key) }
         let prefix = (envelope ? "mseg" : "modulation_map") + ".\(section.ordinal)."
+        if envelope, section.fields["MsgLoopS"] != nil || section.fields["MsgLoopE"] != nil {
+            let indices = Array(0..<count)
+            var low = 0
+            for (key, name) in [("MsgLoopS", "loop_start"), ("MsgLoopE", "loop_end")] {
+                guard let rows = section.fields[key], rows.count == 1, let index = rows.first else {
+                    throw Failure.unsupportedLayout(key)
+                }
+                let field = try Field(lines, index: index, key: key, kind: .index(indices), modulatable: false)
+                guard let point = Int(field.text), point >= low, point < count else {
+                    throw Failure.unsupportedLayout(key)
+                }
+                low = point
+                result[prefix + name] = field
+            }
+        }
         for (axis, name) in [envelope ? "times" : "positions", "levels", "curves"].enumerated() {
             let kind = Kind.curve(count: count, horizontal: axis == 0, time: envelope && axis == 0)
             result[prefix + name] = try Field(lines, index: start + axis + 1, key: key,

@@ -171,6 +171,28 @@ Choose an ID from `effect_presets` or `pattern_presets`. This example fills an e
 
 For multi-stage envelopes and modulation maps, send the complete point array. Keep the same number of points in time order. Logic stores single-precision values. For example, a level of `0.45` reads back as `0.44999999`.
 
+**Set a map grid.** Use `modulation_map.1.snap_x` and `modulation_map.1.snap_y` to set the horizontal and vertical grids independently. Read each axis’s `choices` first. The numbers are Logic indices and the two lists differ. The grid affects editing. To change an existing point, edit the point array itself.
+
+```json
+{
+  "modulation_map.1.snap_x": 1,
+  "modulation_map.1.snap_y": 34
+}
+```
+
+**Move an envelope loop.** Read `mseg.1.times` to find the available points. The first point is 0 and the last is one less than the number of points. Set both endpoints together when moving the loop. The start can equal the end. A start beyond the end or a point outside this envelope is refused.
+
+```json
+{
+  "mseg.1.loop_start": 0,
+  "mseg.1.loop_end": 1
+}
+```
+
+After a refused edit, run `get_alchemy_state` again. Use the new instrument reference and snapshot for the corrected edit.
+
+See the [grid and loop checks](alchemy-qualification.md#map-grids-and-envelope-loops) for the verified settings and the unresolved audio comparisons.
+
 For modulation, check `routes`, `route_sources` and `route_destinations` first. If the pair is available and absent, use this object as `changes`.
 
 ```json

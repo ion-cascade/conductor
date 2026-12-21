@@ -3,6 +3,11 @@ import Foundation
 extension AlchemyPatch {
     static let sourceIDs = ["a", "b", "c", "d"]
 
+    // Native grid indices observed separately for each axis. Grid
+    // selection does not quantize the existing points.
+    static let mapSnapX = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16, 17, 20, 25, 33, 34]
+    static let mapSnapY = [0, 1, 2, 3, 4, 5, 6, 8, 9, 12, 13, 16, 17, 20, 24, 25, 30, 32, 34]
+
     static let arpPatterns = (["global"] + sourceIDs).map { "arp.\($0).pattern" }
     static let arpPositions = (0...15).map { (Double($0) * 10000 / 15).rounded() / 10000 }
 
@@ -49,6 +54,8 @@ extension AlchemyPatch {
             case "modmap":
                 try bindCurve(lines, section, into: &result)
                 let prefix = "modulation_map.\(section.ordinal)."
+                try optional(prefix + "snap_x", "MmpSnapX", .index(mapSnapX))
+                try optional(prefix + "snap_y", "MmpSnapY", .index(mapSnapY))
                 try optional(prefix + "mode", "MmpMode", .index([0, 1]))
             case "mseg":
                 try bindCurve(lines, section, into: &result)

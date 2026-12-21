@@ -327,13 +327,35 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 In a disposable copy, we changed only `source.b.granular.random_time` from 0.275 to 0. All other 985 parameters and the EQ pair stayed unchanged. Two renders before reopening and two afterwards measured −43.946 to −43.947 dBFS RMS. All four peaked at 260 Hz. Restoring 0.275 recovered the original sound fingerprint and produced a −45.088 dBFS RMS bounce peaking at 450 Hz. Random grain timing appears to contribute to the variation. This experiment changes the sound, so the original failure still counts.
 
+## Map grids and envelope loops
+
+**Initialized grid check.** The [grid example](alchemy.md#modulation) changed the first map from 0 and 0 to 1 and 34. All other 794 parameters matched. The original, edited and reopened bounces measured −25.152, −25.152 and −25.151 dBFS RMS. All peaked at 130 Hz. Both comparisons passed.
+
+**Isolated loop check.** Starting from the initialized grid example, set `source.a.oscillator.phase` to 0. Route `mseg.1` to `master.pan` at depth 0.69. Set times to `[0, 0.125, 0.25]` and levels to `[1, 0, 0]`. Keep loop mode 2 and end point 1. Moving only the start from 1 to 0 raised the right channel’s level relative to the left from 0.252 to 4.589 dB. The edited audio was byte-identical after reopening and reconnecting. Returning the start to 1 reproduced the original PCM byte for byte.
+
+**Refusals.** In the three-point test, Logic’s patch stayed unchanged when Conductor refused X index 30, Y index 7, end point 3 and a reversed range of 2–0. Each response reported `write_attempted: false`. Reusing the instrument reference after the Y refusal returned `stale_target_reference`. Fresh state matched the restored patch.
+
+**Aquatic Resonator.** On the Mac mini, all 19 horizontal and 19 vertical grid indices survived editing, saving, reopening and reconnecting. We changed both axes on 14 maps, then changed X on maps 1–5 and Y on maps 10–14. The second edit left the other 987 parameters unchanged. Two settings returned to zero. An independent Logic export differed from the original in exactly 26 of 145 nonempty envelope and map lines. No curve points moved.
+
+**Loop endpoints.** Three envelopes held four, five and six points. We changed their zero-based loop ranges from 2–2, 0–3 and 3–4 to 0–1, 1–4 and 0–1. All 1,003 parameters matched after reopening, including the six edits. Only the six endpoint rows differed in the independent export. Restoring the original ranges recovered the original sound fingerprint and level within 0.07 dB.
+
+**Two audio comparisons remain open.** The same three MIDI notes and eight-second solo range were verified for every export. All peaks in this table were at 60 Hz. Both flagged pairs exceeded the 15% centroid limit.
+
+| Aquatic Resonator edit | RMS before → reopened (dBFS) | Centroid before → reopened (Hz) | Result |
+| --- | --- | --- | --- |
+| Both axes | −44.975 → −45.027 | 491.043 → 559.421 | Passed |
+| Separate axes | −44.986 → −45.040 | 593.070 → 471.263 | Failed |
+| Three envelope loops | −41.254 → −41.190 | 471.088 → 573.985 | Failed |
+
+Two more renders after the separate-axis edit measured 589.547 and 578.363 Hz without another edit or reopen. The cause of the variation is unresolved. The original factory-load test in the [reopened preset table](#reopened-presets) covers a different operation.
+
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,239 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,267 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 319 had a direct parameter for every occurrence, 27 varied by occurrence and 290 had no direct binding. Ten of those 290 are metadata, seven are structural counts and three are file references. **270 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 323 had a direct parameter for every occurrence, 27 varied by occurrence and 286 had no direct binding. Ten of those 286 are metadata, seven are structural counts and three are file references. **266 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,805 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,889 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

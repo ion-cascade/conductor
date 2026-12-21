@@ -338,8 +338,8 @@ master,TuneFine,8,0,Direct
 master,Volume,8,0,Direct
 modmap,MmpMap,0,30,Review
 modmap,MmpMode,30,0,Direct
-modmap,MmpSnapX,0,30,Review
-modmap,MmpSnapY,0,30,Review
+modmap,MmpSnapX,30,0,Direct
+modmap,MmpSnapY,30,0,Direct
 modulators,AhdNum,0,8,Structure
 modulators,LfoNum,0,8,Structure
 modulators,MmpNum,0,8,Structure
@@ -371,8 +371,8 @@ morph,S3MorOn,8,0,Direct
 morph,S4MorOn,8,0,Direct
 mseg,MsegEnv,0,12,Review
 mseg,MsgLoop,12,0,Direct
-mseg,MsgLoopE,0,12,Review
-mseg,MsgLoopS,0,12,Review
+mseg,MsgLoopE,12,0,Direct
+mseg,MsgLoopS,12,0,Direct
 mseg,MsgSnap,12,0,Direct
 mseg,MsgSync,12,0,Direct
 mseg,MsgTrig,12,0,Direct

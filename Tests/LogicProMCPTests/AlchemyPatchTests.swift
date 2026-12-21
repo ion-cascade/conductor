@@ -591,6 +591,54 @@ struct AlchemyPatchTests {
         #expect(patch.fields["source.a.waveform"]?.decoded as? String == "Complex/Harmonic Edge")
     }
 
+    @Test func mapGridIndicesAreIndependentAndAtomic() throws {
+        let row = "0.00000000\t0.50000000\t1.00000000\t"
+        let map = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 1",
+                   "MmpMap = 3 2", row, row, row, ""].joined(separator: "\r\n")
+        var patch = try parse(example() + map + map)
+        let x = "modulation_map.1.snap_x", y = "modulation_map.2.snap_y"
+        let original = patch.data
+        for (horizontal, vertical) in zip(Patch.mapSnapX, Patch.mapSnapY.reversed()) {
+            try patch.apply(changes: [x: horizontal, y: vertical])
+            #expect(patch.fields[x]?.decoded as? Int == horizontal)
+            #expect(patch.fields[y]?.decoded as? Int == vertical)
+            #expect(patch.fields["modulation_map.1.snap_y"]?.text == "0")
+            #expect(patch.fields["modulation_map.2.snap_x"]?.text == "0")
+            #expect(patch.lines.filter { $0 == row }.count == 6)
+        }
+        try patch.apply(changes: [x: 0, y: 0])
+        #expect(patch.data == original)
+        for bad: [String: Any] in [[x: 30, y: 4], [x: 4, y: 7], [x: true], [y: 2.5], [x: -1], [y: 35]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: bad) }
+            #expect(patch.data == original)
+        }
+        #expect(throws: Patch.Failure.self) { try parse(example() + map + "MmpSnapX = 1\r\n") }
+    }
+
+    @Test func envelopeLoopEndpointsUseTheirOwnPointCount() throws {
+        func envelope(_ points: Int) -> String {
+            let row = Array(repeating: "0.50000000", count: points).joined(separator: "\t") + "\t"
+            return ["<mseg>", "MsgLoop = 2", "MsgLoopS = 1", "MsgLoopE = 1",
+                    "MsegEnv = \(points) 2", row, row, row, ""].joined(separator: "\r\n")
+        }
+        var patch = try parse(example() + envelope(3) + envelope(5))
+        let start = "mseg.1.loop_start", end = "mseg.1.loop_end"
+        try patch.apply(changes: [start: 2, end: 2, "mseg.2.loop_end": 4])
+        #expect(patch.fields[start]?.text == "2")
+        #expect(patch.fields[end]?.text == "2")
+        #expect(patch.fields["mseg.2.loop_start"]?.text == "1")
+        #expect(patch.fields["mseg.2.loop_end"]?.text == "4")
+        let original = patch.data
+        for bad: [String: Any] in [[end: 1], [start: 0, end: 3], [start: -1], [start: true], [end: 0.5]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: bad) }
+            #expect(patch.data == original)
+        }
+        for row in ["", "MsgLoopE = 0\r\n", "MsgLoopE = 2\r\nMsgLoopE = 1\r\n"] {
+            let malformed = envelope(3).replacingOccurrences(of: "MsgLoopE = 1\r\n", with: row)
+            #expect(throws: Patch.Failure.self) { try parse(example() + malformed) }
+        }
+    }
+
     @Test func envelopeAndMapKeepTheirOwnPointCountsAndOrder() throws {
         let row = "0.00000000\t0.50000000\t1.00000000\t"
         let rows = ["<mseg>", "MsegEnv = 3 2", row, row, row, "<modmap>", "MmpMap = 3 2", row, row, row, ""]
