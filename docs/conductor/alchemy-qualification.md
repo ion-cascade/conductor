@@ -109,7 +109,21 @@ On the same Mac mini, we reopened the patch from the oversized editor test. This
 
 After a project reopen and relay restart, all 764 parameters, the snapshot and media digests matched the edited state. Both bounces matched the earlier −31.224 dBFS RMS recording sample for sample.
 
-Reversing the edit to 0.7943 recovered the starting snapshot and −19.898 dBFS RMS audio exactly. The direct edits took 32.1 and 32.4 seconds including native readback. Swift tests covered source selection on A–D. The live slider check covers A with formant analysis off. Other sources, edits to several parameters at once and multi-layer patches need separate evidence.
+Reversing the edit to 0.7943 recovered the starting snapshot and −19.898 dBFS RMS audio exactly. The direct edits took 32.1 and 32.4 seconds including native readback. Swift tests covered source selection on A–D. This reversal test covers A with formant analysis off. The following checks cover isolated imports on B, C and D. Multi-layer patches need separate evidence.
+
+### Isolating an additive source
+
+We initialized Alchemy and imported the same WAV into one source at a time with formant analysis off. We disabled A’s oscillator layer using the native source switch, bounced the isolated source, changed its additive level from 0.7943 to 0.5143 and bounced again. Each reopen included a test bridge restart, fresh references and a new native export.
+
+**Why the first B comparison failed.** Logic kept the original analysis in the project and re-encoded the export. A file from another test matched the re-encoded bytes. Its presence changed which analysis Conductor returned. The regression test reproduced the changed snapshot, changed source digest and acceptance of a missing managed original.
+
+The corrected reader checks the unique project companion, its managed original, decoded WAV and analysis payload. It allows only the [measured coefficient change](#two-additive-sources). The original identifies the patch. When export bytes differ, `additive_reencoded_sha256_by_source` reports the fresh hash separately. A fresh read of B matched the original edited snapshot and all 764 parameters. The post-fix bounce matched the first reopened recording sample for sample.
+
+**Across B, C and D.** Each source produced the same PCM as the other two at each stage. The isolated baseline measured −19.902 dBFS RMS. The edited bounce measured −31.228 before reopening and −31.224 after reopening, both at 130 Hz. The pre-reopen and reopened recordings differed by 0.004 dB and passed the [audio comparison](#what-the-audio-checks-measure).
+
+On all three sources the corrected reader matched the edited snapshot, 764 parameters, routing and original media. The export differed from the original at the same two offsets documented in the [display edge test](#editor-at-the-display-edge). On D the client stopped after the matching readback. We confirmed the editor had closed and collected the missing bounce in a new session without repeating the edit.
+
+**Two sliders on D.** Starting from the reopened D patch, one direct edit changed partial count from 0.6815 to 0.5760 and pitch variation from 1 to 0.1469. The other 762 settings, routing, managed analysis and fresh export hash stayed unchanged. The spectral centroid fell from 234.122 to 220.112 Hz while RMS stayed at −31.224 dBFS. Reopening and reconnecting preserved the full edited snapshot, both analysis hashes and the exact eight-second PCM. The two sliders were tested together, so this comparison does not isolate each slider’s contribution.
 
 ### Interrupted audio imports
 

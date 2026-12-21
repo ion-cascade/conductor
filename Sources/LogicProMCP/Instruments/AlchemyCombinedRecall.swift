@@ -124,6 +124,11 @@ extension AlchemyPatch {
     }
 
     func canEditLayerA(_ changes: [String: Any]) -> Bool {
+        // Isolate a B–D import without reloading and rounding its analysis.
+        if let owner = singleActiveAdditiveSource, owner != "a" {
+            return changes.count == 1 && changes["source.a.enabled"] != nil &&
+                fields["source.a.oscillator.enabled"]?.text == "1"
+        }
         guard let source = combinedSource, source != "a", samplePaths.count == 2,
               fields["source.\(source).enabled"]?.text == "1" else { return false }
         guard changes.count == 1 else { return false }

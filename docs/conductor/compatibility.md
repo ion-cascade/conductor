@@ -15,6 +15,20 @@ The support target is the desktop version of Logic Pro on a logged-in Apple sili
 Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, and operation without a GUI session are outside this qualification.
 
 
+## Alchemy development build
+
+**1.17.0 is the published version.** Use the [released guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md) with that installation. The 1.18 work below used a separate test bridge on the same Mac mini. The [installation and release checks](https://github.com/ion-cascade/conductor/issues/78) remain open.
+
+**[Factory sounds](alchemy-qualification.md#factory-readback)** — The library check identified 458 revisions. We reopened and rendered 20 presets. [Other native results remain open in #73](https://github.com/ion-cascade/conductor/issues/73).
+
+**[Controls](alchemy-qualification.md#native-controls-and-analysis)** — All 564 entries in the automation comparison matched native sliders across the tested sounds. [#74 tracks direct automation by numeric ID and unmapped controls](https://github.com/ion-cascade/conductor/issues/74).
+
+**[Audio sources](alchemy-qualification.md#patch-checks)** — We tested sampler, granular, additive, spectral and combined imports with selected source and formant settings. [#75 tracks other layer combinations and spectral equivalence](https://github.com/ion-cascade/conductor/issues/75).
+
+**[Editor layout](alchemy-qualification.md#editor-at-the-display-edge)** — We checked two displays, seven zoom settings and return from Controls. Logic can move the editor on reopen. [#76 covers the Browse, Simple and Advanced tabs](https://github.com/ion-cascade/conductor/issues/76).
+
+**[MIDI placement](alchemy-qualification.md#midi-placement-and-keyboard-focus)** — Pitches, timing, velocities and neighbouring regions matched after reopening and reconnecting. The installed candidate still needs verification.
+
 ## 1.17 Alchemy
 
 Use the [Alchemy guide](alchemy.md) to read a sound, build a patch and check the result. This profile requires English Logic Pro 13.0.1 on the Mac mini described above.

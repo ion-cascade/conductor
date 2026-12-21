@@ -169,17 +169,30 @@ struct AlchemyPatchTests {
             rows[zone + 1] = "ZnFile = /tmp/sample.aaz"
             let before = try parse(rows.joined(separator: "\r\n"))
             let id = "source.\(source).additive.level"
-            #expect(Set(before.analysisControls.keys) == [id])
+            let count = "source.\(source).additive.partials"
+            let variation = "source.\(source).additive.pitch_variation"
+            #expect(Set(before.analysisControls.keys) == [id, count, variation])
+            #expect(before.canEditLayerA(["source.a.enabled": false]) == (source != "a"))
+            #expect(before.canEditLayerA(["source.a.enabled": true]) == (source != "a"))
+            #expect(!before.canEditLayerA(["source.a.enabled": false, id: 0.5143]))
+            #expect(!before.canEditLayerA(["source.a.oscillator.phase": 1.0]))
             var after = before
             try after.apply(changes: [id: 0.5143])
             let moves = try before.analysisSliders(to: after, keys: [id])
             #expect(moves == [.init(label: "Additive Volume \(source.uppercased()):", prior: 4050, target: 5143)])
+            try after.apply(changes: [count: 0.5760, variation: 0.1469])
+            let group = try before.analysisSliders(to: after, keys: [count, variation])
+            #expect(group == [
+                .init(label: "Additive Num Partials \(source.uppercased()):", prior: 4050, target: 5760),
+                .init(label: "Additive Pitch Var \(source.uppercased()):", prior: 4050, target: 1469),
+            ])
             for flag in ["SOn = 1", "SAdOn = 1", "SAdMode = 1", "SGrOn = 0"] {
                 var inactive = rows
                 let index = try #require((owner...zone).first { rows[$0] == flag })
                 inactive[index] = String(flag.dropLast()) + (flag.hasSuffix("1") ? "0" : "1")
                 let excluded = try parse(inactive.joined(separator: "\r\n"))
                 #expect(excluded.analysisControls[id] == nil)
+                #expect(!excluded.canEditLayerA(["source.a.enabled": false]))
             }
         }
     }

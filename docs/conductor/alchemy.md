@@ -257,6 +257,15 @@ The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysi
 
 **Adjust one additive level.** With a single additive WAV on A and the editor showing Manual, send `{"source.a.additive.level": 0.5143}` as the only change in `edit_alchemy_patch`. Use one unlinked editor and an active source with no modulation on that level. Conductor checks the named slider and its prior value before writing. The [Mac mini comparison](alchemy-qualification.md#additive-level-without-a-reload) shows why this matters. Reloading a patch can change the analysis file.
 
+**Isolate a single import on B, C or D.** When A still plays the initialized oscillator, send `{"source.a.enabled": false}` by itself. Check the other source is active, then use the new snapshot and reference to adjust that source’s level. For example, send `{"source.b.additive.level": 0.5143}`. To bring A back, set `source.a.enabled` to `true` in a separate edit.
+
+**Shape the partials.** With one active additive import in Manual, you can adjust level, partial count and pitch variation together or separately. For the isolated D test, we sent two normalized slider positions in one `changes` object.
+
+- Set `source.d.additive.partials` to `0.5760`.
+- Set `source.d.additive.pitch_variation` to `0.1469`.
+
+**Check the analysis after reopening.** Logic can re-encode a named additive analysis while the original remains in the project. If `additive_reencoded_sha256_by_source` appears, it lists the new export hashes by source. The patch still references the verified original. See the [isolated source checks](alchemy-qualification.md#isolating-an-additive-source) for what was compared. Use a fresh read before editing again.
+
 **Layer additive sources.** Initialize once. Import a WAV into A with `mode` set to `additive`. Use the returned instrument reference and snapshot to import the second WAV into B with the same mode. Leave other patch settings unchanged until both imports finish. Conductor rejects an occupied source and verifies that adding B preserves A’s sample, analysis, settings and routing. Keep both WAVs and both analysis files. You can continue with C and D using the latest references after each import. The Mac mini tests covered A+B, then C and D in that order. Keep every original WAV and its managed analysis.
 
 **Hear one layer.** With the A+B patch active and the editor showing Manual, send `{"source.b.enabled": false}` as the only change in `edit_alchemy_patch`. Use the new reference and snapshot to switch B back on. Leave another additive source enabled. Restore both before saving the custom patch.
