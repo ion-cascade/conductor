@@ -340,7 +340,7 @@ enum AlchemySampleReadback {
                                     do { try verified.verify(using: decoder) }
                                     catch Failure.path { deferred.append(verified) }
                                 }
-                            } else if combined, patch.layeredCombinedSources.count == 2,
+                            } else if spectral, patch.analysisPairSources.count == 2,
                                       let hash = verified.predecessor, let project {
                                 // Loading a saved ACP into a blank project keeps the
                                 // external WAV. Logic names the exported zone after

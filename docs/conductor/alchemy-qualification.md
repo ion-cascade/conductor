@@ -197,7 +197,13 @@ Lowering A’s spectral level from 0.7943 to 0.5143 took both channels to −43.
 
 The edited and reopened bounces matched sample for sample at −35.586 dBFS RMS and 130 Hz. This verifies the combined audio change. The separate level test isolated one control. The test did not isolate the sound of each cut control.
 
+**Preset recall in a second project.** We reopened a copy of the source project, applied the six edits and saved a preset. We loaded it into an initialized instance in a separate project on the same Mac. All 912 parameters and four routes matched immediately and again after reopening with a new relay. Independent Logic exports confirmed all six values, both WAV hashes and both fresh analysis hashes. The two analysis payloads matched their respective source exports byte for byte.
+
+The source, destination and reopened destination produced identical stereo PCM at 48 kHz and 24 bits. Each eight-second bounce used the same three verified MIDI notes. The PCM SHA-256 began with `806311e44f69`. The original and fresh analyses still have different hashes. This comparison starts with the reopened source.
+
 For the offline checks, set `CONDUCTOR_ALCHEMY_SPECTRAL_PAIR` to the folder with the single-layer export `SpectralOpen.acp` and both pair exports `spairpre118.acp` and `spairpost118.acp`. Include `spairsix118.acp` and `spairsixback118.acp` from the six-slider edit in the same folder. Set `CONDUCTOR_ALCHEMY_SPECTRAL_EXPORTS=1` and `CONDUCTOR_ALCHEMY_SPECTRAL_BANDS=1`, then run `swift test --filter spectralPair` on the Mac.
+
+For the transfer test, also set `CONDUCTOR_ALCHEMY_SPECTRAL_TRANSFER=1`. Keep the source and destination packages (`Conductor Dual Spectral.logicx` and `Conductor Spectral Transfer.logicx`), their media, the two destination exports (`sptransfer118.acp` and `sptransferback118.acp`) and the matching export folders in place. This test requires the original WAVs and managed analyses on that Mac. It rejects the unedited preset as proof for the edited sound.
 
 ### Two combined sources without formants
 

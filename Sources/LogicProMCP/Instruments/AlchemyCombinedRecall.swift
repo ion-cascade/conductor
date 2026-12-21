@@ -32,11 +32,18 @@ extension AlchemyPatch {
         return try replayLayers(owners: [source], oscillator: source)
     }
 
+    var analysisPairSources: Set<String> {
+        let combined = layeredCombinedSources
+        if combined.count == 2 { return combined }
+        let spectral = spectralOnlySources
+        return spectral.count == 2 ? spectral : []
+    }
+
     /// Reconstruct both import snapshots with the engines active. Restore
     /// sliders before any mute, since Logic hides controls on inactive sources.
     func pairedLayers() throws -> (imported: Self, steps: [LayerStep]) {
-        let owners = layeredCombinedSources.sorted()
-        guard owners.count == 2, !combinedControlSources.isEmpty else {
+        let owners = analysisPairSources.sorted()
+        guard owners.count == 2, owners.contains(where: { fields["source.\($0).enabled"]?.text == "1" }) else {
             throw Failure.unsupportedLayout("combined_pair")
         }
         return try replayLayers(owners: owners, oscillator: nil)
@@ -140,22 +147,28 @@ extension AlchemyPatch {
 
     func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
         if hasLayeredSpectralAnalysis {
-            let owners = layeredCombinedSources.sorted()
+            let owners = analysisPairSources.sorted()
             let (imported, steps) = try pairedLayers()
             guard owners.count == 2,
                   let path = originalSamplePath(for: owners[1])
             else { throw Failure.unsupportedLayout("combined_pair") }
             let second = try library.sample(path: path)
             let previous = try imported.analysisPredecessor(source: owners[1])
+            let combined = layeredCombinedSources.count == 2
             guard let formant = imported.fields["source.\(owners[1]).formant.analysis.enabled"]?.decoded as? Bool,
                   imported.verifiesAdditiveImport(from: previous, source: owners[1], sample: second,
-                                                  project: project, combined: true, formant: formant),
-                  previous.combinedSource == owners[0],
-                  let first = try previous.combinedRecipe(library: library, project: project),
-                  first.steps.isEmpty, first.importedSnapshot == previous.snapshot,
-                  first.sample.data.count <= AlchemyLibrary.maximumSampleBytes - second.data.count
+                                                  project: project, spectral: !combined, combined: combined, formant: formant),
+                  previous.analysisSource == owners[0], let firstPath = previous.originalSamplePath(for: owners[0]),
+                  let firstFormant = previous.fields["source.\(owners[0]).formant.analysis.enabled"]?.decoded as? Bool
             else { throw Failure.unsupportedLayout("combined_pair_predecessor") }
-            return CombinedRecipe(first: .init(source: first.source, sample: first.sample, patch: previous),
+            let first = try library.sample(path: firstPath)
+            let baseline = try previous.analysisPredecessor(source: owners[0])
+            guard baseline.isInitialized,
+                  previous.verifiesAdditiveImport(from: baseline, source: owners[0], sample: first,
+                                                  project: project, spectral: !combined, combined: combined, formant: firstFormant),
+                  first.data.count <= AlchemyLibrary.maximumSampleBytes - second.data.count
+            else { throw Failure.unsupportedLayout("combined_pair_predecessor") }
+            return CombinedRecipe(first: .init(source: owners[0], sample: first, patch: previous),
                                   source: owners[1], sample: second, formant: formant, importedSnapshot: imported.snapshot, steps: steps)
         }
         guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }

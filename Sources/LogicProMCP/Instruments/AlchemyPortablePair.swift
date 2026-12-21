@@ -15,7 +15,7 @@ struct AlchemyPortablePair: Codable, Equatable {
          project: URL?) throws {
         guard let pair = AlchemySampleReadback.ProjectPair(measured, project: project),
               let digest = original.sampleDigest,
-              Set(measured.spectralPayloads.keys) == original.patch.layeredCombinedSources,
+              Set(measured.spectralPayloads.keys) == original.patch.analysisPairSources,
               try pair.originalPatch(for: measured.patch, project: project).snapshot == original.patch.snapshot
         else { throw AlchemySampleReadback.Failure.mismatch }
         snapshot = original.patch.snapshot
@@ -25,7 +25,7 @@ struct AlchemyPortablePair: Codable, Equatable {
 
     func requireOriginal(_ original: AlchemySampleReadback.Observation) throws {
         guard original.patch.snapshot == snapshot, original.sampleDigest == originalDigest,
-              original.patch.layeredCombinedSources == Set(payloads.keys), payloads.count == 2
+              original.patch.analysisPairSources == Set(payloads.keys), payloads.count == 2
         else { throw AlchemySampleReadback.Failure.identity }
     }
 

@@ -96,3 +96,43 @@ func spectralPairSliderRecall() throws {
         #expect(canonical.snapshot == expected.snapshot)
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_SPECTRAL_TRANSFER"] != nil))
+func spectralPairPortableRecall() throws {
+    let folder = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_SPECTRAL_PAIR"])
+    let root = URL(fileURLWithPath: folder)
+    let project = root.appendingPathComponent("Conductor Dual Spectral.logicx")
+    for name in ["spairpost118", "spairsix118"] {
+        let patch = try spectralFixture(name)
+        let file = root.appendingPathComponent(name + ".acp")
+        let measured = try AlchemySampleReadback.observe(patch, exportedAt: file, project: project)
+        let pair = try #require(AlchemySampleReadback.ProjectPair(measured, project: project))
+        let original = try pair.originalPatch(for: measured.patch, project: project)
+        let inputs = try AlchemySampleReadback.observe(original, exportedAt: nil, project: project)
+        let proof = try AlchemyPortablePair(original: inputs, measured: measured, project: project)
+        try proof.requireOriginal(inputs)
+        try proof.verify(measured, project: project)
+        let destination = root.appendingPathComponent("Conductor Spectral Transfer.logicx")
+        for export in ["sptransfer118", "sptransferback118"] {
+            let copy = try spectralFixture(export)
+            let url = root.appendingPathComponent(export + ".acp")
+            let loaded = try AlchemySampleReadback.observe(copy, exportedAt: url, project: destination)
+            if name == "spairsix118" {
+                try proof.verify(loaded, project: destination)
+            } else {
+                // Same audio and analysis identities, different slider settings.
+                #expect(throws: (any Error).self) { try proof.verify(loaded, project: destination) }
+            }
+        }
+        let recipe = try #require(try original.combinedRecipe(library: AlchemyLibrary(), project: project))
+        #expect(recipe.first?.source == "a")
+        #expect(recipe.source == "b")
+        #expect(recipe.steps.count == (name == "spairsix118" ? 1 : 0))
+        #expect(throws: (any Error).self) { try pair.originalPatch(for: measured.patch, project: root) }
+        var changed = original
+        try changed.apply(changes: ["master.pan": 0.2])
+        #expect(throws: (any Error).self) { try changed.combinedRecipe(library: AlchemyLibrary(), project: project) }
+        let different = try AlchemySampleReadback.observe(changed, exportedAt: nil, project: project)
+        #expect(throws: (any Error).self) { try proof.requireOriginal(different) }
+    }
+}

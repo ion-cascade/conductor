@@ -24,16 +24,18 @@ extension AlchemySampleReadback {
         private let identities: [String: SpectralIdentity]
         private let digests: [String: String]
         private let namedCompanions: Set<String>
+        private let combined: Bool
         private let project: URL
 
         init?(_ observation: Observation, project: URL?) {
-            let sources = observation.patch.layeredCombinedSources
+            let sources = observation.patch.analysisPairSources
             guard let project, project.isFileURL, project.pathExtension.lowercased() == "logicx",
                   sources == Set(observation.packagedInputs.keys),
                   sources.count == 2, sources == Set(observation.spectralIdentities.keys),
                   sources == Set(observation.sourceDigests.keys), observation.sampleDigest != nil else { return nil }
             originals = sources.sorted().flatMap { observation.packagedInputs[$0] ?? [] }
             namedCompanions = observation.namedCompanions
+            combined = observation.patch.layeredCombinedSources.count == 2
             self.project = project
             paths = observation.patch.samplePaths
             identities = observation.spectralIdentities
@@ -58,8 +60,9 @@ extension AlchemySampleReadback {
         /// Check each source in its original position. Re-read the packaged
         /// analysis and both WAVs, including silent layers, before Load.
         func projectedSnapshot(_ requested: AlchemyPatch, project: URL?) throws -> String {
-            let sources = requested.layeredCombinedSources.sorted()
+            let sources = requested.analysisPairSources.sorted()
             guard let project, project.path.utf8.elementsEqual(self.project.path.utf8),
+                  combined == (requested.layeredCombinedSources.count == 2),
                   sources == identities.keys.sorted(), paths.count == 4, originals.count == 4,
                   zip(originals, requested.samplePaths).allSatisfy({ $0.utf8.elementsEqual($1.utf8) }) else { throw Failure.identity }
             let reader = Decoder()
@@ -72,7 +75,7 @@ extension AlchemySampleReadback {
                 guard let formant = requested.fields["source.\(key).formant.analysis.enabled"]?.decoded as? Bool
                 else { throw Failure.layout }
                 let suffix = key.uppercased() + "0000-" + original.deletingPathExtension().lastPathComponent
-                    + AlchemyAnalysis.suffix(spectral: true, combined: true, formant: formant)
+                    + AlchemyAnalysis.suffix(spectral: true, combined: combined, formant: formant)
                 let package = media.appendingPathComponent("#init" + suffix)
                 guard let identity = identities[key],
                       copy.path.utf8.elementsEqual(paths[2 * i].utf8),

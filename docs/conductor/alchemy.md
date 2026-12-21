@@ -542,7 +542,12 @@ With A and B both enabled, the six settings can go in a single `changes` object.
 }
 ```
 
-Keep the project, both original WAVs and both managed analyses. Check each entry in `spectral_analysis_by_source` after reopening. The [spectral pair checks](alchemy-qualification.md#two-spectral-sources) cover project recall. Custom preset reconstruction for two spectral-only sources remains unverified.
+**Use the sound in another project on this Mac**
+
+1. Save and reopen the source project. Read the patch again and check that `spectral_analysis_by_source` lists A and B.
+2. Call `save_alchemy_patch` with a new name. Check for `cross_project_pair: true`. Keep both original WAVs, the managed analyses and the preset’s macOS extended attributes.
+3. Initialize Alchemy in the destination with the same MIDI mode. Use the current preset ID, instrument reference and snapshot for `load_alchemy_preset`. Check for `recall_method: portable_analysis_pair`.
+4. Save and reopen the destination, reconnect and compare the sound. The [spectral pair checks](alchemy-qualification.md#two-spectral-sources) cover these six edits on A and B with formant analysis off.
 
 ### Edit additive sources
 

@@ -271,6 +271,10 @@ extension PluginsDispatcher {
                 (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
             let paired = initial.spectralIdentities.isEmpty || Set(initial.spectralIdentities.keys) == before.managedAnalysisSources
             let savingPair = command == "save_alchemy_patch" ? AlchemySampleReadback.ProjectPair(initial, project: projectURL) : nil
+            if command == "save_alchemy_patch", before.spectralOnlySources.count == 2, savingPair == nil {
+                return refuse(.invalidParams, "Reopen the project and verify both spectral analyses before saving this preset.",
+                              reason: "spectral_pair_reference_required", restored: native.panelRestored)
+            }
             let originalSave = command == "save_alchemy_patch" && (initial.spectralIdentities.isEmpty || savingPair != nil)
             if request.writing && command != "initialize_alchemy" && !originalSave && before.hasLayeredSpectralAnalysis &&
                 (!layerEdit || !paired) {
@@ -357,7 +361,7 @@ extension PluginsDispatcher {
                     expectedSamples = AlchemySampleExpectation(selected)
                     if let recipe = try expected.combinedRecipe(library: library, project: projectURL) {
                         guard before.isInitialized else {
-                            return refuse(.invalidParams, "Initialize this instance before restoring a combined analysis.",
+                            return refuse(.invalidParams, "Initialize this instance before restoring the analysis.",
                                           reason: "initialization_required", restored: native.panelRestored)
                         }
                         let input = try AlchemySampleReadback.AdditiveInput(recipe.sample, project: projectURL, library: library)
@@ -431,7 +435,8 @@ extension PluginsDispatcher {
                 try expected.apply(changes: request.changes)
                 if layerEdit {
                     guard before.snapshot != expected.snapshot else { break }
-                    if let pair = AlchemySampleReadback.ProjectPair(initial, project: projectURL) {
+                    if before.layeredCombinedSources.count == 2,
+                       let pair = AlchemySampleReadback.ProjectPair(initial, project: projectURL) {
                         let original = try pair.originalPatch(for: expected, project: projectURL)
                         guard try original.combinedRecipe(library: library, project: projectURL)?.first != nil
                         else { throw AlchemySampleReadback.Failure.layout }
