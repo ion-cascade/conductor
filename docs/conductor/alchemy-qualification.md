@@ -444,7 +444,7 @@ In both exports, Logic preserved all 507 times and offsets per zone and selected
 
 To check the two presets, export them from Logic as `sweetbell118.acp` and `pluckme118.acp`. Set `CONDUCTOR_ALCHEMY_KEYS` to that directory and run `swift test --filter alchemyKeyboardMarkerExports`.
 
-**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings and ten other controls one at a time. The control comparison alone caught all 165 changes with the source media unchanged. The original test relied on the full fingerprint to detect cutoff changes. The [cutoff comparison](#factory-filter-cutoff) now checks those values independently.
+**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings, six routing settings and ten other controls one at a time. The control comparison alone caught all 183 changes with the source media unchanged. The original test relied on the full fingerprint to detect cutoff changes. The [cutoff comparison](#factory-filter-cutoff) now checks those values independently.
 
 **Beyond Overdrive Lead.** The first load stopped at `factory_readback_mismatch`. Logic 13.0.1 converted filter 2 resonance from 0 to 1. The independent export and reopened patch agreed on 1. Conductor expects that conversion only for this exact v163 revision with filter type 36 and the measured sound fingerprint. Values of 0 and 0.5 failed the corrected check. All 458 control signatures remained distinct after the correction.
 
@@ -815,6 +815,29 @@ The left channel was 7.2 dB louder than the right between 0.5 and 0.6 seconds in
 
 **Validation.** Swift tests changed the last of 80 pattern records while preserving the first and all unused patterns. They rejected missing rows, unequal lengths, invalid values and attempts to resize the hidden seven-step record. Tests covered one and 128 steps in memory. The live tests covered 16 to four and 16 to three.
 
+## Filter routing and rack mix
+
+Use [filter routing](alchemy.md#route-a-filter-to-an-effects-rack) to feed the Main effects rack directly or through A, B, C or D. All 458 installed revisions used the same defaults. Both filters selected Main and the four rack mixes were 1. We used a disposable oscillator patch to test other values on Logic 13.0.1.
+
+**Native readback.** A user patch retained destinations 1 and 4 and four different rack mix values after reopening. The bridge refused destination 5, an edit to a disabled filter and a rack mix of 1.5 before writing. Fresh native reads confirmed unchanged sound. We then inserted Extreme compression on Main, set filter 1 to Main and compared the output with rack A. Each solo used the same eight MIDI notes and an eight-second stereo bounce. Levels are in dBFS RMS.
+
+| Path | First | After reopen |
+| --- | --- | --- |
+| A without compressor | −26.739 | −26.732 |
+| Main with compressor | −18.176 | |
+| A with mix 0 | −26.731 | |
+| A with mix 1 | −18.184 | −18.185 |
+| B with mix 0, reduced master volume | −32.756 | |
+| C with mix 1, reduced master volume | −23.741 | |
+| D with mix 0, reduced master volume | −32.751 | −32.756 |
+| Main restored, reduced master volume | −23.621 | −23.655 |
+
+The first group used master volume 0.63. For the second group we used 0.5, enabled filter 2 and moved source A from filter 1 to filter 2 for C and D. Both filter destinations and the rack mixes 0.125, 0.375, 0.625 and 0 survived reopening on D. Empty cells indicate an immediate comparison only. The A pair isolates the rack mix. The other paths check routing in combination.
+
+**Recall.** The A, D and restored Main patches each retained all 940 parameters, four routes and their sound fingerprint after saving, reopening and reconnecting. All four paired renders passed the level, peak frequency and spectral centroid checks. None was sample-identical. The largest paired level change was 0.034 dB.
+
+**Repeat the comparison.** Set `CONDUCTOR_ALCHEMY_RACK_COPIES` to the directory of the twelve independent Logic exports named in `rackRoutingMatchesIndependentExports`. Run `swift test --filter rackRoutingMatchesIndependentExports` with the installed Extreme compressor preset. This compares the complete expected sound at each step. The [factory check](#factory-readback) also rejects substitutions of any of the six routing values.
+
 ## Phat switches
 
 Across 458 installed presets, Conductor found 98 legacy compressors (type 7) and 23 Bass Enhancers (type 8). Seven instances of each had Phat enabled. Both layouts have two automatable parameters and a separate Boolean switch. They differ from the type 22 compressor.
@@ -1031,9 +1054,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,506 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,512 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 408 had a direct parameter for every occurrence, 36 varied by occurrence and 192 had no direct binding. **96 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 414 had a direct parameter for every occurrence, 36 varied by occurrence and 186 had no direct binding. **90 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key.
 
 The other 96 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 69 have specific roles.
 
@@ -1049,7 +1072,7 @@ The other 96 keys without direct bindings include ten general metadata keys, fou
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,177 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,225 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

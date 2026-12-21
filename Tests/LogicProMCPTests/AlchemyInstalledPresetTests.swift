@@ -136,8 +136,6 @@ func installedAlchemyPlaybackMap() throws {
     let library = AlchemyLibrary()
     let installed = try library.catalog().filter { $0.origin == "factory" }
     var alteredMaps = 0
-    var assigned = 0
-    var differentType = 0
     for (name, leaf) in references {
         let entries = installed.filter { $0.name == name }
         try #require(entries.count == 1)
@@ -168,8 +166,6 @@ func installedAlchemyPlaybackMap() throws {
             alteredMaps += 1
         }
     }
-    #expect(assigned == 1469)
-    #expect(differentType == 40)
     #expect(alteredMaps == 26 * references.count)
     print("Alchemy altered playback settings", alteredMaps)
 }
@@ -206,6 +202,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     let sourceKeys = (1...4).flatMap { n in
         ["PlayMd", "NmVoc", "Priori", "PortMd", "Porta", "PbUp", "PbDown", "PbDLk"].map { "S\(n)" + $0 }
     }
+    let routingKeys = ["F1EfxRot", "F2EfxRot", "EfxMastA", "EfxMastB", "EfxMastC", "EfxMastD"]
     let voiceKeys = masterKeys + sourceKeys
     try #require(Set(voiceKeys).count == 45)
     for entry in installed.sorted(by: { (refs[$0.name] == nil ? 1 : 0) < (refs[$1.name] == nil ? 1 : 0) }) {
@@ -225,7 +222,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
         for key in ["F1Cut", "F2Cut", "SF1Cut", "SF2Cut", "SF3Cut"] {
             try #require(candidate.identity[key]?.count == (key.hasPrefix("S") ? 4 : 1))
         }
-        try #require(voiceKeys.allSatisfy { candidate.identity[$0]?.count == 1 })
+        try #require((voiceKeys + routingKeys).allSatisfy { candidate.identity[$0]?.count == 1 })
         for (name, observed) in exports {
             if candidate.matches(observed) {
                 try #require(name == selected.name)
@@ -245,7 +242,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
                     alteredMaps += 1
                 }
                 for key in ["Pan", "F1On", "SF1On", "Slt1On", "SGrMode", "ArpSync",
-                            "MorLock", "AhdSync", "LfoBiPol", "TuneFine"] + voiceKeys {
+                            "MorLock", "AhdSync", "LfoBiPol", "TuneFine"] + voiceKeys + routingKeys {
                     var lines = original.lines
                     let row = try #require(lines.firstIndex { $0.hasPrefix(key + " = ") })
                     let value = String(lines[row].dropFirst(key.count + 3))
@@ -258,6 +255,9 @@ func installedAlchemySelectionAndIndependentReadback() throws {
                         lines[row] = key + " = 0.2500" + value.dropFirst(6)
                     } else if key.contains("NmV") {
                         lines[row] = key + " = " + (value == "8" ? "4" : "8")
+                    } else if key.hasPrefix("EfxMast") {
+                        try #require(value == "1.0000")
+                        lines[row] = key + " = 0.7500"
                     } else if key == "Pan" || key == "TuneFine" {
                         try #require(value == "0.5000")
                         lines[row] = key + " = 0.4000"
@@ -283,7 +283,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     #expect(assigned == 1469)
     #expect(differentType == 40)
     #expect(alteredMaps == 22 * refs.count)
-    #expect(alteredControls == 55 * refs.count)
+    #expect(alteredControls == 61 * refs.count)
     #expect(matched == Set(refs.keys))
     #expect(refused == (installed.count - 1) * refs.count)
     print("Alchemy installed revisions", seen.count, "matched native references", matched.count,

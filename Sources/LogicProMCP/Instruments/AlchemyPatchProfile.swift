@@ -69,6 +69,10 @@ extension AlchemyPatch {
                 try optional(prefix + "loop", "MsgLoop", .index(Array(0...3)))
             case "effects":
                 try bindEffects(lines, section, into: &result)
+                // Rack 1 is Main. The four auxiliary racks follow in A–D order.
+                for (offset, letter) in ["A", "B", "C", "D"].enumerated() {
+                    try optional("effects.\(offset + 2).main_mix", "EfxMast" + letter)
+                }
             case "arp":
                 try bindSteps(lines, section, into: &result)
                 try add("arp.source", "ArpSourc", .index(Array(0...4)))
@@ -243,6 +247,7 @@ extension AlchemyPatch {
                     try add(prefix + "resonance", "F\(n)Res", route: true)
                     try add(prefix + "drive", "F\(n)Drive", route: true)
                     try add(prefix + "mix", "F\(n)FxMix", route: true)
+                    try optional(prefix + "effects_destination", "F\(n)EfxRot", .index(Array(0...4)))
                 }
                 try add("filter.series_mix", "FSerMix", route: true)
             case "master":

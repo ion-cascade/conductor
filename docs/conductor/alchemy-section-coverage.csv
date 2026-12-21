@@ -119,10 +119,10 @@ effects,DsPrGain,2,0,Direct
 effects,EffectRack,0,10,Structure
 effects,EffectSlot,0,10,Structure
 effects,EffectType,0,10,Structure
-effects,EfxMastA,0,8,Review
-effects,EfxMastB,0,8,Review
-effects,EfxMastC,0,8,Review
-effects,EfxMastD,0,8,Review
+effects,EfxMastA,8,0,Direct
+effects,EfxMastB,8,0,Direct
+effects,EfxMastC,8,0,Direct
+effects,EfxMastD,8,0,Direct
 effects,Eq3HiBw,1,0,Direct
 effects,Eq3HiFrq,1,0,Direct
 effects,Eq3HiGai,1,0,Direct
@@ -258,7 +258,7 @@ extensions,iOSStereoVoices,0,8,Review
 extensions,iOSThreeQuarterSR,0,8,Review
 filters,F1Cut,8,0,Direct
 filters,F1Drive,8,0,Direct
-filters,F1EfxRot,0,8,Review
+filters,F1EfxRot,8,0,Direct
 filters,F1Fat,8,0,Direct
 filters,F1FxMix,8,0,Direct
 filters,F1On,8,0,Direct
@@ -267,7 +267,7 @@ filters,F1Type,8,0,Direct
 filters,F1Ver,0,8,Filter version
 filters,F2Cut,8,0,Direct
 filters,F2Drive,8,0,Direct
-filters,F2EfxRot,0,8,Review
+filters,F2EfxRot,8,0,Direct
 filters,F2Fat,8,0,Direct
 filters,F2FxMix,8,0,Direct
 filters,F2On,8,0,Direct

@@ -276,6 +276,30 @@ Use the IDs returned for the current patch. These labels appear in Logic’s **C
 
 Enable the noise source before changing its tuning. For example, use `{"source.a.noise.enabled": true, "source.a.noise.tune": 0.5625}` as the changes object. The normalized tuning value corresponds to 5625 on Logic’s 0–10000 slider scale. Check the returned `choices` for the available additive effect types in each slot.
 
+### Route a filter to an effects rack
+
+Use `filter.1.effects_destination` or `filter.2.effects_destination` on an enabled main filter. Use the menu index for [Logic’s filter destination](https://support.apple.com/guide/logicpro/lgsi7131ceac/mac). The rack number in an effect ID starts at 1.
+
+| To | Index | Rack | Mix into Main |
+| --- | --- | --- | --- |
+| Main | 0 | 1 | Direct |
+| A | 1 | 2 | `effects.2.main_mix` |
+| B | 2 | 3 | `effects.3.main_mix` |
+| C | 3 | 4 | `effects.4.main_mix` |
+| D | 4 | 5 | `effects.5.main_mix` |
+
+For example, put a compressor on Main and send filter 1 through A. Use this `changes` object with `edit_alchemy_patch`.
+
+```json
+{
+  "filter.1.effects_destination": 1,
+  "filter.1.mix": 1,
+  "effects.2.main_mix": 0
+}
+```
+
+With rack A empty, listen to the bypassed signal. Then set `effects.2.main_mix` to 1 in a fresh edit to hear the compressor. Start with the volume low. The rack mix accepts 0 to 1 with up to four decimal places. It affects the rack, including any other signals sent there. The filter’s own `mix` controls how much reaches the effects section. See the [routing checks](alchemy-qualification.md#filter-routing-and-rack-mix).
+
 ### Insert an effect or pattern
 
 Choose an ID from `effect_presets` or `pattern_presets`. This example fills an empty effect slot and an unused arpeggiator pattern. Racks, slots and patterns start at 1. Conductor refuses to overwrite an existing entry, even when bypassed.
