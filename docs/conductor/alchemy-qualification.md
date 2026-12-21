@@ -275,7 +275,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 195 named fields when present, plus scalar master pan and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 195 named fields when present, plus scalar master pan and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -543,6 +543,18 @@ python3 Scripts/check-alchemy-loops.py /path/to/bounces
 
 **Project copies.** Logic copied the source WAVs into the project on save. The new file paths changed the patch fingerprint even though the files matched byte for byte. Read the current fingerprint after reopening before sending another edit.
 
+## Factory performance snapshots
+
+When verifying a factory preset, Conductor compares the current performance and all eight stored snapshots in order. That includes each snapshot’s volume, macros, XY positions and envelope settings. An incorrect stored value can now stop recall even when the active sound matches and no complete sound fingerprint is available.
+
+On the Mac mini, all 456 library presets and two bundled settings had 214 nonblank performance rows. In 304 files both copies of `SnapUpd` were off. Both copies were on in all 169 retained QA files examined, including the Logic 13.0.1 exports used below. Conductor requires that observed state on readback. On the installed side it also removes trailing spaces from labels, as observed on Power Drone and Water Jug Smack Bass. It keeps numeric values and native labels exact.
+
+**Substitution checks.** Power Drone, Water Jug Smack Bass and Dimension Vortex matched their independent exports. Changing each performance row separately failed the bank comparison in all 642 cases. Changing only snapshot eight’s volume failed the complete control comparison for all three sounds, before checking their sound fingerprints.
+
+**Earlier load and reopen records.** For each of the 44 presets with a measured sound fingerprint, we matched the installed file digest to the original load and checked the sound fingerprint in both sessions. All 13,726 recorded numeric performance values matched the installed banks. Coal Scuttler’s two older records omitted remix rate. This comparison reuses the saved native readings and does not count as a fresh load or audio check.
+
+To repeat the bank and substitution tests, set `CONDUCTOR_ALCHEMY_PERFORMANCE` to a directory containing the three original Logic exports as `powerdrone118.acp`, `jug118.acp` and `vortex118.acp`. Run `swift test --filter AlchemyFactoryPerformanceTests`. This verifies the installed layouts and retained exports. It does not establish live recall of every preset or enable editing of the update flag.
+
 ## Performance labels and locks
 
 On the Mac mini, the [performance controls](alchemy.md#name-and-lock-performance-controls) added 52 fields to the fixed-phase envelope test sound. The original 796 parameters, routes, sample identities and fingerprint matched. We saved, reopened and reconnected after each edit. Each independent Logic export contained 216 performance rows, including the section header and blank lines.
@@ -754,10 +766,11 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,501 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 36 varied by occurrence and 195 had no direct binding. **130 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 36 varied by occurrence and 195 had no direct binding. **128 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The other 65 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 38 have specific roles.
+The other 67 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 40 have specific roles.
 
+- Two copies of `SnapUpd` must agree. The [factory performance check](#factory-performance-snapshots) verifies the value in both sections. Neither copy is a direct editing control.
 - Three group fields describe the count, type and logic of the start rules. Conductor compares them during factory verification and checks round robin positions separately.
 - Six browser fields record tags, search and column selections. Edits preserve all six. The sound comparison ignores the five search and column fields. For `Attribs`, it recognizes specific tag changes observed on reopen and keeps other tag differences significant.
 - Two layout flags distinguish effect formats. Conductor binds the two spectral slots only with a single `LegacySpectralFX = 0` and reports modern additive slots only with a single `NewAdditiveEffects = 1`. Neither flag is an effect selector.

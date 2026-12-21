@@ -11,6 +11,7 @@ struct AlchemyInstalledPreset {
     private let curves: [String]
     private let zoneRates: [Double?]
     private let markers: AlchemyFactoryMarkers
+    private let performance: AlchemyFactoryPerformance
     private let playback: AlchemyFactoryMap
     private let paths: [String]
     private let decoder: AlchemySampleReadback.Decoder
@@ -238,6 +239,8 @@ struct AlchemyInstalledPreset {
         self.markers = markers
         guard let playback = AlchemyFactoryMap(lines, installed: true) else { throw Failure.invalidPreset }
         self.playback = playback
+        guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
+        self.performance = performance
         var expected = Self.collect(lines)
         // Logic 13.0.1 converts the second filter resonance in this v163
         // revision of Beyond Overdrive Lead. Require both the observed
@@ -312,6 +315,7 @@ struct AlchemyInstalledPreset {
         if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
         guard observed == controls, AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
               Self.curveRows(patch.lines, legacy: false) == curves,
+              AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
         return markers.matches(native, rates: zoneRates)

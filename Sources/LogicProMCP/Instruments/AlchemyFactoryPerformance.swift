@@ -1,0 +1,30 @@
+import Foundation
+
+/// Compare the current performance followed by all eight snapshots. Repeated
+/// keys also carry XY captions, so retain row order and the original spelling.
+struct AlchemyFactoryPerformance: Equatable {
+    private let rows: [String]
+
+    init?(_ lines: [String], installed: Bool) {
+        guard let start = lines.firstIndex(of: "<perform>"),
+              let end = lines[(start + 1)...].firstIndex(where: { $0.hasPrefix("<") }),
+              lines[end] == "<filters>", !lines[end...].contains("<perform>") else { return nil }
+        var bank = lines[(start + 1)..<end].filter { !$0.isEmpty }
+        guard bank.count == 214, bank[2] == "SnapUpd = 1" || (installed && bank[2] == "SnapUpd = 0"),
+              lines[..<start].filter({ $0.hasPrefix("SnapUpd = ") }) == [bank[2]] else { return nil }
+
+        // Both copies are enabled in Logic 13.0.1 exports. Convert only
+        // authenticated installed files, never a mismatching native read.
+        if installed {
+            bank[2] = "SnapUpd = 1"
+            for i in bank.indices {
+                // Logic strips trailing spaces from performance labels.
+                // Leave the separator of an empty caption and all numbers intact.
+                let key = bank[i].prefix { $0 != " " }
+                guard key.hasSuffix("Lbl") || (16...19).contains(i) && key.hasPrefix("_XyPad") else { continue }
+                while bank[i].hasSuffix(" ") && !bank[i].hasSuffix(" = ") { bank[i].removeLast() }
+            }
+        }
+        rows = bank
+    }
+}

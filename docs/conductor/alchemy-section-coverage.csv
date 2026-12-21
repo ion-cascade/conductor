@@ -31,7 +31,7 @@ alchemypreset,Product,0,8,Metadata
 alchemypreset,PrsetLoc,0,8,Review
 alchemypreset,Quality,0,8,Review
 alchemypreset,RmOctKey,0,8,Review
-alchemypreset,SnapUpd,0,8,Review
+alchemypreset,SnapUpd,0,8,Snapshot update
 alchemypreset,SrchAttr,0,8,Browser metadata
 alchemypreset,SrchCols,0,8,Browser metadata
 alchemypreset,SrchText,0,8,Browser metadata
@@ -426,7 +426,7 @@ perform,PerTime,0,8,Review
 perform,PerVol,72,0,Direct
 perform,RelLock,8,0,Direct
 perform,RemxRate,8,0,Direct
-perform,SnapUpd,0,8,Review
+perform,SnapUpd,0,8,Snapshot update
 perform,SusLock,8,0,Direct
 perform,Xy1xLock,8,0,Direct
 perform,Xy1yLock,8,0,Direct

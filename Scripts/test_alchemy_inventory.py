@@ -92,7 +92,7 @@ class AlchemyInventory(unittest.TestCase):
             else:
                 self.assertIn(kind, {'Metadata', 'Structure', 'File reference', 'Review', 'Empty slot',
                                      'Step count', 'Curve header', 'Filter version', 'Voice limit dependency',
-                                     'Browser metadata', 'Effect layout', 'Group start rule'})
+                                     'Browser metadata', 'Effect layout', 'Group start rule', 'Snapshot update'})
                 if kind == 'Empty slot':
                     self.assertEqual(row['Section'], 'effects')
                     self.assertRegex(row['Native key'], r'^Slt([5-9]|1[0-6])On$')
@@ -110,6 +110,9 @@ class AlchemyInventory(unittest.TestCase):
             ('Voice limit dependency', {'NmViPho3', 'NmViPho4', 'NmViPad1', 'NmViPad2'}),
         ]:
             self.assertEqual({r['Native key'] for r in rows if r['Binding review'] == kind}, expected)
+        self.assertEqual({(r['Section'], r['Native key']) for r in rows
+                          if r['Binding review'] == 'Snapshot update'},
+                         {('alchemypreset', 'SnapUpd'), ('perform', 'SnapUpd')})
         self.assertEqual(classifications['Empty slot'], 12)
         report = (guide / 'alchemy-qualification.md').read_text(encoding='utf-8')
         self.assertIn(f'{len(keys)} distinct section and key pairs', report)
