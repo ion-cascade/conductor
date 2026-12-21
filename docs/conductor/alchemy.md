@@ -82,6 +82,21 @@ For example, this `changes` object edits four existing steps. First check that t
 }
 ```
 
+### Filter Fat switches
+
+Read `filter_fat_types` in `get_alchemy_state` before editing. Each entry lists the filter types that Conductor accepts for that switch on this patch. If main filter 1 and source A filter 1 are enabled and have compatible types, send this `changes` object to `edit_alchemy_patch`.
+
+```json
+{
+  "filter.1.fat": true,
+  "source.a.filter.1.fat": true
+}
+```
+
+The two main filters and three filters per source have separate switches. Enable the source and filter first or in the same edit. The initialized type 0 cannot take Fat. When switching to an incompatible type, set Fat to `false` in the same edit.
+
+**Audio effect unconfirmed.** Logic retained both switches after reopening. The switches produced identical audio in both tested filter versions, including a separate test with drive enabled on version 0. See the [filter checks](alchemy-qualification.md#filter-fat-checks).
+
 ### Check random grain timing and pan
 
 If a granular patch sounds different on each bounce, check the enabled source in `get_alchemy_state`. In [Logic’s granular controls](https://support.apple.com/en-ca/guide/logicpro/lgsicdeaf0ce/mac), **RTime** varies where a grain starts in the sample. **RPan** varies its stereo position.

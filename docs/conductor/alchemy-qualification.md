@@ -241,7 +241,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 183 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 195 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -558,19 +558,49 @@ For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directo
 
 **Repeat the readback check.** Export the original preset as `stringed118.acp` and mute B. Export the example as `shape1118.acp`, the cleared choices as `defaults118.acp` and the restored shapes as `restored118.acp`. Change only spectral amplitude to `Fmt 3` and export `fmt3118.acp`. Set `CONDUCTOR_ALCHEMY_SHAPES` to the folder and run `swift test --filter AlchemyPartialShapeTests`.
 
+## Filter Fat checks
+
+**Stored settings verified. Audio effect unconfirmed.** The Mac mini loaded two copies of the same fixed-phase sound with different filter versions. The initialized patch refused Fat on type 0 before writing, including an unrelated pan edit in the same request. For the positive checks, both main filter 1 and source A filter 1 were active. Cutoff and resonance were 0.61 and 0.54 on the main filter and 0.68 and 0.39 on the source.
+
+For each pair we bounced the same eight seconds of MIDI with neither switch, main only and both. We saved, reopened and reconnected with both switches on. All 878 parameters, four routes, source identities and the sound fingerprint matched. Independent ACP exports retained both flags. We bounced again, then switched off the main filter’s Fat setting and finally the source’s. Both drives were zero.
+
+| Version / type | RMS (dBFS) | PCM hash¹ |
+| --- | --- | --- |
+| 1 / 2 | −29.3739 | `81317cc6db` |
+| 0 / 4 | −20.8371 | `a04275b603` |
+
+¹ The first ten digits of the stereo PCM SHA-256 identify each set. RMS was equal in both channels.
+
+Each render contained 384,000 stereo frames at 48 kHz and 24 bits. The signal changed between filter configurations. Within each configuration the switch comparisons failed the audio difference check.
+
+**Drive and cutoff control.** With version 0, type 4, we set main drive to 0.156 and source drive to 0.765. Neither the drive edit nor enabling both Fat switches changed a sample. We reset both drives and switches, confirmed the original fingerprint and PCM, then changed only main cutoff from 0.61 to 0.21. Both channels fell to −35.5699 dBFS RMS. The bounce captured the cutoff change. This result does not establish why the other settings had no measurable effect.
+
+To repeat the audio comparison on this deterministic patch, pass the six WAVs to the [filter checker](../../Scripts/check-alchemy-filters.py) in bounce order.
+
+```bash
+python3 Scripts/check-alchemy-filters.py base.wav main.wav both.wav reopened.wav source.wav reset.wav
+```
+
+The checker requires exact recall and reset. For each switch, the standard deviation of the difference must exceed 0.00001 of full scale on each channel with the other switch both on and off. A pass establishes a measurable difference. The two sets above both failed.
+
+The 456 factory files contained 6,384 main and source flags, 104 set. The version 0 type lists cover 4, 13 and 21 on the main filters and 4, 11, 13 and 21 on sources. For version 1 we tested type 2. These lists constrain writes and do not establish audible effects for every type. The factory comparison rejected 36 substitutions of flags and version numbers, including six delay filter flags, across three independent exports.
+
+To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixture directory containing the reference presets and `fatboth118.acp`. Set `CONDUCTOR_ALCHEMY_FAT_EXPORT` and `CONDUCTOR_ALCHEMY_FAT_LEGACY` to the reopened version 1 and version 0 exports respectively. Run `swift test --filter filterFat`. The slot tests exercise all 14 positions in memory. The live edits cover the two positions above.
+
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,412 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,426 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 385 had a direct parameter for every occurrence, 31 varied by occurrence and 220 had no direct binding. **173 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 390 had a direct parameter for every occurrence, 31 varied by occurrence and 215 had no direct binding. **161 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The other 47 keys without direct bindings include ten metadata keys, fourteen structural keys and three file references. The remaining twenty have specific roles.
+The other 54 keys without direct bindings include ten metadata keys, fourteen structural keys and three file references. The remaining 27 have specific roles.
 
+- Seven keys identify the filter version. Five select the main and source filter type lists for Fat. Two distinguish the delay filters in the factory comparison. Conductor preserves all seven.
 - Twelve slot switches cover slots 5 through 16. These slots were empty across all five racks in all eight exports. Conductor binds a switch when its slot contains an effect.
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,593 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,705 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

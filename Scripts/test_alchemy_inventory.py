@@ -91,7 +91,7 @@ class AlchemyInventory(unittest.TestCase):
                 self.assertEqual(kind, 'Varies by occurrence' if rest else 'Direct')
             else:
                 self.assertIn(kind, {'Metadata', 'Structure', 'File reference', 'Review', 'Empty slot',
-                                     'Step count', 'Curve header', 'Voice limit dependency'})
+                                     'Step count', 'Curve header', 'Filter version', 'Voice limit dependency'})
                 if kind == 'Empty slot':
                     self.assertEqual(row['Section'], 'effects')
                     self.assertRegex(row['Native key'], r'^Slt([5-9]|1[0-6])On$')
@@ -100,6 +100,7 @@ class AlchemyInventory(unittest.TestCase):
             direct += bound
             other += rest
         for kind, expected in [
+            ('Filter version', {'F1Ver', 'F2Ver', 'SF1Ver', 'SF2Ver', 'SF3Ver', 'DelF1Ver', 'DelF2Ver'}),
             ('Step count', {'arpNumSteps', 'SeqNStep'}),
             ('Curve header', {'MsegEnv', 'MmpMap'}),
             ('Voice limit dependency', {'NmViPho3', 'NmViPho4', 'NmViPad1', 'NmViPad2'}),

@@ -128,6 +128,7 @@ struct AlchemyInstalledPreset {
     PbUp S1PbUp S2PbUp S3PbUp S4PbUp PbDown S1PbDown S2PbDown S3PbDown S4PbDown
     PbDownLk S1PbDLk S2PbDLk S3PbDLk S4PbDLk
     F1On F2On F1FxMix F2FxMix TuneCrs TuneFine MorLock MorTimeX MorTimeY MorPtchX MorPtchY
+    F1Ver F2Ver SF1Ver SF2Ver SF3Ver F1Fat F2Fat SF1Fat SF2Fat SF3Fat DelF1Fat DelF2Fat
     MorAddX MorAddY MorSpecX MorSpecY MorFiltX MorFiltY S1MorOn S2MorOn S3MorOn S4MorOn
     SGrMode SAdMode SSpMode SGrRTim SGrRPan SGrTaps SGrSpac SF1On SF2On SF3On SF1Type SF2Type
     SF3Type SF1Res SF2Res SF3Res SF1Drv SF2Drv SF3Drv AhdSync LfoBiPol LfoSync

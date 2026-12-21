@@ -23,6 +23,7 @@ struct AlchemyPatch: Sendable {
     let newline: String
     let sections: [Section]
     let fields: [String: Field]
+    let filterFatTypes: [String: [Int]]
     let readOnlyZoneValues: [String: Int]
     let readOnlyPairs: [String: [Double]]
     let snapshot: String
@@ -55,7 +56,9 @@ struct AlchemyPatch: Sendable {
         self.lines = entries
         self.sections = sections
         var nativeKeys = [String: Int]()
-        let bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys)
+        var fatTypes = [String: [Int]]()
+        let bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys, filterFatTypes: &fatTypes)
+        self.filterFatTypes = fatTypes
         self.readOnlyZoneValues = nativeKeys
         self.readOnlyPairs = bindings.compactMapValues(\.nativePair)
         self.fields = readOnlyPairs.isEmpty ? bindings : bindings.filter { $0.value.nativePair == nil }
@@ -170,6 +173,7 @@ struct AlchemyPatch: Sendable {
             "additive_effect_slots": additiveEffectSlots,
             "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
+            "filter_fat_types": filterFatTypes,
             "read_only_zone_values": readOnlyZoneValues,
             "loop_end_exclusive_seconds": fields.compactMapValues { field -> Double? in
                 if case .loopPoints(let limit) = field.kind { return limit }
