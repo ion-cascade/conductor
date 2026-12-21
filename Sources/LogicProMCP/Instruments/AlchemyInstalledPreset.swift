@@ -9,6 +9,46 @@ struct AlchemyInstalledPreset {
     private let controls: [String: [String]]
     private let paths: [String]
     private let media: [String: Data]
+    private let expectedSound: String?
+
+    // Independent Logic 13.0.1 exports, identical on load and after reopening.
+    // Keys are the installed file digests. Keep the source/media checks even
+    // when the complete migrated sound is known.
+    static let measuredSounds: [String: String] = [
+        "0f10593307e441994596ca540a8db015b509e77fb2d3e6d6d2d7c193ff4af276":
+            "fa54af0fbb79493a8911c2974e1183d00dda3f629a16f421232b15cfe0f3145e",
+        "2216602b6b0d9a3b16d90b757f75b905acb3073ac54640d690548f3427c54178":
+            "717dd75bd7aa9a05a159fa8c386fb1503a3e9e146aca21bbca6e921da8e58839",
+        "270fe64ca7bff55d46e644d75eff7ef0caa4b576efbe2dcbef3b0f40d92977fe":
+            "827535e31e175d65460d093bdf3f6bb1f96fcc402abfc6a2503faed1c6b3fd98",
+        "2dc7d07240eedb91693f16c7c5fb220390edf305c7486b8ee833b06949211625":
+            "c033c3b97a3ebe3143ddc5e72bcf484732979b83559a9e0a0ec2213cc6ea99c0",
+        "3acec7bc76b87d533c488ba6d3698a4ad1a0877fd4e28d783a040d6f8e1d8e9a":
+            "806ad131c6551d2accfc9e9c61e9c92c14de47675ef7e6f52bd0bcda027d86e4",
+        "5f10ee734899fc2950cc4bda6139a91b85cf174bf9369674ce471351726d2f04":
+            "2ba94d9bc510210bd024420422d5c279d902cf5dff48daa4742c70b967f6e72b",
+        "63e2b02cad8ff309e8cbbef8fac063622f34fd0edaa4fa933389be1a62bf1853":
+            "94dacc02f8ff689c276c0efb09f1637870096d98949eb2af4afe70774dfdae81",
+        "6861efc9b0b234e4953fd80a564fa9726f3d737a89df51dc48d1a7772182fbfd":
+            "768ab64264f52ddc88551883bef5b3514ac6c13407aad5d94bfce52383ffe0c5",
+        "7dbc726a3c7f233c3f0e7862ae6dbc7623b61f0c6939ff52df243fe315539391":
+            "a091caa5a23a2b64a548da4e6bdea8db48ca82a1bd7c33efa052e212e0070695",
+        "8f4fdf5e4a0860e2d5359932fbfc97aca8e603d68a7904531d8be1e89c0e27e4":
+            "70e3cdd3924d6ab56371cf46993a7af39a0a15bc734d62ecfea59226bf469fe2",
+        "924a33c725a04c9cffe0903777fa07371666485ae6fcc62c3d5acf47f9700834":
+            "40edbd4d5df48ce4cbd81df6b794901b36ad67bdf2e67670b8efdd7cb1da810c",
+        "b795389899c1ec0b383cb08030bbb3444e016430489cf5d54843ecdde63b2ec7":
+            "506de93d36c4df6e64ba90d20dc894a30b4c0cde828d4349019b38c82f1f1f1a",
+        "d77dc9564af8877493fab635bd75b2788b8d8aae3c3eb7e953578f6edd3b335e":
+            "2db777fe7f826fbd6f95a04861e10a366ac8c9d6a215357c6e8cb5f12f74269a",
+        "f346f641effaa055d19f33d481d16bc1fabab2ed1df246f118e1a8c8d5533e08":
+            "67bfece4a5c31fed14fbed84a7bc871388712e273e4963fea6c349080041b13e",
+        "f393165b2c87290d0b3e646d1ae393a19d1edea7db8d462a63ada1f1d5cf6a91":
+            "919bd920cc97ac5145f08334be4162cb65a70885b511e48ba240f7926d0b84f5",
+        "f4d15adc664e7d62fbd21dcd862aad415b8387cce79597179b5c54ec75f7f192":
+            "cd57344b93586b840a59448e8293cfda1dd263f4750f55792db366d374d2ef1c",
+    ]
+
     let preset: AlchemyLibrary.Preset
 
     private static let keys = Set("""
@@ -24,6 +64,14 @@ struct AlchemyInstalledPreset {
         for row in lines {
             guard let split = row.range(of: " = ") else { continue }
             let key = String(row[..<split.lowerBound])
+            // Older revisions may omit master pan. Ignore the unrelated
+            // per-step vectors also named Pan.
+            if key == "Pan" {
+                let value = row[split.upperBound...]
+                if let pan = Double(value), pan.isFinite {
+                    result[key, default: []].append(String(pan))
+                }
+            }
             if keys.contains(key) { result[key, default: []].append(String(row[split.upperBound...])) }
         }
         return result
@@ -35,6 +83,7 @@ struct AlchemyInstalledPreset {
               AlchemyLibrary.digest(preset.data) == hash,
               let text = String(data: preset.data, encoding: .utf8) else { throw Failure.invalidPreset }
         self.preset = preset
+        expectedSound = Self.measuredSounds[hash]
         let lines = text.split(whereSeparator: { $0.isNewline }).map(String.init)
         controls = Self.collect(lines)
         guard controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }
@@ -72,8 +121,11 @@ struct AlchemyInstalledPreset {
 
     func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {
         let patch = observation.patch
-        return Self.collect(patch.lines) == controls && patch.samplePaths == paths &&
-            observation.sourceDigests == media.mapValues(AlchemyLibrary.digest)
+        var observed = Self.collect(patch.lines)
+        if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
+        guard observed == controls, patch.samplePaths == paths else { return false }
+        if let expectedSound, patch.soundFingerprint != expectedSound { return false }
+        return observation.sourceDigests == media.mapValues(AlchemyLibrary.digest)
     }
 
     #if DEBUG
