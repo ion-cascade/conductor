@@ -1257,7 +1257,7 @@ struct AlchemyPatchTests {
         return rows
     }
 
-    @Test func resizeStepsChangesOnlyOneExplicitArpeggiatorPattern() throws {
+    private func arpPatternRows() -> [String] {
         var rows = arpHeader()
         for bank in 1...80 {
             rows.append("arpNumSteps = 2")
@@ -1269,6 +1269,40 @@ struct AlchemyPatchTests {
             rows += ["Length =", "Swing = ", "Amp =   ", "Tune =  ", "Pan =   ", "ArpMod1=", "ArpMod2=", "StrmRat="]
                 .map { $0 + "0.500 0.700 " }
         }
+        return rows
+    }
+
+    @Test func factoryStepsProtectDefaultBanksSequencerAndTrailingRecord() throws {
+        let header = example().replacingOccurrences(of: "AhdNum = 1", with: "AhdNum = 1\r\nSeqNum = 1")
+        var rows = arpPatternRows()
+        for count in [2, 7] {
+            rows += ["<seq>", "SeqNStep = \(count)"]
+            rows += ["Value = ", "Tie =   ", "Length =", "Swing = "].map {
+                $0 + String(repeating: $0.hasPrefix("Tie") ? "0     " : "0.500 ", count: count)
+            }
+        }
+        let patch = try parse(header + rows.joined(separator: "\r\n"))
+        let base = try #require(AlchemyFactorySteps(patch.lines))
+        #expect(AlchemyFactorySteps(patch.lines, sections: patch.sections) == base)
+        for i in patch.lines.indices {
+            let row = patch.lines[i]
+            var changed = patch.lines
+            if row == "ArpDefault = 1" {
+                changed[i - 1] = "arpNumSteps = 3"
+            } else if row.hasPrefix("Tie =   ") {
+                changed[i] = "Tie =   1" + row.dropFirst(9)
+            } else if row.hasSuffix("0.700 ") || row.hasSuffix("0.500 ") {
+                changed[i] = row.dropLast(6) + "0.300 "
+            } else { continue }
+            let result = try #require(AlchemyFactorySteps(changed))
+            #expect(result != base)
+        }
+        #expect(AlchemyFactorySteps(Array(patch.lines.dropLast())) == nil)
+        #expect(AlchemyFactorySteps(patch.lines + ["<arp>"]) == nil)
+    }
+
+    @Test func resizeStepsChangesOnlyOneExplicitArpeggiatorPattern() throws {
+        let rows = arpPatternRows()
         var patch = try parse(example() + rows.joined(separator: "\r\n"))
         let original = patch.data
         var edit: [String: Any] = ["resize_steps": "arp.pattern.80", "arp.pattern.80.ties": [true, false, false]]

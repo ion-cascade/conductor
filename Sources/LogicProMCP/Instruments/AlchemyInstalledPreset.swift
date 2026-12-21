@@ -7,6 +7,7 @@ import Foundation
 struct AlchemyInstalledPreset {
     private typealias Failure = AlchemyLibrary.Failure
     private let controls: [String: [String]]
+    private let steps: AlchemyFactorySteps
     private let curves: [String]
     private let markers: AlchemyFactoryMarkers
     private let playback: AlchemyFactoryMap
@@ -93,6 +94,8 @@ struct AlchemyInstalledPreset {
             "9861d6ce5d92a5f58627d160818ef4a116f22978dece6a7dd43c1e07c4f7de6e",
         "249afe9cd2661b75d9b4f0b0b8bd502c3728eff0311a78d7bc6c6eb3866959c2":
             "6d6c2d335093eb82b0e06ab6c01cb65c1a4fbdb12219f2f0caf38580bdae7a56",
+        "8cf6a79fc59154f4fd3db1d54678ac741e924d766ba4df7f29c7d94188747dd1":
+            "e4e8a2aeae53748d19590775a3886dbb4ab673dbbe6c18b656b227cd7ca33662",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -193,6 +196,8 @@ struct AlchemyInstalledPreset {
         let legacy = preset.origin == "factory" && preset.category.hasPrefix("z_Legacy/")
         guard let curves = Self.curveRows(lines, legacy: legacy) else { throw Failure.invalidPreset }
         self.curves = curves
+        guard let steps = AlchemyFactorySteps(lines) else { throw Failure.invalidPreset }
+        self.steps = steps
         guard let markers = AlchemyFactoryMarkers(lines) else { throw Failure.invalidPreset }
         self.markers = markers
         guard let playback = AlchemyFactoryMap(lines, installed: true) else { throw Failure.invalidPreset }
@@ -267,7 +272,8 @@ struct AlchemyInstalledPreset {
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         var observed = Self.collect(patch.lines)
         if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
-        guard observed == controls, Self.curveRows(patch.lines, legacy: false) == curves,
+        guard observed == controls, AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
+              Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
         return markers.matches(native)

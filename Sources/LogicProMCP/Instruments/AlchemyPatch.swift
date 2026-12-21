@@ -62,7 +62,9 @@ struct AlchemyPatch: Sendable {
         self.snapshot = Self.fingerprint(entries, header)
     }
 
-    private static func index(_ lines: [String]) throws -> [Section] {
+    // Installed legacy files may lack <extensions>. Share section boundaries
+    // with factory inspection without relaxing native document validation.
+    static func indexedSections(_ lines: [String]) throws -> [Section] {
         let markers = lines.indices.filter { lines[$0].hasPrefix("<") && lines[$0].hasSuffix(">") }
         guard let first = markers.first, markers.count <= 8192,
               lines[..<first].allSatisfy({ $0.isEmpty }) else { throw Failure.invalidDocument }
@@ -81,6 +83,12 @@ struct AlchemyPatch: Sendable {
             counts[kind, default: 0] += 1
             result.append(Section(kind: kind, ordinal: counts[kind] ?? 0, range: range, fields: fields))
         }
+        return result
+    }
+
+    private static func index(_ lines: [String]) throws -> [Section] {
+        let result = try indexedSections(lines)
+        let counts = Dictionary(grouping: result, by: \.kind).mapValues(\.count)
         for kind in ["alchemypreset", "perform", "filters", "master", "morph", "modulators", "extensions"] {
             guard counts[kind] == 1 else { throw Failure.unsupportedLayout(kind) }
         }

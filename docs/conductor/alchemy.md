@@ -82,6 +82,21 @@ For example, this `changes` object edits four existing steps. First check that t
 }
 ```
 
+### Check random grain timing and pan
+
+If a granular patch sounds different on each bounce, check the enabled source in `get_alchemy_state`. In [Logic’s granular controls](https://support.apple.com/en-ca/guide/logicpro/lgsicdeaf0ce/mac), **RTime** varies where a grain starts in the sample. **RPan** varies its stereo position.
+
+To test source A, keep a copy of the original patch and record both values. Use the same notes and bounce range for each comparison. In a disposable copy, send these `changes` to `edit_alchemy_patch`.
+
+```json
+{
+  "source.a.granular.random_time": 0,
+  "source.a.granular.random_pan": 0
+}
+```
+
+Bounce twice, save, reopen and reconnect. Read back the edited settings and bounce again. Restore the two original values with a fresh snapshot and confirm the original `sound_fingerprint`. These controls change the sound. The [Mud Flats comparisons](alchemy-qualification.md#mud-flats-grain-controls) show why a repeatable edit cannot establish that the factory setting is repeatable.
+
 ### Change the number of steps
 
 To shorten a 16-step sequencer to four steps, send this `changes` object. It replaces all four rows. Save a copy first if you want to keep the discarded steps.
