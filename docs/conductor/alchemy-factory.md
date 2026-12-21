@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**71 of 458 presets matched after reopening.** 7 of those failed the audio comparison. 2 other presets lost a crossfade. 385 await individual checks.
+**71 of 458 presets matched after reopening.** 7 of those failed the audio comparison. 9 other presets lost a crossfade. 378 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -8,7 +8,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 **Reopen** shows [native state](alchemy-qualification.md#reopened-presets). Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
 
-**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Conductor refuses revisions where Logic changed a [loop crossfade](alchemy-qualification.md#morph-preset-markers) despite identical audio.
+**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Conductor refuses revisions where Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, even when the audio matched.
 
 ## Arpeggiated
 
@@ -122,9 +122,9 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Massive Gong` · v166 · M2 | Pending |
 | `Metallic Impact` · v166 · M2 | Pending |
 | `Metallic Percussion` · v162 · M2 | Pending |
-| `Pebble Snare` · v163 · M2 | Pending |
+| `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
 | `Quicksilver Multi SFX` · v163 · M2 | Pending |
-| `Rock Kicks` · v166 · M2 | Pending |
+| `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
 | `Rock Percussion` · v166 · M2 | Pending |
 | `Seaweed Glitch Kit` · v163 · M2 | Pending |
 | `Snap Snare` · v166 · M2 | Pending |
@@ -300,7 +300,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Tesla Waves` · v166 · M2 | Pending |
 | `The Cave` · v166 · M2 | Pending |
 | `The Retreat` · v166 · M3 | Match · Solo |
-| `Those Insects` · v166 · M2 | Pending |
+| `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
 | `Through the Void` · v166 · M3 | Match · Solo |
 | `Vortex Distortion` · v166 · M2 | Pending |
 | `Water Comb` · v166 · M2 | Pending |
@@ -347,11 +347,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
 | `Robotic Groove` · v166 · M2 | Pending |
 | `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact |
-| `Sequential Acoustics` · v166 · M2 | Pending |
+| `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
 | `Spring Boing` · v166 · M2 | Pending |
 | `Steam Pressure` · v166 · M2 | Pending |
 | `Strange Geology` · v166 · M2 | Pending |
-| `Streaming Strummer` · v166 · M2 | Pending |
+| `Streaming Strummer` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
 | `Stutter Mechanoid` · v166 · M2 | Pending |
 | `Suspense` · v166 · M2 | Pending |
 | `Techno Tock` · v166 · M2 | Pending |
@@ -393,7 +393,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Metal Pipes` · v166 · M2 | Pending |
 | `Nitrogen Port` · v166 · M2 | Pending |
 | `Obscured Voices` · v166 · M2 | Pending |
-| `Organic Android` · v163 · M2 | Pending |
+| `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) |
 | `Persian Shack` · v166 · M2 | Pending |
 | `Ring Mod Atmosphere` · v166 · M2 | Pending |
 | `Scorch Marks` · v166 · M2 | Pending |
@@ -510,7 +510,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Slavic Lands` · v166 · M2 | Pending |
 | `Sound Cloud` · v166 · M2 | Pending |
 | `The Sad Choir` · v166 · M2 | Pending |
-| `Vocal Percussion` · v166 · M2 | Pending |
+| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) |
 
 ## Woodwinds
 

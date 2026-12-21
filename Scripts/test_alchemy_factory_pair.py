@@ -42,6 +42,21 @@ class FactoryPair(unittest.TestCase):
             compare(dict(self.first, sound_fingerprint='d'*64), dict(self.second, sound_fingerprint='d'*64),
                     *self.references)
 
+    def test_crossfade_audit_is_strict_and_separate_from_matches(self):
+        flag = 'source.a.zone.1.loop_crossfade'
+        first = dict(self.first, parameters={flag: True, 'level': 1})
+        second = dict(self.second, parameters={flag: False, 'level': 1}, sound_fingerprint='c'*64)
+        compare = pair['compare_state']
+        with self.assertRaises(ValueError):
+            compare(first, second, *self.references)
+        compare(first, second, *self.references, crossfade_loss=True)
+        for edit in [dict(parameters={flag: 0, 'level': 1}), dict(parameters={flag: False, 'level': .9}),
+                     dict(parameters={flag: False, 'level': True}),
+                     dict(parameters=first['parameters']), dict(sound_fingerprint='b'*64),
+                     dict(samples=['substitution']), dict(routes=[1]), dict(target_ref='t')]:
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                compare(first, dict(second, **edit), *self.references, crossfade_loss=True)
+
     def test_pcm24_asymmetric_rails(self):
         check = pair['check_pcm24_limits']
         check(-8388607, 8388606)

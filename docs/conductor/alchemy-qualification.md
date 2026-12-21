@@ -400,6 +400,24 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | Old Vinyl Piano Mallet | `vinylmalletraw118.acp` | `vinylmalletrawback118.acp` |
 | Sequential Acoustic Morphs | `seqraw118.acp` | `seqrawback118.acp` |
 
+### Factory loop crossfades
+
+Logic can clear `source.a.zone.1.loop_crossfade` after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
+
+Among 456 installed factory presets, 21 enable this flag. Ten of those have looping off. The [morph mode 3 checks](#morph-preset-markers) found that Power Chords retained the flag while Old Vinyl Piano Mallet and Sequential Acoustic Morphs lost it. Both changed sounds produced sample-identical bounces. All seven mode 2 presets with looping off lost only the first crossfade flag. The other exposed parameters, routes and sample identities matched their immediate reads.
+
+* **Organic Android** (`fade1211`). Failed level and dominant frequency. −38.620 to −40.256 dBFS RMS, 390 to 200 Hz.
+* **Pebble Snare** (`fade1212`). Initial verification failed. A fresh read showed the flag on, then off after reopening. Audio passed within tolerance. −37.028 to −37.150 dBFS RMS, both at 130 Hz.
+* **Rock Kicks** (`fade1213`). Audio passed within tolerance. −24.018 to −24.014 dBFS RMS, both at 20 Hz.
+* **Vocal Percussion** (`fade1214`). Initial verification failed. A fresh read showed the flag on, then off after reopening. Failed dominant frequency. −36.902 to −36.352 dBFS RMS, 1,030 to 1,050 Hz.
+* **Those Insects** (`fade1215`). Audio passed within tolerance. −32.599 to −32.367 dBFS RMS, both at 19,670 Hz.
+* **Sequential Acoustics** (`fade1216`). Audio samples matched exactly at −28.393 dBFS RMS with a 100 Hz peak.
+* **Streaming Strummer** (`fade1217`). Audio samples matched exactly at −31.259 dBFS RMS with a 100 Hz peak.
+
+In Pebble Snare, Logic converted legacy values 164 and 243 in the next two zones to 1. For both Pebble Snare and Vocal Percussion we took fresh reads without repeating the write. Neither pair establishes a verified factory load. Audio differences alone do not establish that the changed flag caused them.
+
+**Check the exports.** Append `raw118.acp` and `rawback118.acp` to each stem for the initial and reopened Logic copies. Run `AlchemyCrossfadeRecallTests` with the same directory setting as the renamed copies above. For verified loads that subsequently lost the flag, pass `--crossfade-loss` to the [factory pair check](#reopened-presets). It requires the recorded revision, original sound fingerprint and exact flag change. The result still reports a native failure and returns exit code 1.
+
 ### Loop endpoints and long marker tables
 
 **Loop endpoints.** Logic can move a legacy loop onto sample frames. When a time changes, Conductor checks it against that zone’s decoded sample rate. The start can shift by at most one frame in either direction. The end can move forward by up to two frames. A changed endpoint between frames or without a decoded rate fails verification. Matching the warp and slice tables alone is insufficient.

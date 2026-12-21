@@ -18,7 +18,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def compare_state(first, second, revisions, pins):
+def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
     for state, command, write in [(first, 'load_alchemy_preset', True), (second, 'get_alchemy_state', False)]:
         require(state['state'] == 'A' and state['success'] is True and state['verified'] is True
                 and state['operation'] == 'plugin.' + command and state['write_attempted'] is write
@@ -34,7 +34,18 @@ def compare_state(first, second, revisions, pins):
     for key in ('project_ref', 'target_ref', 'instrument_ref'):
         require(all(isinstance(x[key], str) and x[key] for x in (first, second))
                 and first[key] != second[key], 'Stale ' + key)
-    for key in ('preset', 'sound_fingerprint', 'parameters', 'routes', 'samples', 'sample_digest',
+    if crossfade_loss:
+        flag = 'source.a.zone.1.loop_crossfade'
+        require(first['parameters'].get(flag) is True and second['parameters'].get(flag) is False
+                and json.dumps(second['parameters'], sort_keys=True, allow_nan=False)
+                == json.dumps({**first['parameters'], flag: False}, sort_keys=True, allow_nan=False)
+                and re.fullmatch('[a-f0-9]{64}', second['sound_fingerprint'])
+                and first['sound_fingerprint'] != second['sound_fingerprint'],
+                'Expected only the first loop crossfade to be lost')
+    else:
+        require(first['sound_fingerprint'] == second['sound_fingerprint']
+                and first['parameters'] == second['parameters'], 'Reopened sound differs')
+    for key in ('preset', 'routes', 'samples', 'sample_digest',
                 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
         require(first[key] == second[key], 'Reopened state differs in ' + key)
 
@@ -183,12 +194,16 @@ def main():
         parser.add_argument(stage, nargs=3, type=Path, metavar='FILE')
     parser.add_argument('--session-logs', type=Path, nargs=6, metavar='JSONL',
                         help='Solo on, load, project cycle, ready, reopened read and solo off logs')
+    parser.add_argument('--crossfade-loss', action='store_true',
+                        help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
     args = parser.parse_args()
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
     pairs = [args.first, args.reopened]
     first, second = states = [json.loads(s.read_text()) for s, _, _ in pairs]
-    compare_state(first, second, revisions, pins)
+    if args.crossfade_loss:
+        pins = coverage['crossfade_losses']()
+    compare_state(first, second, revisions, pins, crossfade_loss=args.crossfade_loss)
     (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav)
                           for state, (_, log, wav) in zip(states, pairs)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
@@ -201,10 +216,10 @@ def main():
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     failures = differences(a, b)
-    print(json.dumps(dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=True,
+    print(json.dumps(dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                           session_logs_checked=bool(args.session_logs),
                           first=a, reopened=b, failed_audio_checks=failures), indent=2))
-    return int(bool(failures))
+    return int(args.crossfade_loss or bool(failures))
 
 
 if __name__ == '__main__':

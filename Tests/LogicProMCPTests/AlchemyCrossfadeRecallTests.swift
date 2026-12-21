@@ -41,4 +41,39 @@ struct AlchemyCrossfadeRecallTests {
         #expect(control.fields[key]?.decoded as? Bool == true)
         #expect(!AlchemyInstalledPreset.losesCrossfadeOnReopen(control))
     }
+
+    @Test(.enabled(if: directory != nil), arguments: [
+        ("Organic Android", "fade1211"),
+        ("Pebble Snare", "fade1212"),
+        ("Rock Kicks", "fade1213"),
+        ("Vocal Percussion", "fade1214"),
+        ("Those Insects", "fade1215"),
+        ("Sequential Acoustics", "fade1216"),
+        ("Streaming Strummer", "fade1217")
+    ])
+    func factoryExportLosesOnlyTheFirstFlag(name: String, stem: String) throws {
+        let root = URL(fileURLWithPath: try #require(Self.directory), isDirectory: true)
+        let library = AlchemyLibrary()
+        let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == name }
+        try #require(entries.count == 1)
+        let file = try library.read(entries[0])
+        let candidate = try AlchemyInstalledPreset(file, home: library.home)
+        try #require(candidate.losesCrossfadeOnReopen)
+        let key = "source.a.zone.1.loop_crossfade"
+        let initialURL = root.appendingPathComponent(stem + "raw118.acp")
+        let reopenedURL = root.appendingPathComponent(stem + "rawback118.acp")
+        let initial = try AlchemyPatch(data: Data(contentsOf: initialURL))
+        let reopened = try AlchemyPatch(data: Data(contentsOf: reopenedURL))
+        try #require(AlchemyInstalledPreset.losesCrossfadeOnReopen(initial))
+        let flag = try #require(initial.fields[key])
+        try #require(flag.decoded as? Bool == true)
+        try #require(reopened.fields[key]?.decoded as? Bool == false)
+        var rows = initial.lines
+        rows[flag.range.lowerBound] = "ZnLoopXE = 0"
+        let changed = try AlchemyPatch(data: Data(rows.joined(separator: initial.newline).utf8))
+        #expect(changed.soundFingerprint == reopened.soundFingerprint)
+        #expect(!AlchemyInstalledPreset.losesCrossfadeOnReopen(reopened))
+        let observed = try AlchemySampleReadback.observe(reopened, exportedAt: reopenedURL)
+        #expect(!candidate.matches(observed))
+    }
 }

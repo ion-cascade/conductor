@@ -12,7 +12,18 @@ PAGE = DOCS / 'alchemy-factory.md'
 QUAL = 'alchemy-qualification.md'
 ISSUE = 'https://github.com/ion-cascade/conductor/issues/'
 MORPH = QUAL + '#morph-preset-markers'
-REFUSED = {'Old Vinyl Piano Mallet': 'Changed', 'Sequential Acoustic Morphs': 'Changed'}
+CROSSFADE = QUAL + '#factory-loop-crossfades'
+REFUSED = {
+    'Old Vinyl Piano Mallet': (MORPH, 'Exact'),
+    'Organic Android': (CROSSFADE, 'Failed'),
+    'Pebble Snare': (CROSSFADE, 'Solo'),
+    'Rock Kicks': (CROSSFADE, 'Solo'),
+    'Sequential Acoustic Morphs': (MORPH, 'Exact'),
+    'Sequential Acoustics': (CROSSFADE, 'Exact'),
+    'Streaming Strummer': (CROSSFADE, 'Exact'),
+    'Those Insects': (CROSSFADE, 'Solo'),
+    'Vocal Percussion': (CROSSFADE, 'Failed'),
+}
 
 
 def installed():
@@ -78,9 +89,19 @@ def reference_tables():
     return revisions, sounds
 
 
+def crossfade_losses():
+    source = (SOURCE / 'AlchemyInstalledPreset.swift').read_text()
+    block = source.split('static let crossfadeLoss = [', 1)[1].split('    ]', 1)[0]
+    pairs = re.findall(r'"([0-9a-f]{64})":\s*"([0-9a-f]{64})"', block)
+    if len(pairs) != len(dict(pairs)) or len(pairs) != len(set(dict(pairs).values())):
+        raise ValueError('Ambiguous crossfade evidence')
+    return dict(pairs)
+
+
 def render(rows, qualification):
     revisions, sounds = reference_tables()
     pins = set(sounds)
+    losses = set(crossfade_losses())
     matches = evidence(qualification)
     groups, seen, names, measured = {}, set(), set(), set()
     failures = 0
@@ -110,12 +131,17 @@ def render(rows, qualification):
                 failures += 1
                 audio = f'[Failed]({QUAL}#reopened-presets)'
         elif name in REFUSED:
-            state = f'[{REFUSED[name]}]({MORPH})'
-            audio = 'Exact'
+            if revisions[key] not in losses:
+                raise ValueError('No crossfade evidence for ' + name)
+            losses.remove(revisions[key])
+            link, audio = REFUSED[name]
+            state = f'[Changed]({link})'
+            if audio == 'Failed':
+                audio = f'[Failed]({link})'
         audio = audio.removesuffix(' passed')
         result = 'Pending' if state == 'Pending' else f'{state} · {audio}'
         groups.setdefault(group, []).append((name, f'| `{name}` · v{version} · M{mode} | {result} |'))
-    if not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
+    if losses or not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
         raise ValueError('Missing revision, fingerprint or native result')
     order = sorted(groups, key=lambda g: (g == 'Bundled', g))
     links = ' · '.join(f'[{g}](#{g.lower()})' for g in order)
@@ -134,7 +160,7 @@ def render(rows, qualification):
         f'A mix can include other tracks. Exact means identical samples. '
         f'See the [comparison rules]({QUAL}#what-the-audio-checks-measure), '
         f'[edit failures]({QUAL}#master-pan-and-modulation) and [open release checks]({ISSUE}78). '
-        f'Conductor refuses revisions where Logic changed a [loop crossfade]({MORPH}) despite identical audio.', ''
+        f'Conductor refuses revisions where Logic changed a [loop crossfade]({CROSSFADE}) on reopening, even when the audio matched.', ''
     ]
     for group in order:
         lines.extend(['## ' + group, '', '| Preset | Reopen · Audio |',
