@@ -410,12 +410,22 @@ struct AlchemyInstalledPreset {
         media = records
     }
 
-    // Logic 13.0.1 clears the source A crossfade on reopening these
-    // revisions. Keep comparing the flag, even with loop mode disabled.
+    // Factory bytes and native Save A Copy As exports differ. Associate
+    // each failed revision with its exact pre-reopen sound. Never classify
+    // by display name, disabled loop mode or a partial set of controls.
+    private static let crossfadeLoss = [
+        "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354":
+            "6736709552e7bfc9543d97a015e05fbc6968018a99798413e940a740cb2b2209",
+        "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca":
+            "9c23b4d46ec492c8adfeea98a11b7989f7af49a916044d4c1afe6249433ba9c7"
+    ]
+
     var losesCrossfadeOnReopen: Bool {
-        let hash = AlchemyLibrary.digest(preset.data)
-        return hash == "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354" ||
-            hash == "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca"
+        Self.crossfadeLoss[AlchemyLibrary.digest(preset.data)] != nil
+    }
+
+    static func losesCrossfadeOnReopen(_ copy: AlchemyPatch) -> Bool {
+        crossfadeLoss.values.contains(copy.soundFingerprint)
     }
 
     var hasSliceEvidence: Bool {

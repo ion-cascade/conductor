@@ -266,6 +266,7 @@ extension PluginsDispatcher {
         var recorded = false
         var extras: [String: Any] = [:]
         var preset: AlchemyLibrary.Preset?
+        var userPatch: AlchemyPatch?
         var installed: AlchemyInstalledPreset?
         var sample: AlchemyLibrary.Sample?
         var mapped: [AlchemyLibrary.Sample] = []
@@ -273,7 +274,14 @@ extension PluginsDispatcher {
             if let name = args["name"] { try library.preflight(name: name) }
             if let id = args["preset_id"] {
                 let selected = try library.load(id: id)
-                if selected.origin != "user", AlchemyFactoryProfile.resolve(selected) == nil {
+                if selected.origin == "user" {
+                    let copy = try AlchemyPatch(data: selected.data)
+                    guard !AlchemyInstalledPreset.losesCrossfadeOnReopen(copy) else {
+                        return refuse(.invalidParams, "Logic clears this preset’s source A loop crossfade on reopening. Select another preset.",
+                                      reason: "factory_crossfade_not_preserved")
+                    }
+                    userPatch = copy
+                } else if AlchemyFactoryProfile.resolve(selected) == nil {
                     guard AlchemyInstalledRevisions.digest(origin: selected.origin, category: selected.category,
                                                            name: selected.name) == AlchemyLibrary.digest(selected.data) else {
                         return refuse(.invalidParams, "Select a recognized library revision or a saved patch.",
@@ -403,8 +411,8 @@ extension PluginsDispatcher {
                     factory = profile
                     try await native.loadFactory(preset)
                 } else {
-                    let selected = try AlchemySampleReadback.observe(AlchemyPatch(data: preset.data),
-                                                                    exportedAt: nil, project: projectURL)
+                    guard let userPatch else { throw AlchemyLibrary.Failure.stalePreset }
+                    let selected = try AlchemySampleReadback.observe(userPatch, exportedAt: nil, project: projectURL)
                     expected = selected.patch
                     guard let midi = expected.midiConfiguration, before.midiConfiguration == midi else {
                         return refuse(.invalidParams, "Logic keeps the instance MIDI mode on load. Use a matching instance.",

@@ -357,6 +357,17 @@ A fresh load on the corrected build matched the original sound fingerprint. The 
 
 **Sequential Acoustic Morphs.** After reopening, Logic switched `source.a.zone.1.loop_crossfade` from true to false. The other 1,069 parameters, routes and source identities matched. The audio samples were identical at −31.807 dBFS RMS, with a 60 Hz peak. Loop mode was off. The sound fingerprint still changed. The corrected build refused that revision with `write_attempted: false`. A fresh native read confirmed the sound stayed unchanged. This failed case is separate from the table of matching sounds.
 
+**Renamed copies.** We also tested both failed sounds through the user library. On the previous build, Logic accepted a renamed copy of each original native export. Both immediate reads retained the full original fingerprints. After saving, reopening and reconnecting, both lost the same first crossfade. The remaining parameters, routes and sample identities matched. The solo PCM was identical before and after reopening for each sound.
+
+The corrected build refused both renamed copies before writing. Fresh reads after each refusal confirmed that the open instrument stayed unchanged. The check uses the complete sound fingerprint of each affected export. Power Chords has the same enabled flag and disabled loop mode, yet it kept its crossfade. It remains available. Changes to other parameters create a different fingerprint and need separate qualification.
+
+To reproduce the comparison, put the original exports listed below and the four user-library exports in the same folder. Set `CONDUCTOR_ALCHEMY_CROSSFADE_COPIES` to that folder and run `swift test --filter AlchemyCrossfadeRecallTests`.
+
+| Renamed copy | Immediate export | Reopened export |
+| --- | --- | --- |
+| Old Vinyl Piano Mallet | `vinylmalletcanon121118.acp` | `vinylmalletcanon121back118.acp` |
+| Sequential Acoustic Morphs | `seqcanon121118.acp` | `seqcanon121back118.acp` |
+
 **90s Luscious Pad.** The previous comparison expected Logic to move the five points into the slice table. It returned `factory_readback_mismatch` after loading the sound. A fresh read and an independent copy matched the earlier sound fingerprint. The first pair of bounces measured −33.339 and −33.516 dBFS RMS at 130 Hz.
 
 The corrected build loaded the preset from an initialized instrument. After reopening and reconnecting, all 1,046 parameters, 37 routes, four source identities and the sound fingerprint matched. The two reopened copies from before and after the fix differed only in file name. The new bounces measured −33.351 and −33.598 dBFS RMS. Both peaked at 130 Hz and passed the [audio comparison](#what-the-audio-checks-measure). The samples differed.
