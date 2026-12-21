@@ -8,7 +8,7 @@ struct AlchemyRequest {
         "get_alchemy_state": ["open_editor", "close_editor", "include_controls"], "list_alchemy_presets": ["query", "offset", "limit"],
         "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
         "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
-        "import_alchemy_audio": ["path", "source", "mode", "zones"],
+        "import_alchemy_audio": ["path", "source", "mode", "zones", "formant_analysis"],
     ]
     static let commands = Set(extra.keys)
     let writing: Bool
@@ -16,6 +16,7 @@ struct AlchemyRequest {
     let close: Bool
     let includeControls: Bool
     let strings: [String: String]
+    var formantAnalysis: Bool?
     var zones = [AlchemyPatch.ZoneInput]()
     var changes: [String: Any] = [:]
     var offset = 0
@@ -27,7 +28,7 @@ struct AlchemyRequest {
         var required: Set<String> = command == "list_alchemy_presets" ? [] : ["project_ref", "target_ref"]
         if writing {
             required.formUnion(["instrument_ref", "expected_snapshot"])
-            required.formUnion(specific.subtracting(["changes", "confirmed", "zones"]))
+            required.formUnion(specific.subtracting(["changes", "confirmed", "zones", "formant_analysis"]))
             if command == "import_alchemy_audio", params["zones"] != nil { required.remove("path") }
         }
         let keys = Set(params.keys)
@@ -70,6 +71,10 @@ struct AlchemyRequest {
         case "import_alchemy_audio":
             guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
                   let mode = strings["mode"], ["granular", "sampler", "additive", "spectral", "additive_spectral"].contains(mode) else { return nil }
+            if let raw = params["formant_analysis"] {
+                guard case .bool(let enabled) = raw, ["additive", "spectral"].contains(mode) else { return nil }
+                formantAnalysis = enabled
+            }
             if let raw = params["zones"] {
                 guard params["path"] == nil, mode == "sampler" || mode == "granular",
                       case .array(let rows) = raw, (2...16).contains(rows.count) else { return nil }
@@ -376,7 +381,8 @@ extension PluginsDispatcher {
                     analyzing = id
                     let analysis: AlchemyNative.AnalysisMode = mode == "additive_spectral" ? .combined :
                         (mode == "spectral" ? .spectral : .additive)
-                    try await native.importAnalysis(input, source: id, mode: analysis)
+                    try await native.importAnalysis(input, source: id, mode: analysis, formant: request.formantAnalysis)
+                    extras["formant_analysis"] = request.formantAnalysis ?? true
                     break
                 }
                 try expected.importSample(url: sample.url, frames: sample.frames, source: id, mode: mode)
@@ -470,7 +476,8 @@ extension PluginsDispatcher {
                     guard after.sampleDigest != nil,
                           observation.verifiesAdditiveImport(from: importBase.patch, source: analyzing, sample: sample,
                                                             project: projectURL, spectral: args["mode"] == "spectral",
-                                                            combined: combinedRecall != nil || args["mode"] == "additive_spectral")
+                                                            combined: combinedRecall != nil || args["mode"] == "additive_spectral",
+                                                            formant: request.formantAnalysis ?? true)
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
                     if let recipe = combinedRecall {
                         guard observation.snapshot == recipe.importedSnapshot, let preset else {

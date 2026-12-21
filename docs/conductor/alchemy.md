@@ -249,7 +249,11 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 }
 ```
 
-**Additive and spectral** analysis uses one WAV per source. Open one unlinked Alchemy editor. In Controls, check that Import Mode Formant is on. You can stay in Controls or return to the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
+**Additive and spectral** analysis uses one WAV per source. Open one unlinked Alchemy editor. You can stay in Controls or use the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
+
+**Choose formant analysis.** For an additive or spectral WAV import, include `"formant_analysis": false` to analyse without formants or `"formant_analysis": true` to enable them. Conductor checks the exported setting and restores the previous import preference. If you omit the option, Import Mode Formant must already be on. Omit it for sampler, granular, zone maps and combined analysis.
+
+The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysis) cover a single WAV on A with formants off. For additive layering, keep formants on. A source imported without them cannot yet serve as the starting point for another analysis. When spectral readback reports `prior_analysis_equivalence: unverified`, preserve the original WAV, project and analysis files. The fresh export has its own identity.
 
 **Layer additive sources.** Initialize once. Import a WAV into A with `mode` set to `additive`. Use the returned instrument reference and snapshot to import the second WAV into B with the same mode. Leave other patch settings unchanged until both imports finish. Conductor rejects an occupied source and verifies that adding B preserves A’s sample, analysis, settings and routing. Keep both WAVs and both analysis files. You can continue with C and D using the latest references after each import. The Mac mini tests covered A+B, then C and D in that order. Keep every original WAV and its managed analysis.
 

@@ -837,7 +837,7 @@ enum OperationRegistry {
          ["instrument_ref", "expected_snapshot", "changes"]),
         (.pluginsImportAlchemyAudio, "import_alchemy_audio", Mutability.mutating, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
-         ["instrument_ref", "expected_snapshot", "path", "source", "mode", "zones"]),
+         ["instrument_ref", "expected_snapshot", "path", "source", "mode", "zones", "formant_analysis"]),
         (.pluginsSaveAlchemyPatch, "save_alchemy_patch", Mutability.mutating, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
          ["instrument_ref", "expected_snapshot", "name"]),

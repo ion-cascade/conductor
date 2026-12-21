@@ -43,7 +43,7 @@ struct AlchemyPatchAnalysisTests {
         ]
     }
 
-    private func restores(_ lines: [String], combined: Bool = false) -> Bool {
+    private func restores(_ lines: [String], combined: Bool = false, formant: Bool = true) -> Bool {
         func section(_ kind: String, _ rows: [String], _ range: Range<Int>) -> AlchemyPatch.Section {
             var fields: [String: [Int]] = [:]
             for i in range {
@@ -62,8 +62,18 @@ struct AlchemyPatchAnalysisTests {
         return Analysis.restoringBaseline(
             lines: lines, synth: section("source", lines, 2..<(17 + extra)), zone: section("zone", lines, (18 + extra)..<(28 + extra)),
             baseline: before, priorSynth: section("source", before, 2..<(17 + extra)), priorZone: section("zone", before, (18 + extra)..<(28 + extra)),
-            sample: sample, combined: combined
+            sample: sample, combined: combined, formant: formant
         ) == before
+    }
+
+    @Test func analysisMustMatchTheSelectedFormantState() {
+        var off = observed
+        off[12] = "SFmtAOn = 0"
+        #expect(restores(off, formant: false))
+        #expect(!restores(off))
+        #expect(!restores(observed, formant: false))
+        off[12] = "SFmtAOn = 2"
+        #expect(!restores(off, formant: false))
     }
 
     @Test func combinedRequiresBothEnginesAndFormant() {

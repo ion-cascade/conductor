@@ -89,6 +89,21 @@ In a disposable project, a test build injected a cancellation error at three poi
 
 After Open, the same interruption returned `write_attempted: true` and `safe_to_retry: false`. A fresh native export showed source A and 764 settings. Read the current state before deciding what to do next. The test covers these interruption points only.
 
+### Importing without formant analysis
+
+We imported the same WAV on source A in two initialized patches. Each test used a single unlinked editor at 100%, the same MIDI notes and an eight-second solo bounce before and after reopening and reconnecting. Both retained all 764 settings and routes. The editor returned to its original frame.
+
+All four bounces peaked at 130 Hz.
+
+- **Additive** measured −19.902 dBFS RMS before reopening and −19.898 afterward. The spectral centroid moved from 232.56 to 234.08 Hz.
+- **Spectral** measured −28.604 dBFS RMS before reopening and −28.602 afterward. The spectral centroid moved from 166.94 to 166.05 Hz.
+
+**Additive.** The first attempt failed readback because Logic named the analysis file with `-A.aaz` instead of `-AF.aaz`. The corrected import matched the independently exported file byte for byte. Compared with the formant-on run, only the formant analysis switch changed among the 764 settings. The analysis digest survived reopening.
+
+**Spectral.** The first reopen check refused an external WAV with its analysis inside the project. The corrected reader verified the original WAV path and the project’s `-S.aaz` file against the managed analysis. The fresh export had a different checksum. Conductor reports both and leaves prior analysis equivalence unverified. The bounces passed the [audio checks](#what-the-audio-checks-measure).
+
+These results cover disabled formant analysis on A. Combined analysis and starting a second import from a formant-off source remain outside this check. See [#75](https://github.com/ion-cascade/conductor/issues/75).
+
 ### Switching from Spectral to Additive
 
 An earlier attempt stopped before import because Conductor could not confirm Additive. A diagnostic build saw both the previous menu button and the current row report Additive on selection and Spectral on restoration. The original failure did not recur, so its cause remains uncertain.

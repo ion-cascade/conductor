@@ -27,6 +27,26 @@ struct AlchemyDispatchTests {
         #expect(AlchemyRequest("import_alchemy_audio", params) == nil)
     }
 
+    @Test func formantChoiceRequiresAnalysisAndBoolean() {
+        var params = edit
+        params["source"] = "a"
+        params["path"] = "test.wav"
+        for mode in ["additive", "spectral", "sampler", "granular", "additive_spectral"] {
+            params["mode"] = .string(mode)
+            params["formant_analysis"] = nil
+            #expect(AlchemyRequest("import_alchemy_audio", params) != nil)
+            for enabled in [true, false] {
+                params["formant_analysis"] = .bool(enabled)
+                let request = AlchemyRequest("import_alchemy_audio", params)
+                if ["additive", "spectral"].contains(mode) {
+                    #expect(request?.formantAnalysis == enabled)
+                } else { #expect(request == nil) }
+            }
+            params["formant_analysis"] = "false"
+            #expect(AlchemyRequest("import_alchemy_audio", params) == nil)
+        }
+    }
+
     @Test func controlsInventoryRequiresExplicitReadOnlyOptIn() throws {
         #expect(AlchemyRequest("get_alchemy_state", read)?.includeControls == false)
         var params = read

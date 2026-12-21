@@ -605,6 +605,47 @@ extension AlchemySampleReadbackTests {
         }
     }
 
+    @Test func spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis() throws {
+        try fixture { home, _, exported, _ in
+            let fm = FileManager.default
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-S.aaz")
+            var rows = try patch(source: "~/Music/Tone.wav", zone: zone.path).lines
+            for key in ["SSpOn", "SOn"] {
+                let i = try #require(rows.firstIndex(of: key + " = 0"))
+                rows[i] = key + " = 1"
+            }
+            let start = try #require(rows.firstIndex(of: "SSpOn = 1"))
+            rows.insert("SFmtAOn = 0", at: start)
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            let project = home.appendingPathComponent("External.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            let companion = media.appendingPathComponent("#initA0000-Tone-S.aaz")
+            try native.data.write(to: exported)
+            try analysis().write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, project: project, publishingAnalysisFor: ["a"])
+            let unsaved = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(unsaved.sampleDigest == before.sampleDigest)
+            var fresh = analysis()
+            fresh[fresh.count - 1] ^= 1
+            try fresh.write(to: zone)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            try analysis().write(to: companion)
+            let reopened = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(reopened.needsRetention)
+            #expect(reopened.spectralIdentities["a"]?.packaged == AlchemyLibrary.digest(analysis()))
+            #expect(reopened.spectralIdentities["a"]?.fresh == AlchemyLibrary.digest(fresh))
+            #expect(reopened.sampleDigest != before.sampleDigest)
+            #expect(!Readback.matches(reopened, expected: before.patch, digest: before.sampleDigest, project: project))
+            try analysis("~/Music/Other.wav").write(to: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+        }
+    }
+
     @Test func spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt() throws {
         try fixture { home, original, exported, _ in
             let fm = FileManager.default
@@ -747,6 +788,37 @@ extension AlchemySampleReadbackTests {
             try fm.removeItem(at: package)
             try fm.createSymbolicLink(at: package, withDestinationURL: managed)
             #expect(throws: Readback.Failure.self) { try read() }
+        }
+    }
+
+    @Test func additiveCompanionMustAgreeWithNativeFormantFlag() throws {
+        try fixture { home, _, exported, _ in
+            for suffix in ["-A.aaz", "-AF.aaz"] {
+                let companion = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone" + suffix)
+                try analysis().write(to: companion)
+                let native = try additive(companion)
+                let index = try #require(native.lines.firstIndex(of: "SAdMode = 1"))
+                for flag in ["0", "1", "2"] {
+                    var rows = native.lines
+                    rows.insert("SFmtAOn = " + flag, at: index)
+                    if flag == "2" {
+                        #expect(throws: AlchemyPatch.Failure.self) {
+                            try AlchemyPatch(data: Data(rows.joined(separator: native.newline).utf8))
+                        }
+                        continue
+                    }
+                    let patch = try AlchemyPatch(data: Data(rows.joined(separator: native.newline).utf8))
+                    try patch.data.write(to: exported)
+                    if flag == (suffix == "-A.aaz" ? "0" : "1") {
+                        let observed = try Readback.observe(patch, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+                        #expect(observed.sourceDigests.count == 1)
+                    } else {
+                        #expect(throws: Readback.Failure.self) {
+                            try Readback.observe(patch, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+                        }
+                    }
+                }
+            }
         }
     }
 

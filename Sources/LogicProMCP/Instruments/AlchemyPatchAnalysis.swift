@@ -86,7 +86,7 @@ extension AlchemyPatch {
     /// the analysis asset and the dispatcher binds the input bytes. A project
     /// copy with the same name is not sufficient evidence of that identity.
     func verifiesAdditiveImport(from initial: AlchemyPatch, source: String,
-                                sample: AlchemyLibrary.Sample, project: URL?, spectral: Bool = false, combined: Bool = false) -> Bool {
+                                sample: AlchemyLibrary.Sample, project: URL?, spectral: Bool = false, combined: Bool = false, formant: Bool = true) -> Bool {
         guard initial.acceptsAnalysis(source: source, spectral: spectral, combined: combined),
               let ordinal = Self.sourceIDs.firstIndex(of: source),
               let target = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
@@ -101,7 +101,7 @@ extension AlchemyPatch {
         guard let restored = AdditiveAnalysis.restoringBaseline(
             lines: lines, synth: synth, zone: zone,
             baseline: initial.lines, priorSynth: initial.sections[before], priorZone: initial.sections[before + 1],
-            sample: sample, spectral: spectral, combined: combined
+            sample: sample, spectral: spectral, combined: combined, formant: formant
         ) else { return false }
         // The fingerprint includes all unrecognized records, all neighbors,
         // global settings, routes, and all remaining data on the same source.
@@ -113,7 +113,7 @@ extension AlchemyPatch {
         static func restoringBaseline(
             lines: [String], synth: Section, zone: Section,
             baseline: [String], priorSynth: Section, priorZone: Section,
-            sample: AlchemyLibrary.Sample, spectral: Bool = false, combined: Bool = false
+            sample: AlchemyLibrary.Sample, spectral: Bool = false, combined: Bool = false, formant: Bool = true
         ) -> [String]? {
             guard (1...2).contains(sample.channels), sample.frames > 0,
                   sample.sampleRate.isFinite, sample.sampleRate > 0,
@@ -145,6 +145,7 @@ extension AlchemyPatch {
                 "SAdEP1": "0.5000", "SAdEP2": "0.5000", "SFmtAOn": "1",
                 "GpName": "Group 1", "ZnNum": "1", "GpNum": "1",
             ]
+            expected["SFmtAOn"] = formant ? "1" : "0"
             if combined {
                 expected["SSpOn"] = "1"
                 expected["SSpMode"] = "1"

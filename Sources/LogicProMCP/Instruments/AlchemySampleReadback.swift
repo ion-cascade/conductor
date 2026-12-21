@@ -220,6 +220,7 @@ enum AlchemySampleReadback {
             var analysis = false
             var spectral = false
             var combined = false
+            var formant = true
             var companions = Set<String>()
             var factory = false
             let media = AlchemyFactoryMedia(home: home, decoder: decoder)
@@ -261,6 +262,12 @@ enum AlchemySampleReadback {
                         guard try value("SSpMode") == "1", try value("SFmtAOn") == "1" else { throw Failure.layout }
                     }
                     analysis = spectral || additive
+                    formant = true
+                    if analysis, section.fields["SFmtAOn"] != nil {
+                        let state = try value("SFmtAOn")
+                        guard state == "0" || state == "1" else { throw Failure.layout }
+                        formant = state == "1"
+                    }
                     if analysis {
                         guard zones == 1, !name.isEmpty else { throw Failure.layout }
                     }
@@ -290,7 +297,8 @@ enum AlchemySampleReadback {
                         }
                         let key = AlchemyPatch.sourceIDs[ordinal - 1]
                         var verified = try AlchemyAnalysis(home: home, source: source, key: key, zone: zone,
-                                                          folder: nativeFolder, spectral: spectral, combined: combined, decoder: decoder)
+                                                          folder: nativeFolder, spectral: spectral, combined: combined,
+                                                          formant: formant, decoder: decoder)
                         if targets.contains(key) {
                             guard pending[key] == nil, nativeFolder != nil, targets.count == 1 || !spectral
                             else { throw Failure.layout }
@@ -299,10 +307,15 @@ enum AlchemySampleReadback {
                             // A retained export proves the fresh bytes only. On
                             // subsequent reads, still check the project companion,
                             // its managed original and both decoded WAVs.
-                            if spectral && AlchemySampleReadback.isProjectSample(source, project: project) {
+                            // Logic can retain the external WAV after reopening a
+                            // spectral import without formants. In that layout
+                            // the original analysis still belongs to the project.
+                            let external = spectral && !combined && !formant && verified.predecessor == nil
+                            let linked = try external && hasSpectralCompanion(source, key: key)
+                            if spectral && (linked || AlchemySampleReadback.isProjectSample(source, project: project)) {
                                 guard targets.isEmpty, spectralIdentities[key] == nil else { throw Failure.layout }
                                 let recovered = try consolidated(source, key: key, spectral: true,
-                                                                 combined: combined, observed: verified)
+                                                                 combined: combined, formant: formant, observed: verified)
                                 payloads[key] = AlchemyLibrary.digest(verified.payload)
                                 inputs[key] = [recovered.original.path, recovered.analysis.url.path]
                                 spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
@@ -328,7 +341,7 @@ enum AlchemySampleReadback {
                                 catch Failure.path {
                                     guard !spectral else { throw Failure.path }
                                     let recovered = try consolidated(source, key: key, spectral: false,
-                                                                     combined: combined, observed: verified)
+                                                                     combined: combined, formant: formant, observed: verified)
                                     verified = recovered.analysis
                                     resolved[resolved.count - 1] = recovered.original.path
                                 }
@@ -399,17 +412,30 @@ enum AlchemySampleReadback {
                                spectralIdentities: spectralIdentities, packagedInputs: inputs, spectralPayloads: payloads)
         }
 
+        private func hasSpectralCompanion(_ source: URL, key: String) throws -> Bool {
+            guard let project, project.isFileURL, project.host?.isEmpty != false,
+                  project.pathExtension.lowercased() == "logicx" else { return false }
+            let name = "#init" + key.uppercased() + "0000-" + source.deletingPathExtension().lastPathComponent + "-S.aaz"
+            let url = project.appendingPathComponent("Media/Alchemy Samples").appendingPathComponent(name)
+            var info = stat()
+            if lstat(url.path, &info) == 0 { return true }
+            // Before the first project save, only the managed import exists.
+            // It still has to match the complete observed analysis bytes.
+            guard errno == ENOENT else { throw Failure.path }
+            return false
+        }
+
         // On reopen Logic rewrites the embedded WAV path and re-encodes
         // the analysis. Bind the package to an already published original.
         // A read never creates, replaces or repairs a managed asset.
-        private func consolidated(_ copy: URL, key: String, spectral: Bool, combined: Bool, observed: AlchemyAnalysis)
+        private func consolidated(_ copy: URL, key: String, spectral: Bool, combined: Bool, formant: Bool, observed: AlchemyAnalysis)
             throws -> (original: URL, analysis: AlchemyAnalysis) {
             let packagedWAV = AlchemySampleReadback.isProjectSample(copy, project: project)
             guard let project, project.isFileURL, project.host?.isEmpty != false,
-                  project.pathExtension.lowercased() == "logicx", packagedWAV || !spectral else { throw Failure.path }
+                  project.pathExtension.lowercased() == "logicx", packagedWAV || !spectral || (!combined && !formant && observed.predecessor == nil) else { throw Failure.path }
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
             let suffix = key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent
-                + (combined ? "-ASF.aaz" : spectral ? "-SF.aaz" : "-AF.aaz")
+                + AlchemyAnalysis.suffix(spectral: spectral, combined: combined, formant: formant)
             let bytes: Data
             if spectral {
                 bytes = try decoder.analysisBytes(media.appendingPathComponent("#init" + suffix))

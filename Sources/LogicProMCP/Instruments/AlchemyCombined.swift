@@ -32,7 +32,7 @@ extension AlchemyNative {
 
     /// Use the named Controls file chooser independently of the graphical
     /// editor tab. Never infer a successful import from panel dismissal.
-    func importAnalysis(_ input: AlchemySampleReadback.AdditiveInput, source: String, mode: AnalysisMode) async throws {
+    func importAnalysis(_ input: AlchemySampleReadback.AdditiveInput, source: String, mode: AnalysisMode, formant: Bool? = nil) async throws {
         let sample = input.sample
         let original = try viewTitle()
         guard AlchemyPatch.sourceIDs.contains(source), peers.isEmpty, holdsTarget(), try presetName() == "Manual",
@@ -43,7 +43,7 @@ extension AlchemyNative {
         let controls = CombinedControls(self)
         do {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
-            try await controls.prepare(mode)
+            try await controls.prepare(mode, formant: formant)
             guard AlchemyAnalysisFile.revision(of: sample.url) == revision,
                   try presetName() == "Manual" else { throw Failure.unavailable("combined_input_changed") }
             if source != "a" {
@@ -110,6 +110,7 @@ extension AlchemyNative {
 
     @MainActor final class CombinedControls {
         let native: AlchemyNative
+        private var previousFormant: (enabled: Bool, mode: String)?
         var previousMode: (prior: String, requested: String)?
         var scroll: Double?
         var ax: AXHelpers.Runtime { native.runtime.ax }
@@ -180,6 +181,7 @@ extension AlchemyNative {
             let button: AXUIElement
             let index: Int
             let count: Int
+            let formantIndex: Int?
         }
 
         private func locate(_ name: String, role: String = kAXPopUpButtonRole,
@@ -225,10 +227,10 @@ extension AlchemyNative {
                 guard visible.contains(where: { CFEqual($0, rows[pair.formant]) }),
                       let check = try match(rows[pair.formant], name: formantLabel, role: kAXCheckBoxRole),
                       (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
-                      case .success(.some(true)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
+                      case .success(.some(_)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
                 else { throw Failure.unavailable("combined_requires_formant") }
             }
-            return Location(button: node, index: index, count: rows.count)
+            return Location(button: node, index: index, count: rows.count, formantIndex: formants.first)
         }
 
         func setPhase(from prior: Int, to target: Int) async throws {
@@ -285,16 +287,54 @@ extension AlchemyNative {
             scroll = value
         }
 
-        func prepare(_ requested: AnalysisMode) async throws {
+        func prepare(_ requested: AnalysisMode, formant: Bool?) async throws {
             try rememberScroll()
             let mode = try await locate("Import Mode:", requireFormant: true)
             guard let prior: String = AXHelpers.getAttribute(mode.button, kAXValueAttribute, runtime: ax),
                   ["Additive", "Spectral", "Granular", "Sampler", "Add+Spec"].contains(prior)
             else { throw Failure.unavailable("combined_mode") }
+            if formant == nil, try !formantControl(mode, expecting: prior).1 {
+                throw Failure.unavailable("combined_requires_formant")
+            }
             if prior != requested.rawValue {
                 previousMode = (prior, requested.rawValue)
                 try await choose(mode, name: "Import Mode:", from: prior, to: requested.rawValue)
             }
+            let (_, enabled) = try formantControl(mode, expecting: requested.rawValue)
+            guard let formant else {
+                guard enabled else { throw Failure.unavailable("combined_requires_formant") }
+                return
+            }
+            if enabled != formant {
+                previousFormant = (enabled, requested.rawValue)
+                try await setFormant(mode, mode: requested.rawValue, to: formant)
+            }
+        }
+
+        private func formantControl(_ location: Location, expecting mode: String) throws -> (AXUIElement, Bool) {
+            let current = try table().0
+            guard let index = location.formantIndex,
+                  let rows: [AXUIElement] = AXHelpers.getAttribute(current, kAXRowsAttribute, runtime: ax),
+                  rows.count == location.count, rows.indices.contains(location.index), rows.indices.contains(index),
+                  let popup = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole),
+                  (AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: ax) as String?) == mode,
+                  let check = try match(rows[index], name: "Import Mode Formant:", role: kAXCheckBoxRole),
+                  (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
+                  case .success(.some(let enabled)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
+            else { throw Failure.unavailable("import_formant_unavailable") }
+            return (check, enabled)
+        }
+
+        private func setFormant(_ location: Location, mode: String, to enabled: Bool) async throws {
+            let (check, prior) = try formantControl(location, expecting: mode)
+            if prior == enabled { return }
+            guard native.holdsTarget(), try native.presetName() == "Manual",
+                  OperationTraceContext.claimDeadlineEffect("alchemy_import_formant", rejectTaskCancellationWithoutContext: true)
+            else { throw Failure.unavailable("import_formant_target") }
+            _ = AXHelpers.performAction(check, kAXPressAction, runtime: ax)
+            try await Task.sleep(for: .milliseconds(250))
+            guard try formantControl(location, expecting: mode).1 == enabled
+            else { throw Failure.unavailable("import_formant_unverified") }
         }
 
         func choose(_ name: String, from: String, to: String) async throws {
@@ -358,7 +398,19 @@ extension AlchemyNative {
         }
 
         func restore(_ original: String) async throws {
-            if let previousMode {
+            if let previousFormant {
+                let location = try await locate("Import Mode:", requireFormant: true)
+                try await setFormant(location, mode: previousFormant.mode, to: previousFormant.enabled)
+                if let previousMode {
+                    let current = try table().0
+                    guard let rows: [AXUIElement] = AXHelpers.getAttribute(current, kAXRowsAttribute, runtime: ax),
+                          rows.count == location.count,
+                          let button = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole)
+                    else { throw Failure.unavailable("combined_mode_row_changed") }
+                    let refreshed = Location(button: button, index: location.index, count: rows.count, formantIndex: location.formantIndex)
+                    try await choose(refreshed, name: "Import Mode:", from: previousMode.requested, to: previousMode.prior)
+                }
+            } else if let previousMode {
                 try await choose("Import Mode:", from: previousMode.requested, to: previousMode.prior)
             }
             if let scroll {

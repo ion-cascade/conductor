@@ -16,13 +16,18 @@ struct AlchemyAnalysis {
     let digest: String
     let url: URL
 
+    static func suffix(spectral: Bool, combined: Bool, formant: Bool) -> String {
+        let engine = combined ? "AS" : spectral ? "S" : "A"
+        return "-" + engine + (formant ? "F" : "") + ".aaz"
+    }
+
     init(home: URL, source: URL, key: String, zone: URL, folder: URL?, spectral: Bool = false, combined: Bool = false,
-         decoder: AlchemySampleReadback.Decoder) throws {
+         formant: Bool = true, decoder: AlchemySampleReadback.Decoder) throws {
         let directory = home.appendingPathComponent(Self.components.joined(separator: "/"), isDirectory: true)
         let file = zone.lastPathComponent
         if let folder {
             let prefix = folder.lastPathComponent + key.uppercased() + "0000-"
-            let suffix = combined ? "-ASF.aaz" : spectral ? "-SF.aaz" : "-AF.aaz"
+            let suffix = Self.suffix(spectral: spectral, combined: combined, formant: formant)
             guard file.utf8.starts(with: prefix.utf8), file.hasSuffix(suffix) else { throw Failure.path }
             let stem = String(file.dropFirst(prefix.count).dropLast(suffix.count))
             // A fresh import uses the original filename. After loading a

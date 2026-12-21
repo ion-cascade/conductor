@@ -421,8 +421,15 @@ struct Issue957ParameterContractCensusTests {
                         problems.append("Alchemy accepted simultaneous path and zones")
                     }
                     contexts = [("alone", alone)]
-                    if key != "zones" { contexts.append(("single WAV", beside.filter { $0.key != "zones" })) }
-                    if key != "path" { contexts.append(("zone map", beside.filter { $0.key != "path" })) }
+                    if key == "formant_analysis" {
+                        contexts = [("analysis WAV with required fields", alone.merging(["mode": .string("spectral")]) { _, value in value })]
+                        beside["mode"] = .string("additive")
+                        contexts.append(("analysis WAV", beside.filter { $0.key != "zones" }))
+                    } else {
+                        beside.removeValue(forKey: "formant_analysis")
+                        if key != "zones" { contexts.append(("single WAV", beside.filter { $0.key != "zones" })) }
+                        if key != "path" { contexts.append(("zone map", beside.filter { $0.key != "path" })) }
+                    }
                 }
                 for (label, context) in contexts {
                     var control = context
