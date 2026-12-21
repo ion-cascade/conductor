@@ -298,6 +298,42 @@ struct AlchemyHostTests {
         }
     }
 
+    @MainActor @Test func hostLossDuringTargetResolutionIsNotAnOrdinaryRefusal() async throws {
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/cat")
+        let input = Pipe()
+        child.standardInput = input
+        child.standardOutput = FileHandle.nullDevice
+        try child.run()
+        defer {
+            if child.isRunning {
+                input.fileHandleForWriting.closeFile()
+                child.waitUntilExit()
+            }
+        }
+        let identity = try #require(LogicHostIdentity.read(child.processIdentifier))
+        for exit in [false, true] {
+            let response = await PluginsDispatcher.alchemy(command: "get_alchemy_state",
+                params: ["project_ref": "prj_qa", "target_ref": "trk_qa"],
+                cache: StateCache(), targetRegistry: nil, gate: VerifiedOpGate(),
+                liveTrackNames: nil, traceID: nil, initialHost: {
+                    if exit {
+                        input.fileHandleForWriting.closeFile()
+                        child.waitUntilExit()
+                    }
+                    return identity
+                })
+            let body = try #require(sharedJSONObject(sharedToolText(response)))
+            #expect(body["state"] as? String == "C")
+            #expect(body["write_attempted"] as? Bool == false)
+            #expect((body["reason"] as? String == "logic_host_exited") == exit)
+            if exit {
+                #expect(body["safe_to_retry"] as? Bool == false)
+                #expect(body["ui_restored"] as? Bool == false)
+            }
+        }
+    }
+
     @MainActor @Test func hostExitNeverInvitesReplay() throws {
         for attempted in [true, false] {
             let result = PluginsDispatcher.alchemyHostExit(operation: "plugin.edit_alchemy_patch", attempted: attempted)

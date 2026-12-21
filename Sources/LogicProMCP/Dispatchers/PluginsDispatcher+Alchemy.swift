@@ -168,7 +168,8 @@ extension PluginsDispatcher {
     @MainActor
     static func alchemy(command: String, params: [String: Value], cache: StateCache, targetRegistry: TargetRegistry?,
                         gate: VerifiedOpGate, liveTrackNames: (@Sendable () -> [Int: String]?)?,
-                        traceID: TraceID?) async -> CallTool.Result {
+                        traceID: TraceID?,
+                        initialHost: () -> LogicHostIdentity? = { ProcessUtils.currentHostIdentity() }) async -> CallTool.Result {
         let operation = "plugin." + command
         var observedHost: LogicHostIdentity?
         @MainActor func refuse(_ error: HonestContract.FailureError, _ hint: String, reason: String? = nil,
@@ -203,6 +204,10 @@ extension PluginsDispatcher {
         }
         guard gate.tryAcquire() else { return refuse(.verifiedOpInProgress, "Another verified editor operation is in progress.") }
         defer { gate.release() }
+        // Resolution suspends while validating project and track authority.
+        // Preserve the original process boundary through that suspension,
+        // including the early failure path before a slot is available.
+        observedHost = initialHost()
         let resolved: TargetRefResolver.Resolved
         switch await resolveAlchemyTrack(params, registry: targetRegistry, cache: cache, operation: operation) {
         case .failure(let result):
@@ -216,7 +221,8 @@ extension PluginsDispatcher {
             payload["verified"] = false
             payload["write_attempted"] = false
             payload["operation"] = operation
-            return toolTextResult(ResourceHandlers.encodeJSONObject(payload), isError: true)
+            let response = toolTextResult(ResourceHandlers.encodeJSONObject(payload), isError: true)
+            return finishAlchemyFailure(response, host: observedHost, operation: operation, attempted: false)
         case .success(let value): resolved = value
         }
         guard let reference = resolved.reference, let binding = resolved.binding,
@@ -227,6 +233,9 @@ extension PluginsDispatcher {
         guard let host = physical.runtime.logicProPID().flatMap(LogicHostIdentity.read) else {
             AlchemySession.current = nil
             return refuse(.readbackUnavailable, "Read fresh state when Logic is available.", reason: "instrument_host")
+        }
+        if let original = observedHost, original != host {
+            return refuse(.staleTargetReference, "Read fresh Alchemy state before editing this instrument.")
         }
         observedHost = host
         guard let slot = AlchemySlot.acquire(physical: physical, index: resolved.index, name: binding.descriptor.trackName),

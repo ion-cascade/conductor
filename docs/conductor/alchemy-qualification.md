@@ -1075,6 +1075,12 @@ python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
 
 The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
 
+**Long-session retest with the 33-note fixture.** The same Logic process opened the saved source A patch twice before the [target resolution change](#detecting-a-host-exit) and twice after it, between 7 hours 49 minutes and 7 hours 54 minutes of uptime. Each pair included a project reopen and fresh relay. The test read the 33 notes before opening the editor. Each closing read reused its open editor at 100% zoom.
+
+The first comparison stopped because the new reader exposes 135 additional fields. All 792 earlier values and the original fingerprint matched. We read the retained editor again and compared all 927 fields, four routes and the original fingerprint across both runs. The corrected build refused the previous instrument reference with `stale_target_reference` and no write before a fresh read.
+
+All four bounces retained the expected first 32 pitches in both channels. Their PCM hashes differed. Logic did not abort. These two successful reopens do not establish the cause of the earlier crash and did not exercise large Controls tables. [#80](https://github.com/ion-cascade/conductor/issues/80) remains open.
+
 ### Controls after a layout change
 
 **Delayed reads.** Logic can rebuild its Controls page after a menu selection or slider edit. Before reading those cells again, Conductor checks the row count, the continuous visible range and each requested row. The import mode and formant checkbox must both be visible when read together. The editor skips recentering when the required rows are already inside the page edges. These changes reduce exposure to offscreen cell creation. They do not establish the cause of the earlier crashes.
@@ -1114,6 +1120,10 @@ This session exceeded the previous abort’s uptime. It used a different patch a
 **Process lifetime.** On the Mac mini, a disposable child exited while its process ID was still present. The previous detector reported it as running. The updated detector recognized the exit before the parent collected the child. Both builds recognized the live Logic process. This test isolated a recovery defect without crashing Logic. The cause of the Alchemy abort remains open.
 
 Conductor checks the process ID and start time before acting on the editor. If Logic exits during cleanup, the result reports `logic_host_exited` and `ui_restored: false`. An attempted write remains unverified. Reopen the saved project and read fresh project, track and instrument state before deciding whether to edit again.
+
+**Exit while resolving a track.** A failed project or track lookup could return before Conductor had recorded which Logic process owned the request. Conductor now records the process identity before that lookup and checks it again on failure. A different process cannot take over the operation.
+
+A Mac mini regression used a disposable child process and an unavailable target registry. While the process was alive, the ordinary refusal remained intact. When the process exited immediately after identification, Conductor returned `logic_host_exited` with `write_attempted`, `safe_to_retry` and `ui_restored` all false. The 36 focused dispatch, host and panel checks passed.
 
 **Exit during a refusal.** Conductor records the host before checking the Alchemy slot and checks again after preparing a refusal or an unverified write result. In a Mac mini regression test, a live child process preserved the original refusal. After the child exited, both responses reported the exit and cleared the restoration claim. Only the attempted write retained state B. The test did not force Logic to quit.
 
