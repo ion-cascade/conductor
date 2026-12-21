@@ -1,0 +1,5 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+162,Additive Symmetry A,source.a.additive.symmetry,Additive Symmetry A,0.1721,1721
+163,Additive Symmetry B,source.b.additive.symmetry,Additive Symmetry B,0.2442,2442
+164,Additive Symmetry C,source.c.additive.symmetry,Additive Symmetry C,0.3313,3313
+165,Additive Symmetry D,source.d.additive.symmetry,Additive Symmetry D,0.4034,4034

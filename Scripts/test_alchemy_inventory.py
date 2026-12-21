@@ -42,7 +42,8 @@ class AlchemyInventory(unittest.TestCase):
 
         inventory = table('automation')
         matched = {i for i, row in inventory.items() if row['Observation'] == 'Matching value'}
-        for name, total, added in [('source', 50, 44), ('engine', 52, 48), ('arp', 36, 36), ('analysis', 48, 48)]:
+        for name, total, added in [('source', 50, 44), ('engine', 52, 48), ('arp', 36, 36), ('analysis', 48, 48),
+                                   ('symmetry', 4, 4)]:
             rows = table(name + '-readback')
             self.assertEqual(len(rows), total)
             self.assertEqual(len(rows.keys() - matched), added)
@@ -68,8 +69,6 @@ class AlchemyInventory(unittest.TestCase):
                     self.assertEqual(Decimal(row['Edited value']) * 10000, tick)
             matched.update(rows)
 
-        remaining = [inventory[i]['Candidate patch parameter'] for i in inventory.keys() - matched]
-        self.assertEqual(Counter(k.split('.')[2] for k in remaining),
-                         {'additive': 4})
-        summary = f'{len(matched)} slider matches and {len(remaining)} patch-only observations'
+        self.assertEqual(matched, set(inventory))
+        summary = f'{len(matched)} slider matches'
         self.assertIn(summary, (guide / 'alchemy-qualification.md').read_text(encoding='utf-8'))
