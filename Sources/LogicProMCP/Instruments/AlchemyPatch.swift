@@ -218,6 +218,10 @@ struct AlchemyPatch: Sendable {
                 return
             }
         }
+        if let target = changes["resize_steps"] {
+            self = try resizingSteps(target, changes: changes)
+            return
+        }
         if let routes = changes["routes"] as? [[String: Any]],
            var proposed = try addingFollowers(for: routes) {
             try proposed.apply(changes: changes)

@@ -66,7 +66,7 @@ Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` a
 - **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot.
 - **Sample controls.** Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine.
 - **Effects.** Use the returned ID for an occupied slot. The bank, slot and effect type are part of the ID. Read again if the effect changes.
-- **Arpeggiator and sequencer.** Edit the complete array returned for a pattern or step row. Preserve the number of steps. Use booleans for ties and numbers from 0 to 1 with up to three decimal places for the other rows.
+- **Arpeggiator and sequencer.** Edit the complete array returned for a pattern or step row. Keep the same length unless you [resize the pattern](#change-the-number-of-steps). Use booleans for ties and numbers from 0 to 1 with up to three decimal places for the other rows.
 - **Sample mapping.** Use the returned zone number, for example `source.a.zone.1.low_key` and `source.a.zone.1.high_key`. Key and velocity bounds are integers from 0 to 127. Set both together when moving a range.
 
 Check `choices` for the exact JSON type. For example, `morph.mode` takes a string such as `"3"`. Use booleans for switches. Read `normalized_decimal_places` for each scalar and allow four decimal places for route depths. Conductor refuses extra precision.
@@ -81,6 +81,24 @@ For example, this `changes` object edits four existing steps. First check that t
   "sequencer.1.steps.ties": [false, true, false, false]
 }
 ```
+
+### Change the number of steps
+
+To shorten a 16-step sequencer to four steps, send this `changes` object. It replaces all four rows. Save a copy first if you want to keep the discarded steps.
+
+```json
+{
+  "resize_steps": "sequencer.1.steps",
+  "sequencer.1.steps.values": [1, 0.2, 0.7, 0.1],
+  "sequencer.1.steps.ties": [false, false, false, false],
+  "sequencer.1.steps.lengths": [1, 1, 1, 1],
+  "sequencer.1.steps.swing": [0.5, 0.5, 0.5, 0.5]
+}
+```
+
+For an [arpeggiator pattern](https://support.apple.com/en-ca/guide/logicpro/lgsi80dada26/mac), use a prefix returned in `parameters`, such as `arp.pattern.1`. Include all nine rows with that prefix. They are `ties`, `lengths`, `swing`, `amplitude`, `tune`, `pan`, `mod1`, `mod2` and `strum`. If no rows appear, insert a pattern first and read it back.
+
+Use one target per request. All rows must have the same new length from 1 to 128. For an unchanged length, omit `resize_steps` and send just the rows you want to edit. Check the [resize results](alchemy-qualification.md#step-count-checks) for the lengths tested in Logic.
 
 ### Name and lock performance controls
 

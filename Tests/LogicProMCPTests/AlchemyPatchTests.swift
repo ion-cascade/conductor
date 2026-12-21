@@ -574,6 +574,39 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func resizeStepsRequiresEveryRowAndPreservesHiddenSequence() throws {
+        let rows = ["<seq>", "SeqNStep = 2", "Value = 0.100 0.200 ", "Tie =   0     1     ",
+                    "Length =1.000 0.700 ", "Swing = 0.500 0.500 ", ""]
+        let header = example().replacingOccurrences(of: "AhdNum = 1", with: "AhdNum = 1\r\nSeqNum = 1")
+        var patch = try parse(header + rows.joined(separator: "\r\n") + "<seq>\r\nSeqNStep = 7\r\n")
+        let bank = "sequencer.1.steps"
+        let original = patch.data
+        func resize(_ count: Int) -> [String: Any] {
+            ["resize_steps": bank, bank + ".values": Array(repeating: 0.75, count: count),
+             bank + ".ties": Array(repeating: false, count: count),
+             bank + ".lengths": Array(repeating: 1.0, count: count),
+             bank + ".swing": Array(repeating: 0.5, count: count)]
+        }
+        var invalid = [0, 2, 129].map(resize)
+        for key in resize(4).keys { invalid.append(resize(4).filter { $0.key != key }) }
+        for (id, value) in [("resize_steps", "sequencer.2.steps"), (bank + ".ties", [false]),
+                            ("unknown", 1), (bank + ".values", [1, 1, 1, 2])] as [(String, Any)] {
+            var edit = resize(4)
+            edit[id] = value
+            invalid.append(edit)
+        }
+        for edit in invalid {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: edit) }
+            #expect(patch.data == original)
+        }
+        for count in [128, 1, 4] {
+            try patch.apply(changes: resize(count))
+            #expect(patch.lines.contains("SeqNStep = \(count)"))
+            #expect(patch.lines.contains("SeqNStep = 7"))
+            #expect(patch.fields[bank + ".values"]?.decoded as? [Double] == Array(repeating: 0.75, count: count))
+        }
+    }
+
     @Test func installedWaveIDsRoundTripAndNeverAcceptArbitraryPaths() throws {
         for (asset, count) in [(Patch.Asset.oscillator, 99), (.lfo, 72), (.noise, 13), (.formant, 31), (.window, 8)] {
             #expect(Set(asset.identifiers).count == count)
@@ -1180,7 +1213,40 @@ struct AlchemyPatchTests {
         }
     }
 
-    @Test func independentArpeggiatorBanksRequireCompleteLayout() throws {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_RESIZE"] != nil))
+    func resizedStepsMatchIndependentLogicExports() throws {
+        let directory = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_RESIZE"])
+        func read(_ name: String) throws -> Patch {
+            let file = URL(fileURLWithPath: directory).appendingPathComponent(name + "118.acp")
+            return try Patch(data: Data(contentsOf: file))
+        }
+        var patch = try read("fxpitch")
+        let seq = "sequencer.1.steps."
+        try patch.apply(changes: [
+            seq + "values": [1.0, 0.2, 0.7, 0.1] + Array(repeating: 0.5, count: 12),
+            "routes": [["action": "add", "source": "sequencer.1", "destination": "master.pan", "depth": 0.69] as [String: Any]]
+        ])
+        try patch.apply(changes: [
+            "resize_steps": "sequencer.1.steps", seq + "values": [1.0, 0.2, 0.7, 0.1],
+            seq + "ties": [false, false, false, false], seq + "lengths": [1, 1, 1, 1],
+            seq + "swing": [0.5, 0.5, 0.5, 0.5]
+        ])
+        #expect(try read("shortseq").soundFingerprint == patch.soundFingerprint)
+        try patch.apply(changes: [
+            "insert_pattern": ["pattern": 1, "preset": "Arp/Bouncing.arp"] as [String: Any],
+            "arp.global.mode": 1
+        ])
+        var edit: [String: Any] = ["resize_steps": "arp.pattern.1"]
+        for (key, field) in patch.fields where key.hasPrefix("arp.pattern.1.") {
+            let values = try #require(field.decoded as? [Any])
+            edit[key] = Array(values.prefix(3))
+        }
+        #expect(edit.count == 10)
+        try patch.apply(changes: edit)
+        #expect(try read("shortarp").soundFingerprint == patch.soundFingerprint)
+    }
+
+    private func arpHeader() -> [String] {
         var rows = ["<arp>", "ArpSourc = 0"]
         rows += ["ArpAmp", "ArpPan", "ArpTCrs", "ArpTFine", "ArpSrc"].map { "\($0) = 0.5000" }
         for _ in 0..<5 {
@@ -1188,6 +1254,40 @@ struct AlchemyPatchTests {
                      "ArpSplit", "ArpLatch", "ArpCur"].map { "\($0) = 0.5000" }
             rows += ["ArpSync = 1", "ArpTrig = 0", "ArpQuant = 0"]
         }
+        return rows
+    }
+
+    @Test func resizeStepsChangesOnlyOneExplicitArpeggiatorPattern() throws {
+        var rows = arpHeader()
+        for bank in 1...80 {
+            rows.append("arpNumSteps = 2")
+            if bank != 1 && bank != 80 {
+                rows.append("ArpDefault = 1")
+                continue
+            }
+            rows += ["ArpDefault = 0", "Tie =   0     1     "]
+            rows += ["Length =", "Swing = ", "Amp =   ", "Tune =  ", "Pan =   ", "ArpMod1=", "ArpMod2=", "StrmRat="]
+                .map { $0 + "0.500 0.700 " }
+        }
+        var patch = try parse(example() + rows.joined(separator: "\r\n"))
+        let original = patch.data
+        var edit: [String: Any] = ["resize_steps": "arp.pattern.80", "arp.pattern.80.ties": [true, false, false]]
+        for row in ["lengths", "swing", "amplitude", "tune", "pan", "mod1", "mod2", "strum"] {
+            edit["arp.pattern.80." + row] = [0.1, 0.2, 0.3]
+        }
+        for key in edit.keys {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: edit.filter { $0.key != key }) }
+            #expect(patch.data == original)
+        }
+        try patch.apply(changes: edit)
+        #expect(patch.lines.filter { $0 == "arpNumSteps = 2" }.count == 79)
+        #expect(patch.fields["arp.pattern.1.ties"]?.decoded as? [Bool] == [false, true])
+        #expect(patch.fields["arp.pattern.80.strum"]?.decoded as? [Double] == [0.1, 0.2, 0.3])
+        #expect(patch.fields["arp.pattern.2.strum"] == nil)
+    }
+
+    @Test func independentArpeggiatorBanksRequireCompleteLayout() throws {
+        let rows = arpHeader()
         let text = example() + rows.joined(separator: "\r\n")
         var patch = try parse(text)
         try patch.apply(changes: ["arp.c.rate": 0.125, "arp.d.trigger": true, "arp.global.quantize": 6])

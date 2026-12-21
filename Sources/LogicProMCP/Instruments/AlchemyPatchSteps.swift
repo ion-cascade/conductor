@@ -1,6 +1,39 @@
 import Foundation
 
 extension AlchemyPatch {
+    /// A length change must replace every parallel row in one explicit bank.
+    /// Resolve the count from the first bound row, never an arbitrary file offset.
+    func resizingSteps(_ target: Any, changes: [String: Any]) throws -> Self {
+        let error = Failure.invalidValue("resize_steps")
+        guard let bank = target as? String else { throw error }
+        let arp = bank.hasPrefix("arp.pattern.")
+        let names = arp
+            ? ["ties", "lengths", "swing", "amplitude", "tune", "pan", "mod1", "mod2", "strum"]
+            : ["values", "ties", "lengths", "swing"]
+        let ids = names.map { bank + "." + $0 }
+        guard let first = fields[ids[0]], case let .steps(old, _) = first.kind,
+              let values = changes[ids[0]] as? [Any], (1...128).contains(values.count),
+              old != values.count else { throw error }
+        let marker = first.range.lowerBound - (arp ? 2 : 1)
+        let key = arp ? "arpNumSteps" : "SeqNStep"
+        guard marker >= 0, lines[marker] == "\(key) = \(old)",
+              !arp || lines[marker + 1] == "ArpDefault = 0" else { throw error }
+        var candidate = lines
+        candidate[marker] = "\(key) = \(values.count)"
+        for (offset, id) in ids.enumerated() {
+            guard let field = fields[id], case let .steps(count, ties) = field.kind,
+                  count == old, field.range.lowerBound == first.range.lowerBound + offset,
+                  let value = changes[id] else { throw error }
+            let kind = Kind.steps(count: values.count, ties: ties)
+            candidate[field.range.lowerBound] = field.key + (try kind.encode(value, id: id))
+        }
+        var patch = try Self(data: Data(candidate.joined(separator: newline).utf8))
+        let rest = changes.filter { $0.key != "resize_steps" && !ids.contains($0.key) }
+        if !rest.isEmpty { try patch.apply(changes: rest) }
+        try patch.checkAvailability(changed: Set(ids))
+        return patch
+    }
+
     /// Vector rows have fixed-width prefixes, including significant spaces.
     /// Bind whole rows to preserve timing, step count and neighbouring banks.
     static func bindSteps(_ lines: [String], _ section: Section, into result: inout [String: Field]) throws {

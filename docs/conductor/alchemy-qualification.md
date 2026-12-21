@@ -417,6 +417,18 @@ The XY captions and positions share native keys. Clearing both Y captions left t
 
 Two more renders after the separate-axis edit measured 589.547 and 578.363 Hz without another edit or reopen. The cause of the variation is unresolved. The original factory-load test in the [reopened preset table](#reopened-presets) covers a different operation.
 
+## Step count checks
+
+**Sequencer.** On the [additive patch](#additive-effect-slots), we routed sequencer 1 to master pan at depth 0.69. The first four values were 1, 0.2, 0.7 and 0.1, followed by twelve steps at 0.5. We [shortened all four rows](alchemy.md#change-the-number-of-steps) to retain only the first four steps.
+
+The left channel was 7.2 dB louder than the right between 0.5 and 0.6 seconds in the original bounce. It was 4.6 dB louder in the shorter sequence, where the pan movement repeated every half-second. After reopening and reconnecting, all 864 parameters, routes and samples matched. The eight-second renders of the four-step version had identical PCM.
+
+**Arpeggiator.** We inserted `Arp/Bouncing.arp` in pattern 1, set global mode to 1 and kept the first three steps of all nine rows. With the original 16 steps, amplitude moved from 1 to 0.223 to 1 and then 0.234. With three steps, the fourth beat subdivision returned to 1. From 375 to 500 ms the level rose from −41.85 to −35.97 dBFS RMS with the same MIDI. After reopening and reconnecting, all 873 parameters, routes, samples and the three-step PCM matched.
+
+**Independent exports.** Run `swift test --filter resizedStepsMatchIndependentLogicExports` with `CONDUCTOR_ALCHEMY_RESIZE` set to the directory containing the additive starting patch `fxpitch118.acp`, the reopened sequencer `shortseq118.acp` and the reopened arpeggiator `shortarp118.acp`. This comparison uses the installed Bouncing preset.
+
+**Validation.** Swift tests changed the last of 80 pattern records while preserving the first and all unused patterns. They rejected missing rows, unequal lengths, invalid values and attempts to resize the hidden seven-step record. Tests covered one and 128 steps in memory. The live tests covered 16 to four and 16 to three.
+
 ## Additive effect slots
 
 **Repeatable starting point.** We [enabled additive synthesis](alchemy.md#shape-an-additive-sound) on initialized source A with the oscillator off and level 0.55. We set amplitude, pitch and pan to 0.78, 0.67 and 0.81. The three shapes were Fundamental, Harmonic and Unison. Logic exported `NewAdditiveEffects = 1`. Each eight-second solo bounce used MIDI notes 48, 52 and 55 at velocity 80.
