@@ -72,6 +72,7 @@ final class AlchemyNative {
         do {
             if opened {
                 guard identity.matches(runtime.logicProPID()), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
+                      AlchemyPeer.canOpen(peers, app: app, project: slot.physical.window, target: slot.name, ax: runtime.ax),
                       OperationTraceContext.claimDeadlineEffect("alchemy_open_editor", rejectTaskCancellationWithoutContext: true) else {
                     throw Failure.unavailable("open_editor_authority")
                 }

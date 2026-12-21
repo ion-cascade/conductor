@@ -317,7 +317,22 @@ func alchemyPeerReconciliationRequiresEveryDistinctUnlinkedOwner(fault: String) 
     }
     let previous = editor(30, "Control")
     let peer = try AlchemyPeer(previous, excluding: "Lead", ax: f.runtime.ax)
+    let project = b.element(1)
+    let tip = b.element(70)
+    b.setRole(tip, kAXHelpTagRole)
+    func canOpen(_ windows: [AXUIElement]) -> Bool {
+        b.setAttribute(f.app, kAXWindowsAttribute, windows)
+        return AlchemyPeer.canOpen([peer], app: f.app, project: project, target: "Lead", ax: f.runtime.ax)
+    }
+    #expect(canOpen([project, previous]))
+    #expect(canOpen([tip, previous, project]))
+    #expect(!canOpen([project]))
+    #expect(!canOpen([previous]))
+    #expect(!canOpen([project, previous, f.editor]))
+    #expect(!canOpen([project, previous, previous]))
+    #expect(!canOpen([project, previous, b.element(71)]))
     let next = editor(40, fault == "renamed" ? "Other" : "Control", linked: fault == "linked")
+    #expect(!canOpen([project, next]))
     var editors = [editor(50, fault == "foreign" ? "Other" : "Lead")]
     if fault != "missing" { editors.append(next) }
     if fault == "duplicate" { editors.append(editor(60, "Control")) }

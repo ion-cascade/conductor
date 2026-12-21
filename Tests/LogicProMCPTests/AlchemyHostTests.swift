@@ -102,20 +102,30 @@ struct AlchemyHostTests {
         }
     }
 
-    @Test func closeAfterVerifiedEditOnly() throws {
-        let contract = try #require(OperationRegistry.parameterContracts[.pluginsEditAlchemyPatch])
-        #expect(contract.params["close_editor"] == .enforced(.boolean, .bool(false)))
-        #expect(!contract.required.flatMap { $0 }.contains("close_editor"))
-        var args: [String: Value] = ["project_ref": .string("p"), "target_ref": .string("t"),
-            "instrument_ref": .string("i"), "expected_snapshot": .string("s"),
-            "changes": .object(["master.pan": .double(0.5)])]
-        #expect(AlchemyRequest("edit_alchemy_patch", args)?.close == false)
-        args["close_editor"] = .bool(true)
-        #expect(AlchemyRequest("edit_alchemy_patch", args)?.close == true)
-        args["close_editor"] = .string("yes")
-        #expect(AlchemyRequest("edit_alchemy_patch", args) == nil)
-        args["close_editor"] = nil
-        args["open_editor"] = .bool(true)
-        #expect(AlchemyRequest("edit_alchemy_patch", args) == nil)
+    @Test func closeAfterVerifiedWriteIsOptional() throws {
+        let cases: [(OperationID, String, [String: Value])] = [
+            (.pluginsInitializeAlchemy, "initialize_alchemy", ["confirmed": true]),
+            (.pluginsLoadAlchemyPreset, "load_alchemy_preset", ["preset_id": "acp_fixture"]),
+            (.pluginsEditAlchemyPatch, "edit_alchemy_patch", ["changes": .object(["master.pan": .double(0.5)])]),
+            (.pluginsImportAlchemyAudio, "import_alchemy_audio", ["source": "a", "mode": "sampler", "path": "test.wav"]),
+            (.pluginsSaveAlchemyPatch, "save_alchemy_patch", ["name": "Test"])
+        ]
+        for (id, command, operands) in cases {
+            let contract = try #require(OperationRegistry.parameterContracts[id])
+            #expect(contract.params["close_editor"] == .enforced(.boolean, .bool(false)))
+            #expect(!contract.required.flatMap { $0 }.contains("close_editor"))
+            var args: [String: Value] = ["project_ref": "p", "target_ref": "t",
+                "instrument_ref": "i", "expected_snapshot": "s"]
+            args.merge(operands) { _, value in value }
+            #expect(AlchemyRequest(command, args)?.close == false)
+            args["close_editor"] = .bool(true)
+            #expect(AlchemyRequest(command, args)?.close == true)
+            args["close_editor"] = .string("yes")
+            #expect(AlchemyRequest(command, args) == nil)
+            args["close_editor"] = nil
+            args["open_editor"] = .bool(true)
+            #expect(AlchemyRequest(command, args) == nil)
+        }
+        #expect(AlchemyRequest("list_alchemy_presets", ["close_editor": true]) == nil)
     }
 }

@@ -214,6 +214,7 @@ extension OperationRegistry {
         ]
         params.merge(operands) { binding, _ in binding }
         var groups = params.keys.sorted().filter { !alternatives.contains($0) && !optional.contains($0) }.map { [$0] }
+        params["close_editor"] = .enforced(.boolean, .bool(false))
         if !alternatives.isEmpty { groups.append(alternatives) }
         return .init(params: params, required: groups)
     }
@@ -594,8 +595,7 @@ extension OperationRegistry {
             ]),
             "plugins.edit_alchemy_patch": alchemyWrite([
                 "changes": .enforced(.object, .object(["filter.1.cutoff": .double(0.5)])),
-                "close_editor": .enforced(.boolean, .bool(false)),
-            ], optional: ["close_editor"]),
+            ]),
             "plugins.import_alchemy_audio": alchemyWrite([
                 "path": .enforced(.string, "/Users/producer/Music/Tone.wav"),
                 "source": .enforced(.string, "a"), "mode": .enforced(.string, "granular"),

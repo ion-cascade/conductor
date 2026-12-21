@@ -553,6 +553,18 @@ python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
 
 The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
 
+### Opening and closing the editor
+
+**Before Open.** After checking the selected track, Conductor reads the current windows again. If another editor or dialog appeared, the project changed or a known peer disappeared, the request stops before pressing Open. Simulated windows covered a late editor, an unidentified window, a missing project, a missing or replaced peer and a duplicated peer. A help tag alongside the expected project and peer was accepted.
+
+**After a write.** Use [the final write to close the editor](alchemy.md#finish-and-check-the-result). This avoids another Save A Copy As operation just to close. Keep the editor open during a series of edits.
+
+**Live check.** With Logic running for over four hours on the Mac mini, we tested four separate final writes. Each began with a read that opened and retained the editor. Saving Dimension Vortex as a user patch, initializing, importing a 330 Hz WAV into sampler A and loading the saved patch each passed readback and closed that editor. Each write returned `editor_opened: false`, `editor_closed: true` and `editor_retained: false`. Window visibility changed intentionally.
+
+The sampler read returned 879 parameters and the original WAV digest. Recall recovered all 3,367 parameters, 40 routes, sample identities and the original sound fingerprint. The immediate and reopened solo PCM both matched the original factory bounce exactly. After reconnecting, the first inspection found both tracks. The temporary WAV and user preset were removed after verifying their hashes.
+
+This test finished at about four hours and 19 minutes of host uptime. The earlier abort occurred at about four hours and 50 minutes. The window check narrows the interval in which a second editor could appear. It does not establish the cause of the abort or resolve the separate Controls table failures.
+
 ### Detecting a host exit
 
 **Process lifetime.** On the Mac mini, a disposable child exited while its process ID was still present. The previous detector reported it as running. The updated detector recognized the exit before the parent collected the child. Both builds recognized the live Logic process. This test isolated a recovery defect without crashing Logic. The cause of the Alchemy abort remains open.

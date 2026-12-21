@@ -54,6 +54,17 @@ final class AlchemyPeer {
         for (peer, window) in zip(peers, matches) { peer.window = window }
     }
 
+    /// Selection and transport checks can outlive the initial window list.
+    /// A late editor or dialog invalidates Open, even with a matching title.
+    static func canOpen(_ peers: [AlchemyPeer], app: AXUIElement, project: AXUIElement,
+                        target: String, ax: AXHelpers.Runtime) -> Bool {
+        guard let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: ax),
+              let remaining = try? withoutPeers(peers, in: windows, target: target, ax: ax) else { return false }
+        let visible = remaining.filter { AXHelpers.getRole($0, runtime: ax) != kAXHelpTagRole }
+        return visible.count == 1 && CFEqual(visible[0], project)
+            && AXHelpers.getRole(project, runtime: ax) == kAXWindowRole
+    }
+
     static func withoutPeers(_ peers: [AlchemyPeer], in windows: [AXUIElement], target: String,
                              ax: AXHelpers.Runtime) throws -> [AXUIElement] {
         var remaining = windows

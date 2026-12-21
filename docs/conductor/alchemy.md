@@ -33,7 +33,7 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 
 **Read Logic’s Controls view.** Add `"include_controls": true` to inspect the currently visible rows only. Conductor temporarily switches to Controls if needed, reads up to 64 visible rows without scrolling and restores the editor zoom. It refuses a larger or changing viewport. Check `controls_scope` (`visible_rows`), `controls_total` and `controls_complete` before interpreting a missing row. The native patch parameter read is independent of this view. Each row in `controls_view` contains the label, display value and native control elements when Logic provides them. Row numbers can change when the patch changes. Only IDs in the patch editing contract are valid for writes.
 
-**Use the latest response for every write.** Copy its `instrument_ref` and pass its `snapshot_hash` as `expected_snapshot`. Each successful state read or write replaces the previous binding. Read again after manual edits, switching tracks, reopening the project or reconnecting.
+**Use the latest response for every write.** Copy its `instrument_ref` and pass its `snapshot_hash` as `expected_snapshot`. Each successful state read or write replaces the previous binding. If the editor closed, [read fresh state](#finish-and-check-the-result) before another write. Read again after manual edits, switching tracks, reopening the project or reconnecting.
 
 ## Shape the sound
 
@@ -609,9 +609,25 @@ Logic calls the last two sliders **Center** and **Vowel**. You can edit them tog
 
 ## Finish and check the result
 
-Keep the same editor open between changes. Set `close_editor` to `true` on your final `edit_alchemy_patch` request. Conductor checks the edit before closing the window. If you have finished editing already, call `get_alchemy_state` with the project and track references and `close_editor` set to `true`. Omit `open_editor`.
+Keep the same editor open between changes. On the final write, add `"close_editor": true` to `params`. This works with `initialize_alchemy`, `load_alchemy_preset`, `edit_alchemy_patch`, `import_alchemy_audio` and `save_alchemy_patch`. Conductor verifies the result before closing. For example, to save a new variation and close in one request, use a name you haven’t used before.
 
-Check `editor_closed` before bouncing. Save and reopen the project, reacquire the references and read the patch again. Compare the relevant controls, routes and sample identities. Bounce the same MIDI passage over the same range to hear the difference.
+```json
+{
+  "command": "save_alchemy_patch",
+  "params": {
+    "project_ref": "<current project_ref>",
+    "target_ref": "<selected track_ref>",
+    "instrument_ref": "<latest instrument_ref>",
+    "expected_snapshot": "<latest snapshot_hash>",
+    "name": "Glass Lead 02",
+    "close_editor": true
+  }
+}
+```
+
+If you have finished writing, use `get_alchemy_state` with the project and track references and `close_editor` set to `true`. Omit `open_editor`. Check that the result reports `verified: true` and `editor_closed: true` before bouncing. Closing retires the instrument reference.
+
+Save and reopen the project, reconnect and reacquire the project and track references. [Read the selected sound](#read-the-selected-sound) again. Compare the controls, routes and sample identities. Bounce the same MIDI passage over the same range to hear the difference.
 
 If a result reports State B, Logic may have applied the change. Inspect Logic and read fresh state before deciding what to do. For State C, correct the reported requirement and refresh the binding. After a [connection interruption](remote-bridge.md#check-or-reconnect), never resend the last write automatically.
 

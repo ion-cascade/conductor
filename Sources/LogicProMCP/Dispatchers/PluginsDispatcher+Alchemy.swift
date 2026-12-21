@@ -6,7 +6,7 @@ struct AlchemyRequest {
     static let reads: Set<String> = ["get_alchemy_state", "list_alchemy_presets"]
     private static let extra: [String: Set<String>] = [
         "get_alchemy_state": ["open_editor", "close_editor", "include_controls"], "list_alchemy_presets": ["query", "offset", "limit"],
-        "edit_alchemy_patch": ["changes", "close_editor"], "initialize_alchemy": ["confirmed"],
+        "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
         "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
         "import_alchemy_audio": ["path", "source", "mode", "zones", "formant_analysis"],
     ]
@@ -23,10 +23,11 @@ struct AlchemyRequest {
     var limit = 50
 
     init?(_ command: String, _ params: [String: Value]) {
-        guard let specific = Self.extra[command] else { return nil }
+        guard var specific = Self.extra[command] else { return nil }
         writing = !Self.reads.contains(command)
         var required: Set<String> = command == "list_alchemy_presets" ? [] : ["project_ref", "target_ref"]
         if writing {
+            specific.insert("close_editor")
             required.formUnion(["instrument_ref", "expected_snapshot"])
             required.formUnion(specific.subtracting(["changes", "close_editor", "confirmed", "zones", "formant_analysis"]))
             if command == "import_alchemy_audio", params["zones"] != nil { required.remove("path") }
