@@ -227,17 +227,23 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 20 presets opened, saved, reopened and rendered in Logic. For 19 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 22 presets opened, saved, reopened and rendered in Logic. For 21 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
-**Sample mapping.** Conductor also compares each source’s groups and zones in order, including empty slots. It checks key and velocity ranges, fades, loops, tuning, pan, level and sample boundaries. Older installed files can omit both sample boundaries. The native export must contain them, with zeroes for those older files. Across three native exports, changing 26 group and zone settings one at a time produced 78 mismatches with identical sample paths. Warp and slice markers still require separate verification.
+**Sample mapping.** Conductor also compares each source’s groups and zones in order, including empty slots. It checks key and velocity ranges, fades, loops, tuning, pan, level and sample boundaries. Older installed files can omit both sample boundaries. The native export must contain them, with zeroes for those older files. Across three native exports, changing 26 group and zone settings one at a time produced 78 mismatches with identical sample paths.
+
+**Warp and slice markers.** The 456 indexed files contain 9,962 zones. Of these, 1,199 have more than five markers. In six independent native exports, Logic moved the installed marker list to the slice table and selected four positions for the warp table. They mark the start, loop start, loop end and end. Aquaponics used indices 0, 2, 6 and 8. At The Ruins used 0, 26, 38 and 75.
+
+Conductor checks the marker counts, order, offsets, non-loop times and the link between the two tables. Logic can move loop endpoints onto adjacent sample frames. For presets without a measured sound fingerprint, the absolute times of those two points remain unverified. The two bundled settings already contain both tables.
 
 **Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings and ten other controls one at a time. The control comparison alone caught all 165 changes with the source media unchanged. A separate test changed filter cutoff, which Logic can convert on load. The three sound fingerprints caught those changes.
 
 **Beyond Overdrive Lead.** The first load stopped at `factory_readback_mismatch`. Logic 13.0.1 converted filter 2 resonance from 0 to 1. The independent export and reopened patch agreed on 1. Conductor expects that conversion only for this exact v163 revision with filter type 36 and the measured sound fingerprint. Values of 0 and 0.5 failed the corrected check. All 458 control signatures remained distinct after the correction.
 
-**Repeat the checks on a Mac.** Use Logic’s Save A Copy As command to export the three reference presets as `Another.acp`, `Arp.acp` and `Coal.acp` respectively. Keep companion files alongside them. Set `CONDUCTOR_ALCHEMY_FIXTURES` to that folder’s absolute path. Set `CONDUCTOR_ALCHEMY_GUITAR` to the absolute path of a separate Beyond Overdrive Lead export. From the repository run `swift test --filter installedAlchemy`. The export checks run only when their variables are set. The installed-media audit took 300 seconds in a debug build.
+**At The Ruins.** The first load reached Logic but returned State B. Source A has two values in the stretch field without a modulation count. Conductor now preserves that pair and excludes it from scalar edits. After reconnecting, a fresh read recovered the loaded setting. All 938 controls and the sound fingerprint matched after reopening. The recovery bounces measured −40.327 and −40.507 dBFS RMS. A separate load from an initialized instrument passed native verification.
+
+**Repeat the checks on a Mac.** Use Logic’s Save A Copy As command to export the three reference presets as `Another.acp`, `Arp.acp` and `Coal.acp` respectively. Keep companion files alongside them. Set `CONDUCTOR_ALCHEMY_FIXTURES` to that folder’s absolute path. Set `CONDUCTOR_ALCHEMY_GUITAR` to the absolute path of a separate Beyond Overdrive Lead export. For the longer lists, export Aquaponics and At The Ruins as `aqua118.acp` and `ruins118.acp`. Set `CONDUCTOR_ALCHEMY_MARKERS` to their folder. From the repository run `swift test --filter 'installedAlchemy|alchemyLongMarkerExports|alchemyInstalledMarkerInventory|alchemyMarkerProjection'`. The export checks run only when their variables are set. The installed-media audit took 300 seconds in a debug build.
 
 <!-- results -->
 | Preset | Reopen check |
@@ -256,6 +262,8 @@ For other indexed revisions, Conductor checks the installed file, the sample pat
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
+| **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. |
+| **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. |
 | **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. |
 | **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. |
 | **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. |

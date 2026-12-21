@@ -7,6 +7,7 @@ import Foundation
 struct AlchemyInstalledPreset {
     private typealias Failure = AlchemyLibrary.Failure
     private let controls: [String: [String]]
+    private let markers: AlchemyFactoryMarkers
     private let playback: AlchemyFactoryMap
     private let paths: [String]
     private let media: [String: Data]
@@ -56,6 +57,10 @@ struct AlchemyInstalledPreset {
             "91a4187ea093e7a0a0b80082dd21940696055d66c439b58ce2874ed94d6ad4f7",
         "a2356eda8d1c5139d42ff58fdbed4973b41dd7fbbfb5753b353ab37154f54c50":
             "d307e7cb73d77be80230f5266905fa7dc244ee9ad57389651bebd59d5b4360cc",
+        "6b52a3e95c15839ca29f9e52dd71ed97a18efb742291fc66e1e6e7f0e14a2d0c":
+            "9eab229c83558163fcc7211047173f70ff341a149af203a52a7841d4a1f6364b",
+        "323da251fa98fbf30c080bfff0db59b5738604e19e641b50c4df2826db9ef172":
+            "764eb551a7ac631f537ac6194bacdc673a816740b47950e7d32b8fcea8cc0d9d",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -111,7 +116,9 @@ struct AlchemyInstalledPreset {
               let text = String(data: preset.data, encoding: .utf8) else { throw Failure.invalidPreset }
         self.preset = preset
         expectedSound = Self.measuredSounds[hash]
-        let lines = text.split(whereSeparator: { $0.isNewline }).map(String.init)
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
+        guard let markers = AlchemyFactoryMarkers(lines) else { throw Failure.invalidPreset }
+        self.markers = markers
         guard let playback = AlchemyFactoryMap(lines, installed: true) else { throw Failure.invalidPreset }
         self.playback = playback
         var expected = Self.collect(lines)
@@ -160,7 +167,9 @@ struct AlchemyInstalledPreset {
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         var observed = Self.collect(patch.lines)
         if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
-        return observed == controls && AlchemyFactoryMap(patch.lines, installed: false) == playback
+        guard observed == controls, AlchemyFactoryMap(patch.lines, installed: false) == playback,
+              let native = AlchemyFactoryMarkers(patch.lines) else { return false }
+        return markers.matches(native)
     }
 
     func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {
