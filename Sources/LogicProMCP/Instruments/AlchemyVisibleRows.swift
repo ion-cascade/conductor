@@ -32,7 +32,7 @@ extension AlchemyNative.CombinedControls {
         try await position(value, revealing: row, using: table())
     }
 
-    private func position(_ value: Double, revealing row: AXUIElement?, using context: (AXUIElement, AXUIElement)) async throws {
+    func position(_ value: Double, revealing row: AXUIElement?, using context: (AXUIElement, AXUIElement)) async throws {
         let (retained, bar) = context
         let key = "AXMakeScreenRectVisible"
         func frame(_ node: AXUIElement) -> CGRect? {
@@ -86,11 +86,12 @@ extension AlchemyNative.CombinedControls {
     /// Requesting AXChildren of an offscreen cell can force AppKit to
     /// materialize a SwiftUI row. Page the table itself and require a
     /// continuous sequence of visible row identities. Never guess an index.
-    func visitVisible(_ retained: AXUIElement, _ rows: [AXUIElement], _ range: Range<Int>,
+    func visitVisible(_ context: (AXUIElement, AXUIElement), _ rows: [AXUIElement], _ range: Range<Int>,
                       visit: (Int, AXUIElement) throws -> Void) async throws {
         guard !range.isEmpty, range.lowerBound >= 0, range.upperBound <= rows.count else {
             throw AlchemyNative.Failure.unavailable("controls_range")
         }
+        let retained = context.0
         func visible() throws -> [AXUIElement] {
             guard let page: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
                   !page.isEmpty, page.count <= rows.count else {
@@ -98,8 +99,6 @@ extension AlchemyNative.CombinedControls {
             }
             return page
         }
-        let context = try table()
-        guard CFEqual(context.0, retained) else { throw AlchemyNative.Failure.unavailable("controls_table_changed") }
         var next = range.lowerBound
         var count = try visible().count
         while next < range.upperBound {
@@ -127,7 +126,7 @@ extension AlchemyNative.CombinedControls {
                 throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
             }
         }
-        guard CFEqual(try table().0, retained),
+        guard try matchesContext(context),
               let final: [AXUIElement] = AXHelpers.getAttribute(retained, kAXRowsAttribute, runtime: ax),
               rows.count == final.count, zip(rows, final).allSatisfy({ CFEqual($0, $1) }) else {
             throw AlchemyNative.Failure.unavailable("controls_rows_changed")

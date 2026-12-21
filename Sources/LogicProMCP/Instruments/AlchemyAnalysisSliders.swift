@@ -72,7 +72,8 @@ extension AlchemyNative.CombinedControls {
     /// Resolve all labels and prior values before the first write. Retain row
     /// identities only. SwiftUI recreates slider children as they scroll.
     func applySliders(_ changes: [AlchemyPatch.AnalysisSlider]) async throws {
-        let (retained, _) = try table()
+        let context = try table()
+        let retained = context.0
         let labels = Set(changes.map(\.label))
         guard !changes.isEmpty, labels.count == changes.count,
               let rows: [AXUIElement] = AXHelpers.getAttribute(retained, kAXRowsAttribute, runtime: ax),
@@ -87,7 +88,7 @@ extension AlchemyNative.CombinedControls {
             else { throw AlchemyNative.Failure.unavailable("analysis_slider_changed") }
             return slider
         }
-        try await visitVisible(retained, rows, AlchemyNative.analysisSourceRows(rows.indices)) { index, row in
+        try await visitVisible(context, rows, AlchemyNative.analysisSourceRows(rows.indices)) { index, row in
             let cells = try native.children(row)
             guard cells.count == 1, let first = try native.children(cells[0]).first else {
                 throw AlchemyNative.Failure.unavailable("analysis_cell")
@@ -106,7 +107,7 @@ extension AlchemyNative.CombinedControls {
                   !page.isEmpty else { throw AlchemyNative.Failure.unavailable("analysis_viewport") }
             let span = Double(max(1, rows.count - page.count))
             if !page.dropFirst().dropLast().contains(where: { CFEqual($0, rows[index]) }) {
-                try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)), revealing: rows[index])
+                try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)), revealing: rows[index], using: context)
             }
             guard CFEqual(try table().0, retained),
                   let visible: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),

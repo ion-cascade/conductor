@@ -152,7 +152,10 @@ extension AlchemyNative {
         func match(_ row: AXUIElement, name: String, role: String) throws -> AXUIElement? {
             let cells = try native.children(row)
             guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
-            let nodes = try native.children(cells[0])
+            return matchNodes(try native.children(cells[0]), name: name, role: role)
+        }
+
+        private func matchNodes(_ nodes: [AXUIElement], name: String, role: String) -> AXUIElement? {
             guard nodes.count == (role == kAXSliderRole ? 3 : 2),
                   (AXHelpers.getAttribute(nodes[0], kAXValueAttribute, runtime: ax) as String?) == name,
                   AXHelpers.getRole(nodes[0], runtime: ax) == kAXStaticTextRole,
@@ -170,7 +173,8 @@ extension AlchemyNative {
 
         func control(_ name: String, role: String = kAXPopUpButtonRole,
                      requireFormant: Bool = false) async throws -> AXUIElement {
-            let (table, _) = try table()
+            let context = try table()
+            let table = context.0
             guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
                   (1...2048).contains(rows.count) else { throw Failure.unavailable("combined_rows") }
             // Initialized patches expose source switches and VA sliders before the import
@@ -179,9 +183,12 @@ extension AlchemyNative {
             var formants = [Int]()
             let formantLabel = "Import Mode Formant:"
             let candidates = AlchemyNative.analysisRows(rows.indices, label: name)
-            try await visitVisible(table, rows, candidates) { index, row in
-                if try self.match(row, name: name, role: role) != nil { hits.append(index) }
-                if requireFormant, try self.match(row, name: formantLabel, role: kAXCheckBoxRole) != nil {
+            try await visitVisible(context, rows, candidates) { index, row in
+                let cells = try native.children(row)
+                guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
+                let nodes = try native.children(cells[0])
+                if matchNodes(nodes, name: name, role: role) != nil { hits.append(index) }
+                if requireFormant, matchNodes(nodes, name: formantLabel, role: kAXCheckBoxRole) != nil {
                     formants.append(index)
                 }
             }
@@ -192,7 +199,7 @@ extension AlchemyNative {
                   !shown.isEmpty, shown.count <= rows.count else { throw Failure.unavailable("combined_viewport") }
             let span = Double(max(1, rows.count - shown.count))
             let center = (Double(index) - Double(shown.count - 1) / 2) / span
-            try await position(min(1, max(0, center)), revealing: rows[index])
+            try await position(min(1, max(0, center)), revealing: rows[index], using: context)
             guard CFEqual(try self.table().0, table),
                   let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   visible.contains(where: { CFEqual($0, rows[index]) }),
