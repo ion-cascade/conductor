@@ -141,7 +141,10 @@ struct ProjectLogic13Bounce {
                 holdsProject()
             })
             saveWriter = writer
-            try await writer.saveOpenedPanel(panel, to: destination, stage: &saveStage, pcmBounce: true) {
+            var completed: String?
+            try await writer.saveOpenedPanel(panel, to: destination, stage: &saveStage, afterCommit: {
+                completed = await self.completedFile(destination, settings: settings)
+            }) {
                 guard self.holdsProject(), self.focused(panel), self.text(panel, kAXTitleAttribute) == self.title, destinationAvailable(),
                       OperationTraceContext.claimDeadlineEffect("pcm_bounce_save") else {
                     throw Failure.unavailable("bounce_commit_scope")
@@ -149,7 +152,7 @@ struct ProjectLogic13Bounce {
                 fired = true
             }
             owned = nil
-            guard let output = await completedFile(destination, settings: settings) else {
+            guard let output = completed, await completedFile(destination, settings: settings) == output else {
                 throw Failure.unavailable("bounce_file_missing_incomplete_or_wrong_settings")
             }
             return .success(output, observedRange: settings.range)
