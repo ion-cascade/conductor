@@ -118,9 +118,29 @@ With the same MIDI notes, the eight-second stereo bounces measured −16.986 dBF
 
 Muting B changed only its enable switch. Its bounce matched the reopened A-only reference at −20.028 dBFS RMS and 130 Hz. Enabling B restored the exact reopened snapshot.
 
-We saved the pair as a custom preset, initialized Alchemy and loaded the preset by ID in the same project. After another save, reopen and reconnect, the snapshot, routes and both sets of analysis checksums matched the first reopened pair. The restored, saved, recalled and reopened renders all measured −17.145 dBFS RMS at 130 Hz. Their PCM differed. Mixed formant settings remain unverified.
+We saved the pair as a custom preset, initialized Alchemy and loaded the preset by ID in the same project. After another save, reopen and reconnect, the snapshot, routes and both sets of analysis checksums matched the first reopened pair. The restored, saved, recalled and reopened renders all measured −17.145 dBFS RMS at 130 Hz. Their PCM differed.
 
 **Transfer to a second project.** We moved the preset with its macOS verification attribute intact. The preset ID changed despite an unchanged file checksum. We listed the preset again and used the current ID to load it into an initialized instrument in a separate project on the same Mac. The snapshot, both pairs of checksums, all 773 settings and routes matched before and after reopening and reconnecting. Both destination bounces measured −17.145 dBFS RMS at 130 Hz with different PCM.
+
+### Mixed formant settings on two combined sources
+
+Logic kept both WAVs outside the project and stored a named analysis for each source inside it. With formants off for A and on for B, the first read after reopening stopped at `alchemy_sample_path` before writing. Conductor now looks up each source’s analysis using its own formant setting. Reconnecting to the same open project recovered the pair without another import.
+
+Both combinations retained all 773 settings, routes and packaged analysis checksums after reopening and reconnecting. The fresh exports differed from the packaged originals. Muting B changed only its enable switch. Restoring B and recalling the saved preset by ID after initialization both reproduced the reopened snapshot and source identities.
+
+The column headings describe formant analysis on each source. Each column shows seven eight-second bounces in dBFS RMS. All used the same verified MIDI and peaked at 130 Hz. PCM differed even where the levels matched.
+
+| Bounce | A off, B on | A on, B off |
+| --- | ---: | ---: |
+| A alone | −20.032 | −20.731 |
+| Both sources | −17.340 | −17.386 |
+| Reopened | −17.477 | −17.543 |
+| B muted | −20.028 | −20.730 |
+| B restored | −17.476 | −17.543 |
+| Preset saved | −17.477 | −17.543 |
+| Preset recalled | −17.476 | −17.543 |
+
+On cleanup after the first test, Logic reported no keyboard focus. Conductor refused the Solo shortcut. Both tests cleared Solo using the track’s native checkbox and verified its state before closing the disposable project.
 
 ### Two additive layers without formants
 

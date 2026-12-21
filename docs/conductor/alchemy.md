@@ -265,7 +265,13 @@ The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysi
 
 Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier attempt to rebuild two sources through the Controls table. The current paired recall uses Logic’s native Load command. Creating a pair still uses the Controls table.
 
-**Create and save the pair.** Use the same formant setting on A and B. For [two combined sources without formants](alchemy-qualification.md#two-combined-sources-without-formants), pass `"formant_analysis": false` on each import. Mixed settings have not been verified. Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import the second WAV on B with the same mode. Finish both imports before editing. Keep both original WAVs and their managed analyses. Save the Logic project. A preset saved before reopening uses the same-project workflow below. For a different project, save a new preset after reopening.
+**Create and save the pair.** Choose formant analysis separately for A and B.
+
+1. Start from Initialize. Import a WAV on A with `"mode": "additive_spectral"`.
+2. Use the returned reference and snapshot to import a second WAV on B with the same mode. To [mix the two settings](alchemy-qualification.md#mixed-formant-settings-on-two-combined-sources), pass `"formant_analysis": false` on A and `"formant_analysis": true` on B, or reverse them. To [disable formant analysis on both](alchemy-qualification.md#two-combined-sources-without-formants), pass `false` on each import.
+3. Finish both imports before editing. Keep both original WAVs and their managed analyses. Save the Logic project.
+
+A preset saved before reopening uses the same-project workflow below. For a different project, save a new preset after reopening.
 
 **Move a variation to another project on the same Mac**
 
