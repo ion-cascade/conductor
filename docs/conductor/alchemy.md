@@ -459,6 +459,45 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 **After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
 
+### Play a sample on release
+
+Use this when you want one sound on key press and a different sound on key release. For example, a piano note can have a separate damper noise. [Apple’s group controls](https://support.apple.com/en-ae/guide/logicpro/lgsi2edd350a/mac) describe the two triggers.
+
+Start with an active Sampler source and two populated zones. In this example zone 1 covers notes 44–51, zone 2 covers 52–60 and both respond to velocity 80. First read `get_alchemy_state` and save the current values for undo. Check for `source.a.group.1.trigger` and the two zone assignments. The group numbers in the parameter names start at **1**. Logic stores the zone’s `group_index` starting at **0**.
+
+Send these `changes` to `edit_alchemy_patch`. The second zone moves to group 2 and extends down to note 44 so it can respond to the same note as the attack sample.
+
+```json
+{
+  "split_group": "a",
+  "source.a.group.1.name": "Attack",
+  "source.a.group.1.fade_seconds": 0.1,
+  "source.a.group.1.polyphony": 1,
+  "source.a.group.2.name": "Release",
+  "source.a.group.2.trigger": 2,
+  "source.a.zone.2.group_index": 1,
+  "source.a.zone.2.key": 48,
+  "source.a.zone.2.low_key": 44
+}
+```
+
+Play note 48 at velocity 80, hold it and listen as you let go. Notes that only fall inside the release zone have no attack. For the [Mac mini example](alchemy-qualification.md#sample-group-triggers), the first note lasts four seconds.
+
+**Undo the example** with the latest instrument reference and snapshot. Merging moves all zones back to group 1 and removes group 2. Substitute your saved values if you started with a different map.
+
+```json
+{
+  "merge_groups": "a",
+  "source.a.group.1.name": "Group",
+  "source.a.group.1.fade_seconds": 0,
+  "source.a.group.1.polyphony": 0,
+  "source.a.zone.2.key": 55,
+  "source.a.zone.2.low_key": 52
+}
+```
+
+Conductor supports one or two groups with an unconditional start rule. Use trigger 1 for attack and 2 for release. The available fade settings are 0 and 0.1 seconds. Polyphony 1 limits the group to one voice and 0 restores the original setting on this map. Assign at least one zone to each group. Each release zone needs an attack zone with overlapping key and velocity ranges. Maps with round robin or conditional start rules keep their existing group settings.
+
 ### Loop sample zones
 
 To play a sample once, find the populated zone in `get_alchemy_state` and send this `changes` object to `edit_alchemy_patch`.

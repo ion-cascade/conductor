@@ -436,6 +436,20 @@ With both values at zero the first and reopened bounces had identical PCM. The i
 
 Set `CONDUCTOR_ALCHEMY_GRAINS` to a directory containing the previous and fresh factory exports (`mud118.acp` and `wetmud118.acp`) plus the reopened edit (`mudboth118.acp`). Run `swift test --filter granularTimingAndPanMatchIndependentExports` with the reference library installed.
 
+## Sample group triggers
+
+**What changed.** The [two-group example](alchemy.md#play-a-sample-on-release) uses a different sample for key release. The 456 installed files supplied 2,090 group rows, all with trigger 1, zero fade and polyphony 0. We tested another configuration in a disposable project. The reference was a separately prepared patch loaded into Logic and exported again. We could not identify the individual group menus through Accessibility.
+
+**Playback.** Three notes played at velocity 80 and 120 BPM. Note 48 ended at four seconds, followed by notes 52 and 55. Only the first note fell inside both zones. With the release zone muted, the first difference from the full stereo render occurred at frame 191,985 and the last at frame 213,665. That puts the difference between 3.9997 and 4.4514 seconds at 48 kHz. The later notes did not trigger the release sample alone. Changing only the attack group fade from 0.1 to 0 changed 16,316 frames between frames 192,100 and 213,395.
+
+**Reopen and reconnect.** A merge with the original key ranges restored the original PCM. Splitting the map through MCP reproduced the reference sound fingerprint and PCM. Reopening and reconnecting issued fresh project, track and instrument references. All 972 parameters, four routes, sample identities, the sound fingerprint and the eight-second stereo PCM matched.
+
+**Refusals.** An exploratory patch with only a release group produced a silent bounce. That failed export remains excluded. An earlier hand-built pair omitted a start rule and Logic wrote a zero count. Conductor leaves that layout untouched. With the corrected map, requesting two release groups failed before a write. A second native read matched the prior patch. The Swift tests also reject disjoint key ranges, empty groups, malformed layouts and conditional start rules.
+
+**Limits.** These checks cover the paired trigger behaviour and the stored polyphony setting. The three notes are sequential and do not test voice stealing. The group fields stay unavailable on round robin maps. Group edits require Sampler mode. The controls are separate from the zone loop crossfade.
+
+**Repeat the checks.** Set `CONDUCTOR_ALCHEMY_GROUPS` to the folder with the independent original and two-group exports named `grpbase118.acp` and `grpvalid118out.acp`. Run `swift test --filter AlchemySampleGroupTests`. For the bounces, run `python3 Scripts/check-alchemy-groups.py` with the seven stereo PCM24 WAVs in order — original, merged, independent two-group reference, MCP split, reopened split, muted release and final undo.
+
 ## Sample loop points
 
 **Moving both points.** On a disposable copy of the [two-zone sampler](#sample-zone-loops), we moved the first loop from 1.0–1.4923076629638672 seconds to [0.5–1.125 seconds](alchemy.md#move-a-sample-loop). Logic’s independent export retained both times in its warp and slice tables. The edit and reopened bounce matched byte for byte. The earlier request with the end before the start was refused before writing. A fresh read showed no changes to either zone.
@@ -711,9 +725,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,477 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,501 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 31 varied by occurrence and 200 had no direct binding. **138 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include group triggers and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 36 varied by occurrence and 195 had no direct binding. **133 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and the conditions that start a group. A missing direct binding does not establish that Logic offers an editable control for that key.
 
 The other 62 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 35 have specific roles.
 
@@ -724,7 +738,7 @@ The other 62 keys without direct bindings include ten general metadata keys, fou
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,092 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,161 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

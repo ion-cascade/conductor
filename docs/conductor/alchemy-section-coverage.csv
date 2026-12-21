@@ -461,11 +461,11 @@ seq,SeqTrig,12,8,Varies by occurrence
 seq,Swing,12,8,Varies by occurrence
 seq,Tie,12,8,Varies by occurrence
 seq,Value,12,8,Varies by occurrence
-source,GpFadTim,0,32,Review
-source,GpName,0,32,Review
+source,GpFadTim,13,19,Varies by occurrence
+source,GpName,13,19,Varies by occurrence
 source,GpNum,0,32,Structure
-source,GpPoly,0,32,Review
-source,GpTrig,0,32,Review
+source,GpPoly,13,19,Varies by occurrence
+source,GpTrig,13,19,Varies by occurrence
 source,SAEfxRot,0,32,Review
 source,SAdAmp,32,0,Direct
 source,SAdAmpS,32,0,Direct
@@ -616,7 +616,7 @@ zone,ZnFadeL,17,19,Varies by occurrence
 zone,ZnFadeR,17,19,Varies by occurrence
 zone,ZnFadeT,17,19,Varies by occurrence
 zone,ZnFile,0,36,File reference
-zone,ZnGroup,0,36,Review
+zone,ZnGroup,17,19,Varies by occurrence
 zone,ZnHiKey,17,19,Varies by occurrence
 zone,ZnHiVel,17,19,Varies by occurrence
 zone,ZnKey,17,19,Varies by occurrence

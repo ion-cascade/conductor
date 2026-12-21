@@ -220,6 +220,14 @@ struct AlchemyPatch: Sendable {
     /// edit onto another source, snapshot or control.
     mutating func apply(changes: [String: Any]) throws {
         guard (1...128).contains(changes.count) else { throw Failure.invalidValue("changes") }
+        for name in ["split_group", "merge_groups"] where changes[name] != nil {
+            guard let source = changes[name] as? String,
+                  changes["split_group"] == nil || changes["merge_groups"] == nil else {
+                throw Failure.invalidValue(name)
+            }
+            self = try regroup(source, split: name == "split_group", changes: changes.filter { $0.key != name })
+            return
+        }
         if let value = changes["insert_modulators"] {
             var proposed = try growingModulators(value)
             let rest = changes.filter { $0.key != "insert_modulators" }

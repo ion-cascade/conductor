@@ -21,7 +21,7 @@ extension AlchemyPatch {
         let spectralFlags = sections.filter { $0.kind == "extensions" }.flatMap { $0.fields["LegacySpectralFX"] ?? [] }
         let modernSpectral = spectralFlags.count == 1 && lines[spectralFlags[0]] == "LegacySpectralFX = 0"
         var zone = 0
-        for section in sections {
+        for (position, section) in sections.enumerated() {
             func add(_ id: String, _ key: String, _ kind: Kind = .normalized(4),
                      route: Bool = false, index: Int = 0, count: Int = 1) throws {
                 guard let positions = section.fields[key], positions.count == count,
@@ -134,6 +134,10 @@ extension AlchemyPatch {
                 zone = 0
                 sourceID = sourceIDs[section.ordinal - 1]
                 let prefix = "source." + sourceIDs[section.ordinal - 1] + "."
+                let zones = sections[(position + 1)...].prefix { $0.kind == "zone" }
+                if let groups = SampleGroups(lines, section, zones: zones) {
+                    try groups.bind(lines, prefix: prefix, into: &result)
+                }
                 for (id, key) in [
                     ("enabled", "SOn"), ("oscillator.enabled", "SVAOn"), ("noise.enabled", "SNsOn"),
                     ("additive.enabled", "SAdOn"), ("granular.enabled", "SGrOn"),
@@ -413,6 +417,14 @@ extension AlchemyPatch {
     /// engines and edits that would assume a sample had already been imported.
     func checkAvailability(changed: Set<String>) throws {
         try checkFilterFat(changed)
+        for source in Self.sourceIDs {
+            let base = "source." + source + "."
+            let release = (1...2).contains { fields[base + "group.\($0).trigger"]?.text == "2" }
+            if changed.contains(where: { $0.hasPrefix(base + "group.") ||
+                ($0.hasPrefix(base + "zone.") && ($0.hasSuffix(".group_index") || release)) }) {
+                try validateSampleGroups(source)
+            }
+        }
         // Logic snaps the active bank to one of sixteen patterns on load.
         // Preserve legacy inactive values until edited or selected.
         let selected = fields["arp.source"].flatMap { Int($0.text) }
