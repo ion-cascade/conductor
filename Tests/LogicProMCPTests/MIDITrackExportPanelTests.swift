@@ -374,3 +374,33 @@ func midiExportPanelChecksCustodyBeforeCleaningUpGoToFolder(fault: String) async
     #expect((b.attributeValue(fixture.app, "escapes") as? Int ?? 0) == expected)
     #expect(!FileManager.default.fileExists(atPath: temporary.fileURL.path))
 }
+
+@MainActor @Test(arguments: ["normal", "lost", "cancelled"])
+func pcmBounceSettlesOnceAndStillRequiresProjectCustody(outcome: String) async throws {
+    let temporary = try ExportTemporaryFiles.temporaryExportFile()
+    defer { ExportTemporaryFiles.cleanupTemporaryExportFile(temporary) }
+    let f = MIDIExportPanelFixture(destination: temporary.fileURL, fault: "preexisting")
+    f.builder.setAttribute(f.app, kAXFocusedWindowAttribute as String, f.panel)
+    var settled = 0
+    var permitted = true
+    let writer = MIDITrackExportPanel(window: f.window, document: "file:///fixture.logicx/",
+        runtime: f.runtime, keyboard: f.keyboard, permittingAction: { permitted }, sleep: { delay in
+            guard f.savePresses == 1 else { return }
+            #expect(delay == 250_000_000)
+            settled += 1
+            if outcome == "lost" { permitted = false }
+            if outcome == "cancelled" { throw CancellationError() }
+        })
+    var stage = ""
+    do {
+        try await writer.saveOpenedPanel(f.panel, to: temporary.fileURL, stage: &stage, pcmBounce: true)
+        #expect(outcome == "normal")
+    } catch is CancellationError {
+        #expect(outcome == "cancelled")
+    } catch {
+        #expect(outcome == "lost")
+        #expect(error as? MIDITrackExportPanel.Failure == .unavailable("project_custody_lost"))
+    }
+    #expect(stage == "save_panel_closed")
+    #expect(settled == 1 && f.savePresses == 1 && f.cancelPresses == 0)
+}

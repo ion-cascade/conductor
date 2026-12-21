@@ -141,7 +141,7 @@ struct ProjectLogic13Bounce {
                 holdsProject()
             })
             saveWriter = writer
-            try await writer.saveOpenedPanel(panel, to: destination, stage: &saveStage) {
+            try await writer.saveOpenedPanel(panel, to: destination, stage: &saveStage, pcmBounce: true) {
                 guard self.holdsProject(), self.focused(panel), self.text(panel, kAXTitleAttribute) == self.title, destinationAvailable(),
                       OperationTraceContext.claimDeadlineEffect("pcm_bounce_save") else {
                     throw Failure.unavailable("bounce_commit_scope")

@@ -146,6 +146,7 @@ final class MIDITrackExportPanel {
     /// The producer owns the operation that acquired the panel and the file evidence.
     func saveOpenedPanel(
         _ panel: AXUIElement, to destination: URL, stage: inout String,
+        pcmBounce: Bool = false,
         beforeCommit: @escaping @MainActor () throws -> Void = {}
     ) async throws {
         let app = try currentApp()
@@ -216,6 +217,10 @@ final class MIDITrackExportPanel {
             try beforeCommit()
         })
         stage = "save_panel_closed"
+        // Logic transfers focus from Save to its bounce progress window.
+        // Let that transition settle before sampling keyboard ownership.
+        // Never retry Save or disregard a failed custody observation.
+        if pcmBounce { try await sleep(250_000_000) }
         _ = try await wait("save_panel_closed") {
             let current = try self.windows(app)
             return current.contains(where: { CFEqual($0, panel) }) ? nil : self.window
