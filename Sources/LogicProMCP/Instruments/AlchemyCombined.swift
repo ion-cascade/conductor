@@ -173,6 +173,17 @@ extension AlchemyNative {
 
         func control(_ name: String, role: String = kAXPopUpButtonRole,
                      requireFormant: Bool = false) async throws -> AXUIElement {
+            try await locate(name, role: role, requireFormant: requireFormant).button
+        }
+
+        private struct Location {
+            let button: AXUIElement
+            let index: Int
+            let count: Int
+        }
+
+        private func locate(_ name: String, role: String = kAXPopUpButtonRole,
+                            requireFormant: Bool = false) async throws -> Location {
             let context = try table()
             let table = context.0
             guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
@@ -217,7 +228,7 @@ extension AlchemyNative {
                       case .success(.some(true)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
                 else { throw Failure.unavailable("combined_requires_formant") }
             }
-            return node
+            return Location(button: node, index: index, count: rows.count)
         }
 
         func setPhase(from prior: Int, to target: Int) async throws {
@@ -276,8 +287,8 @@ extension AlchemyNative {
 
         func prepare(_ requested: AnalysisMode) async throws {
             try rememberScroll()
-            let mode = try await control("Import Mode:", requireFormant: true)
-            guard let prior: String = AXHelpers.getAttribute(mode, kAXValueAttribute, runtime: ax),
+            let mode = try await locate("Import Mode:", requireFormant: true)
+            guard let prior: String = AXHelpers.getAttribute(mode.button, kAXValueAttribute, runtime: ax),
                   ["Additive", "Spectral", "Granular", "Sampler", "Add+Spec"].contains(prior)
             else { throw Failure.unavailable("combined_mode") }
             if prior != requested.rawValue {
@@ -287,13 +298,14 @@ extension AlchemyNative {
         }
 
         func choose(_ name: String, from: String, to: String) async throws {
-            let button = try await control(name)
-            try await choose(button, name: name, from: from, to: to)
+            let location = try await locate(name)
+            try await choose(location, name: name, from: from, to: to)
         }
 
         // The mode menu has just been resolved by its unique visible label.
         // Reuse it only within this synchronous preflight, never across a view change.
-        private func choose(_ button: AXUIElement, name: String, from: String, to: String) async throws {
+        private func choose(_ location: Location, name: String, from: String, to: String) async throws {
+            let button = location.button
             guard (AXHelpers.getAttribute(button, kAXValueAttribute, runtime: ax) as String?) == from,
                   try native.children(button).isEmpty, native.holdsTarget(),
                   OperationTraceContext.claimDeadlineEffect("alchemy_import_menu", rejectTaskCancellationWithoutContext: true)
@@ -316,10 +328,33 @@ extension AlchemyNative {
             }
             _ = AXHelpers.performAction(item, kAXPressAction, runtime: ax)
             if name == "Import Mode:" {
-                try await Task.sleep(for: .milliseconds(160))
-                guard native.holdsTarget(), (AXHelpers.getAttribute(button, kAXValueAttribute, runtime: ax) as String?) == to
-                else { throw Failure.unavailable("combined_mode_unverified") }
+                // Reacquire only the previously identified row. Never scroll the
+                // bank or press the item again while the menu is retiring.
+                try await Self.confirmMode(from: from, to: to) {
+                    let current = try self.table().0
+                    guard let rows: [AXUIElement] = AXHelpers.getAttribute(current, kAXRowsAttribute, runtime: self.ax),
+                          rows.count == location.count, rows.indices.contains(location.index),
+                          let popup = try self.match(rows[location.index], name: name, role: kAXPopUpButtonRole),
+                          (AXHelpers.getAttribute(popup, kAXEnabledAttribute, runtime: self.ax) as Bool?) == true
+                    else { throw Failure.unavailable("combined_mode_row_changed") }
+                    let value: String? = AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: self.ax)
+                    guard self.native.holdsTarget() else { throw Failure.unavailable("combined_view") }
+                    return value
+                }
             }
+        }
+
+        static func confirmMode(from prior: String, to requested: String,
+                                pause: (Int) async throws -> Void = { try await Task.sleep(for: .milliseconds($0)) },
+                                read: () throws -> String?) async throws {
+            for delay in [160, 320, 640] {
+                try await pause(delay)
+                try Task.checkCancellation()
+                let value = try read()
+                if value == requested { return }
+                guard value == nil || value == prior else { break }
+            }
+            throw Failure.unavailable("combined_mode_unverified")
         }
 
         func restore(_ original: String) async throws {

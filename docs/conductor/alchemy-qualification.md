@@ -87,7 +87,15 @@ On Logic 13.0.1, the Go to Folder sheet’s close button cleared its text and le
 
 In a disposable project, a test build injected a cancellation error at three points during an Add+Spec import on source A. In Controls view, interruption inside Go to Folder and immediately before Open left all 755 settings, routes and source identities unchanged. The folder check also passed from the graphical editor at 100% with the original position and size restored.
 
-After Open, the same interruption returned `write_attempted: true` and `safe_to_retry: false`. A fresh native export showed source A and 764 settings. Read the current state before deciding what to do next. The test covers these interruption points only. An earlier attempt to switch to Additive stopped before import because the new mode could not be verified. That transition remains open in [#75](https://github.com/ion-cascade/conductor/issues/75).
+After Open, the same interruption returned `write_attempted: true` and `safe_to_retry: false`. A fresh native export showed source A and 764 settings. Read the current state before deciding what to do next. The test covers these interruption points only.
+
+### Switching from Spectral to Additive
+
+An earlier attempt stopped before import because Conductor could not confirm Additive. A diagnostic build saw both the previous menu button and the current row report Additive on selection and Spectral on restoration. The original failure did not recur, so its cause remains uncertain.
+
+Conductor now reads the current Import Mode row up to three times after a single selection. An unexpected mode, a changed row or loss of the instrument stops the operation. On the Mac mini the candidate imported a WAV on A in 47.2 seconds, restored the previous mode and retained the 100% editor layout. After reopening and reconnecting, all 764 settings, routes and source identities matched.
+
+Both eight-second solo bounces used the same verified MIDI. RMS levels were −20.597 and −20.596 dBFS. Both peaked at 130 Hz, with spectral centroids of 230.55 and 231.97 Hz. They passed the [audio comparison](#what-the-audio-checks-measure) with different PCM bytes. Other analysis options remain tracked in [#75](https://github.com/ion-cascade/conductor/issues/75).
 
 ## Factory readback
 

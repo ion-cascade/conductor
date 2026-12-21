@@ -118,6 +118,36 @@ struct AlchemyPatchTests {
         }
     }
 
+    @MainActor @Test func importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection() async throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        for values: [String?] in [["Additive"], ["Spectral", "Additive"], [nil, "Spectral", "Additive"]] {
+            var pending = values
+            try await Controls.confirmMode(from: "Spectral", to: "Additive", pause: { _ in }) {
+                try #require(!pending.isEmpty)
+                return pending.removeFirst()
+            }
+            #expect(pending.isEmpty)
+        }
+    }
+
+    @MainActor @Test func importModeRejectsStallsUnexpectedChoicesAndLostTargets() async {
+        typealias Controls = AlchemyNative.CombinedControls
+        for scenario in ["stall", "other", "lost"] {
+            var reads = 0
+            do {
+                try await Controls.confirmMode(from: "Additive", to: "Spectral", pause: { _ in }) {
+                    reads += 1
+                    if scenario == "lost" { throw AlchemyNative.Failure.unavailable("combined_view") }
+                    return scenario == "other" ? "Sampler" : "Additive"
+                }
+                Issue.record("Unverified import mode accepted")
+            } catch AlchemyNative.Failure.unavailable(let reason) {
+                #expect(reason == (scenario == "lost" ? "combined_view" : "combined_mode_unverified"))
+            } catch { Issue.record(error) }
+            #expect(reads == (scenario == "stall" ? 3 : 1))
+        }
+    }
+
     @MainActor @Test func analysisControlsUseTheirNativeTableSections() {
         let rows = 0..<735
         #expect(AlchemyNative.analysisRows(rows, label: "Import Mode Formant:").contains(663))
