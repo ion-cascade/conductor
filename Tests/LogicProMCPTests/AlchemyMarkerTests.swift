@@ -60,12 +60,26 @@ func alchemyInstalledMarkerInventory() throws {
     let entries = try library.catalog().filter { $0.origin != "user" }
     try #require(entries.count == AlchemyInstalledRevisions.byLocation.count)
     var total = 0, extended = 0
+    var fivePointPresets = 0, morphPresets = 0, morphZones = 0
+    var measuredMorphs = Set<String>()
     var longest = [String: Int]()
     for entry in entries {
         let file = try library.read(entry)
         let text = try #require(String(data: file.data, encoding: .utf8))
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
         let markers = try #require(AlchemyFactoryMarkers(lines))
+        if entry.origin == "factory" {
+            let fivePoints = markers.zones.allSatisfy { $0.warp.times.count == 5 }
+            if fivePoints { fivePointPresets += 1 }
+            if lines.contains("MorAll = 3") {
+                #expect(fivePoints)
+                morphPresets += 1
+                morphZones += markers.zones.count
+                if AlchemyInstalledPreset.measuredSounds[AlchemyLibrary.digest(file.data)] != nil {
+                    measuredMorphs.insert(entry.name)
+                }
+            }
+        }
         for zone in markers.zones {
             if entry.origin == "factory" {
                 try #require(zone.slices.times.isEmpty)
@@ -81,6 +95,10 @@ func alchemyInstalledMarkerInventory() throws {
             }
         }
     }
+    #expect(fivePointPresets == 395)
+    #expect(morphPresets == 23)
+    #expect(morphZones == 671)
+    #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -181,5 +199,48 @@ func alchemyMarkerFrameExports() throws {
         let changedSound = try AlchemySampleReadback.observe(changedPatch, exportedAt: copy)
         #expect(changedSound.sourceDigests == original.sourceDigests)
         #expect(!candidate.matches(changedSound))
+    }
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_MORPH_MARKERS"] != nil))
+func alchemyMorphMarkerCopies() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_MORPH_MARKERS"])
+    let folder = URL(fileURLWithPath: path, isDirectory: true)
+    let library = AlchemyLibrary()
+    let entries = try library.catalog().filter { $0.origin == "factory" }
+    for (name, count, files) in [
+        ("90s Luscious Pad", 4, ["padmorph118", "padmorphback118"]),
+        ("Prismatic Bell", 21, ["bellrefusal118", "bellafter118"])
+    ] {
+        let entry = try #require(entries.first { $0.name == name })
+        let file = try library.read(entry)
+        let candidate = try AlchemyInstalledPreset(file, home: library.home)
+        let rows = String(decoding: file.data, as: UTF8.self)
+            .split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
+        let source = try #require(AlchemyFactoryMarkers(rows))
+        try #require(source.zones.count == count)
+        for leaf in files {
+            let url = folder.appendingPathComponent(leaf + ".acp")
+            let patch = try AlchemyPatch(data: Data(contentsOf: url))
+            let result = try AlchemySampleReadback.observe(patch, exportedAt: url)
+            let native = try #require(AlchemyFactoryMarkers(patch.lines))
+            try #require(native.zones.count == count)
+            for (before, after) in zip(source.zones, native.zones) {
+                #expect(before.warp == after.warp)
+                #expect(before.slices.times.isEmpty)
+                #expect(after.slices.times.count == 4)
+            }
+            #expect(!source.matches(native))
+            let accepted = candidate.matches(result)
+            try #require(accepted, "Rejected unchanged native copy of \(name)")
+            for header in ["ZnWarpMk = 5 1", "ZnSlceMk = 4 1"] {
+                let start = try #require(patch.lines.lastIndex(of: header))
+                var lines = patch.lines
+                let zero = try #require(lines[start + 2].range(of: "0.0000000000000000"))
+                lines[start + 2].replaceSubrange(zero, with: "0.0001000000000000")
+                let changed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(!candidate.matchesControls(in: changed))
+            }
+        }
     }
 }

@@ -313,6 +313,20 @@ For the library and substitution checks, set `CONDUCTOR_ALCHEMY_VORTEX` to the n
 
 Conductor checks the marker counts, order, offsets, non-loop times and the link between the two tables. The two bundled settings already contain both tables.
 
+### Morph preset markers
+
+Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3, covering 671 zones. We have independent before-and-after copies for **90s Luscious Pad** and **Prismatic Bell**. The other 21 remain unverified under [#73](https://github.com/ion-cascade/conductor/issues/73).
+
+Both sounds retained all five warp points in each zone. Logic added a separate four-point slice table. Conductor checks every warp time, offset and loop index against the installed file. It requires the full measured sound fingerprint for that revision to verify the new slice points. A changed offset in either table fails verification.
+
+**90s Luscious Pad.** The previous comparison expected Logic to move the five points into the slice table. It returned `factory_readback_mismatch` after loading the sound. A fresh read and an independent copy matched the earlier sound fingerprint. The first pair of bounces measured −33.339 and −33.516 dBFS RMS at 130 Hz.
+
+The corrected build loaded the preset from an initialized instrument. After reopening and reconnecting, all 1,046 parameters, 37 routes, four source identities and the sound fingerprint matched. The two reopened copies from before and after the fix differed only in file name. The new bounces measured −33.351 and −33.598 dBFS RMS. Both peaked at 130 Hz and passed the [audio comparison](#what-the-audio-checks-measure). The samples differed.
+
+To check the independent Logic copies, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder containing `padmorph118.acp` and `padmorphback118.acp` for the Pad and `bellrefusal118.acp` and `bellafter118.acp` for the Bell. Run `swift test --filter alchemyMorphMarkerCopies`. Each pair includes the original load and the reopened project.
+
+### Loop endpoints and long marker tables
+
 **Loop endpoints.** Logic can move a legacy loop onto sample frames. When a time changes, Conductor checks it against that zone’s decoded sample rate. The start can shift by at most one frame in either direction. The end can move forward by up to two frames. A changed endpoint between frames or without a decoded rate fails verification. Matching the warp and slice tables alone is insufficient.
 
 These bounds come from Logic 13.0.1 exports on the Mac mini. They allow more than one possible conversion. Where available, Conductor also requires the measured sound fingerprint. Other presets still lack proof of the exact converted times.
@@ -382,7 +396,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Sweet Bell** · Keyboard, v166 | 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
 | **[Prismatic Bell](#master-pan-and-modulation)** · Mallets, v166 | 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. |
-| **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
+| **[90s Luscious Pad](#morph-preset-markers)** · Pad, v166 | 1,046 parameters and 37 routes matched. Solo passed at −33.351 and −33.598 dBFS RMS. |
 | **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. |
 | **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. |
 | **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. |

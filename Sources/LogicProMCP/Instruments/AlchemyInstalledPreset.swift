@@ -18,7 +18,6 @@ struct AlchemyInstalledPreset {
     private let media: [String: Data]
     private let expectedSound: String?
 
-    private static let prismaticBell = "81ba82039573ed1e14c634dd5a7dfad13784531a75edc1cb166137159004429a"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
@@ -119,7 +118,7 @@ struct AlchemyInstalledPreset {
             "14af4ba153f75c47ab612df0c945e59b80ee5c0532494a1dbe217422feb56a17",
         "923a71b0f0b4ae649bb670b6329eaba4b41097edacee1b55b6d9f58a7f8f7032":
             "a0518c691db96e5ecb5b4abdd781100b25f8fe9709fddb3e16ddd5f5bb226455",
-        prismaticBell:
+        "81ba82039573ed1e14c634dd5a7dfad13784531a75edc1cb166137159004429a":
             "83b8440718d425cedbdca14140a1303c9680d486fa17312b51ab4f00608f74a6",
     ]
 
@@ -330,12 +329,12 @@ struct AlchemyInstalledPreset {
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
-        // This revision keeps the installed warp table. Logic generates
-        // four slice points per zone instead. Bind every generated value
-        // to the complete sound verified on load and after reopening.
-        if AlchemyLibrary.digest(preset.data) == Self.prismaticBell {
-            guard let expectedSound, patch.soundFingerprint == expectedSound,
-                  markers.zones.count == 21, native.zones.count == 21 else { return false }
+        // The measured mode-3 sounds retain their five warp points per
+        // zone. Logic creates a separate slice table from the media.
+        // The full revision-specific fingerprint binds every new point.
+        if controls["MorAll"] == ["3"], let expectedSound {
+            guard patch.soundFingerprint == expectedSound,
+                  markers.zones.count == native.zones.count else { return false }
             return zip(markers.zones, native.zones).allSatisfy { source, result in
                 source.start == result.start && source.end == result.end &&
                     source.warp.times.count == 5 && source.warp == result.warp &&
