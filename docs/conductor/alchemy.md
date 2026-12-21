@@ -360,6 +360,27 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 }
 ```
 
+### Fade sample zones
+
+Choose a populated sampler zone from `parameters`. Disable morphing for that source before testing the sound. [Apple’s zone inspector guide](https://support.apple.com/en-asia/guide/logicpro/lgsif61cff0d/10.7/mac/11.0) explains how morphing affects zone fades.
+
+For example, on a two-zone map covering keys 44–51 and 52–60, send these `changes` to `edit_alchemy_patch` to soften the low end of the first zone and the high end of the second.
+
+```json
+{
+  "source.a.zone.1.fade_left": 7,
+  "source.a.zone.2.fade_right": 8
+}
+```
+
+Use `fade_left` and `fade_right` for key widths in semitones. Use `fade_bottom` and `fade_top` for velocity widths in MIDI steps. Use whole numbers from 0 to 127. A fade width cannot exceed the difference between the corresponding high and low limits. Zero removes the fade. If shrinking the range, reduce the fade in the same edit.
+
+Set `source.a.zone.1.fade_mode` to native index `0` or `1`. In our two-zone test, 0 attenuated both edge notes more than 1. Use the same MIDI when comparing modes. A note very close to the edge can become nearly silent.
+
+See the [zone fade checks](alchemy-qualification.md#sample-zone-fades) for the measured levels on individual notes. The import rule against overlapping key and velocity ranges still applies.
+
+### Analyze audio
+
 **Additive and spectral** analysis uses one WAV per source. Open one unlinked Alchemy editor. You can stay in Controls or use the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
 
 **Choose formant analysis.** For an additive, spectral or combined WAV import, include `"formant_analysis": false` to analyse without formants or `"formant_analysis": true` to enable them. Conductor checks the exported setting and restores the previous import preference. If you omit the option, Import Mode Formant must already be on. Omit it for sampler, granular and zone maps.

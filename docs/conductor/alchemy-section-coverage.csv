@@ -610,11 +610,11 @@ source,StType,0,32,Review
 source,ZnNum,0,32,Structure
 tagging,Category,0,4,Metadata
 tagging,Name,0,4,Metadata
-zone,ZnFadMod,0,36,Review
-zone,ZnFadeB,0,36,Review
-zone,ZnFadeL,0,36,Review
-zone,ZnFadeR,0,36,Review
-zone,ZnFadeT,0,36,Review
+zone,ZnFadMod,17,19,Varies by occurrence
+zone,ZnFadeB,17,19,Varies by occurrence
+zone,ZnFadeL,17,19,Varies by occurrence
+zone,ZnFadeR,17,19,Varies by occurrence
+zone,ZnFadeT,17,19,Varies by occurrence
 zone,ZnFile,0,36,File reference
 zone,ZnGroup,0,36,Review
 zone,ZnHiKey,17,19,Varies by occurrence

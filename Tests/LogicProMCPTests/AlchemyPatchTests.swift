@@ -864,6 +864,36 @@ struct AlchemyPatchTests {
         #expect(patch.lines.contains("_XyPad2y = label"))
     }
 
+    @Test func zoneFadeWidthsUseFinalBoundsAndPreserveOtherZones() throws {
+        var lines = example().components(separatedBy: "\r\n")
+        let first = try #require(lines.firstIndex(of: "ZnFile = "))
+        let values = ["ZnFile = /tmp/zone.wav", "ZnLoKey = 44", "ZnHiKey = 51",
+                      "ZnLoVel = 64", "ZnHiVel = 127", "ZnFadeL = 0", "ZnFadeR = 0",
+                      "ZnFadeT = 0", "ZnFadeB = 0", "ZnFadMod = 1"]
+        lines.replaceSubrange(first...first, with: values)
+        var patch = try parse(lines.joined(separator: "\r\n"))
+        let id = "source.a.zone.1."
+        #expect(patch.fields["source.b.zone.1.fade_left"] == nil)
+        try patch.apply(changes: [id + "fade_left": 7, id + "fade_mode": 0])
+        #expect(patch.lines.contains("ZnFadeL = 7"))
+        #expect(patch.lines.contains("ZnFadMod = 0"))
+        let saved = patch.data
+        for change: [String: Any] in [[id + "fade_left": 8], [id + "fade_right": -1],
+                                     [id + "fade_bottom": 64], [id + "fade_top": 1.5],
+                                     [id + "fade_mode": 2], [id + "fade_mode": false],
+                                     [id + "high_key": 50], [id + "fade_left": true]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: change) }
+            #expect(patch.data == saved)
+        }
+        try patch.apply(changes: [id + "high_key": 50, id + "fade_left": 0, id + "fade_top": 32])
+        #expect(patch.lines.contains("ZnHiKey = 50"))
+        #expect(patch.lines.contains("ZnFadeB = 32"))
+        #expect(patch.lines.contains("ZnFadeT = 0"))
+        try patch.apply(changes: [id + "fade_top": 0, id + "fade_bottom": 16])
+        #expect(patch.lines.contains("ZnFadeT = 16"))
+        #expect(patch.lines.contains("ZnFadeB = 0"))
+    }
+
     @Test func performanceLabelsAreSeparateFromPositionsAndSnapshots() throws {
         let rows = ["<perform>", "Cont1Lbl = Bright", "Pad1Lbl = Intro", "PAhdLbl4 = Tail",
                     "Lbl1Ato = 1", "Lbl12Ato = 1", "Ctl1Lock = 0", "RelLock = 0", "Xy2yLock = 0"]

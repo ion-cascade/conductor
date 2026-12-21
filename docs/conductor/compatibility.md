@@ -23,7 +23,7 @@ Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, 
 
 **[Controls](alchemy-qualification.md#native-controls-and-analysis)** — All 564 entries in the automation comparison matched native sliders across the tested sounds. The [performance labels and locks](alchemy-qualification.md#performance-labels-and-locks) survived reopening with unchanged audio. The [map grid and loop tests](alchemy-qualification.md#map-grids-and-envelope-loops) matched native settings. Two Aquatic Resonator edit comparisons failed the audio check. [#74 tracks direct automation by numeric ID and unmapped controls](https://github.com/ion-cascade/conductor/issues/74).
 
-**[Audio sources](alchemy-qualification.md#patch-checks)** — We tested sampler, granular, additive, spectral and combined imports with selected source and formant settings. [#75 tracks other layer combinations and spectral equivalence](https://github.com/ion-cascade/conductor/issues/75).
+**[Audio sources](alchemy-qualification.md#patch-checks)** — We tested sampler, granular, additive, spectral and combined imports with selected source and formant settings. [Key and velocity fades](alchemy-qualification.md#sample-zone-fades) reproduced the same audio after reopening a two-zone sampler patch. [#75 tracks other layer combinations and spectral equivalence](https://github.com/ion-cascade/conductor/issues/75).
 
 **[Editor layout](alchemy-qualification.md#editor-at-the-display-edge)** — We checked two displays, seven zoom settings and return from Controls. Logic can move the editor on reopen. [#76 covers the Browse, Simple and Advanced tabs](https://github.com/ion-cascade/conductor/issues/76).
 

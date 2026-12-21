@@ -99,6 +99,13 @@ extension AlchemyPatch {
                         try optional(prefix + id, key, .midi)
                     }
                 }
+                // Logic 13.0.1 attenuates notes near Lo Vel with ZnFadeT
+                // and near Hi Vel with ZnFadeB. Use the inspector edges.
+                for (id, key) in [("fade_left", "ZnFadeL"), ("fade_right", "ZnFadeR"),
+                                  ("fade_bottom", "ZnFadeT"), ("fade_top", "ZnFadeB")] {
+                    try optional(prefix + id, key, .midi)
+                }
+                try optional(prefix + "fade_mode", "ZnFadMod", .index([0, 1]))
                 for (id, key) in [("pan", "ZnPan"), ("volume", "ZnVolume"),
                                   ("tune_coarse", "ZnTunCrs"), ("tune_fine", "ZnTunFin")] {
                     try optional(prefix + id, key, .normalized(3))
@@ -432,6 +439,13 @@ extension AlchemyPatch {
                               let high = Int(fields[base + "high_" + range]?.text ?? "")
                                 ?? readOnlyZoneValues[base + "high_" + range], low <= high else {
                             throw Failure.invalidValue(id)
+                        }
+                        let edges = range == "key" ? ["left", "right"] : ["bottom", "top"]
+                        for edge in edges {
+                            if let field = fields[base + "fade_" + edge],
+                               let amount = Int(field.text), amount > high - low {
+                                throw Failure.invalidValue(base + "fade_" + edge)
+                            }
                         }
                     }
                 }
