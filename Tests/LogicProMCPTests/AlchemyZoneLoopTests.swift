@@ -34,4 +34,71 @@ func alchemyLoopModeExports() throws {
     }
     #expect(fingerprints.count == 7)
 }
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_PROJECT"] != nil))
+func alchemyLoopCrossfadeBounds() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_PROJECT"])
+    let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
+    let data = try Data(contentsOf: folder.appendingPathComponent("looporiginal118.acp"))
+    var patch = try AlchemyPatch(data: data)
+    let base = "source.a.zone.1."
+    let on = base + "loop_crossfade"
+    let time = on + "_seconds"
+    let mode = base + "loop_mode"
+    let other = "source.a.zone.2.loop_crossfade"
+    try #require(patch.fields[on]?.decoded as? Bool == false)
+    try #require(patch.fields[time]?.decoded as? Double == 0.1)
+    for bad: [String: Any] in [
+        [on: 1], [time: 0.05], [on: true, time: true], [on: true, time: 0.0001],
+        [on: true, time: 0], [on: true, time: -0.1], [on: true, time: 0.493, other: true],
+        [on: true, mode: 0], [on: true, mode: 3], [on: true, "source.a.granular.mode": "0"],
+        [on: true, "source.a.granular.enabled": false]
+    ] {
+        #expect(throws: Error.self) { try patch.apply(changes: bad) }
+        #expect(patch.data == data)
+    }
+    try patch.apply(changes: [on: true, time: 0.05, mode: 2])
+    #expect(patch.fields[other]?.decoded as? Bool == false)
+    #expect(patch.fields[time]?.text == "0.050")
+    try patch.apply(changes: [time: 0.1, mode: 1])
+    try patch.apply(changes: [on: false])
+    #expect(patch.data == data)
+    var rows = patch.lines
+    let row = try #require(patch.fields[on]?.range.lowerBound)
+    rows[row] = "ZnLoopXE = 255"
+    var legacy = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+    #expect(legacy.readOnlyZoneValues[on] == 255)
+    #expect(legacy.fields[on] == nil)
+    #expect(legacy.fields[time] == nil)
+    #expect(throws: Error.self) { try legacy.apply(changes: [on: false]) }
+    try legacy.apply(changes: [other: true])
+    #expect(legacy.lines[row] == rows[row])
+}
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_XFADE_PROJECT"] != nil))
+func alchemyLoopCrossfadeNativeReadback() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_XFADE_PROJECT"])
+    let project = URL(fileURLWithPath: path, isDirectory: true)
+    func read(_ name: String) throws -> AlchemySampleReadback.Observation {
+        let file = project.deletingLastPathComponent().appendingPathComponent(name + ".acp")
+        let patch = try AlchemyPatch(data: Data(contentsOf: file))
+        return try AlchemySampleReadback.observe(patch, exportedAt: file, project: project)
+    }
+    let base = try read("looporiginal118")
+    let on = "source.a.zone.1.loop_crossfade"
+    let duration = on + "_seconds"
+    try #require(base.sampleDigest != nil)
+    var fingerprints = Set([base.patch.soundFingerprint])
+    for (name, seconds) in [("xfshort118", 0.05), ("xflong118", 0.1)] {
+        let result = try read(name)
+        var expected = base.patch
+        try expected.apply(changes: [on: true, duration: seconds])
+        #expect(result.patch.soundFingerprint == expected.soundFingerprint)
+        #expect(result.sampleDigest == base.sampleDigest)
+        #expect(result.sourceDigests == base.sourceDigests)
+        #expect(result.patch.fields[duration]?.decoded as? Double == seconds)
+        #expect(result.patch.fields[on]?.decoded as? Bool == true)
+        #expect(result.patch.fields["source.a.zone.2.loop_crossfade"]?.decoded as? Bool == false)
+        fingerprints.insert(result.patch.soundFingerprint)
+    }
+    #expect(fingerprints.count == 3)
+}
 #endif

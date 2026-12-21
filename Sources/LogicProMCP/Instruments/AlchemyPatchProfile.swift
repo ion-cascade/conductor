@@ -107,6 +107,19 @@ extension AlchemyPatch {
                 }
                 try optional(prefix + "fade_mode", "ZnFadMod", .index([0, 1]))
                 try optional(prefix + "loop_mode", "ZnLoopMd", .index(Array(0...6)))
+                if let switches = section.fields["ZnLoopXE"], let row = switches.first,
+                   section.fields["ZnLoopXF"] != nil {
+                    guard switches.count == 1, let flag = Int(lines[row].dropFirst("ZnLoopXE = ".count)) else {
+                        throw Failure.unsupportedLayout("ZnLoopXE")
+                    }
+                    if flag == 0 || flag == 1 {
+                        try add(prefix + "loop_crossfade", "ZnLoopXE", .toggle)
+                        try add(prefix + "loop_crossfade_seconds", "ZnLoopXF", .loopFade)
+                    } else {
+                        // Some installed patches carry non-Boolean legacy flags.
+                        nativeKeys[prefix + "loop_crossfade"] = flag
+                    }
+                }
                 for (id, key) in [("pan", "ZnPan"), ("volume", "ZnVolume"),
                                   ("tune_coarse", "ZnTunCrs"), ("tune_fine", "ZnTunFin")] {
                     try optional(prefix + id, key, .normalized(3))
@@ -439,6 +452,9 @@ extension AlchemyPatch {
                 }
                 if engine == "zone", parts.count == 5 {
                     let base = prefix + "zone." + parts[3] + "."
+                    if parts[4] == "loop_crossfade" || parts[4] == "loop_crossfade_seconds" {
+                        try checkLoopFade(id: id, source: prefix, zone: base)
+                    }
                     for range in ["key", "velocity"] {
                         guard let low = Int(fields[base + "low_" + range]?.text ?? ""),
                               let high = Int(fields[base + "high_" + range]?.text ?? "")

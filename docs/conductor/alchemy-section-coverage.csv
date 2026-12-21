@@ -42,7 +42,7 @@ alchemypreset,Version,0,8,Metadata
 arp,Amp,18,0,Direct
 arp,ArpAmp,8,0,Direct
 arp,ArpCur,40,0,Direct
-arp,ArpDefault,0,640,Review
+arp,ArpDefault,0,640,Structure
 arp,ArpKVel,40,0,Direct
 arp,ArpLatch,40,0,Direct
 arp,ArpMode,40,0,Direct
@@ -65,7 +65,7 @@ arp,Pan,18,0,Direct
 arp,Swing,18,0,Direct
 arp,Tie,18,0,Direct
 arp,Tune,18,0,Direct
-arp,arpNumSteps,0,640,Review
+arp,arpNumSteps,0,640,Step count
 effects,AcoDiffu,1,0,Direct
 effects,AcoDmpHA,1,0,Direct
 effects,AcoDmpHF,1,0,Direct
@@ -86,7 +86,7 @@ effects,AcoSize,0,1,Review
 effects,AcoTime,1,0,Direct
 effects,AcoVar,0,1,Review
 effects,AcoWidth,1,0,Direct
-effects,AutomatableParams,0,10,Review
+effects,AutomatableParams,0,10,Structure
 effects,DelCross,4,0,Direct
 effects,DelF1Cut,4,0,Direct
 effects,DelF1Fat,0,4,Review
@@ -116,9 +116,9 @@ effects,DisPGain,2,0,Direct
 effects,DisTube,2,0,Direct
 effects,DisXcita,2,0,Direct
 effects,DsPrGain,2,0,Direct
-effects,EffectRack,0,10,Review
-effects,EffectSlot,0,10,Review
-effects,EffectType,0,10,Review
+effects,EffectRack,0,10,Structure
+effects,EffectSlot,0,10,Structure
+effects,EffectType,0,10,Structure
 effects,EfxMastA,0,8,Review
 effects,EfxMastB,0,8,Review
 effects,EfxMastC,0,8,Review
@@ -161,24 +161,24 @@ effects,ModFback,2,0,Direct
 effects,ModMix,2,0,Direct
 effects,ModRate,2,0,Direct
 effects,ModSte,2,0,Direct
-effects,NonAutomatableParams,0,10,Review
-effects,NumEffects,0,8,Review
-effects,Slt10On,0,40,Review
-effects,Slt11On,0,40,Review
-effects,Slt12On,0,40,Review
-effects,Slt13On,0,40,Review
-effects,Slt14On,0,40,Review
-effects,Slt15On,0,40,Review
-effects,Slt16On,0,40,Review
+effects,NonAutomatableParams,0,10,Structure
+effects,NumEffects,0,8,Structure
+effects,Slt10On,0,40,Empty slot
+effects,Slt11On,0,40,Empty slot
+effects,Slt12On,0,40,Empty slot
+effects,Slt13On,0,40,Empty slot
+effects,Slt14On,0,40,Empty slot
+effects,Slt15On,0,40,Empty slot
+effects,Slt16On,0,40,Empty slot
 effects,Slt1On,4,36,Varies by occurrence
 effects,Slt2On,3,37,Varies by occurrence
 effects,Slt3On,2,38,Varies by occurrence
 effects,Slt4On,1,39,Varies by occurrence
-effects,Slt5On,0,40,Review
-effects,Slt6On,0,40,Review
-effects,Slt7On,0,40,Review
-effects,Slt8On,0,40,Review
-effects,Slt9On,0,40,Review
+effects,Slt5On,0,40,Empty slot
+effects,Slt6On,0,40,Empty slot
+effects,Slt7On,0,40,Empty slot
+effects,Slt8On,0,40,Empty slot
+effects,Slt9On,0,40,Empty slot
 extensions,A-End,0,8,Review
 extensions,A-GrTDel,0,8,Review
 extensions,A-GrTInt,0,8,Review
@@ -286,10 +286,10 @@ lfo,LfoShape,17,0,Direct
 lfo,LfoSync,17,0,Direct
 lfo,LfoTrig,17,0,Direct
 master,Amp,8,0,Direct
-master,NmViPad1,0,8,Review
-master,NmViPad2,0,8,Review
-master,NmViPho3,0,8,Review
-master,NmViPho4,0,8,Review
+master,NmViPad1,0,8,Voice limit dependency
+master,NmViPad2,0,8,Voice limit dependency
+master,NmViPho3,0,8,Voice limit dependency
+master,NmViPho4,0,8,Voice limit dependency
 master,NmVoices,8,0,Direct
 master,Pan,8,0,Direct
 master,PbDown,8,0,Direct
@@ -336,7 +336,7 @@ master,TunFile,0,8,File reference
 master,TuneCrs,8,0,Direct
 master,TuneFine,8,0,Direct
 master,Volume,8,0,Direct
-modmap,MmpMap,0,30,Review
+modmap,MmpMap,0,30,Curve header
 modmap,MmpMode,30,0,Direct
 modmap,MmpSnapX,30,0,Direct
 modmap,MmpSnapY,30,0,Direct
@@ -369,7 +369,7 @@ morph,S1MorOn,8,0,Direct
 morph,S2MorOn,8,0,Direct
 morph,S3MorOn,8,0,Direct
 morph,S4MorOn,8,0,Direct
-mseg,MsegEnv,0,12,Review
+mseg,MsegEnv,0,12,Curve header
 mseg,MsgLoop,12,0,Direct
 mseg,MsgLoopE,12,0,Direct
 mseg,MsgLoopS,12,0,Direct
@@ -452,7 +452,7 @@ perform,_XyPad2x,80,0,Direct
 perform,_XyPad2y,80,0,Direct
 seq,SeqAttck,12,8,Varies by occurrence
 seq,SeqDur,12,8,Varies by occurrence
-seq,SeqNStep,0,20,Review
+seq,SeqNStep,0,20,Step count
 seq,SeqQuant,12,8,Varies by occurrence
 seq,SeqRelse,12,8,Varies by occurrence
 seq,SeqShuff,12,8,Varies by occurrence
@@ -625,8 +625,8 @@ zone,ZnLoVel,17,19,Varies by occurrence
 zone,ZnLoopE,0,36,Review
 zone,ZnLoopMd,17,19,Varies by occurrence
 zone,ZnLoopS,0,36,Review
-zone,ZnLoopXE,0,36,Review
-zone,ZnLoopXF,0,36,Review
+zone,ZnLoopXE,17,19,Varies by occurrence
+zone,ZnLoopXF,17,19,Varies by occurrence
 zone,ZnPan,17,19,Varies by occurrence
 zone,ZnSlceMk,0,36,Review
 zone,ZnSmpEnd,0,36,Review

@@ -20,6 +20,27 @@ private struct AlchemySectionInventory {
             parameters.insert(id)
         }
         for section in patch.sections {
+            if section.kind == "effects" {
+                // Classify an unbound switch as empty only when the rack
+                // has no corresponding effect and the switch is off.
+                let racks = section.fields["EffectRack"] ?? []
+                let slots = section.fields["EffectSlot"] ?? []
+                try #require(racks.count == slots.count)
+                var occupied = Set<Int>()
+                for (rack, slot) in zip(racks, slots) {
+                    let bank = try #require(Int(patch.lines[rack].dropFirst("EffectRack = ".count)))
+                    let number = try #require(Int(patch.lines[slot].dropFirst("EffectSlot = ".count)))
+                    occupied.insert(bank * 16 + number)
+                }
+                for slot in 0..<16 {
+                    let key = "Slt\(slot + 1)On"
+                    for (bank, index) in (section.fields[key] ?? []).enumerated() {
+                        let present = occupied.contains(bank * 16 + slot)
+                        try #require(rows.contains(index) == present)
+                        if !present { try #require(patch.lines[index] == key + " = 0") }
+                    }
+                }
+            }
             for (key, indices) in section.fields {
                 let name = section.kind + "," + key
                 try #require(name.range(of: "^[a-zA-Z0-9_]+,[a-zA-Z0-9_][a-zA-Z0-9_-]*$", options: .regularExpression) != nil)

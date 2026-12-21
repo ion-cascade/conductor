@@ -385,6 +385,16 @@ With both values at zero the first and reopened bounces had identical PCM. The i
 
 Set `CONDUCTOR_ALCHEMY_GRAINS` to a directory containing the previous and fresh factory exports (`mud118.acp` and `wetmud118.acp`) plus the reopened edit (`mudboth118.acp`). Run `swift test --filter granularTimingAndPanMatchIndependentExports` with the reference library installed.
 
+## Sample loop crossfades
+
+We used [Loop XFade](alchemy.md#crossfade-a-sample-loop) on zone 1 of the two-zone sampler below. With loop mode 1, the first edit enabled a 50 ms crossfade. The second changed only its duration to 100 ms. After each save, reopen and reconnect, all 898 parameters and four routes matched. Each edited stereo bounce matched its reopened PCM exactly. The second zone matched the original from 4.5 seconds onward. Disabling the crossfade restored the original sound fingerprint and all 384,000 stereo frames.
+
+The two durations first differed at frame 67,195 in both channels, about 1.400 seconds into the held note. Comparing either enabled bounce with the disabled original also showed a smaller difference during the first second. Its cause is unresolved. The two enabled versions agreed throughout that first second.
+
+**Refusal.** A 600 ms request exceeded the loop length. Conductor refused the whole batch before writing, including the change to the second zone. A fresh native read matched the original.
+
+**Repeat the check.** Use the two-zone fixture and the independent Logic copies `looporiginal118.acp`, `xfshort118.acp` and `xflong118.acp` alongside the project. Set both `CONDUCTOR_ALCHEMY_LOOP_PROJECT` and `CONDUCTOR_ALCHEMY_XFADE_PROJECT` to the full project path using the same capitalization as Logic’s exported sample references. An earlier check failed with different folder capitalization. Run `swift test --filter alchemyLoop`. Save separate bounces as `xfbase.wav`, `xfshort.wav`, `xfshort-back.wav`, `xflong.wav`, `xflong-back.wav` and `xfreset.wav`. Run `python3 Scripts/check-alchemy-loops.py --crossfades FOLDER` to compare them.
+
 ## Sample zone loops
 
 **Held note test.** On the Mac mini in Logic Pro 13.0.1, we changed [the first zone’s loop mode](alchemy.md#loop-sample-zones) on the two-zone sampler map below. MIDI note 48 lasted four seconds, well beyond the 1.5-second sample. Notes 52 and 55 started at 4.5 and 6 seconds in the second zone. We read all three notes back before each solo bounce.
@@ -514,11 +524,17 @@ For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directo
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,395 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,411 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 385 had a direct parameter for every occurrence, 29 varied by occurrence and 222 had no direct binding. Ten of those 222 are metadata, seven are structural counts and three are file references. **202 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 385 had a direct parameter for every occurrence, 31 varied by occurrence and 220 had no direct binding. **173 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,559 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The other 47 keys without direct bindings include ten metadata keys, fourteen structural keys and three file references. The remaining twenty have specific roles.
+
+- Twelve slot switches cover slots 5 through 16. These slots were empty across all five racks in all eight exports. Conductor binds a switch when its slot contains an effect.
+- Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
+- Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
+
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,593 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

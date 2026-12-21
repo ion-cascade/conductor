@@ -57,7 +57,22 @@ def check_relationships(hashes):
         raise ValueError('Modes 0, 1, 3 and 4 must produce distinct audio')
 
 
-def check(folder):
+def compare_crossfades(base, short, long, reset):
+    if reset != base:
+        raise ValueError('Disabling the crossfade did not restore the original audio')
+    if base == short or base == long:
+        raise ValueError('Crossfade did not change the audio')
+    starts = []
+    for channel in (0, 1):
+        first = next((i // STRIDE for i in range(3 * channel, SECOND_ZONE, STRIDE)
+                      if short[i:i+3] != long[i:i+3]), None)
+        if first is None or not 1390 * 48 <= first < 1410 * 48:
+            raise ValueError(f'Unexpected crossfade start on channel {channel + 1}')
+        starts.append(first)
+    return starts
+
+
+def check(folder, crossfades=False):
     seen = set()
 
     def read(name):
@@ -69,6 +84,13 @@ def check(folder):
         seen.add(identity)
         return load(path)
 
+    if crossfades:
+        baseline = read('xfbase')
+        short, long = read('xfshort'), read('xflong')
+        result = {name: compare(name, baseline, data, read(name + '-back'))
+                  for name, data in [('xfshort', short), ('xflong', long)]}
+        result['first_changed_frame'] = compare_crossfades(baseline, short, long, read('xfreset'))
+        return result
     baseline = read('baseline')
     hashes = {
         mode: compare(mode, baseline, read(f'loop{mode}'), read(f'loop{mode}-back'))
@@ -81,7 +103,9 @@ def check(folder):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
+    parser.add_argument('--crossfades', action='store_true', help='Check the six loop crossfade bounces')
+    args = parser.parse_args()
     try:
-        print(json.dumps(check(parser.parse_args().folder), indent=2))
+        print(json.dumps(check(args.folder, args.crossfades), indent=2))
     except (ValueError, OSError, EOFError, wave.Error) as error:
         parser.error(str(error))

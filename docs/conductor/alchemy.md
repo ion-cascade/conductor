@@ -427,6 +427,23 @@ To keep the sample playing under a held note, try index `1`. Save the original i
 
 The field uses native indices from 0 to 6. Changing the mode leaves the loop markers in place. The [sample loop checks](alchemy-qualification.md#sample-zone-loops) describe which indices sounded alike on the test map.
 
+### Crossfade a sample loop
+
+Use a populated zone with the Sampler element active and loop mode 1 or 2. [Apple’s waveform editor guide](https://support.apple.com/guide/logicpro/zone-waveform-editor-lgsie916f66a/mac) explains how Loop XFade blends the material before the loop start into the end of the loop.
+
+For a 50 ms crossfade, send these changes together.
+
+```json
+{
+  "source.a.zone.1.loop_crossfade": true,
+  "source.a.zone.1.loop_crossfade_seconds": 0.05
+}
+```
+
+Use positive seconds in whole milliseconds. The duration must fit both the audio before the loop start and the loop itself. Conductor requires four warp points with zero offsets. A legacy switch value other than 0 or 1 appears in `read_only_zone_values`. Leave that zone’s crossfade unchanged.
+
+To turn the crossfade off, send only the switch set to `false`. The saved duration remains in the patch. See the [crossfade checks](alchemy-qualification.md#sample-loop-crossfades).
+
 ### Fade sample zones
 
 Choose a populated sampler zone from `parameters`. Disable morphing for that source before testing the sound. [Apple’s zone inspector guide](https://support.apple.com/en-asia/guide/logicpro/lgsif61cff0d/10.7/mac/11.0) explains how morphing affects zone fades.

@@ -20,6 +20,25 @@ extension AlchemyPatch {
         return nil
     }
 
+    func checkLoopFade(id: String, source: String, zone: String) throws {
+        guard fields[source + "granular.enabled"]?.text == "1",
+              fields[source + "granular.mode"]?.text == "1",
+              let flag = fields[zone + "loop_crossfade"] else { throw Failure.unavailable(id) }
+        if flag.text == "0" && id == zone + "loop_crossfade" { return }
+        guard flag.text == "1", let mode = fields[zone + "loop_mode"]?.text, ["1", "2"].contains(mode)
+        else { throw Failure.unavailable(id) }
+        // The four warp points delimit the sample and its loop. The fade
+        // consumes both the lead-in and the final portion of the loop.
+        guard let section = sections.first(where: { $0.kind == "zone" && $0.range.contains(flag.range.lowerBound) }),
+              let rows = section.fields["ZnWarpMk"], rows.count == 1, let row = rows.first,
+              section.range.contains(row + 2),
+              let table = AlchemyFactoryMarkers.Table(lines, at: row, key: "ZnWarpMk"),
+              table.times.count == 4, table.offsets.allSatisfy({ $0 == 0 }),
+              let seconds = Double(fields[zone + "loop_crossfade_seconds"]?.text ?? ""),
+              seconds > 0, seconds <= table.times[1] - table.times[0],
+              seconds <= table.times[2] - table.times[1] else { throw Failure.invalidValue(id) }
+    }
+
     struct ZoneInput: Decodable, Sendable {
         let path: String
         let key: Int

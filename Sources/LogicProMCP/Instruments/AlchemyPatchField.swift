@@ -10,6 +10,7 @@ extension AlchemyPatch {
         case label(allowEmpty: Bool)
         case tracking
         case midi
+        case loopFade
         case normalized(Int)
         case asset(Asset)
         case index([Int])
@@ -23,6 +24,7 @@ extension AlchemyPatch {
             case .tracking: return "key_tracking"
             case .label: return "label"
             case .toggle, .decimalToggle: return "bool"
+            case .loopFade: return "seconds_3dp"
             case .normalized: return "normalized"
             case .asset(let type): return type == .oscillator ? "waveform" : type.rawValue
             case .index: return "native_index"
@@ -94,6 +96,12 @@ extension AlchemyPatch {
                     throw Failure.invalidValue(id)
                 }
                 return number.boolValue ? "1" : "0"
+            case .loopFade:
+                guard let value = input as? NSNumber, CFGetTypeID(value) != CFBooleanGetTypeID(),
+                      value.doubleValue.isFinite, value.doubleValue > 0 else { throw Failure.invalidValue(id) }
+                let text = String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), value.doubleValue)
+                guard Double(text) == value.doubleValue else { throw Failure.invalidValue(id) }
+                return text
             case .normalized(let places):
                 guard let number = input as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
                       number.doubleValue.isFinite, (0...1).contains(number.doubleValue) else {
@@ -143,7 +151,7 @@ extension AlchemyPatch {
                 return text == "1"
             case .decimalToggle: return text == "1.000"
             case .toggle: return text == "1"
-            case .normalized: if let number = Double(text) { return number }
+            case .loopFade, .normalized: if let number = Double(text) { return number }
             case .index, .midi: if let number = Int(text) { return number }
             case .asset(let type): return type.decode(text)
             case .mode, .label: return text
@@ -202,6 +210,10 @@ extension AlchemyPatch {
                 break
             case .asset(let asset):
                 guard asset.acceptsEmpty || !value.isEmpty else { throw Failure.unsupportedLayout(key) }
+            case .loopFade:
+                guard let seconds = Double(value), seconds.isFinite, seconds >= 0 else {
+                    throw Failure.unsupportedLayout(key)
+                }
             case .normalized:
                 if nativePair != nil { break }
                 let components = try Route.scalar(value, key: key)

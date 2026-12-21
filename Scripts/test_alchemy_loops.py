@@ -42,6 +42,19 @@ class LoopChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'distinct audio'):
             check('abbbddd')
 
+    def test_crossfade_timing_both_channels_and_reset(self):
+        compare = loops['compare_crossfades']
+        short = self.baseline[:69600*6] + bytes(480*6) + self.baseline[70080*6:]
+        def change(frame, pair):
+            return short[:frame*6] + pair + short[(frame+1)*6:]
+        long = change(67200, bytes(6))
+        self.assertEqual(compare(self.baseline, short, long, self.baseline), [67200, 67200])
+        for wrong in (short, change(64000, bytes(6)), change(67200, bytes(3) + self.tone[3:])):
+            with self.assertRaisesRegex(ValueError, 'start'):
+                compare(self.baseline, short, wrong, self.baseline)
+        with self.assertRaisesRegex(ValueError, 'restore'):
+            compare(self.baseline, short, long, short)
+
     def test_independent_files(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
