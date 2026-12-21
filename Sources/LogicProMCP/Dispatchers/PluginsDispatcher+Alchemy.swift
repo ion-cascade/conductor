@@ -234,6 +234,10 @@ extension PluginsDispatcher {
             let projectURL = URL(string: slot.physical.document)
             let sliderEdit = command == "edit_alchemy_patch" && !request.changes.isEmpty &&
                 Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
+            if command == "edit_alchemy_patch", !sliderEdit, before.requestsAdditiveSliders(Set(request.changes.keys)) {
+                return refuse(.invalidParams, "Use active additive sources with unmodulated sliders.",
+                              reason: "additive_slider_unavailable", restored: native.panelRestored)
+            }
             let synthesis = command == "edit_alchemy_patch" ? before.synthesisSwitch(request.changes) : nil
             let analysisLayer = command == "edit_alchemy_patch" ? before.analysisLayerSwitch(request.changes) : nil
             let layerEdit = sliderEdit || synthesis != nil || analysisLayer != nil ||

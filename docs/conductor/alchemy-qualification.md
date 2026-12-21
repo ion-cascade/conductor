@@ -8,7 +8,7 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Factory library](https://github.com/ion-cascade/conductor/issues/73)** — Preflight found 456 installed files across 13 categories plus two bundled entries. All 458 had distinct control signatures. Only the presets listed below have individual reopen checks in this run.
 
-**[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. The control instance stayed unchanged during an edit to the lead. All 564 listed automation controls now have a matching native slider across the tested patches. Direct automation by numeric ID remains unverified.
+**[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. The control instance stayed unchanged during an edit to the lead. All 564 listed automation controls now have a matching native slider across the tested patches. The [section inventory](#native-section-inventory) tracks additional fields. Direct automation by numeric ID remains unverified.
 
 **[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined imports on A–D matched native state. The A+D layer varied with random phase. All 15 fixed-phase comparisons passed. Other sample-dependent configurations remain open.
 
@@ -66,6 +66,23 @@ Starting with the reopened pair, we imported two different two-second WAVs into 
 The first client exited during readback after reopening. A new client returned `alchemy_sample_path`. A separate native export showed that Logic kept the C and D WAVs outside the project and stored their analyses under the earlier custom preset name. The D payload changed by one Float32 step at a terminal coefficient. Conductor now checks for a unique additive companion in the bound project, verifies its managed original and checks the payload. Ambiguous names, missing originals, links and unrelated byte changes failed in focused tests. Neither import was repeated. The corrected reader recovered all four source identities and the full snapshot.
 
 **Custom recall.** At 75% zoom, saving the patch, initializing and recalling it preserved the window frame. The recalled patch matched all 791 parameters and the routing. In the analysis payloads, two coefficients on A, one on B and one on D each moved down one Float32 step. C was unchanged. A new relay confirmed the post-load snapshot and all four source digests after reopening. The initial four-source bounce measured −17.268 dBFS RMS. The reopened, recalled and reopened-again bounces measured −17.264 dBFS RMS and had identical PCM. All six comparisons passed at 130 Hz.
+
+### Four-layer edits
+
+The old quartet preset ID was stale. Listing it again resolved the correct file, but the file referenced two WAVs inside another Logic project. Both load attempts stopped before writing. We confirmed the destination was still initialized and imported the four original WAVs separately with formant analysis on. The result matched the prior quartet’s 791 parameter values. The newly imported and reopened quartet measured −17.146 and −17.264 dBFS RMS respectively. These recordings passed the audio comparison with different PCM bytes.
+
+After reopening and reconnecting, setting only C’s level to 0.4143 preserved all 790 other values. The next request set three different normalized slider positions on each active source. Conductor verified all 12 changes and the remaining 779 parameters in 53.2 seconds. The routing, four source identities and fresh analysis hashes were unchanged.
+
+The values below give level, partial count and pitch variation in that order.
+
+- **A**  0.7311 · 0.4827 · 0.0536
+- **B**  0.6622 · 0.5138 · 0.0847
+- **C**  0.5933 · 0.5449 · 0.1158
+- **D**  0.5244 · 0.5760 · 0.1469
+
+**Reopen and reconnect.** The first relay restart reported the project as unobserved. The test verified the project window and restarted the test relay once more. A new session matched all 791 parameters, routing and media, including the three re-encoded analysis hashes. The baseline measured −17.264 dBFS RMS. Editing C alone produced −17.226. Both 12-slider bounces measured −19.609 at 130 Hz with identical eight-second PCM.
+
+**Muted layer.** We muted D and sent one request targeting A’s level and D’s partial count. Conductor returned `additive_slider_unavailable` with `write_attempted: false`. A fresh export matched the complete muted snapshot and media, including A’s prior level. Re-enabling D restored the 12-slider snapshot and exact PCM.
 
 ### Editor zoom and window position
 
@@ -249,6 +266,16 @@ For other indexed revisions, Conductor checks the installed file, the sample pat
 Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Both channels must contain audio and remain below clipping. The 1.17 comparison also checks a level difference under 1 dB, a dominant frequency difference of at most 10 Hz and a spectral centroid ratio within 15% of unity over the first four seconds.
 
 A mixed bounce includes another instrument in the opening bar. The separate control bounce was silent from two seconds onwards. A lead-only interval helps diagnose a mixed comparison but does not override a failed check. Changes in generated audio require investigation even when every exported control matches.
+
+## Native section inventory
+
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,202 distinct parameter IDs across those exports.
+
+Of 636 distinct section and key pairs, 282 had a direct parameter for every occurrence, 27 varied by occurrence and 327 had no direct binding. Ten of those 327 are metadata, seven are structural counts and three are file references. **307 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include pitch bend settings, performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
+
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,509 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+
+To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 
 ## Native controls and analysis
 

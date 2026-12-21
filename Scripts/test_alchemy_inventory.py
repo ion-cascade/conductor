@@ -72,3 +72,30 @@ class AlchemyInventory(unittest.TestCase):
         self.assertEqual(matched, set(inventory))
         summary = f'{len(matched)} slider matches'
         self.assertIn(summary, (guide / 'alchemy-qualification.md').read_text(encoding='utf-8'))
+
+    def test_native_sections_distinguish_row_counts_from_control_counts(self):
+        guide = Path(__file__).resolve().parents[1] / 'docs/conductor'
+        with (guide / 'alchemy-section-coverage.csv').open(encoding='utf-8', newline='') as f:
+            rows = list(csv.DictReader(f))
+        keys = [(row['Section'], row['Native key']) for row in rows]
+        self.assertEqual(keys, sorted(set(keys)))
+        classifications = Counter()
+        direct = other = 0
+        for row in rows:
+            bound = int(row['Rows with direct parameter'])
+            rest = int(row['Other rows'])
+            kind = row['Binding review']
+            self.assertGreaterEqual(min(bound, rest), 0)
+            self.assertGreater(bound + rest, 0)
+            if bound:
+                self.assertEqual(kind, 'Varies by occurrence' if rest else 'Direct')
+            else:
+                self.assertIn(kind, {'Metadata', 'Structure', 'File reference', 'Review'})
+            classifications[kind] += 1
+            direct += bound
+            other += rest
+        report = (guide / 'alchemy-qualification.md').read_text(encoding='utf-8')
+        self.assertIn(f'{len(keys)} distinct section and key pairs', report)
+        self.assertIn(f'{direct + other:,} top-level rows', report)
+        self.assertIn(f'{direct:,} start a parameter binding', report)
+        self.assertIn(f"{classifications['Review']} need individual review", report)

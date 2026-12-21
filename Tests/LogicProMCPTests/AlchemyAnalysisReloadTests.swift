@@ -112,8 +112,28 @@ struct AlchemyAnalysisReloadTests {
             #expect(expected.analysisLayerSwitch(["source.b.enabled": false]) == "b")
             #expect(expected.analysisLayerSwitch(["source.c.enabled": false]) == nil)
             #expect(expected.analysisLayerSwitch(["source.a.enabled": false, "source.b.enabled": false]) == nil)
+            #expect(expected.additiveControlSources == ["a", "b"])
+            let level = "source.a.additive.level"
+            let partials = "source.b.additive.partials"
+            let variation = "source.b.additive.pitch_variation"
+            #expect(expected.singleActiveAdditiveSource == nil)
+            #expect(!expected.canEditLayerA(["source.a.enabled": false, partials: 0.45]))
+            var edited = expected
+            try edited.apply(changes: [level: 0.5143, partials: 0.576, variation: 0.1469])
+            let moves = try expected.analysisSliders(to: edited, keys: [level, partials, variation])
+            #expect(moves.map(\.label) == ["Additive Volume A:", "Additive Num Partials B:", "Additive Pitch Var B:"])
+            #expect(moves.map(\.target) == [5143, 5760, 1469])
             var solo = expected
             try solo.apply(changes: ["source.b.enabled": false])
+            #expect(solo.requestsAdditiveSliders([level, partials]))
+            #expect(!solo.requestsAdditiveSliders([]))
+            #expect(!solo.requestsAdditiveSliders([level, "master.pan"]))
+            #expect(!solo.requestsAdditiveSliders(["source.c.additive.level"]))
+            #expect(solo.analysisControls[level] != nil)
+            #expect(solo.analysisControls[partials] == nil)
+            #expect(throws: AlchemyPatch.Failure.self) {
+                try solo.analysisSliders(to: edited, keys: [level, partials])
+            }
             #expect(solo.analysisLayerSwitch(["source.a.enabled": false]) == nil)
             #expect(solo.analysisLayerSwitch(["source.b.enabled": true]) == "b")
             try checkCombinedLayerControls(expected, file: file, home: home)
@@ -159,6 +179,7 @@ struct AlchemyAnalysisReloadTests {
         #expect(combined.originalSamplePath(for: "b") == file.path)
         #expect(combined.originalSamplePath(for: "c") == nil)
         #expect(combined.layeredCombinedSources == ["a", "b"])
+        #expect(combined.additiveControlSources.isEmpty)
         #expect(combined.analysisLayerSwitch(["source.b.enabled": false]) == "b")
         #expect(combined.analysisControls["source.a.spectral.level"]?.label == "Spectral Volume A:")
         #expect(combined.analysisControls["source.b.spectral.level"]?.label == "Spectral Volume B:")

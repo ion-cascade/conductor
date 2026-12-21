@@ -8,6 +8,22 @@ extension AlchemyPatch {
         let target: Int
     }
 
+    private static let additiveSliders = [
+        ("level", "Volume", 7943), ("partials", "Num Partials", 6815), ("pitch_variation", "Pitch Var", 10000),
+    ]
+
+    // An unavailable member of a native slider batch must not silently
+    // redirect the entire request through a settings reload.
+    func requestsAdditiveSliders(_ keys: Set<String>) -> Bool {
+        guard !keys.isEmpty else { return false }
+        let owners = additiveControlSources
+        return keys.allSatisfy { id in
+            owners.contains { source in
+                Self.additiveSliders.contains { id == "source.\(source).additive." + $0.0 }
+            }
+        }
+    }
+
     /// Only the analysis owner's controls may use this path. Names are
     /// selected by the server and never taken from client-supplied UI text.
     var analysisControls: [String: (label: String, initial: Int)] {
@@ -16,11 +32,9 @@ extension AlchemyPatch {
             controls.merge(analysisControls(for: source)) { existing, _ in existing }
         }
         // A full settings reload can round the terminal coefficients in
-        // an additive analysis. Edit a single active import in place.
-        if let source = singleActiveAdditiveSource {
-            let sliders = [("level", "Volume", 7943), ("partials", "Num Partials", 6815),
-                           ("pitch_variation", "Pitch Var", 10000)]
-            for (suffix, name, initial) in sliders {
+        // an additive analysis. Edit only active imports in place.
+        for source in additiveControlSources where fields["source.\(source).enabled"]?.text == "1" {
+            for (suffix, name, initial) in Self.additiveSliders {
                 let id = "source.\(source).additive." + suffix
                 guard fields[id]?.routes.isEmpty == true else { continue }
                 controls[id] = ("Additive " + name + " " + source.uppercased() + ":", initial)
@@ -29,14 +43,26 @@ extension AlchemyPatch {
         return controls
     }
 
+    // Prove the shape of every owner, including muted peers. A plain
+    // sample, a second zone or a combined engine needs its own edit path.
+    var additiveControlSources: Set<String> {
+        let owners = managedAnalysisSources
+        let files = samples
+        guard !owners.isEmpty, owners == Set(files.keys), samplePaths.count == 2 * owners.count else { return [] }
+        for source in owners {
+            let base = "source.\(source)."
+            guard files[source]?.count == 2,
+                  fields[base + "additive.enabled"]?.text == "1",
+                  fields[base + "additive.mode"]?.text == "1",
+                  fields[base + "spectral.enabled"]?.text == "0",
+                  fields[base + "granular.enabled"]?.text == "0" else { return [] }
+        }
+        return owners
+    }
+
     var singleActiveAdditiveSource: String? {
-        guard let source = analysisSource, samples.count == 1, samplePaths.count == 2 else { return nil }
-        let base = "source.\(source)."
-        guard fields[base + "enabled"]?.text == "1",
-              fields[base + "additive.enabled"]?.text == "1",
-              fields[base + "additive.mode"]?.text == "1",
-              fields[base + "spectral.enabled"]?.text == "0",
-              fields[base + "granular.enabled"]?.text == "0" else { return nil }
+        guard let source = analysisSource, additiveControlSources.contains(source),
+              fields["source.\(source).enabled"]?.text == "1" else { return nil }
         return source
     }
 

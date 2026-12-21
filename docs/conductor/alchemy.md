@@ -268,6 +268,10 @@ The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysi
 
 **Layer additive sources.** Initialize once. Import a WAV into A with `mode` set to `additive`. Use the returned instrument reference and snapshot to import the second WAV into B with the same mode. Leave other patch settings unchanged until both imports finish. Conductor rejects an occupied source and verifies that adding B preserves A’s sample, analysis, settings and routing. Keep both WAVs and both analysis files. You can continue with C and D using the latest references after each import. The Mac mini tests covered A+B, then C and D in that order. Keep every original WAV and its managed analysis.
 
+**Edit multiple additive layers.** In Manual, use a patch with one additive WAV per source and no other sample maps. You can send level, partial count and pitch variation together in one `changes` object. For example, set `source.a.additive.level` to `0.7311` and `source.c.additive.partials` to `0.5449`. Keep the target layers active and the sliders free of modulation. Conductor checks all requested names and prior values before moving the first slider.
+
+If you receive `additive_slider_unavailable`, check for muted layers and modulation. If a request stops after writing starts, read the patch again before deciding which changes remain. See the [four-layer edit checks](alchemy-qualification.md#four-layer-edits).
+
 **Hear one layer.** With the A+B patch active and the editor showing Manual, send `{"source.b.enabled": false}` as the only change in `edit_alchemy_patch`. Use the new reference and snapshot to switch B back on. Leave another additive source enabled. Restore both before saving the custom patch.
 
 **Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view. For one combined source you can turn off formant analysis. Save the custom patch before closing the project. Recall from an initialized instance uses the saved analysis setting.
