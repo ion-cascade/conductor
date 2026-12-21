@@ -45,6 +45,22 @@ struct AlchemyPatchTests {
         }
     }
 
+    @MainActor @Test func controlsRevealUsesCurrentScreenCoordinates() {
+        let area = CGRect(x: 944, y: 436, width: 466, height: 752)
+        let table = CGRect(x: 943, y: -2455, width: 500, height: 23919)
+        func strip(_ value: Double) -> CGRect? {
+            AlchemyNative.CombinedControls.revealStrip(view: area, table: table, fraction: value)
+        }
+        #expect(strip(0) == CGRect(x: 1177, y: -2455, width: 1, height: 752))
+        #expect(strip(1)?.maxY == table.maxY)
+        #expect(strip(0.5)?.midY == table.midY)
+        for invalid in [-1.0, 1.1, .nan, .infinity] { #expect(strip(invalid) == nil) }
+        #expect(AlchemyNative.CombinedControls.revealStrip(view: area, table: area, fraction: 0) == nil)
+        #expect(AlchemyNative.CombinedControls.revealStrip(view: area, table: table.offsetBy(dx: 600, dy: 0), fraction: 0) == nil)
+        #expect(AlchemyNative.analysisSourceRows(0..<1114) == 0..<320)
+        #expect(AlchemyNative.analysisSourceRows(0..<110) == 0..<110)
+    }
+
     @MainActor @Test func controlsScrollPagesIncludeTheNextUnreadRow() {
         for total in [1, 42, 320, 846, 1055, 2048] {
             for page in [1, 4, 18, 42] where page <= total {

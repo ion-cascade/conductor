@@ -21,8 +21,12 @@ extension AlchemyNative {
         case combined = "Add+Spec"
     }
 
+    // Engine controls occupy the source section. Import popups are in the
+    // final section. Never search the intervening modulation and FX banks.
+    static func analysisSourceRows(_ rows: Range<Int>) -> Range<Int> { rows.prefix(320) }
+
     static func analysisRows(_ rows: Range<Int>, label: String) -> Range<Int> {
-        if label.hasPrefix("Formant Synth On ") || label.hasPrefix("Source On ") || label == "VA Phase A:" { return rows.prefix(320) }
+        if label.hasPrefix("Formant Synth On ") || label.hasPrefix("Source On ") || label == "VA Phase A:" { return analysisSourceRows(rows) }
         return rows.suffix(128)
     }
 
@@ -132,14 +136,6 @@ extension AlchemyNative {
             let bars = children.filter { AXHelpers.getRole($0, runtime: ax) == kAXScrollBarRole }
             guard tables.count == 1, bars.count == 1 else { throw Failure.unavailable("combined_table") }
             return (tables[0], bars[0])
-        }
-
-        func position(_ value: Double) async throws {
-            let (_, bar) = try table()
-            guard OperationTraceContext.claimDeadlineEffect("alchemy_controls_scroll", rejectTaskCancellationWithoutContext: true)
-            else { throw Failure.unavailable("combined_scroll") }
-            _ = AXHelpers.setAttribute(bar, kAXValueAttribute, NSNumber(value: value), runtime: ax)
-            try await Task.sleep(for: .milliseconds(160))
         }
 
         func match(_ row: AXUIElement, name: String, role: String) throws -> AXUIElement? {

@@ -74,7 +74,7 @@ extension AlchemyNative.CombinedControls {
             else { throw AlchemyNative.Failure.unavailable("analysis_slider_changed") }
             return slider
         }
-        try await visitVisible(retained, rows, rows.indices) { index, row in
+        try await visitVisible(retained, rows, AlchemyNative.analysisSourceRows(rows.indices)) { index, row in
             let cells = try native.children(row)
             guard cells.count == 1, let first = try native.children(cells[0]).first else {
                 throw AlchemyNative.Failure.unavailable("analysis_cell")
@@ -92,7 +92,9 @@ extension AlchemyNative.CombinedControls {
                   let page: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
                   !page.isEmpty else { throw AlchemyNative.Failure.unavailable("analysis_viewport") }
             let span = Double(max(1, rows.count - page.count))
-            try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)))
+            if !page.dropFirst().dropLast().contains(where: { CFEqual($0, rows[index]) }) {
+                try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)))
+            }
             guard CFEqual(try table().0, retained),
                   let visible: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
                   visible.contains(where: { CFEqual($0, rows[index]) }) else {
