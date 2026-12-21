@@ -417,13 +417,27 @@ The XY captions and positions share native keys. Clearing both Y captions left t
 
 Two more renders after the separate-axis edit measured 589.547 and 578.363 Hz without another edit or reopen. The cause of the variation is unresolved. The original factory-load test in the [reopened preset table](#reopened-presets) covers a different operation.
 
+## Partial shape checks
+
+**Source isolation.** We loaded Mystic Stringed Pluck in a disposable project and muted source B to hear A alone. The [four shape edits](alchemy.md#select-additive-and-spectral-shapes) survived saving, reopening and reconnecting. The independent export differed from the original in those four settings and the source B switch. All 1,102 parameters, routes, sample identities and the paired EQ value matched the expected state.
+
+**Recall.** With identical MIDI the immediate and reopened solos measured −47.194 and −47.176 dBFS RMS. Both peaked at 450 Hz. The original two-source comparison remains open. A successful solo comparison does not establish an audible effect from each selector.
+
+**Choices.** With source B muted, Logic returned all seven additive amplitude choices, five pan choices, six pitch choices and four spectral amplitude choices across seven combinations on A. Only the four selector rows varied. The legacy pan value `Doubles.csv` and legacy amplitude text `Fmt htness` are outside the writable list.
+
+**Clearing shapes.** Choosing `Default` for the three additive selectors and `Off` for spectral left three empty additive rows and one literal `Off` in the reopened export. Solo levels measured −46.903 and −46.823 dBFS RMS, both at 450 Hz. Restoring the original shapes recovered the isolated fingerprint. Its immediate and reopened solos measured −47.188 and −47.193 dBFS RMS.
+
+**Spectral amplitude alone.** Switching only `source.a.spectral.amplitude_shape` from `Fmt 1` to `Fmt 3` shifted energy higher. The first four seconds measured 1,146.7 and 1,144.1 Hz spectral centroid before the edit, then 1,332.9 and 1,334.2 Hz with `Fmt 3`. Each pair includes a reopened bounce. Restoring `Fmt 1` recovered the original isolated fingerprint. Two further renders measured 1,143.3 and 1,143.1 Hz. All six peaked at 450 Hz.
+
+**Repeat the readback check.** Export the original preset as `stringed118.acp` and mute B. Export the example as `shape1118.acp`, the cleared choices as `defaults118.acp` and the restored shapes as `restored118.acp`. Change only spectral amplitude to `Fmt 3` and export `fmt3118.acp`. Set `CONDUCTOR_ALCHEMY_SHAPES` to the folder and run `swift test --filter AlchemyPartialShapeTests`.
+
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,367 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,383 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 375 had a direct parameter for every occurrence, 29 varied by occurrence and 232 had no direct binding. Ten of those 232 are metadata, seven are structural counts and three are file references. **212 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 379 had a direct parameter for every occurrence, 29 varied by occurrence and 228 had no direct binding. Ten of those 228 are metadata, seven are structural counts and three are file references. **208 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,407 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,535 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

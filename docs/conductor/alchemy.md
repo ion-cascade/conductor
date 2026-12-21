@@ -491,6 +491,21 @@ All three modes use the named source’s file picker. For B–D Conductor first 
 
 Keep the original audio and the `.aaz` files in the patch folder’s `Analysis` subfolder. A patch file alone cannot restore those assets.
 
+### Select additive and spectral shapes
+
+Read `get_alchemy_state` and check the source’s `choices`. On Mystic Stringed Pluck, source A has both engines enabled. This example sets additive amplitude to Fifths, pan to Brightness, pitch to Dbl-Odds and spectral amplitude to Fmt 2. Send the following `changes` object to `edit_alchemy_patch`.
+
+```json
+{
+  "source.a.additive.amplitude_shape": "Fifths",
+  "source.a.additive.pan_shape": "Brightness",
+  "source.a.additive.pitch_shape": "Dbl-Odds",
+  "source.a.spectral.amplitude_shape": "Fmt 2"
+}
+```
+
+Use the exact names returned for each control. A filename or path will fail. To clear a selector, use `Default` for additive or `Off` for spectral. If a legacy sound returns a value outside `choices`, leave that field out of the edit. The additive selectors require an enabled additive engine. The spectral selector also requires active spectral synthesis with analysis data. The [shape checks](alchemy-qualification.md#partial-shape-checks) cover a factory sound. Imported analyses have separate editing limits.
+
 ### Edit combined spectral and formant controls
 
 After importing with `"mode": "additive_spectral"`, use the source that owns the analysis. Keep its editor open and unlinked. Use a separate `edit_alchemy_patch` request for these controls. This example shows the `changes` object for source A.

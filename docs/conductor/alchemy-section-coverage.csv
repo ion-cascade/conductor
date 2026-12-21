@@ -468,7 +468,7 @@ source,GpPoly,0,32,Review
 source,GpTrig,0,32,Review
 source,SAEfxRot,0,32,Review
 source,SAdAmp,32,0,Direct
-source,SAdAmpS,0,32,Review
+source,SAdAmpS,32,0,Direct
 source,SAdDet,32,0,Direct
 source,SAdE1On,32,0,Direct
 source,SAdE2On,32,0,Direct
@@ -493,8 +493,8 @@ source,SAdNOsc,32,0,Direct
 source,SAdOn,32,0,Direct
 source,SAdPVar,32,0,Direct
 source,SAdPan,32,0,Direct
-source,SAdPanS,0,32,Review
-source,SAdPitS,0,32,Review
+source,SAdPanS,32,0,Direct
+source,SAdPitS,32,0,Direct
 source,SAdPtch,32,0,Direct
 source,SAdShMd,32,0,Direct
 source,SAdShpe,32,0,Direct
@@ -572,7 +572,7 @@ source,SPan,32,0,Direct
 source,SPos,32,0,Direct
 source,SSampVl,32,0,Direct
 source,SSpAmp,32,0,Direct
-source,SSpAmpS,0,32,Review
+source,SSpAmpS,32,0,Direct
 source,SSpE1On,0,32,Review
 source,SSpE2On,0,32,Review
 source,SSpEP1,0,32,Review

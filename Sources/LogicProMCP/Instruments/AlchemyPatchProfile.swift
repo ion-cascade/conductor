@@ -124,6 +124,10 @@ extension AlchemyPatch {
                 }
                 try add(prefix + "key_tracking", "SKeyTrk", .tracking)
                 try optional(prefix + "filter_parallel", "SFiPar", .toggle)
+                try optional(prefix + "additive.amplitude_shape", "SAdAmpS", .asset(.amplitude))
+                try optional(prefix + "additive.pan_shape", "SAdPanS", .asset(.pan))
+                try optional(prefix + "additive.pitch_shape", "SAdPitS", .asset(.pitch))
+                try optional(prefix + "spectral.amplitude_shape", "SSpAmpS", .asset(.spectral))
                 try optional(prefix + "additive.waveform", "SAdShpe", .asset(.oscillator))
                 try optional(prefix + "noise.waveform", "SNsShpe", .asset(.noise))
                 try optional(prefix + "granular.window", "SGrWind", .asset(.window))

@@ -194,8 +194,8 @@ extension AlchemyPatch {
             case .label:
                 // Preserve existing project labels verbatim on unrelated edits.
                 break
-            case .asset:
-                guard !value.isEmpty else { throw Failure.unsupportedLayout(key) }
+            case .asset(let asset):
+                guard asset.acceptsEmpty || !value.isEmpty else { throw Failure.unsupportedLayout(key) }
             case .normalized:
                 if nativePair != nil { break }
                 let components = try Route.scalar(value, key: key)

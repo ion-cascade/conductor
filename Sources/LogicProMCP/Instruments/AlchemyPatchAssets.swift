@@ -9,9 +9,21 @@ extension AlchemyPatch {
         case noise = "WaveNoise"
         case window = "Window"
         case formant = "Formant"
+        case amplitude = "OscillatorAmp"
+        case pitch = "OscillatorPitch"
+        case pan = "OscillatorPan"
+        case spectral = "SpectralAmplitude"
+
+        var acceptsEmpty: Bool {
+            self == .amplitude || self == .pitch || self == .pan
+        }
 
         var names: [String] {
             switch self {
+            case .amplitude: return ["Default", "Brightness", "Fifths", "FiveMul", "Fundamental", "Octaves", "OddEven"]
+            case .pitch: return ["Default", "1245-1346", "Dbl-Odds", "Harmonic", "Unison", "UnisonWide"]
+            case .pan: return ["Default", "Brightness", "OddEven", "Unison", "UnisonWide"]
+            case .spectral: return ["Off", "Fmt 1", "Fmt 2", "Fmt 3"]
             case .oscillator: return [
                 "Basic/Saw",
                 "Basic/Sine",
@@ -251,6 +263,10 @@ extension AlchemyPatch {
         func path(_ name: String) -> String {
             let suffix: String
             switch self {
+            case .spectral: return name
+            case .pitch, .pan, .amplitude:
+                if name == "Default" { return "" }
+                suffix = ".csv"
             case .window, .formant: suffix = ".csv"
             case .noise: suffix = ".wav"
             default: suffix = ".raw"
