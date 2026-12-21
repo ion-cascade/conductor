@@ -1429,7 +1429,7 @@ struct AlchemyPatchTests {
         var patch = try parse(text)
         let original = patch.data
         let prefix = "effects.2.1.type_1."
-        for (key, bad) in [("DelMono", 1), ("DelSync", 0), ("DelF1Typ", 36), ("DelF2Typ", 29), ("DelF1Fat", 1)] {
+        for (key, bad) in [("DelMono", 1), ("DelSync", 0), ("DelF1Typ", 36), ("DelF2Typ", 29), ("DelF1Fat", 1), ("DelF2Fat", 0)] {
             #expect(throws: Patch.Failure.self) {
                 try patch.apply(changes: [prefix + key: bad, prefix + "DelF1On": true])
             }
@@ -1437,9 +1437,10 @@ struct AlchemyPatchTests {
         }
         try patch.apply(changes: [prefix + "DelSync": false, prefix + "DelMono": true,
                                   prefix + "DelF1On": true, prefix + "DelF2On": false,
-                                  prefix + "DelF1Typ": 21, prefix + "DelF2Typ": 4])
+                                  prefix + "DelF1Typ": 21, prefix + "DelF2Typ": 4,
+                                  prefix + "DelF1Fat": true, prefix + "DelF2Fat": true])
         let reopened = try Patch(data: patch.data)
-        for key in ["DelSync", "DelMono", "DelF1On", "DelF2On", "DelF1Typ", "DelF2Typ"] {
+        for key in ["DelSync", "DelMono", "DelF1On", "DelF2On", "DelF1Typ", "DelF2Typ", "DelF1Fat", "DelF2Fat"] {
             let first = try #require(reopened.fields["effects.1.1.type_1." + key])
             let second = try #require(reopened.fields[prefix + key])
             #expect(first.text != second.text)

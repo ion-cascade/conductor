@@ -110,5 +110,12 @@ extension AlchemyPatch {
             }
             fields[prefix + key] = field
         }
+        // The two version rows select type tables and are not switches.
+        // Only expose Fat when this filter's version and type both resolved.
+        for n in 1...2 where fields[prefix + "DelF\(n)Typ"] != nil {
+            let key = "DelF\(n)Fat"
+            fields[prefix + key] = try Field(lines, index: data[7 + n], key: key,
+                                             kind: .decimalToggle, modulatable: false)
+        }
     }
 }

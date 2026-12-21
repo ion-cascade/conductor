@@ -30,7 +30,17 @@ func delaySetupSeparatesBundledAndFactoryFilterTables() throws {
             #expect(patch.data == original)
         }
         #expect(patch.fields[prefix + "DelF1Ver"] == nil)
-        #expect(patch.fields[prefix + "DelF2Fat"] == nil)
+        for key in ["DelF1Fat", "DelF2Fat"] {
+            let id = prefix + key
+            let before = try #require(patch.fields[id]?.decoded as? Bool)
+            try patch.apply(changes: [id: !before])
+            let edited = try AlchemyPatch(data: patch.data)
+            #expect(edited.fields[id]?.decoded as? Bool == !before)
+            #expect(edited.fields[id]?.modulatable == false)
+            #expect(edited.data != original)
+            try patch.apply(changes: [id: before])
+            #expect(patch.data == original)
+        }
     }
     #expect(first == [0, 1, 11, 12, 14])
     var factory = try delayPatch("toolstest118")
@@ -82,7 +92,7 @@ func delaySetupSecondFilterPreservesOtherRacks() throws {
     #expect(!installed.matchesControls(in: edited))
     // A complete fingerprint is available for this preset. Exercise the
     // independent comparison used for unmeasured revisions as well.
-    for key in ["DelF1On", "DelF2On", "DelSync", "DelMono", "DelF1Typ", "DelF2Typ", "DelF1Ver", "DelF2Ver"] {
+    for key in ["DelF1On", "DelF2On", "DelSync", "DelMono", "DelF1Typ", "DelF2Typ", "DelF1Ver", "DelF2Ver", "DelF1Fat", "DelF2Fat"] {
         var lines = original.lines
         let index = try #require(lines.firstIndex { $0.hasPrefix(key + " = ") })
         let replacement = key.hasSuffix("Typ") ? "4" : (lines[index].hasSuffix("1.000") ? "0.000" : "1.000")
@@ -115,7 +125,7 @@ func delaySetupInstalledInventory() throws {
         let section = try #require(sections.first { $0.kind == "effects" })
         var fields = [String: AlchemyPatch.Field]()
         try AlchemyPatch.bindEffects(lines, section, into: &fields)
-        for key in ["DelF1On", "DelF2On", "DelSync", "DelMono", "DelF1Typ", "DelF2Typ"] {
+        for key in ["DelF1On", "DelF2On", "DelSync", "DelMono", "DelF1Typ", "DelF2Typ", "DelF1Fat", "DelF2Fat"] {
             let values = fields.filter { $0.key.hasSuffix(".type_1." + key) }
             try #require(values.count == count, "Delay setup in \(entry.name), \(key)")
             for (id, field) in values {
@@ -139,3 +149,74 @@ func delaySetupInstalledInventory() throws {
     #expect(instances == 329)
     #expect(reverbs == 351)
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment[delayFixtures] != nil))
+func delaySetupRequiresKnownFilterForEachFatSwitch() throws {
+    let sample = try delayPatch("delaychange118")
+    let prefix = delayPrefix
+    for n in [1, 2] {
+        let filter = "DelF\(n)"
+        let id = prefix + filter + "Fat"
+        for key in ["Ver", "Typ"] {
+            var rows = sample.lines
+            let row = try #require(rows.firstIndex { $0.hasPrefix(filter + key + " = ") })
+            rows[row] = filter + key + (key == "Ver" ? " = 2.000" : " = 99")
+            let data = Data(rows.joined(separator: sample.newline).utf8)
+            var unknown = try AlchemyPatch(data: data)
+            #expect(unknown.fields[id] == nil)
+            #expect(unknown.fields[prefix + "DelF\(3 - n)Fat"] != nil)
+            #expect(throws: Error.self) { try unknown.apply(changes: [id: true, prefix + "DelSync": true]) }
+            #expect(unknown.data == data)
+        }
+        for invalid in ["1", "0.125", "1.000 0.0000 1"] {
+            var rows = sample.lines
+            let row = try #require(rows.firstIndex { $0.hasPrefix(filter + "Fat = ") })
+            rows[row] = filter + "Fat = " + invalid
+            let data = Data(rows.joined(separator: sample.newline).utf8)
+            #expect(throws: Error.self) { try AlchemyPatch(data: data) }
+        }
+    }
+}
+
+#if DEBUG
+private let jugDirectory = "CONDUCTOR_ALCHEMY_DELAY_FAT"
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment[jugDirectory] != nil))
+func delaySetupLegacyFatMatchesIndependentCopies() throws {
+    let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment[jugDirectory]))
+    func copy(_ name: String) throws -> AlchemyPatch {
+        let url = folder.appendingPathComponent(name + ".acp")
+        return try AlchemyPatch(data: Data(contentsOf: url))
+    }
+    let library = AlchemyLibrary()
+    let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == "Dirty Quantum Water Jug" }
+    try #require(entries.count == 1)
+    let preset = try library.read(entries[0])
+    let installed = try AlchemyInstalledPreset(preset, home: library.home)
+    let original = try copy("dfjugback118")
+    let off = try copy("dfjugoffback118")
+    let originalURL = folder.appendingPathComponent("dfjugback118.acp")
+    let reference = try AlchemySampleReadback.observe(original, exportedAt: originalURL)
+    try #require(installed.matches(reference))
+    let offURL = folder.appendingPathComponent("dfjugoffback118.acp")
+    let changed = try AlchemySampleReadback.observe(off, exportedAt: offURL)
+    #expect(reference.sourceDigests == changed.sourceDigests)
+    #expect(!installed.matches(changed))
+    try #require(installed.matchesControls(in: original))
+    #expect(!installed.matchesControls(in: off))
+    let ids = [1, 2].map { "effects.1.3.type_1.DelF\($0)Fat" }
+    for id in ids {
+        #expect(original.fields[id]?.decoded as? Bool == true)
+        #expect(off.fields[id]?.decoded as? Bool == false)
+        var single = original
+        try single.apply(changes: [id: false])
+        #expect(!installed.matchesControls(in: single))
+        #expect(single.soundFingerprint != off.soundFingerprint)
+    }
+    var both = original
+    try both.apply(changes: [ids[0]: false, ids[1]: false])
+    #expect(both.soundFingerprint == off.soundFingerprint)
+    try both.apply(changes: [ids[0]: true, ids[1]: true])
+    #expect(both.data == original.data)
+}
+#endif

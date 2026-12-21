@@ -315,7 +315,39 @@ This example turns off tempo sync, enables mono and switches from the first filt
 }
 ```
 
-Check `choices` separately for `DelF1Typ` and `DelF2Typ`. The available numbers depend on each filter’s version. For example, Slapback starts with filter 2 at 0. The six setup controls take direct edits and cannot be modulation destinations. See the [delay checks](alchemy-qualification.md#delay-setup).
+Check `choices` separately for `DelF1Typ` and `DelF2Typ`. The available numbers depend on each filter’s version. For example, Slapback starts with filter 2 at 0. The eight setup controls take direct edits and cannot be modulation destinations. See the [delay checks](alchemy-qualification.md#delay-setup).
+
+### Change the Delay filter sound
+
+Use `DelF1Fat` and `DelF2Fat` on the Delay itself. These switches are separate from the source and main filter Fat switches. Conductor lists a switch only when it recognizes that filter’s version and type.
+
+Leave headroom before switching Fat off. On Dirty Quantum Water Jug, switching both filters out of Fat mode raised the bounce level by about 14 dB and hit the 24-bit ceiling at the factory volume.
+
+To hear each change, start with a fresh Slapback in rack 1, slot 1 on an initialized sound. Leave filter 1 enabled at its original type. Set up the two filters with this `changes` object.
+
+```json
+{
+  "effects.1.1.type_1.DelF2On": true,
+  "effects.1.1.type_1.DelF2Typ": 17,
+  "effects.1.1.type_1.DelF1Cut": 0.65,
+  "effects.1.1.type_1.DelF2Cut": 0.32,
+  "effects.1.1.type_1.DelF1Res": 0.36,
+  "effects.1.1.type_1.DelF2Res": 0.31,
+  "effects.1.1.type_1.DelMix": 0.68
+}
+```
+
+Play the same notes after each edit. Use the latest snapshot and instrument reference each time.
+
+```json
+{"effects.1.1.type_1.DelF1Fat": true}
+```
+
+```json
+{"effects.1.1.type_1.DelF2Fat": true}
+```
+
+To undo just the two switches, set both to `false`. Use the filter numbers from your own patch if you try a different delay. See the [Mac mini comparison](alchemy-qualification.md#delay-filter-fat-switches).
 
 ### Modulation
 

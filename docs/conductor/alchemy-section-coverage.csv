@@ -89,13 +89,13 @@ effects,AcoWidth,1,0,Direct
 effects,AutomatableParams,0,10,Structure
 effects,DelCross,4,0,Direct
 effects,DelF1Cut,4,0,Direct
-effects,DelF1Fat,0,4,Review
+effects,DelF1Fat,4,0,Direct
 effects,DelF1On,4,0,Direct
 effects,DelF1Res,4,0,Direct
 effects,DelF1Typ,4,0,Direct
 effects,DelF1Ver,0,4,Filter version
 effects,DelF2Cut,4,0,Direct
-effects,DelF2Fat,0,4,Review
+effects,DelF2Fat,4,0,Direct
 effects,DelF2On,4,0,Direct
 effects,DelF2Res,4,0,Direct
 effects,DelF2Typ,4,0,Direct

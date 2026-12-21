@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 45 presets opened, saved, reopened and rendered in Logic. For 44 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 46 presets opened, saved, reopened and rendered in Logic. For 45 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -370,6 +370,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Water Jug Smack Bass** · Bass, v163 | 934 parameters and 33 routes matched. Solo passed at −34.860 and −35.028 dBFS RMS. |
 | **Water Shredder** · Bass, v166 | 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. |
 | **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
+| **[Dirty Quantum Water Jug](#delay-filter-fat-switches)** · Drums, v166 | 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. |
 | **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. |
@@ -573,7 +574,7 @@ On the Mac mini, all 456 library presets and two bundled settings had 214 nonbla
 
 **Substitution checks.** Power Drone, Water Jug Smack Bass and Dimension Vortex matched their independent exports. Changing each performance row separately failed the bank comparison in all 642 cases. Changing only snapshot eight’s volume failed the complete control comparison for all three sounds, before checking their sound fingerprints.
 
-**Earlier load and reopen records.** For each of the 44 presets with a measured sound fingerprint, we matched the installed file digest to the original load and checked the sound fingerprint in both sessions. All 13,726 recorded numeric performance values matched the installed banks. Coal Scuttler’s two older records omitted remix rate. This comparison reuses the saved native readings and does not count as a fresh load or audio check.
+**Earlier load and reopen records.** For each of the 44 presets with measured sound fingerprints at the time of that audit, we matched the installed file digest to the original load and checked the sound fingerprint in both sessions. All 13,726 recorded numeric performance values matched the installed banks. Coal Scuttler’s two older records omitted remix rate. This comparison reuses the saved native readings and does not count as a fresh load or audio check.
 
 To repeat the bank and substitution tests, set `CONDUCTOR_ALCHEMY_PERFORMANCE` to a directory containing the three original Logic exports as `powerdrone118.acp`, `jug118.acp` and `vortex118.acp`. Run `swift test --filter AlchemyFactoryPerformanceTests`. This verifies the installed layouts and retained exports. It does not establish live recall of every preset or enable editing of the update flag.
 
@@ -642,7 +643,7 @@ After saving, reopening and reconnecting, all 899 settings and four routes match
 
 ## Delay setup
 
-The Mac mini inventory found 329 delay instances in 327 of 456 installed browser presets. All six setup values per instance decoded and encoded back to their original text. The factory comparison also checks both filter versions. This inventory covers the installed files. The two live checks below used the same six bindings before we expanded the filter choices to include the remaining indices in the inventory.
+The Mac mini inventory found 329 delay instances in 327 of 456 installed browser presets. All eight setup values per instance decoded and encoded back to their original text. The factory comparison also checks both filter versions. This inventory covers the installed files. The original Slapback and Dimension Vortex checks used the first six bindings. The two Fat switches were checked separately.
 
 Tools Of Construction reported six additional setup values for its delay. Its original 1,834 parameters and sound fingerprint stayed unchanged. The earlier factory audio discrepancy remains open.
 
@@ -653,6 +654,30 @@ For the [Slapback example](alchemy.md#edit-a-stereo-delay), we initialized Alche
 **Scope.** All five bundled delay subsettings used filter version 1. Tools Of Construction and Dimension Vortex used version 0. The tests check the two tables separately and refuse an index from the wrong table. The Slapback check covers a combined edit. Individual switch contributions and every possible index have not been tested live.
 
 To repeat the Swift checks, put independent exports of Initialize, Tools Of Construction and the reopened Slapback edit in one folder as `Canonical118.acp`, `toolstest118.acp` and `delaychange118.acp`. Set `CONDUCTOR_ALCHEMY_DELAY` to that folder. Save the original and reopened edited Dimension Vortex exports as `delaylegacy118.acp` and `delaysecond118.acp`. Set `CONDUCTOR_ALCHEMY_DELAY_FILTER` to their folder and run `swift test --filter delaySetup`.
+
+## Delay filter Fat switches
+
+The [Delay example](alchemy.md#change-the-delay-filter-sound) uses Slapback in rack 1, slot 1. For the comparison, initialize Alchemy and set `source.a.oscillator.phase` to 0. Play eight half-second notes at pitch 48, velocity 80 on channel 1, one per second at 120 BPM. Solo the instrument and bounce eight seconds at 48 kHz, 24-bit stereo. The Mac mini checked the MIDI notes before every bounce.
+
+**Independent edits.** Both filters were enabled and both Fat switches started off. Enabling only `DelF1Fat` changed the left and right audio by −42.079 and −42.752 dBFS RMS. Enabling `DelF2Fat` with the first switch still on changed them by −49.870 and −50.158 dBFS RMS. These numbers measure the difference between renders. Each native read changed exactly one parameter.
+
+**Reopen.** After saving, reopening and connecting through a new relay, all 949 parameters, four routes and the sound fingerprint matched. Both switches remained on. All 384,000 stereo frames matched the edited PCM. A numeric value for the first switch submitted with a valid change to the second failed before writing. A fresh read confirmed neither had changed.
+
+**Cutoff and reset.** With both switches on, changing only `DelF1Cut` from 0.65 to 0.42 produced differences of −51.914 and −51.842 dBFS RMS. Returning the cutoff to 0.65 and switching both Fat controls off restored the original PCM exactly. The checker rejects silent channels and samples at the 24-bit ceiling. It requires changes above −90 dBFS RMS on both channels for each isolated edit, identical PCM after reopening and an exact return to the original audio after reset.
+
+```sh
+python3 Scripts/check-alchemy-delay-fat.py \
+  original.wav first.wav both.wav \
+  reopened.wav cutoff.wav restored.wav
+```
+
+**Dirty Quantum Water Jug.** Rack 1, slot 3 uses two type 21 filters with Fat enabled. The factory sound and the edit with both switches off each retained all 1,131 parameters, 120 routes, both sample digests and their respective sound fingerprints after reopening and reconnecting. At the factory volume, the two edited bounces reached the PCM24 ceiling on 154 and 118 samples across both channels. Neither counts as clean audio evidence. Restoring both switches recovered the original sound fingerprint and a level of −21.855 dBFS RMS.
+
+**Repeat at lower volume.** With both Fat switches off and `master.volume` at 0.6, 26 and 17 samples still reached full scale. At 0.2 the edit and reopen passed the [audio comparison](#what-the-audio-checks-measure). They measured −15.532 and −16.174 dBFS RMS and both peaked in the 660 Hz band. Sample peaks reached −0.024 and −0.087 dBFS. That leaves very little headroom. These renders varied between plays, so use the fixed-phase Slapback test above to isolate each switch.
+
+To reproduce the factory comparison, save independent copies from Logic after reopening the original and the edit as `dfjugback118.acp` and `dfjugoffback118.acp`. Set `CONDUCTOR_ALCHEMY_DELAY_FAT` to their directory on the Mac and run `swift test --filter delaySetupLegacyFatMatchesIndependentCopies`. The test checks the installed preset against the original and rejects either switch changed independently.
+
+**Filter tables.** Each Delay instance has separate version and type rows for each filter. An unknown version or type keeps that filter’s Fat switch unavailable. The version rows remain read-only. The installed library had three instances with Fat enabled on filter 1 and three on filter 2, across four presets. The focused Swift checks cover both versions, separate racks, unsupported types, malformed flags and round trips on all five bundled Delay settings.
 
 ## Additive effect slots
 
@@ -786,9 +811,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,502 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,506 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 406 had a direct parameter for every occurrence, 36 varied by occurrence and 194 had no direct binding. **127 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 408 had a direct parameter for every occurrence, 36 varied by occurrence and 192 had no direct binding. **125 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
 
 The other 67 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 40 have specific roles.
 
@@ -796,12 +821,12 @@ The other 67 keys without direct bindings include ten general metadata keys, fou
 - Three group fields describe the count, type and logic of the start rules. Conductor compares them during factory verification and checks round robin positions separately.
 - Six browser fields record tags, search and column selections. Edits preserve all six. The sound comparison ignores the five search and column fields. For `Attribs`, it recognizes specific tag changes observed on reopen and keeps other tag differences significant.
 - Two layout flags distinguish effect formats. Conductor binds the two spectral slots only with a single `LegacySpectralFX = 0` and reports modern additive slots only with a single `NewAdditiveEffects = 1`. Neither flag is an effect selector.
-- Seven keys identify the filter version. Five select the main and source filter type lists for Fat. Two distinguish the delay filters in the factory comparison. Conductor preserves all seven.
+- Seven keys identify the filter version. Five select the main and source filter type lists for Fat. Two select the type tables for the delay filters and determine whether their Fat switches are available. Conductor preserves all seven.
 - Twelve slot switches cover slots 5 through 16. These slots were empty across all five racks in all eight exports. Conductor binds a switch when its slot contains an effect.
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,169 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,177 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

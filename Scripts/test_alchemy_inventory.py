@@ -122,3 +122,19 @@ class AlchemyInventory(unittest.TestCase):
         self.assertIn(f'{direct + other:,} top-level rows', report)
         self.assertIn(f'{direct:,} start a parameter binding', report)
         self.assertIn(f"{classifications['Review']} need individual review", report)
+
+    def test_factory_summaries_match_reopened_presets(self):
+        guide = Path(__file__).resolve().parents[1] / 'docs/conductor'
+        report = (guide / 'alchemy-qualification.md').read_text(encoding='utf-8')
+        compatibility = (guide / 'compatibility.md').read_text(encoding='utf-8')
+        table = report.split('### Reopened presets\n', 1)[1].split('\n## ', 1)[0]
+        names = [row.split('**')[1].split('](')[0].lstrip('[')
+                 for row in table.splitlines() if row.startswith('| **')]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertIn('Analog Glide Lead', names)
+        # Analog Glide Lead uses the original snapshot instead of a full sound fingerprint.
+        fingerprints = len(names) - 1
+        self.assertIn(f'covers {len(names)} presets opened', report)
+        self.assertIn(f'For {fingerprints} of them Conductor checks the full sound fingerprint', report)
+        self.assertIn(f'rendered {len(names)} presets', compatibility)
+        self.assertIn(f'Conductor checks {fingerprints} of those', compatibility)
