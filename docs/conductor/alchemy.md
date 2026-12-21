@@ -496,7 +496,40 @@ Play note 48 at velocity 80, hold it and listen as you let go. Notes that only f
 }
 ```
 
-Conductor supports one or two groups with an unconditional start rule. Use trigger 1 for attack and 2 for release. The available fade settings are 0 and 0.1 seconds. Polyphony 1 limits the group to one voice and 0 restores the original setting on this map. Assign at least one zone to each group. Each release zone needs an attack zone with overlapping key and velocity ranges. Maps with round robin or conditional start rules keep their existing group settings.
+Conductor supports up to four groups with an unconditional start rule. Use trigger 1 for attack and 2 for release. The available fade settings are 0 and 0.1 seconds. Polyphony 1 limits the group to one voice and 0 restores the original setting on this map. Assign at least one zone to each group. Each release zone needs an attack zone with overlapping key and velocity ranges. Turn off round robin before adding or merging groups. Other conditional start rules remain outside this editor.
+
+### Alternate samples with round robin
+
+Use this when repeated notes should cycle through different recordings. Start with two populated zones in a Sampler source. Check `get_alchemy_state` for `round_robin_orders`. An empty list for a source means rotation is off. If the source is missing, Conductor could not identify a supported group layout.
+
+**Create the cycle.** In the same two-zone map used above, start from the original single group. This `changes` object gives both samples the same root and key range. Play note 48 at velocity 80 to hear the first sample, then the second, then the first again.
+
+```json
+{
+  "split_group": "a",
+  "source.a.zone.1.high_key": 60,
+  "source.a.zone.2.low_key": 44,
+  "source.a.zone.2.key": 48,
+  "source.a.zone.2.group_index": 1,
+  "round_robin": {"source": "a", "order": [1, 2]}
+}
+```
+
+**Reverse playback.** Use the fresh reference and snapshot from the last edit. The order lists the group to play on each successive note. Group numbers start at 1. Use each exactly once. The zone assignment `group_index` starts at 0.
+
+```json
+{"round_robin": {"source": "a", "order": [2, 1]}}
+```
+
+**Play both layers.** Turn rotation off with an empty order. This keeps the groups, their samples and their ranges. Where the ranges overlap, both groups can sound together.
+
+```json
+{"round_robin": {"source": "a", "order": []}}
+```
+
+To undo the example, send `merge_groups` for source A and restore the original key ranges. Merging keeps group 1 and moves all zones into it.
+
+**Larger maps.** You can change the order for two to four attack groups. A factory source with a single position can report `[1]` but cannot be reordered. With rotation off, each `split_group` adds one group. Assign it at least one zone in the same edit. Set every trigger to attack and make sure each group covers the keys and velocities you want to repeat. With four groups, `[4, 1, 2, 3]` starts with group 4 and wraps back to it on note five. See the [Mac mini playback checks](alchemy-qualification.md#round-robin-playback).
 
 ### Loop sample zones
 

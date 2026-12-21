@@ -170,6 +170,7 @@ struct AlchemyPatch: Sendable {
             "sound_fingerprint": soundFingerprint,
             "initialized": isInitialized,
             "effect_presets": Part.effects,
+            "round_robin_orders": roundRobinOrders,
             "additive_effect_slots": additiveEffectSlots,
             "spectral_effect_types": Self.spectralEffectTypes.map { $0.report },
             "envelope_follower_inputs": Self.followerInputs,
@@ -226,6 +227,13 @@ struct AlchemyPatch: Sendable {
                 throw Failure.invalidValue(name)
             }
             self = try regroup(source, split: name == "split_group", changes: changes.filter { $0.key != name })
+            return
+        }
+        if let value = changes["round_robin"] {
+            var proposed = self
+            let rest = changes.filter { $0.key != "round_robin" }
+            if !rest.isEmpty { try proposed.apply(changes: rest) }
+            self = try proposed.settingRoundRobin(value)
             return
         }
         if let value = changes["insert_modulators"] {

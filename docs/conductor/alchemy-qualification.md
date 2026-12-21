@@ -307,7 +307,7 @@ To repeat the comparison, export Brawler, Power Drone and Water Jug Smack Bass f
 
 **Group start rules.** The factory comparison now checks the start rule for each group and the playback order for round robin groups. All 458 installed and bundled maps parsed on the Mac mini. Across the 456 installed files, 1,604 groups started unconditionally and 486 had a round robin position. The native Dimension Vortex export matched. Changing any one of its ten positions or swapping the first two failed the control comparison before the full fingerprint check.
 
-For the library and substitution checks, set `CONDUCTOR_ALCHEMY_VORTEX` to the native Dimension Vortex export and run `swift test --filter AlchemyFactoryMapTests`. The map comparison does not establish audible recall for every preset or enable edits to conditional start rules.
+For the library and substitution checks, set `CONDUCTOR_ALCHEMY_VORTEX` to the native Dimension Vortex export and run `swift test --filter AlchemyFactoryMapTests`. The map comparison does not establish audible recall for every preset or qualify other conditional start rules.
 
 **Warp and slice markers.** The 456 indexed files contain 9,962 zones. Of these, 1,199 have more than five markers. In six independent native exports, Logic moved the installed marker list to the slice table and selected four positions for the warp table. They mark the start, loop start, loop end and end. Aquaponics used indices 0, 2, 6 and 8. At The Ruins used 0, 26, 38 and 75.
 
@@ -440,6 +440,29 @@ With both values at zero the first and reopened bounces had identical PCM. The i
 
 Set `CONDUCTOR_ALCHEMY_GRAINS` to a directory containing the previous and fresh factory exports (`mud118.acp` and `wetmud118.acp`) plus the reopened edit (`mudboth118.acp`). Run `swift test --filter granularTimingAndPanMatchIndependentExports` with the reference library installed.
 
+## Round robin playback
+
+On the Mac mini, four samples played in the requested order twice. After saving, reopening and reconnecting through a new relay, the project, track and instrument references all changed. The new native export matched the sound fingerprint, 1,018 parameters, four routes, sample identities and order. Both eight-second stereo bounces contained identical PCM.
+
+**Two groups.** Splitting and enabling `[1, 2]` in one edit reproduced the independently loaded reference. Reversing to `[2, 1]` played B, A, B and survived reopening with identical PCM. Conductor refused `[1, 1]` before writing and a fresh read matched the previous state.
+
+**Disable and merge.** An empty order played both tones together on each note. Merging and restoring the key ranges and root reproduced the original single-group PCM.
+
+**Three groups.** Order `[2, 3, 1]` played 330, 554.365 and 329.628 Hz on MIDI notes 48, 52 and 55. The new session matched all 1,014 parameters and the complete PCM.
+
+**Four groups.** Adding the fourth group and setting `[4, 1, 2, 3]` played the expected first three tones before and after reopening. A separate eight-note project verified the fourth position and the return to the first.
+
+For the eight-note check, use samples at 220, 330, 440 and 550 Hz with root 48 and overlapping ranges. At 120 BPM place eight half-second notes at one-second intervals from time zero, all at pitch 48, velocity 80 on channel 1. Native MIDI readback matched the retained import before its removal. The neighbouring track kept both notes. An initial solo request stopped when focus was unreadable. The test selected the verified region in the disposable project before continuing.
+
+Bounce eight seconds at 48 kHz, 24-bit stereo, then reopen and repeat. The checker looks for 550, 220, 330 and 440 Hz twice in both channels and compares the complete PCM. For the three-note check, start the notes at 0, 4.5 and 6 seconds.
+
+```sh
+python3 Scripts/check-alchemy-round-robin.py --eight 4123 eight.wav eightback.wav
+python3 Scripts/check-alchemy-round-robin.py 231 rotcycle.wav rotcycleback.wav
+```
+
+These checks cover two to four attack groups on simple Sampler maps. They do not qualify mixed start conditions, every factory sound or every possible overlap of key and velocity ranges.
+
 ## Sample group triggers
 
 **What changed.** The [two-group example](alchemy.md#play-a-sample-on-release) uses a different sample for key release. The 456 installed files supplied 2,090 group rows, all with trigger 1, zero fade and polyphony 0. We tested another configuration in a disposable project. The reference was a separately prepared patch loaded into Logic and exported again. We could not identify the individual group menus through Accessibility.
@@ -448,9 +471,9 @@ Set `CONDUCTOR_ALCHEMY_GRAINS` to a directory containing the previous and fresh 
 
 **Reopen and reconnect.** A merge with the original key ranges restored the original PCM. Splitting the map through MCP reproduced the reference sound fingerprint and PCM. Reopening and reconnecting issued fresh project, track and instrument references. All 972 parameters, four routes, sample identities, the sound fingerprint and the eight-second stereo PCM matched.
 
-**Refusals.** An exploratory patch with only a release group produced a silent bounce. That failed export remains excluded. An earlier hand-built pair omitted a start rule and Logic wrote a zero count. Conductor leaves that layout untouched. With the corrected map, requesting two release groups failed before a write. A second native read matched the prior patch. The Swift tests also reject disjoint key ranges, empty groups, malformed layouts and conditional start rules.
+**Refusals.** An exploratory patch with only a release group produced a silent bounce. That failed export remains excluded. An earlier hand-built pair omitted a start rule and Logic wrote a zero count. Conductor leaves that layout untouched. With the corrected map, requesting two release groups failed before a write. A second native read matched the prior patch. The Swift tests also reject disjoint key ranges, empty groups, malformed layouts and mixed start rules.
 
-**Limits.** These checks cover the paired trigger behaviour and the stored polyphony setting. The three notes are sequential and do not test voice stealing. The group fields stay unavailable on round robin maps. Group edits require Sampler mode. The controls are separate from the zone loop crossfade.
+**Limits.** These checks cover the paired trigger behaviour and the stored polyphony setting. The three notes are sequential and do not test voice stealing. Turn rotation off before changing the group count. Group edits require Sampler mode. The controls are separate from the zone loop crossfade.
 
 **Repeat the checks.** Set `CONDUCTOR_ALCHEMY_GROUPS` to the folder with the independent original and two-group exports named `grpbase118.acp` and `grpvalid118out.acp`. Run `swift test --filter AlchemySampleGroupTests`. For the bounces, run `python3 Scripts/check-alchemy-groups.py` with the seven stereo PCM24 WAVs in order — original, merged, independent two-group reference, MCP split, reopened split, muted release and final undo.
 
@@ -735,7 +758,7 @@ Of 636 distinct section and key pairs, 405 had a direct parameter for every occu
 
 The other 65 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 38 have specific roles.
 
-- Three group fields describe the count, type and logic of the start rules. Conductor compares them during factory verification and preserves conditional groups during sample edits.
+- Three group fields describe the count, type and logic of the start rules. Conductor compares them during factory verification and checks round robin positions separately.
 - Six browser fields record tags, search and column selections. Edits preserve all six. The sound comparison ignores the five search and column fields. For `Attribs`, it recognizes specific tag changes observed on reopen and keeps other tag differences significant.
 - Two layout flags distinguish effect formats. Conductor binds the two spectral slots only with a single `LegacySpectralFX = 0` and reports modern additive slots only with a single `NewAdditiveEffects = 1`. Neither flag is an effect selector.
 - Seven keys identify the filter version. Five select the main and source filter type lists for Fat. Two distinguish the delay filters in the factory comparison. Conductor preserves all seven.

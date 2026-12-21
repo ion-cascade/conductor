@@ -419,7 +419,7 @@ extension AlchemyPatch {
         try checkFilterFat(changed)
         for source in Self.sourceIDs {
             let base = "source." + source + "."
-            let release = (1...2).contains { fields[base + "group.\($0).trigger"]?.text == "2" }
+            let release = (1...4).contains { fields[base + "group.\($0).trigger"]?.text == "2" }
             if changed.contains(where: { $0.hasPrefix(base + "group.") ||
                 ($0.hasPrefix(base + "zone.") && ($0.hasSuffix(".group_index") || release)) }) {
                 try validateSampleGroups(source)
