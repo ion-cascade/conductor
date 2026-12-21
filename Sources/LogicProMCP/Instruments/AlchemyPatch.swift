@@ -175,6 +175,9 @@ struct AlchemyPatch: Sendable {
             "spectral_effect_types": Self.spectralEffectTypes.map { $0.report },
             "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
+            "source_send_destinations": Self.sendDestinations.enumerated().map { index, pair -> [String: Any] in
+                ["index": index, "left": pair.left, "right": pair.right]
+            },
             "filter_versions": filterProfiles.mapValues { $0.version },
             "filter_fat_types": filterFatTypes,
             "read_only_zone_values": readOnlyZoneValues,

@@ -10,6 +10,16 @@ extension AlchemyPatchTests {
         var patch = try AlchemyPatch(data: original)
         let one = "source.a.send_destination"
         let two = "source.b.send_destination"
+        let report = patch.report()
+        let endpoints = try #require(report["source_send_destinations"] as? [[String: Any]])
+        let choices = try #require(report["choices"] as? [String: [Any]])
+        #expect(choices[one] as? [Int] == Array(0...8))
+        #expect(endpoints.count == 9)
+        for (i, pair) in endpoints.enumerated() {
+            #expect(pair["index"] as? Int == i)
+            #expect(pair["left"] as? String == (i == 0 || i % 2 == 1 ? "filter.1" : "filter.2"))
+            #expect(pair["right"] as? String == (i == 0 ? "filter.2" : "effects.\((i+1)/2 + 1)"))
+        }
         for bad: Any in [-1, 9, true, 1.5, "1"] {
             #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [one: bad]) }
         }
@@ -70,6 +80,42 @@ func sourceSelectorCopiesMatchLogic() throws {
         if !delta.isEmpty { try expected.apply(changes: delta) }
         let actual = try read(label)
         #expect(expected.soundFingerprint == actual.soundFingerprint, "Mismatch at \(label)")
+    }
+}
+#endif
+
+#if DEBUG
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_SEND_ENDPOINTS"] != nil))
+func sendEndpointExportsMatchLogic() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_SEND_ENDPOINTS"])
+    func read(_ name: String) throws -> AlchemyPatch {
+        let file = URL(fileURLWithPath: path).appendingPathComponent(name + "118.acp")
+        return try AlchemyPatch(data: Data(contentsOf: file))
+    }
+    func all(_ key: String, _ values: [Int]) -> [String: Any] {
+        Dictionary(uniqueKeysWithValues: zip(AlchemyPatch.sourceIDs, values).map {
+            ("source." + $0.0 + "." + key, $0.1 as Any)
+        })
+    }
+    var patch = try read("flat125")
+    let initial = all("send_destination", [1, 2, 3, 4])
+    for (key, value) in initial {
+        #expect(patch.fields[key]?.decoded as? Int == value as? Int)
+    }
+    var upper = all("filter_mix", [0, 0, 0, 0])
+    upper["filter.2.effects_destination"] = 4
+    let edits: [(String, [String: Any])] = [
+        ("right125", ["effects.3.main_mix": 0.25, "effects.4.main_mix": 0.5, "effects.5.main_mix": 0.75]),
+        ("high125", all("send_destination", [5, 6, 7, 8])),
+        ("upper125", upper), ("lower125", initial),
+        ("zero125", all("send_destination", [0, 0, 0, 0])),
+        ("other125", all("filter_mix", [1, 1, 1, 1])),
+        ("other125back", [:])
+    ]
+    for (name, changes) in edits {
+        if !changes.isEmpty { try patch.apply(changes: changes) }
+        let copy = try read(name)
+        #expect(copy.soundFingerprint == patch.soundFingerprint, "Mismatch at \(name)")
     }
 }
 #endif

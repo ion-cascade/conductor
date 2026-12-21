@@ -3,6 +3,16 @@ import Foundation
 extension AlchemyPatch {
     static let sourceIDs = ["a", "b", "c", "d"]
 
+    // Each pair is ordered by SFilMix at 0 and 1. ACP selectors group
+    // by effects rack, alternating filters within each rack.
+    static let sendDestinations: [(left: String, right: String)] = [
+        ("filter.1", "filter.2"),
+        ("filter.1", "effects.2"), ("filter.2", "effects.2"),
+        ("filter.1", "effects.3"), ("filter.2", "effects.3"),
+        ("filter.1", "effects.4"), ("filter.2", "effects.4"),
+        ("filter.1", "effects.5"), ("filter.2", "effects.5")
+    ]
+
     // Logic writes the four send selectors to every source and imports
     // the last set. Bind only canonical copies, never guess a winner.
     static func sendRows(_ lines: [String], _ sections: [Section], key: String) -> [Int]? {
@@ -12,7 +22,7 @@ extension AlchemyPatch {
         }
         guard rows.count == 4, let first = rows.first,
               rows.allSatisfy({ lines[$0] == lines[first] }),
-              (0...8).contains(where: { lines[first] == "\(key) = \($0)" }) else { return nil }
+              sendDestinations.indices.contains(where: { lines[first] == "\(key) = \($0)" }) else { return nil }
         return rows
     }
 
@@ -153,7 +163,7 @@ extension AlchemyPatch {
                 let prefix = "source." + sourceIDs[section.ordinal - 1] + "."
                 let sendKey = "S" + sourceIDs[section.ordinal - 1].uppercased() + "EfxRot"
                 if sendRows(lines, sections, key: sendKey) != nil {
-                    try add(prefix + "send_destination", sendKey, .index(Array(0...8)))
+                    try add(prefix + "send_destination", sendKey, .index(Array(sendDestinations.indices)))
                 }
                 let zones = sections[(position + 1)...].prefix { $0.kind == "zone" }
                 if let groups = SampleGroups(lines, section, zones: zones) {

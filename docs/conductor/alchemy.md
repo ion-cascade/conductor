@@ -280,7 +280,21 @@ Enable the noise source before changing its tuning. For example, use `{"source.a
 
 Read `source.a.send_destination` before editing. This integer selects a pair of [Send destinations in Logic](https://support.apple.com/en-ie/guide/logicpro/lgsi2cec5611/10.7/mac/11.0). The separate `filter_mix` control blends between the two endpoints. Use the letter of an enabled source, from `a` through `d`.
 
-For example, to recall the first alternate pair at its right endpoint on source A, use these `changes` with `edit_alchemy_patch`.
+Find the selector in `source_send_destinations` in the state response. Its `left` and `right` fields give the destination IDs at `filter_mix` 0 and 1. The same table applies to each source. Only edit selectors listed under `parameters`.
+
+| Selector | Left | Right |
+| ---: | --- | --- |
+| 0 | Filter 1 | Filter 2 |
+| 1 | Filter 1 | Rack A |
+| 2 | Filter 2 | Rack A |
+| 3 | Filter 1 | Rack B |
+| 4 | Filter 2 | Rack B |
+| 5 | Filter 1 | Rack C |
+| 6 | Filter 2 | Rack C |
+| 7 | Filter 1 | Rack D |
+| 8 | Filter 2 | Rack D |
+
+For example, send A directly to rack A with these `changes` in `edit_alchemy_patch`.
 
 ```json
 {
@@ -289,7 +303,7 @@ For example, to recall the first alternate pair at its right endpoint on source 
 }
 ```
 
-The selector accepts integers 0 through 8. These are native patch values. Keep the original value to restore it. The numbers in the filter table below belong to a different menu. See the [source send checks](alchemy-source-sends.md) for the measured sounds and the remaining mapping work.
+Save both original values to restore the sound. Rack A has the ID `effects.2` because Main occupies rack 1. The filter table below uses its own selector numbers. See the [source send checks](alchemy-source-sends.md#send-endpoints) for the audio measurements.
 
 ### Route a filter to an effects rack
 
