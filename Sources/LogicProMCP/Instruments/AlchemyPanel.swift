@@ -368,14 +368,23 @@ final class AlchemyPanel {
             if try presentPanel() == nil { return true }
             if let attached = try sheet(on: panel) {
                 guard let go, CFEqual(go, attached) else { return false }
-                let close = try unique(in: children(go), role: kAXButtonRole, id: "CloseButton")
-                guard flag(close, kAXEnabledAttribute) else { return false }
+                // AppKit's CloseButton clears the path. Escape dismisses the sheet.
+                // Cleanup may run after cancellation, so authorize only this one
+                // dismissal against the retained panel, project and focused field.
+                let field = try unique(in: children(go), role: kAXTextFieldRole, id: "PathTextField")
+                let keys = keyboard ?? MIDITrackExportPanel.Keyboard.withFocus { [self] _, observedPID in
+                    observedPID == pid && ownsKeyboard(field: field) && (try? check(panel, sheet: go)) != nil
+                }
                 try check(panel, sheet: go)
-                _ = AXHelpers.performAction(close, kAXPressAction, runtime: runtime.ax)
+                guard let focus: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedUIElementAttribute, runtime: runtime.ax),
+                      CFEqual(focus, field), keys.post(53, []) else { return false }
+                returningFromFolder = true
                 try await wait("cancel_folder", retiring: true, cleanup: true) {
                     guard try self.presentPanel().map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
                     return try self.sheet(on: panel) == nil && self.focused(panel)
                 }
+                returningFromFolder = false
+                self.go = nil
             }
             let cancel = try button("CancelButton", panel)
             guard flag(cancel, kAXEnabledAttribute), CFEqual(cancel, try button("CancelButton", panel)) else { return false }

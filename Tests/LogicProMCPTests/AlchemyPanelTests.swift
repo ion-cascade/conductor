@@ -103,7 +103,7 @@ private struct AlchemyPanelFixture {
         }, setAttributeHandler: nil, performActionHandler: { element, action in
             guard action == kAXPressAction else { return false }
             b.setAttribute(element, "presses", (b.attributeValue(element, "presses") as? Int ?? 0) + 1)
-            if CFEqual(element, close) { b.setChildren(panel, [split]) }
+            if CFEqual(element, close) { b.setAttribute(path, kAXValueAttribute, "" as NSString) }
             if CFEqual(element, cancel) || (CFEqual(element, ok) && fault != "stalled_confirmation") {
                 let current = fault == "editor_replaced" ? extra : editor
                 b.setAttribute(app, kAXWindowsAttribute, [project, current])
@@ -122,6 +122,10 @@ private struct AlchemyPanelFixture {
                 }
                 b.setChildren(panel, [split, sheet])
                 b.setAttribute(app, kAXFocusedUIElementAttribute, fault == "wrong_path_focus" ? name : path)
+                return true
+            }
+            if code == 53 && flags.isEmpty {
+                b.setChildren(panel, [split])
                 return true
             }
             guard code == 36, flags.isEmpty else { return false }
@@ -168,6 +172,7 @@ private struct AlchemyPanelFixture {
     enum TestError: Error { case unexpectedSuccess }
     var submissions: Int { b.attributeValue(b.element(6), "presses") as? Int ?? 0 }
     var cancellations: Int { b.attributeValue(b.element(7), "presses") as? Int ?? 0 }
+    var escapes: Int { b.attributeValue(app, "key_53") as? Int ?? 0 }
     var returns: Int { b.attributeValue(app, "key_36") as? Int ?? 0 }
     func cleanup() { try? FileManager.default.removeItem(at: folder) }
 }
@@ -219,10 +224,12 @@ func alchemyPanelTimeoutRecoveryDoesNotReplayEffects(fault: String) async throws
     let f = try AlchemyPanelFixture(saving: true, fault: fault)
     defer { f.cleanup() }
     let failure = try await f.refusal()
-    #expect(failure.uiRestored && failure.submitted == (fault == "stalled_confirmation"))
+    #expect(failure.uiRestored == (fault != "wrong_path_focus"))
+    #expect(failure.submitted == (fault == "stalled_confirmation"))
+    #expect(f.escapes == (fault == "stalled_navigation" ? 1 : 0))
     #expect(f.returns == (fault == "wrong_path_focus" ? 0 : 1))
     #expect(f.submissions == (fault == "stalled_confirmation" ? 1 : 0))
-    #expect(f.cancellations == 1)
+    #expect(f.cancellations == (fault == "wrong_path_focus" ? 0 : 1))
 }
 
 @MainActor @Test func alchemyPanelRefusesDanglingSymlinkAndExistingFiles() async throws {

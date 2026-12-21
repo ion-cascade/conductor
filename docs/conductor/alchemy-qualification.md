@@ -81,6 +81,14 @@ With the injection removed, we reopened the project and reconnected, verified th
 
 These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence. At 100% zoom a read-only accessibility probe sampled 756 positions in the upper editor area. Logic returned the window itself for 730 and wrapper controls for the rest. None identified a tab. This does not establish that all possible views are inaccessible.
 
+### Interrupted audio imports
+
+On Logic 13.0.1, the Go to Folder sheet’s close button cleared its text and left the sheet open. Conductor now sends Escape once after checking that the original panel, sheet and path field still have focus. If focus moves elsewhere, it leaves the dialog alone and reports incomplete cleanup.
+
+In a disposable project, a test build injected a cancellation error at three points during an Add+Spec import on source A. In Controls view, interruption inside Go to Folder and immediately before Open left all 755 settings, routes and source identities unchanged. The folder check also passed from the graphical editor at 100% with the original position and size restored.
+
+After Open, the same interruption returned `write_attempted: true` and `safe_to_retry: false`. A fresh native export showed source A and 764 settings. Read the current state before deciding what to do next. The test covers these interruption points only. An earlier attempt to switch to Additive stopped before import because the new mode could not be verified. That transition remains open in [#75](https://github.com/ion-cascade/conductor/issues/75).
+
 ## Factory readback
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
