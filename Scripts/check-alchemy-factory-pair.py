@@ -4,6 +4,7 @@ Pass the initial and reopened state JSON, each followed by its render JSONL
 and WAV. NumPy is used only for the offline audio comparison.
 """
 import argparse
+from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -70,16 +71,23 @@ def check_render(state, rows, wav):
     return project['file_path'], run['run_id'], artifact['evidence']['peak_dbfs']
 
 
+def check_pcm24_limits(low, high):
+    # The positive rail is one code below +1 after normalization.
+    require(low > -(1 << 23) and high < (1 << 23) - 1, 'Bounce reaches a PCM24 rail')
+
+
 def audio(path):
     import numpy as np
     with wave.open(str(path), 'rb') as stream:
         require(stream.getparams()[:4] == (2, 3, 48000, 384000), 'Expected 8 seconds of 48 kHz stereo PCM24')
         pcm = stream.readframes(384000)
+    require(len(pcm) == 384000 * 6, 'Truncated PCM24 bounce')
     raw = np.frombuffer(pcm, dtype=np.uint8).reshape(384000, 2, 3).astype(np.int32)
     signed = (raw[:, :, 0] | raw[:, :, 1] << 8 | raw[:, :, 2] << 16) << 8
+    check_pcm24_limits(int(signed.min()) >> 8, int(signed.max()) >> 8)
     values = signed / 2147483648.
-    require(np.all(np.sqrt((values ** 2).mean(axis=0)) > 1e-5) and np.abs(values).max() < 1,
-            'Silent channel or clipped bounce')
+    require(np.all(np.sqrt((values ** 2).mean(axis=0)) > 1e-5),
+            'Silent channel')
     blocks = values[:192000].reshape(40, 4800, 2)
     power = (np.abs(np.fft.rfft(blocks * np.hanning(4800)[None, :, None], axis=1)) ** 2).mean(axis=(0, 2))
     require(power.sum() > 0, 'Silent analysis window')
@@ -99,10 +107,82 @@ def differences(a, b):
     return failures
 
 
+def check_session_logs(logs, states, project):
+    """Check the two solo transitions and actual MCP sequence around a render pair."""
+    expected = [
+        ('solo', 'save'),
+        ('get_alchemy_state', 'list_alchemy_presets', 'initialize_alchemy', 'load_alchemy_preset', 'get_alchemy_state', 'save'),
+        ('read_track_notes', 'export_run'),
+        ('save', 'close', 'open'),
+        (),
+        ('get_alchemy_state', 'get_alchemy_state', 'save'),
+        ('read_track_notes', 'export_run'),
+        ('solo', 'save'),
+    ]
+    require(len(logs) == len(expected), 'Missing session log')
+    sessions = []
+    previous = None
+    for i, (rows, sequence) in enumerate(zip(logs, expected)):
+        require(rows and rows[0]['request']['method'] == 'initialize' and
+                all(r['request']['method'] == 'tools/call' for r in rows[1:]), 'Unexpected MCP request')
+        args = [r['request']['params']['arguments'] for r in rows[1:]]
+        require([a['command'] for a in args] == ['inspect_session', *sequence], 'Unexpected session sequence')
+        session, *actions = [r['response']['result']['structuredContent'] for r in rows[1:]]
+        start, end = [datetime.fromisoformat(session['capture'][k].replace('Z', '+00:00'))
+                      for k in ('began_at', 'ended_at')]
+        require(start.tzinfo and start <= end and (previous is None or previous < start), 'Out-of-order sessions')
+        previous = end
+        p, tracks = session['project'], session['tracks']
+        require(p['status'] == 'issued' and p['file_path'] == project and p['project_ref']
+                and tracks['coverage'] == 'complete'
+                and [(r['track_index'], r['name']) for r in tracks['rows']]
+                == [(0, 'Conductor Control'), (1, 'Conductor Lead')], 'Wrong session project or tracks')
+        lead = tracks['rows'][1]['track_ref']
+        require(lead and session['host_observation']['logic_build'] and
+                (not sessions or session['host_observation'] == sessions[0]['host_observation']), 'Changed Logic build')
+        for request, action in zip(args[1:], actions):
+            if request['command'] == 'save':
+                require(action['state'] == 'A' and action['success'] is True and action['verified'] is True
+                        and action['document_path'] == project, 'Unverified project save')
+            if request['command'] == 'solo':
+                enabled = i == 0
+                require(request['params']['enabled'] is enabled and action['requested'] is enabled
+                        and action['observed'] is enabled and action['observed_before'] is (not enabled)
+                        and action['target_ref'] == request['params']['target_ref'] == lead
+                        and request['params']['project_ref'] == p['project_ref'] and action['track'] == 1
+                        and action['state'] == 'A' and action['verified'] is True and action['success'] is True
+                        and action['verification_source'] == 'ax_value', 'Unverified lead solo transition')
+        if i in (1, 5):
+            for command, action in zip(sequence[:-1], actions[:-1]):
+                require(action['operation'] == 'plugin.' + command and action['success'] is True
+                        and action['verified'] is True and action['state'] == 'A', 'Unverified plug-in action')
+            state = states[int(i == 5)]
+            read = actions[-2]
+            require(actions[-3] == state and state['project_ref'] == p['project_ref'] and state['target_ref'] == lead,
+                    'Native response does not match the session')
+            require(read['editor_closed'] is True
+                    and read['write_attempted'] is False and read['verify_source'] == 'native_alchemy_save_copy'
+                    and all(read[k] == state[k] for k in ('snapshot_hash', 'sound_fingerprint', 'project_ref', 'target_ref')),
+                    'Patch changed before save')
+        if i == 3:
+            close, opened = actions[-2:]
+            require(args[-2]['params'] == dict(confirmed=True, saving='no')
+                    and args[-1]['params'] == dict(confirmed=True, path=project)
+                    and close['operation'] == 'project.close' and close['success'] is True
+                    and opened['operation'] == 'project.open' and opened['success'] is True
+                    and opened['path'] == project, 'Missing close or open acknowledgement')
+        sessions.append(session)
+    before, after = [s['project'] for s in sessions[3:5]]
+    require(after['project_epoch'] > before['project_epoch'] and after['project_ref'] != before['project_ref'],
+            'Missing project change after open')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for stage in ('first', 'reopened'):
         parser.add_argument(stage, nargs=3, type=Path, metavar='FILE')
+    parser.add_argument('--session-logs', type=Path, nargs=6, metavar='JSONL',
+                        help='Solo on, load, project cycle, ready, reopened read and solo off logs')
     args = parser.parse_args()
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
@@ -113,11 +193,16 @@ def main():
                           for state, (_, log, wav) in zip(states, pairs)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
+    if args.session_logs:
+        on, load, cycle, ready, read, off = args.session_logs
+        paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
+        check_session_logs([[json.loads(row) for row in path.read_text().splitlines()] for path in paths], states, p)
     a, b = [audio(wav) for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     failures = differences(a, b)
     print(json.dumps(dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=True,
+                          session_logs_checked=bool(args.session_logs),
                           first=a, reopened=b, failed_audio_checks=failures), indent=2))
     return int(bool(failures))
 

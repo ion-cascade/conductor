@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 68 presets opened, saved, reopened and rendered in Logic. For 67 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 71 presets opened, saved, reopened and rendered in Logic. For 70 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -445,8 +445,11 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **[Power Chords](#morph-preset-markers)** · Arpeggiated, v166 | 4,041 parameters and 29 routes matched. Direct load and solo passed at −20.886 and −20.957 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **[The Rhythms](#morph-preset-markers)** · Arpeggiated, v166 | 2,466 parameters and 29 routes matched. Solo level comparison failed by 1.602 dB at 660 Hz. <!-- audio Failed --> |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Aquifer Blockage** · Bass, v166 | 1,058 parameters and 29 routes matched. Solos measured −30.154 and −30.248 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Bamboo Slurp** · Bass, v166 | 1,069 parameters and 39 routes matched. Solos measured −28.070 and −28.131 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Blacksmith** · Bass, v166 | 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
 | **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. <!-- audio Solo passed --> |
+| **Crypt Bass** · Bass, v166 | 1,109 parameters and 31 routes matched. Solos measured −33.337 and −33.676 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. <!-- audio Solo passed --> |
 | **Power Drone** · Bass, v163 | 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. <!-- audio Solo passed --> |
 | **[Steam Reese](#master-pan-and-modulation)** · Bass, v166 | 1,034 parameters and 29 routes matched. Solo passed at −25.155 and −25.769 dBFS RMS. The pan edit failed the peak comparison. <!-- audio Solo passed --> |
@@ -531,7 +534,23 @@ python3 Scripts/check-alchemy-factory-pair.py \
   reopened.json reopened.jsonl reopened-456.wav
 ```
 
-The check requires a verified factory load, a fresh native read with new references, a known sound fingerprint and the matching eight pitch-48 notes. It checks the export range, filename, size and peak before comparing audio. It cannot establish solo status or prove a project was closed from those six files alone. Keep the solo, close and reopen records with them.
+The check requires a verified factory load, a fresh native read with new references, a known sound fingerprint and the matching eight pitch-48 notes. It checks the export range, filename, size and peak before comparing audio. A sample at either PCM24 limit fails the check. Those six files alone cannot establish solo status or a project close.
+
+**Check the session records.** For a direct load from an initialized instrument, append the following option to the command above. Use the six additional MCP logs from the same run, in this order.
+
+```sh
+--session-logs solo-on.jsonl load.jsonl cycle.jsonl ready.jsonl read.jsonl solo-off.jsonl
+```
+
+The checker verifies the lead’s solo transitions at the start and end of the batch. It compares the saved native responses with the load and read logs, checks the saves and orders all eight session captures. Logic acknowledges close and open without native verification. The next inspection must show the same project path with a new reference and a later project epoch. The logs cannot rule out an intervening manual change.
+
+**Independent Bass copies.** Set `CONDUCTOR_ALCHEMY_FACTORY_COPIES` to the directory containing these Logic exports and run `swift test --filter AlchemyFactoryCopyTests`. The test compares each copy with its installed revision, then changes the arpeggiator level in a temporary copy. The observed source identities must stay unchanged and the altered sound must fail verification.
+
+| Preset | Initial copy | Reopened copy |
+| --- | --- | --- |
+| Aquifer Blockage | `bx120araw118.acp` | `bx120arawback118.acp` |
+| Bamboo Slurp | `bx120braw118.acp` | `bx120brawback118.acp` |
+| Crypt Bass | `bx120craw118.acp` | `bx120crawback118.acp` |
 
 A mixed bounce includes another instrument in the opening bar. The separate control bounce was silent from two seconds onwards. A lead-only interval helps diagnose a mixed comparison but does not override a failed check. Changes in generated audio require investigation even when every exported control matches.
 

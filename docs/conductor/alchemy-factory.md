@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**68 of 458 presets matched after reopening.** 7 of those failed the audio comparison. 2 other presets lost a crossfade. 388 await individual checks.
+**71 of 458 presets matched after reopening.** 7 of those failed the audio comparison. 2 other presets lost a crossfade. 385 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -63,11 +63,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `Analog Glide Lead` · v166 · M2 | Snapshot · Retest |
-| `Aquifer Blockage` · v166 · M2 | Pending |
-| `Bamboo Slurp` · v166 · M2 | Pending |
+| `Aquifer Blockage` · v166 · M2 | Match · Solo |
+| `Bamboo Slurp` · v166 · M2 | Match · Solo |
 | `Blacksmith` · v166 · M2 | Match · Solo |
 | `Brawler` · v162 · M2 | Match · Solo |
-| `Crypt Bass` · v166 · M2 | Pending |
+| `Crypt Bass` · v166 · M2 | Match · Solo |
 | `Deep Jab` · v166 · M2 | Pending |
 | `Disturbed Drone` · v166 · M2 | Pending |
 | `Echo Back Bass` · v166 · M2 | Match · Solo |

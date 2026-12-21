@@ -42,6 +42,13 @@ class FactoryPair(unittest.TestCase):
             compare(dict(self.first, sound_fingerprint='d'*64), dict(self.second, sound_fingerprint='d'*64),
                     *self.references)
 
+    def test_pcm24_asymmetric_rails(self):
+        check = pair['check_pcm24_limits']
+        check(-8388607, 8388606)
+        for low, high in [(-8388608, 10), (-10, 8388607), (-8388608, 8388607)]:
+            with self.subTest(low=low, high=high), self.assertRaises(ValueError):
+                check(low, high)
+
     def test_audio_limits(self):
         compare = pair['differences']
         base = dict(rms=-35, peak=130, centroid=500)
@@ -49,3 +56,70 @@ class FactoryPair(unittest.TestCase):
         self.assertEqual(compare(dict(base, peak=150, rms=-34, centroid=576), base),
                          ['rms', 'peak', 'centroid'])
         self.assertEqual(compare(dict(base, peak=2680), dict(base, peak=2760)), ['peak'])
+
+
+class FactorySessions(unittest.TestCase):
+    def setUp(self):
+        self.project = '/QA/Conductor Echo.logicx'
+        self.logs = []
+        self.states = []
+
+        def exchange(command, value, **params):
+            return dict(request=dict(method='tools/call', params=dict(arguments=dict(command=command, params=params))),
+                        response=dict(result=dict(structuredContent=value)))
+
+        for i in range(8):
+            ref, track = f'p{i}', f't{i}'
+            timestamp = f'2026-12-21T20:00:0{i}Z'
+            session = dict(project=dict(status='issued', project_ref=ref, project_epoch=i, file_path=self.project),
+                           tracks=dict(coverage='complete', rows=[
+                               dict(track_index=0, name='Conductor Control', track_ref=f'c{i}'),
+                               dict(track_index=1, name='Conductor Lead', track_ref=track)]),
+                           capture=dict(began_at=timestamp, ended_at=timestamp),
+                           host_observation=dict(logic_build='7801'))
+            rows = [dict(request=dict(method='initialize')), exchange('inspect_session', session)]
+            self.logs.append(rows)
+            save = exchange('save', dict(state='A', verified=True, success=True, document_path=self.project))
+            if i in (0, 7):
+                enabled = i == 0
+                value = dict(requested=enabled, observed=enabled, observed_before=not enabled, target_ref=track,
+                             track=1, state='A', verified=True, success=True, verification_source='ax_value')
+                rows.extend([exchange('solo', value, project_ref=ref, target_ref=track, enabled=enabled), save])
+            if i in (1, 5):
+                def verified(command):
+                    return dict(operation='plugin.' + command, state='A', success=True, verified=True)
+                state = dict(verified('load_alchemy_preset' if i == 1 else 'get_alchemy_state'),
+                             project_ref=ref, target_ref=track, snapshot_hash='a', sound_fingerprint='b')
+                self.states.append(deepcopy(state))
+                if i == 1:
+                    rows.extend(exchange(cmd, verified(cmd)) for cmd in
+                                ('get_alchemy_state', 'list_alchemy_presets', 'initialize_alchemy'))
+                rows.append(exchange('load_alchemy_preset' if i == 1 else 'get_alchemy_state', state))
+                rows.append(exchange('get_alchemy_state', dict(state, operation='plugin.get_alchemy_state', editor_closed=True,
+                                     write_attempted=False, verify_source='native_alchemy_save_copy')))
+                rows.append(save)
+            if i in (2, 6):
+                rows.extend([exchange('read_track_notes', {}), exchange('export_run', {})])
+            if i == 3:
+                rows.extend([save, exchange('close', dict(operation='project.close', success=True),
+                                            confirmed=True, saving='no'),
+                             exchange('open', dict(operation='project.open', success=True, path=self.project),
+                                      confirmed=True, path=self.project)])
+
+    def test_session_chain(self):
+        check = pair['check_session_logs']
+        check(self.logs, self.states, self.project)
+        for index, row, changes in [
+                (0, 2, dict(observed_before=True)), (7, 2, dict(observed=True)), (7, 2, dict(target_ref='t0')),
+                (1, -4, dict(state='B')), (1, -3, dict(snapshot_hash='other')), (5, -2, dict(verified=False)),
+                (3, 2, dict(document_path='other')), (3, 3, dict(success=False)), (3, 4, dict(path='other')),
+                (4, 1, dict(project=dict(status='issued', file_path=self.project, project_ref='new', project_epoch=3))),
+                (6, 1, dict(host_observation=dict(logic_build='other')))]:
+            with self.subTest(index=index, row=row, changes=changes), self.assertRaises(ValueError):
+                logs = deepcopy(self.logs)
+                logs[index][row]['response']['result']['structuredContent'].update(changes)
+                check(logs, self.states, self.project)
+        with self.assertRaises(ValueError):
+            check(self.logs[:-1], self.states, self.project)
+        with self.assertRaises(ValueError):
+            check(self.logs[::-1], self.states, self.project)
