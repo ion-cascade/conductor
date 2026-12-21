@@ -47,10 +47,13 @@ actor LogicHostLifetime {
         self.retire = retire
     }
 
-    func reconcile() async {
+    @discardableResult
+    func reconcile() async -> LogicHostIdentity? {
         while let retiring { await retiring.value }
-        if let previous, !previous.exited { return }
+        if let previous, !previous.exited { return previous }
         await observe(ProcessUtils.currentHostIdentity(), previousExited: previous != nil)
+        while let retiring { await retiring.value }
+        return previous
     }
 
     func observe(_ current: LogicHostIdentity?, previousExited: Bool) async {

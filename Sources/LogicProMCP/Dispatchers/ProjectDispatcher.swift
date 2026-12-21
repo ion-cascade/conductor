@@ -612,6 +612,18 @@ struct ProjectDispatcher: OperationTraceDispatching {
                 case SessionPopulationObservation.AcquisitionError.deadline:
                     failure = .operationTimeout
                     hint = "Fresh population acquisition exceeded its owned deadline; no replacement report was published."
+                case SessionPopulationObservation.AcquisitionError.hostExited:
+                    var interrupted = effects
+                    if effects.navigationPerformed || !effects.attempted.isEmpty || effects.restoration == "restored" {
+                        interrupted.restoration = "not_restored"
+                    }
+                    var extras = uiEffectExtras(interrupted)
+                    extras["reason"] = "logic_host_exited"
+                    extras["ui_restored"] = false
+                    extras["safe_to_retry"] = false
+                    return toolStateCResult(.readbackUnavailable,
+                        hint: "Logic exited during inspection. Reopen the saved project and request fresh references.",
+                        extras: extras)
                 case SessionPopulationObservation.AcquisitionError.ownershipLost:
                     failure = .readbackUnavailable
                     hint = "Fresh population could not retain operation ownership or cache/project custody; no replacement report was published."

@@ -324,6 +324,29 @@ actor StatePoller {
             throw SessionPopulationObservation.AcquisitionError.pollerStopped
         }
         defer { handOffCycle() }
+        // The host can exit while waiting for the cycle, during navigation,
+        // or while the capture issues references. Never let the old project
+        // cross any of those boundaries, even if its path is unchanged.
+        let host = await runtime.hostLifetime?.reconcile()
+        do {
+            return try await captureSessionPopulation(request: request, targetRegistry: targetRegistry, host: host)
+        } catch {
+            // AX may throw before it can supply a population or a UI receipt.
+            // Keep the navigation history, but the old host cannot establish
+            // restoration in a new process.
+            guard host?.exited == true else { throw error }
+            await reconcileHost()
+            let effects = (error as? SessionPopulationObservation.NavigationAcquisitionError)?.effects
+                ?? .init()
+            throw SessionPopulationObservation.NavigationAcquisitionError(
+                cause: SessionPopulationObservation.AcquisitionError.hostExited, effects: effects
+            )
+        }
+    }
+
+    private func captureSessionPopulation(
+        request: SessionPopulationObservation.Request, targetRegistry: TargetRegistry?, host: LogicHostIdentity?
+    ) async throws -> SessionPopulationObservation.Capture {
         let stop: @Sendable () -> Bool = {
             (try? SessionPopulationObservation.requireOwnedAcquisition()) == nil
         }
@@ -372,6 +395,7 @@ actor StatePoller {
         }
         do {
             try SessionPopulationObservation.requireOwnedAcquisition()
+            guard host?.exited != true else { throw SessionPopulationObservation.AcquisitionError.hostExited }
             let acceptanceBoundary = population.associationReadbackBoundary ?? before
             // Selection feedback may precede a completely new post-restoration
             // observation. It cannot erase a project/occlusion transition, nor
@@ -393,6 +417,7 @@ actor StatePoller {
                 requestedProjectRef: request.projectRef, accepted: accepted, stoppingWhen: stop
             )
             try SessionPopulationObservation.requireOwnedAcquisition()
+            guard host?.exited != true else { throw SessionPopulationObservation.AcquisitionError.hostExited }
             return capture
         } catch {
             // Acquisition has already returned a UI receipt. Later refusal must retain

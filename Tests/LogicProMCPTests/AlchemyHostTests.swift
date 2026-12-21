@@ -1,9 +1,95 @@
 import Darwin
+import Foundation
 import MCP
 import Testing
 @testable import LogicProMCP
 
 struct AlchemyHostTests {
+    @Test(arguments: [true, false])
+    func sessionAcquisitionDistinguishesExitFromMissingWindow(exitDuringRead: Bool) async throws {
+        // A real macOS process lifetime, without closing Logic or depending on
+        // timing. The child exits normally when the window probe closes stdin.
+        let child = Process()
+        let input = Pipe()
+        child.executableURL = URL(fileURLWithPath: "/bin/cat")
+        child.standardInput = input
+        child.standardOutput = FileHandle.nullDevice
+        try child.run()
+        defer {
+            if child.isRunning {
+                input.fileHandleForWriting.closeFile()
+                child.waitUntilExit()
+            }
+        }
+        let host = try #require(LogicHostIdentity.read(child.processIdentifier))
+        let registry = TargetRegistry()
+        let cache = StateCache()
+        let monitor = LogicHostLifetime {
+            await registry.bumpProjectEpoch()
+            await cache.retireLogicHost()
+        }
+        await monitor.observe(host, previousExited: false)
+        let path = "/tmp/Conductor Host Test.logicx"
+        await cache.updateProject(ProjectInfo(name: "Host Test", filePath: path))
+        let descriptor = TargetDescriptor(trackIndex: -1, trackName: "", projectName: "Host Test",
+                                          projectFilePath: path, projectEpoch: 0)
+        let project = await registry.bind(kind: .project, descriptor: descriptor, fingerprint: path)
+        let track = await registry.bind(kind: .track, descriptor: .init(trackIndex: 0, trackName: "Lead"),
+                                        fingerprint: "Lead")
+        var runtime = StatePoller.Runtime(hasVisibleWindow: {
+            if exitDuringRead {
+                input.fileHandleForWriting.closeFile()
+                child.waitUntilExit()
+            }
+            return false
+        })
+        runtime.hostLifetime = monitor
+        let poller = StatePoller(axChannel: AccessibilityChannel(), cache: cache, runtime: runtime)
+        let context = OperationTraceContext(mutationGateAcquired: true, ownsGate: { true })
+        do {
+            _ = try await OperationTraceContext.$current.withValue(context) {
+                try await poller.acquireSessionPopulation(request: .init(domains: [.tracks]), targetRegistry: nil)
+            }
+            #expect(!exitDuringRead)
+        } catch let failure as SessionPopulationObservation.NavigationAcquisitionError {
+            guard case SessionPopulationObservation.AcquisitionError.hostExited = failure.cause else {
+                throw failure
+            }
+            #expect(exitDuringRead)
+        }
+        #expect(host.exited == exitDuringRead)
+        #expect(await registry.currentProjectEpoch == (exitDuringRead ? 1 : 0))
+        #expect(await (registry.resolve(project) == nil) == exitDuringRead)
+        #expect(await (registry.resolve(track) == nil) == exitDuringRead)
+        #expect(await cache.getHasDocument() == !exitDuringRead)
+        #expect(await cache.getProject().filePath == (exitDuringRead ? nil : path))
+    }
+
+
+    @Test func inspectionReportsHostExitWithoutInvitingReplay() async throws {
+        let effects = SessionPopulationObservation.UIEffects(
+            navigationPerformed: true, restoration: "restored", changed: ["mixer"], attempted: ["mixer"]
+        )
+        let result = await ProjectDispatcher.handle(
+            command: "inspect_session", params: ["domains": .array([.string("tracks")])],
+            router: ChannelRouter(), cache: StateCache(), cleanupAuditFileReader: .unavailable,
+            acquireSessionPopulation: { _ in
+                throw SessionPopulationObservation.NavigationAcquisitionError(
+                    cause: SessionPopulationObservation.AcquisitionError.hostExited, effects: effects
+                )
+            })
+        let body = try #require(sharedJSONObject(sharedToolText(result)))
+        #expect(body["error"] as? String == "readback_unavailable")
+        #expect(body["reason"] as? String == "logic_host_exited")
+        for key in ["write_attempted", "ui_restored", "safe_to_retry"] {
+            #expect(body[key] as? Bool == false)
+        }
+        let ui = try #require(body["ui_effects"] as? [String: Any])
+        #expect(ui["restoration"] as? String == "not_restored")
+        #expect(ui["attempted"] as? [String] == ["mixer"])
+        #expect(body["project"] == nil)
+    }
+
     @Test func processBirthIsStable() throws {
         let host = try #require(LogicHostIdentity.read(getpid()))
         #expect(!host.exited)

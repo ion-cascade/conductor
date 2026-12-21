@@ -927,6 +927,12 @@ This session exceeded the previous abort’s uptime. It used a different patch a
 
 Conductor checks the process ID and start time before acting on the editor. If Logic exits during cleanup, the result reports `logic_host_exited` and `ui_restored: false`. An attempted write remains unverified. Reopen the saved project and read fresh project, track and instrument state before deciding whether to edit again.
 
+**Exit during session inspection.** The bridge checks the host again after waiting for the inspection slot, before accepting the session data and after preparing references. When the original process exits during inspection, the bridge retires its references and clears the cached document before returning `logic_host_exited`. The response retains the history of any attempted navigation and cannot claim that the old window was restored.
+
+The Mac mini regression used a disposable child process as the monitored host. It exited during the window check. The previous build returned a capture and retained the old project and track references. The corrected build refused the capture and removed both references and the cached document. In the control case the same window check failed while the process stayed alive. The host monitor kept its bindings. This test did not terminate Logic.
+
+**Live reference checks.** After reopening the two-zone sampler project and starting a fresh test relay, we submitted the old project, track and instrument references one at a time. Each returned `stale_target_reference` with no write attempted. The last check used the new project, track and snapshot with only the old instrument reference. Fresh reads matched all 969 parameters, four routes, sample digest and the original sound fingerprint.
+
 **Before returning an instrument reference.** Conductor now builds the text and structured MCP response before registering a new reference. It checks the response, cancellation and the original Logic process ID and start time again. If the process has exited, Conductor withholds the reference. A write that may have reached Logic remains unverified and must not be replayed automatically.
 
 In the Mac mini test, a disposable child process exited between preparing a 3,400-control response and checking the host. The old PID still answered the process probe. Conductor withheld the reference. A missing PID and an unencodable response also prevented registration. The live process control returned all 3,400 entries. These tests exercise the point where a response is returned without forcing Logic to crash.

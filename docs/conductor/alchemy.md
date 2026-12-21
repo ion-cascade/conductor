@@ -955,4 +955,4 @@ Save and reopen the project, reconnect and reacquire the project and track refer
 
 If a result reports State B, Logic may have applied the change. Inspect Logic and read fresh state before deciding what to do. For State C, correct the reported requirement and refresh the binding. After a [connection interruption](remote-bridge.md#check-or-reconnect), never resend the last write automatically.
 
-If you see `logic_host_exited`, reopen the saved project. Get new project and track references, select the intended track and read Alchemy again. Check what survived before making another edit. See the [Mac mini recovery checks](alchemy-qualification.md#editor-crash-and-recovery).
+If you see `logic_host_exited` during [session inspection or an Alchemy request](alchemy-qualification.md#detecting-a-host-exit), reopen the saved project. Get new project and track references, select the intended track and read Alchemy again. Check what survived before making another edit. See the [Mac mini recovery checks](alchemy-qualification.md#editor-crash-and-recovery).

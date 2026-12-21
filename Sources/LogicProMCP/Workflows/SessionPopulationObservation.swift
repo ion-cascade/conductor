@@ -234,7 +234,7 @@ enum SessionPopulationObservation {
     }
 
     enum AcquisitionError: Error {
-        case cancelled, deadline, ownershipLost, pollerStopped, textEditing
+        case cancelled, deadline, ownershipLost, pollerStopped, textEditing, hostExited
     }
 
     struct NavigationAcquisitionError: Error {
