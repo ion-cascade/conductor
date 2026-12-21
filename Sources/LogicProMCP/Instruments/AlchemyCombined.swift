@@ -243,12 +243,18 @@ extension AlchemyNative {
             else { throw Failure.unavailable("combined_mode") }
             if prior != requested.rawValue {
                 previousMode = (prior, requested.rawValue)
-                try await choose("Import Mode:", from: prior, to: requested.rawValue)
+                try await choose(mode, name: "Import Mode:", from: prior, to: requested.rawValue)
             }
         }
 
         func choose(_ name: String, from: String, to: String) async throws {
             let button = try await control(name)
+            try await choose(button, name: name, from: from, to: to)
+        }
+
+        // The mode menu has just been resolved by its unique visible label.
+        // Reuse it only within this synchronous preflight, never across a view change.
+        private func choose(_ button: AXUIElement, name: String, from: String, to: String) async throws {
             guard (AXHelpers.getAttribute(button, kAXValueAttribute, runtime: ax) as String?) == from,
                   try native.children(button).isEmpty, native.holdsTarget(),
                   OperationTraceContext.claimDeadlineEffect("alchemy_import_menu", rejectTaskCancellationWithoutContext: true)

@@ -157,7 +157,7 @@ struct AlchemyPatchTests {
                 try spectral.apply(changes: ["source.a.enabled": false])
                 let isolated = try spectral.combinedLayers(source: source)
                 #expect(isolated.imported.snapshot == imported.snapshot)
-                #expect(isolated.steps.map(\.action).prefix(2) == [.disable, .synthesis(source)])
+                #expect(isolated.steps.map(\.action).prefix(2) == [.disable("a"), .synthesis(source)])
                 #expect(isolated.steps.last?.snapshot == spectral.snapshot)
             }
             let phase = ["source.a.oscillator.phase": 0.0]
@@ -179,7 +179,7 @@ struct AlchemyPatchTests {
                 try edited.apply(changes: ["source.a.enabled": false])
                 let recipe = try edited.combinedLayers(source: source)
                 #expect(recipe.imported.snapshot == base.snapshot)
-                #expect(recipe.steps.map(\.action) == [.phase(3421), .disable])
+                #expect(recipe.steps.map(\.action) == [.phase(3421), .disable("a")])
                 #expect(recipe.steps.map(\.snapshot) == [phaseSnapshot, edited.snapshot])
                 #expect(throws: Patch.Failure.self) { _ = try edited.combinedLayers(source: "a") }
                 try edited.apply(changes: ["master.pan": 0.237])

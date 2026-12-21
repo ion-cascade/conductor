@@ -257,11 +257,24 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 **Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view.
 
-**Two combined sources in the development build.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import a second WAV on B with the same mode. Finish both imports before changing settings or reopening the project. Save the Logic project. After reopening, check `spectral_analysis_by_source.a` and `spectral_analysis_by_source.b` separately. Each contains the packaged and freshly exported SHA-256 values. Keep both originals. A similar bounce does not establish that Logic preserved the analysis bytes.
+### Two combined sources in the development build
 
-**Save the pair for recall.** With both original imports active, use `save_alchemy_patch` before editing or reopening. Keep both original WAVs and their managed analysis files. Save the Logic project separately. To restore the preset, initialize an instance with matching MIDI settings and call `load_alchemy_preset` once with the saved preset ID. The Mac mini took 205 seconds to reconstruct both sources. Conductor verifies the first source before importing the second. If the call ends without verification, read the current state before doing anything else.
+Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import a second WAV on B with the same mode. Finish both imports before changing settings or reopening the project. Save the Logic project. After reopening, check `spectral_analysis_by_source.a` and `spectral_analysis_by_source.b` separately. Each contains the packaged and freshly exported SHA-256 values. Keep both originals. A similar bounce does not establish that Logic preserved the analysis bytes.
 
-Custom recall has been checked on the unedited A+B pair. Use the Logic project to keep later edits. Conductor refuses to save a new paired preset from rewritten project analyses.
+**Save the pair for recall.** With both original imports active, adjust the spectral level and formant shift as needed. Use `save_alchemy_patch` before reopening the project. Keep both original WAVs and their managed analysis files. Save the Logic project separately. To restore the preset, initialize an instance with matching MIDI settings and call `load_alchemy_preset` once with the saved preset ID. The Mac mini took 205 seconds for the original pair and 249 seconds for an edited pair. Conductor verifies the first source before importing the second. If the call ends without verification, read the current state before doing anything else.
+
+**Try an edited pair.** After importing both sources, pass these normalized values as `changes` in one `edit_alchemy_patch` request. Keep both layers enabled. Use the returned reference and snapshot to save the preset. The Mac test verified these four sliders after recall and again after reopening.
+
+```json
+{
+  "source.a.spectral.level": 0.7222,
+  "source.a.formant.analysis.shift": 0.5063,
+  "source.b.spectral.level": 0.6850,
+  "source.b.formant.analysis.shift": 0.5201
+}
+```
+
+Use the Logic project to preserve changes made after reopening. Conductor refuses to save a new paired preset from rewritten project analyses. Recall of a pair with a muted layer or additional formant synthesis switches still needs live checks. If a moved preset returns `unknown_or_changed_preset`, verify the intended file and list the presets again before using its current ID.
 
 **Isolate a layer.** Send `{"source.a.enabled": false}` as the only change in `edit_alchemy_patch` to hear B. Use the latest reference and snapshot for each edit. Re-enable A before muting B. Conductor refuses to mute the last enabled analysis source or to change a muted source’s spectral sliders.
 

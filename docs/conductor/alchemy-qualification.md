@@ -79,7 +79,7 @@ At each zoom, the MCP read 22 visible rows of 719 in Controls and returned to th
 
 With the injection removed, we reopened the project and reconnected, verified the lead MIDI notes and ran a separate bounce. The eight-second PCM matched the pre-mute recording exactly (SHA-256 `66ba183a8962913dd039c6067a99fcde2351e6135c7cae676e92f7f0c75bbf99`).
 
-These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence.
+These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence. At 100% zoom a read-only accessibility probe sampled 756 positions in the upper editor area. Logic returned the window itself for 730 and wrapper controls for the rest. None identified a tab. This does not establish that all possible views are inaccessible.
 
 ## Factory readback
 
@@ -181,7 +181,18 @@ The isolated lead measured −17.886 and −17.990 dBFS RMS, with spectral centr
 
 **Custom A+B recall from the original imports.** We saved the unedited pair, initialized the instrument and loaded the preset in one call. Rebuilding both sources took 205.366 seconds. The intermediate A import matched the preset with B removed. All 773 values, routing, snapshot, source digests and preset hash matched after B. The client exited during project reopen. Logic logged the open and the project window matched, so we did not repeat the request. The first isolated relay returned an unobserved project. A fresh relay verified the expected project and both packaged and fresh analysis identities.
 
-The original and recalled pair each measured −17.886 dBFS RMS before reopening and −17.990 after. All four bounces peaked at 130 Hz and all six comparisons passed. This covers rebuilding the original pair. It does not resolve the level mismatch after manual restoration of edited values, or establish custom recall for edited pairs.
+The original and recalled pair each measured −17.886 dBFS RMS before reopening and −17.990 after. All four bounces peaked at 130 Hz and all six comparisons passed. This covers rebuilding the original pair. The live level mismatch after switching a dormant layer back on remains open.
+
+**Edited A+B custom recall.** The [four-slider example](alchemy.md#two-combined-sources-in-the-development-build) changed only two controls on each source. Moving the original test preset invalidated its old ID. The candidate refused the stale ID before writing. We verified the file hash and used a fresh listing. During the first edited recall the client exited. A separate read queued behind the original request matched the full saved snapshot. In a separate run from the reopened project, the Mac-local client recorded a verified load response in 249.467 seconds against the 300-second deadline.
+
+| Native slider | After recall | After reopening |
+| --- | ---: | ---: |
+| Spectral Volume A | 7222 | 7222 |
+| Formant Ana Shift A | 5063 | 5063 |
+| Spectral Volume B | 6850 | 6850 |
+| Formant Ana Shift B | 5201 | 5201 |
+
+Each check read only visible rows in Logic’s Controls view and restored the original page. The independent probe initially read the table too early and one reveal returned an error. We reacquired the visible pages and checked their labels and values. Both recalls matched all 773 parameters, the routing and the original analysis identities. Both reopen checks matched the packaged and fresh identities for each source. The saved bounce and the two recalled bounces measured −22.469 dBFS RMS. The two reopened bounces measured −22.541. All five peaked at 130 Hz with centroids from 225.505 to 226.254 Hz. All ten comparisons passed. Paired recall with mutes or extra synthesis switches has only fixture coverage.
 
 **All four sources.** Each test used one combined import on the named source. For B–D we muted A to isolate the imported audio. On each source all 12 spectral and formant sliders matched the requested values in Logic’s Controls view after reopening and reconnecting. Each reopened patch retained all 764 parameters, routing and the original packaged analysis. This measures each source separately. Simultaneous analyses remain unverified.
 

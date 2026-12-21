@@ -62,7 +62,7 @@ extension AlchemyNative.CombinedControls {
             try Task.checkCancellation()
             let position = Self.scrollPosition(next: next, count: count, total: rows.count)
             try await self.position(position)
-            guard native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("controls_scroll_target_changed") }
+            // table() checks target, transport and view on every reacquisition.
             guard CFEqual(try table().0, retained) else {
                 throw AlchemyNative.Failure.unavailable("controls_table_changed")
             }
@@ -83,7 +83,7 @@ extension AlchemyNative.CombinedControls {
                 throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
             }
         }
-        guard native.holdsTarget(), CFEqual(try table().0, retained),
+        guard CFEqual(try table().0, retained),
               let final: [AXUIElement] = AXHelpers.getAttribute(retained, kAXRowsAttribute, runtime: ax),
               rows.count == final.count, zip(rows, final).allSatisfy({ CFEqual($0, $1) }) else {
             throw AlchemyNative.Failure.unavailable("controls_rows_changed")

@@ -163,6 +163,10 @@ struct AlchemyAnalysisReloadTests {
         #expect(combined.analysisControls["source.a.spectral.level"]?.label == "Spectral Volume A:")
         #expect(combined.analysisControls["source.b.spectral.level"]?.label == "Spectral Volume B:")
         #expect(combined.synthesisSwitch(["source.b.formant.synthesis.enabled": true]) == "b")
+        let baseline = combined.snapshot
+        #expect(try combined.pairedLayers().steps.isEmpty)
+        try combined.apply(changes: ["source.a.spectral.level": 0.6211, "source.b.spectral.level": 0.7202])
+        let edited = combined.snapshot
         try combined.apply(changes: ["source.b.enabled": false])
         #expect(combined.layeredRenderEvidence(afterEnabling: "b")["render_check"] == nil)
         #expect(combined.analysisControls["source.b.spectral.level"] == nil)
@@ -170,8 +174,25 @@ struct AlchemyAnalysisReloadTests {
         #expect(combined.analysisLayerSwitch(["source.a.enabled": false]) == nil)
         #expect(combined.analysisLayerSwitch(["source.b.enabled": true]) == "b")
         let library = AlchemyLibrary(home: home, resources: home)
+        let plan = try combined.pairedLayers()
+        #expect(plan.imported.snapshot == baseline)
+        #expect(plan.steps.map(\.snapshot) == [edited, combined.snapshot])
+        #expect(plan.steps.map(\.action) == [
+            .sliders([.init(label: "Spectral Volume A:", prior: 7943, target: 6211),
+                      .init(label: "Spectral Volume B:", prior: 7943, target: 7202)]),
+            .disable("b")
+        ])
+        var synthesis = plan.imported
+        try synthesis.apply(changes: ["source.a.formant.synthesis.enabled": true,
+                                      "source.b.formant.synthesis.enabled": true])
+        let synthesisPlan = try synthesis.pairedLayers()
+        #expect(synthesisPlan.imported.snapshot == baseline)
+        #expect(synthesisPlan.steps.map(\.action) == [.synthesis("a"), .synthesis("b")])
+        #expect(synthesisPlan.steps.last?.snapshot == synthesis.snapshot)
+        var silent = combined
+        try silent.apply(changes: ["source.a.enabled": false])
         #expect(throws: AlchemyPatch.Failure.unsupportedLayout("combined_pair")) {
-            try combined.combinedRecipe(library: library, project: nil)
+            try silent.pairedLayers()
         }
         let second = try #require(combined.sections.first { $0.kind == "source" && $0.ordinal == 2 })
         let spectral = try #require(second.fields["SSpOn"]?.first)

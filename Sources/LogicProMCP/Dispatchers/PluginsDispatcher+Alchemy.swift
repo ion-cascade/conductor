@@ -460,7 +460,7 @@ extension PluginsDispatcher {
                                     case .synthesis(let id): try await controls.apply(.synthesis(id, true))
                                     case .sliders(let changes): try await controls.apply(.sliders(changes))
                                     case .phase(let ticks): try await controls.apply(.phase(from: 10000, to: ticks))
-                                    case .disable: try await controls.apply(.enabled("a", false))
+                                    case .disable(let id): try await controls.apply(.enabled(id, false))
                                     }
                                     let current = try await native.readback()
                                     guard current.patch.snapshot == step.snapshot,

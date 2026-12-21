@@ -19,7 +19,7 @@ extension AlchemyPatch {
     }
 
     struct LayerStep {
-        enum Action: Equatable { case phase(Int), disable, synthesis(String), sliders([AnalysisSlider]) }
+        enum Action: Equatable { case phase(Int), disable(String), synthesis(String), sliders([AnalysisSlider]) }
         let action: Action
         let snapshot: String
     }
@@ -28,35 +28,59 @@ extension AlchemyPatch {
     /// unedited import must still pass the full initialize/analysis checks.
     func combinedLayers(source: String) throws -> (imported: Self, steps: [LayerStep]) {
         guard combinedSource == source else { throw Failure.unsupportedLayout("combined_source") }
-        var imported = self
+        return try replayLayers(owners: [source], oscillator: source)
+    }
+
+    /// Reconstruct both import snapshots with the engines active. Restore
+    /// sliders before any mute, since Logic hides controls on inactive sources.
+    func pairedLayers() throws -> (imported: Self, steps: [LayerStep]) {
+        let owners = layeredCombinedSources.sorted()
+        guard owners.count == 2, !combinedControlSources.isEmpty else {
+            throw Failure.unsupportedLayout("combined_pair")
+        }
+        return try replayLayers(owners: owners, oscillator: nil)
+    }
+
+    private func replayLayers(owners: [String], oscillator: String?) throws -> (imported: Self, steps: [LayerStep]) {
+        var active = self
+        let muted = owners.filter { fields["source.\($0).enabled"]?.text == "0" }
+        for id in muted { try active.apply(changes: ["source.\(id).enabled": true]) }
+        var imported = active
         var resets = [String: Any]()
         var edits = [String: Any]()
-        for (id, control) in analysisControls {
+        for (id, control) in active.analysisControls {
             let initial = Double(control.initial) / 10000
-            guard let value = fields[id]?.decoded as? Double else { throw Failure.unavailable(id) }
+            guard let value = active.fields[id]?.decoded as? Double else { throw Failure.unavailable(id) }
             if value != initial {
                 resets[id] = initial
                 edits[id] = value
             }
         }
         if !resets.isEmpty { try imported.apply(changes: resets) }
-        let sliders = try imported.analysisSliders(to: self, keys: Set(edits.keys))
-        let synthesis = "source.\(source).formant.synthesis.enabled"
-        let synthOn = imported.fields[synthesis]?.text == "1"
-        if synthOn { try imported.apply(changes: [synthesis: false]) }
-        let layers = try imported.oscillatorLayers(source: source)
+        let sliders = try imported.analysisSliders(to: active, keys: Set(edits.keys))
+        let enabled = owners.filter { imported.fields["source.\($0).formant.synthesis.enabled"]?.text == "1" }
+        for id in enabled { try imported.apply(changes: ["source.\(id).formant.synthesis.enabled": false]) }
         var replay = imported
-        var steps = layers.steps
-        if synthOn {
-            try replay.apply(changes: [synthesis: true])
-            steps.append(.init(action: .synthesis(source), snapshot: replay.snapshot))
+        var steps = [LayerStep]()
+        if let oscillator {
+            let layers = try imported.oscillatorLayers(source: oscillator)
+            imported = layers.imported
+            steps = layers.steps
+        }
+        for id in enabled {
+            try replay.apply(changes: ["source.\(id).formant.synthesis.enabled": true])
+            steps.append(.init(action: .synthesis(id), snapshot: replay.snapshot))
         }
         if !sliders.isEmpty {
             try replay.apply(changes: edits)
             steps.append(.init(action: .sliders(sliders), snapshot: replay.snapshot))
         }
+        for id in muted {
+            try replay.apply(changes: ["source.\(id).enabled": false])
+            steps.append(.init(action: .disable(id), snapshot: replay.snapshot))
+        }
         guard replay.snapshot == snapshot else { throw Failure.unsupportedLayout("combined_sliders") }
-        return (layers.imported, steps)
+        return (imported, steps)
     }
 
     private func oscillatorLayers(source: String) throws -> (imported: Self, steps: [LayerStep]) {
@@ -79,7 +103,7 @@ extension AlchemyPatch {
         }
         if !enabled {
             try replay.apply(changes: [enabledID: false])
-            layerSteps.append(.init(action: .disable, snapshot: replay.snapshot))
+            layerSteps.append(.init(action: .disable("a"), snapshot: replay.snapshot))
         }
         guard replay.snapshot == snapshot else { throw Failure.unsupportedLayout("combined_replay") }
         return (imported, layerSteps)
@@ -111,12 +135,13 @@ extension AlchemyPatch {
     func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
         if hasLayeredSpectralAnalysis {
             let owners = layeredCombinedSources.sorted()
-            guard owners.count == 2, combinedControlSources.count == 2,
+            let (imported, steps) = try pairedLayers()
+            guard owners.count == 2,
                   let path = originalSamplePath(for: owners[1])
             else { throw Failure.unsupportedLayout("combined_pair") }
             let second = try library.sample(path: path)
-            let previous = try analysisPredecessor(source: owners[1])
-            guard verifiesAdditiveImport(from: previous, source: owners[1], sample: second,
+            let previous = try imported.analysisPredecessor(source: owners[1])
+            guard imported.verifiesAdditiveImport(from: previous, source: owners[1], sample: second,
                                          project: project, combined: true),
                   previous.combinedSource == owners[0],
                   let first = try previous.combinedRecipe(library: library, project: project),
@@ -124,7 +149,7 @@ extension AlchemyPatch {
                   first.sample.data.count <= AlchemyLibrary.maximumSampleBytes - second.data.count
             else { throw Failure.unsupportedLayout("combined_pair_predecessor") }
             return CombinedRecipe(first: .init(source: first.source, sample: first.sample, patch: previous),
-                                  source: owners[1], sample: second, importedSnapshot: snapshot, steps: [])
+                                  source: owners[1], sample: second, importedSnapshot: imported.snapshot, steps: steps)
         }
         guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }
         let sample = try library.sample(path: path)
