@@ -566,10 +566,10 @@ For each pair we bounced the same eight seconds of MIDI with neither switch, mai
 
 | Version / type | RMS (dBFS) | PCM hash¹ |
 | --- | --- | --- |
-| 1 / 2 | −29.3739 | `81317cc6db` |
-| 0 / 4 | −20.8371 | `a04275b603` |
+| 1 / 2 | −29.3739 | `81317cc6` |
+| 0 / 4 | −20.8371 | `a04275b6` |
 
-¹ The first ten digits of the stereo PCM SHA-256 identify each set. RMS was equal in both channels.
+¹ The first eight digits of the stereo PCM SHA-256 identify each set. RMS was equal in both channels.
 
 Each render contained 384,000 stereo frames at 48 kHz and 24 bits. The signal changed between filter configurations. Within each configuration the switch comparisons failed the audio difference check.
 
