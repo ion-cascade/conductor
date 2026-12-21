@@ -594,7 +594,8 @@ extension OperationRegistry {
             ]),
             "plugins.edit_alchemy_patch": alchemyWrite([
                 "changes": .enforced(.object, .object(["filter.1.cutoff": .double(0.5)])),
-            ]),
+                "close_editor": .enforced(.boolean, .bool(false)),
+            ], optional: ["close_editor"]),
             "plugins.import_alchemy_audio": alchemyWrite([
                 "path": .enforced(.string, "/Users/producer/Music/Tone.wav"),
                 "source": .enforced(.string, "a"), "mode": .enforced(.string, "granular"),

@@ -6,7 +6,7 @@ struct AlchemyRequest {
     static let reads: Set<String> = ["get_alchemy_state", "list_alchemy_presets"]
     private static let extra: [String: Set<String>] = [
         "get_alchemy_state": ["open_editor", "close_editor", "include_controls"], "list_alchemy_presets": ["query", "offset", "limit"],
-        "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
+        "edit_alchemy_patch": ["changes", "close_editor"], "initialize_alchemy": ["confirmed"],
         "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
         "import_alchemy_audio": ["path", "source", "mode", "zones", "formant_analysis"],
     ]
@@ -28,7 +28,7 @@ struct AlchemyRequest {
         var required: Set<String> = command == "list_alchemy_presets" ? [] : ["project_ref", "target_ref"]
         if writing {
             required.formUnion(["instrument_ref", "expected_snapshot"])
-            required.formUnion(specific.subtracting(["changes", "confirmed", "zones", "formant_analysis"]))
+            required.formUnion(specific.subtracting(["changes", "close_editor", "confirmed", "zones", "formant_analysis"]))
             if command == "import_alchemy_audio", params["zones"] != nil { required.remove("path") }
         }
         let keys = Set(params.keys)
@@ -103,6 +103,7 @@ private enum AlchemySession {
     struct Binding {
         let project: String
         let track: String
+        let host: LogicHostIdentity
         let instrument: String
         let slot: AXUIElement
         let snapshot: String
@@ -115,6 +116,26 @@ private enum AlchemySession {
 }
 
 extension PluginsDispatcher {
+    static func alchemyHostExit(operation: String, attempted: Bool) -> CallTool.Result {
+        let hint = "Logic exited. Reopen the saved project and read fresh project, track and instrument state."
+        var body: [String: Any] = [
+            "operation": operation, "verified": false, "write_attempted": attempted,
+            "ui_restored": false, "safe_to_retry": false, "reason": "logic_host_exited",
+        ]
+        guard attempted else {
+            return toolTextResult(.error(HonestContract.encodeStateC(error: .readbackUnavailable, hint: hint, extras: body)))
+        }
+        body["state"] = "B"
+        body["success"] = false
+        body["hint"] = hint
+        return toolTextResult(ResourceHandlers.encodeJSONObject(body))
+    }
+
+    @MainActor
+    static func retireAlchemySession() {
+        AlchemySession.current = nil
+    }
+
     @MainActor
     static func alchemy(command: String, params: [String: Value], cache: StateCache, targetRegistry: TargetRegistry?,
                         gate: VerifiedOpGate, liveTrackNames: (@Sendable () -> [Int: String]?)?,
@@ -174,12 +195,16 @@ extension PluginsDispatcher {
             AlchemySession.current = nil
             return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
+        guard let host = physical.runtime.logicProPID().flatMap(LogicHostIdentity.read) else {
+            AlchemySession.current = nil
+            return refuse(.readbackUnavailable, "Read fresh state when Logic is available.", reason: "instrument_host")
+        }
         var previousPair: AlchemySampleReadback.ProjectPair?
         var issuedDigest: String?
         var issuedAdditive = [String: String]()
         var issuedIdentities = [String: AlchemySampleReadback.SpectralIdentity]()
         if request.writing {
-            guard let current = AlchemySession.current, current.project == project, current.track == track,
+            guard let current = AlchemySession.current, current.host == host, current.project == project, current.track == track,
                   current.instrument == args["instrument_ref"], CFEqual(current.slot, slot.group) else {
                 return refuse(.staleTargetReference, "Read fresh Alchemy state before editing this instrument.")
             }
@@ -579,9 +604,10 @@ extension PluginsDispatcher {
             if request.close {
                 guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }
             }
+            guard !host.exited else { throw AlchemyNative.Failure.unavailable("logic_host_exited") }
             let id = "alc_" + UUID().uuidString.lowercased()
             if !request.close {
-                AlchemySession.current = .init(project: project, track: track, instrument: id, slot: slot.group,
+                AlchemySession.current = .init(project: project, track: track, host: host, instrument: id, slot: slot.group,
                                                snapshot: observation.snapshot, sampleDigest: observedDigest,
                                                projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
                                                additiveExports: observedAdditive, spectralIdentities: observedIdentities)
@@ -615,6 +641,10 @@ extension PluginsDispatcher {
         } catch {
             let attempted = saved || source?.submitted == true || (error as? AlchemyLibrary.Failure) == .unverified
             if attempted && !recorded { await recordClaimedWriteBoundary(traceID) }
+            if host.exited {
+                AlchemySession.current = nil
+                return alchemyHostExit(operation: operation, attempted: attempted)
+            }
             var restored = (error as? AlchemyNative.AcquisitionFailure)?.uiRestored ?? source?.panelRestored ?? true
             if let source, source.openedEditor, restored { restored = await source.close() }
             let reason: String

@@ -498,6 +498,12 @@ actor StateCache {
 
     // MARK: - Document state
 
+    func retireLogicHost() {
+        updateDocumentState(false)
+        updateAXOccluded(false)
+        updateBlockingDialogButtons(nil)
+    }
+
     func updateDocumentState(_ hasDoc: Bool) {
         hasDocument = hasDoc
         if !hasDoc {

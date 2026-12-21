@@ -132,17 +132,24 @@ actor StatePoller {
         /// resource, the poller is allowed to persist it in the cache.
         let projectFileReader: LogicProjectFileReader.Runtime
 
-        static let production = Runtime(
-            hasVisibleWindow: { ProcessUtils.hasVisibleWindow() },
-            projectChooserVisible: {
-                AccessibilityChannel.projectChooserShellIsPositivelyObserved()
-            },
-            dialogPresent: { AXLogicProElements.dialogPresent() },
-            blockingDialogInfo: { AXLogicProElements.blockingDialogInfo() },
-            projectFileReader: .production,
-            keyboardFocus: { AccessibilityChannel.readLogicKeyboardFocus(runtime: .production) },
-            pollMixer: { ProcessInfo.processInfo.environment["LOGIC_MCP_SKIP_BACKGROUND_MIXER"] != "1" }
-        )
+        var hostLifetime: LogicHostLifetime?
+        var monitorsHost = false
+
+        static let production: Runtime = {
+            var live = Runtime(
+                hasVisibleWindow: { ProcessUtils.hasVisibleWindow() },
+                projectChooserVisible: {
+                    AccessibilityChannel.projectChooserShellIsPositivelyObserved()
+                },
+                dialogPresent: { AXLogicProElements.dialogPresent() },
+                blockingDialogInfo: { AXLogicProElements.blockingDialogInfo() },
+                projectFileReader: .production,
+                keyboardFocus: { AccessibilityChannel.readLogicKeyboardFocus(runtime: .production) },
+                pollMixer: { ProcessInfo.processInfo.environment["LOGIC_MCP_SKIP_BACKGROUND_MIXER"] != "1" }
+            )
+            live.monitorsHost = true
+            return live
+        }()
 
         /// Test-friendly runtime for lifecycle-only coverage. Short-circuits
         /// the poll cycle by reporting no visible window — the real
@@ -303,6 +310,10 @@ actor StatePoller {
         await runCoalescedCycle(coreOnly: true)
     }
 
+
+    func reconcileHost() async {
+        await runtime.hostLifetime?.reconcile()
+    }
 
     func acquireSessionPopulation(
         request: SessionPopulationObservation.Request, targetRegistry: TargetRegistry?
@@ -706,6 +717,7 @@ actor StatePoller {
     private func pollOnceReading(
         axChannel: AccessibilityChannel, cache: StateCache, yieldingToTextEditing: Bool
     ) async -> RefreshReceipt {
+        await runtime.hostLifetime?.reconcile()
         var cacheKeys: [ResourceCacheKey] = []
         if runtime.projectChooserVisible() {
             consecutiveWindowMisses = 0

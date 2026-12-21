@@ -101,7 +101,7 @@ Each command's accepted parameters and the registry's policy words for it. "Clos
 
 | Command | Parameters | Required | Unknown parameters | Mutability | Confirmation | Target | Verification | Retry | Availability |
 |---|---|---|---|---|---|---|---|---|---|
-| `edit_alchemy_patch` | `changes`: object, `expected_snapshot`: string, `instrument_ref`: string, `project_ref`: string, `target_ref`: string | `changes`; `expected_snapshot`; `instrument_ref`; `project_ref`; `target_ref` | closed | mutating | none | accepts_stable_target | readback_required | never_automatic | default_install |
+| `edit_alchemy_patch` | `changes`: object, `close_editor`: boolean, `expected_snapshot`: string, `instrument_ref`: string, `project_ref`: string, `target_ref`: string | `changes`; `expected_snapshot`; `instrument_ref`; `project_ref`; `target_ref` | closed | mutating | none | accepts_stable_target | readback_required | never_automatic | default_install |
 | `get_alchemy_state` | `close_editor`: boolean, `include_controls`: boolean, `open_editor`: boolean, `project_ref`: string, `target_ref`: string | `project_ref`; `target_ref` | closed | read_only | none | accepts_stable_target | readback_required | never_automatic | default_install |
 | `get_channel_eq_state_verified` | `insert`: integer, `plugin`: string, `plugin_id`: string, `plugin_name`: string, `project_expected_path`: string, `project_ref`, `target_ref`: string, `track`: integer | `target_ref` | closed | read_only | none | accepts_stable_target | readback_required | never_automatic | default_install |
 | `get_gain_automation` | `project_ref`, `target_ref`: string | `target_ref` | closed | read_only | none | accepts_stable_target | readback_required | never_automatic | default_install |

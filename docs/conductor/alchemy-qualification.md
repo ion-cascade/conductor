@@ -334,6 +334,16 @@ python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
 
 The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
 
+### Restart between requests
+
+With no request while Logic was offline, the previous build reused the project and track references after a normal quit and relaunch of the same saved project. The candidate checks the process start time. The same QA relay stayed running across the restart and issued fresh references for the reopened project. Separate edits using the old project, track or instrument reference stopped before writing. The old editor had also been closed before quitting.
+
+Both tracks were present. The solo track matched on all 33 notes, 792 parameters, routing and patch fingerprint. Both bounces retained the first 32 pitches across two windows on each channel. Their levels differed slightly.
+
+The final edit check moved master pan from 0.5 to 0.25. The first request to return to centre was refused before writing because the command registry omitted `close_editor`. After correcting the schema and reconnecting, a fresh read confirmed 0.25. The edit restored 0.5 and the original fingerprint, then closed the same editor without another read request.
+
+This test covered a normal restart. The original crash in a long-running Logic session and the separate Controls table crashes remain open.
+
 ## Pitch bend
 
 On the Mac mini, Logic Pro 13.0.1 played one sustained A3 on an initialized Alchemy track. The wheel moved fully up after two seconds, fully down after four and back to centre after six. A test-only MIDI generator supplied the wheel events. The unmodified candidate handled the Alchemy edits, readback and bounces.

@@ -448,6 +448,10 @@ Logic calls the last two sliders **Center** and **Vowel**. You can edit them tog
 
 ## Finish and check the result
 
-Call `get_alchemy_state` with `close_editor` set to `true` and the two project and track references. Omit `open_editor`. Check `editor_closed` before bouncing. Save and reopen the project, reacquire the references and read the patch again. Compare the relevant controls, routes and sample identities. Bounce the same MIDI passage over the same range to hear the difference.
+Keep the same editor open between changes. Set `close_editor` to `true` on your final `edit_alchemy_patch` request. Conductor checks the edit before closing the window. If you have finished editing already, call `get_alchemy_state` with the project and track references and `close_editor` set to `true`. Omit `open_editor`.
+
+Check `editor_closed` before bouncing. Save and reopen the project, reacquire the references and read the patch again. Compare the relevant controls, routes and sample identities. Bounce the same MIDI passage over the same range to hear the difference.
 
 If a result reports State B, Logic may have applied the change. Inspect Logic and read fresh state before deciding what to do. For State C, correct the reported requirement and refresh the binding. After a [connection interruption](remote-bridge.md#check-or-reconnect), never resend the last write automatically.
+
+If you see `logic_host_exited`, reopen the saved project. Get new project and track references, select the intended track and read Alchemy again. Check what survived before making another edit. See the [Mac mini recovery checks](alchemy-qualification.md#editor-crash-and-recovery).

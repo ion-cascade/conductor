@@ -37,7 +37,7 @@ final class AlchemyNative {
         let runtime = slot.physical.runtime
         guard slot.name != "Alchemy" else { throw Failure.unavailable("instrument_name_ambiguous") }
         guard AXIsProcessTrusted() else { throw Failure.unavailable("instrument_accessibility") }
-        guard let pid = runtime.logicProPID(), let host = runtime.observeHost(pid),
+        guard let pid = runtime.logicProPID(), let identity = LogicHostIdentity.read(pid), let host = runtime.observeHost(pid),
               host.logicVersion == "13.0.1", host.logicBuild == "7801.111.1"
         else { throw Failure.unavailable("instrument_host") }
         guard ProjectScore.foreground(pid, runtime: runtime) else { throw Failure.unavailable("instrument_foreground") }
@@ -141,6 +141,7 @@ final class AlchemyNative {
             // Once Open has been pressed, acquisition can be cancelled before
             // the editor is returned. Retire only the uniquely identified editor
             // created by this acquisition, under the original document guard.
+            if identity.exited { throw AcquisitionFailure(reason: "logic_host_exited", uiRestored: false) }
             if pressedOpen {
                 var restored = false
                 if let current: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax) {

@@ -123,7 +123,13 @@ enum ProcessUtils {
     /// database; no runloop dependency). Calling it directly removes
     /// the false negative without losing safety.
     private static func logicProApp() -> NSRunningApplication? {
-        LogicProTarget.runningApplication()
+        guard let app = LogicProTarget.runningApplication(), !app.isTerminated,
+              app.processIdentifier > 0, kill(app.processIdentifier, 0) == 0 || errno != ESRCH else { return nil }
+        return app
+    }
+
+    static func currentHostIdentity() -> LogicHostIdentity? {
+        (logicProApp()?.processIdentifier ?? logicProPIDViaVisibleWindow()).flatMap(LogicHostIdentity.read)
     }
 
     static func bundleIDForPID(_ pid: pid_t) -> String? {
