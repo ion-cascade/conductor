@@ -261,6 +261,43 @@ struct AlchemyHostTests {
         #expect(await registry.currentProjectEpoch == 2)
     }
 
+    @MainActor @Test func exitOverridesEncodedRefusalAndUnverifiedWrite() throws {
+        let child = Process()
+        let input = Pipe()
+        child.executableURL = URL(fileURLWithPath: "/bin/cat")
+        child.standardInput = input
+        child.standardOutput = FileHandle.nullDevice
+        try child.run()
+        defer {
+            if child.isRunning {
+                input.fileHandleForWriting.closeFile()
+                child.waitUntilExit()
+            }
+        }
+        let host = try #require(LogicHostIdentity.read(child.processIdentifier))
+        func response(_ attempted: Bool) -> CallTool.Result {
+            let original = toolTextResult(ResourceHandlers.encodeJSONObject([
+                "reason": "initialization_required", "ui_restored": true,
+                "state": attempted ? "B" : "C", "write_attempted": attempted
+            ]))
+            return PluginsDispatcher.finishAlchemyFailure(original, host: host,
+                operation: "plugin.load_alchemy_preset", attempted: attempted)
+        }
+        let live = try #require(sharedJSONObject(sharedToolText(response(false))))
+        #expect(live["reason"] as? String == "initialization_required")
+        #expect(live["ui_restored"] as? Bool == true)
+        input.fileHandleForWriting.closeFile()
+        child.waitUntilExit()
+        for attempted in [false, true] {
+            let body = try #require(sharedJSONObject(sharedToolText(response(attempted))))
+            #expect(body["reason"] as? String == "logic_host_exited")
+            #expect(body["state"] as? String == (attempted ? "B" : "C"))
+            #expect(body["write_attempted"] as? Bool == attempted)
+            #expect(body["ui_restored"] as? Bool == false)
+            #expect(body["safe_to_retry"] as? Bool == false)
+        }
+    }
+
     @MainActor @Test func hostExitNeverInvitesReplay() throws {
         for attempted in [true, false] {
             let result = PluginsDispatcher.alchemyHostExit(operation: "plugin.edit_alchemy_patch", attempted: attempted)

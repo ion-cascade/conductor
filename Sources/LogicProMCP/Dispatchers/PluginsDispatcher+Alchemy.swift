@@ -132,6 +132,16 @@ extension PluginsDispatcher {
         return toolTextResult(ResourceHandlers.encodeJSONObject(body))
     }
 
+    // A refusal can follow a slow library check or an editor export without
+    // passing through the throwing cleanup path. Check after encoding it.
+    @MainActor
+    static func finishAlchemyFailure(_ response: CallTool.Result, host: LogicHostIdentity?,
+                                     operation: String, attempted: Bool) -> CallTool.Result {
+        guard let host, host.exited else { return response }
+        if AlchemySession.current?.host == host { retireAlchemySession() }
+        return alchemyHostExit(operation: operation, attempted: attempted)
+    }
+
     // A large patch is encoded twice (text and structured MCP content). Keep
     // the new instrument reference private until both are ready and the
     // original host is still alive. The caller handles exits and write state.
@@ -160,12 +170,14 @@ extension PluginsDispatcher {
                         gate: VerifiedOpGate, liveTrackNames: (@Sendable () -> [Int: String]?)?,
                         traceID: TraceID?) async -> CallTool.Result {
         let operation = "plugin." + command
-        func refuse(_ error: HonestContract.FailureError, _ hint: String, reason: String? = nil,
+        var observedHost: LogicHostIdentity?
+        @MainActor func refuse(_ error: HonestContract.FailureError, _ hint: String, reason: String? = nil,
                     restored: Bool? = nil) -> CallTool.Result {
             var extras: [String: Any] = ["operation": operation, "verified": false, "write_attempted": false]
             extras["reason"] = reason
             extras["ui_restored"] = restored
-            return toolTextResult(.error(HonestContract.encodeStateC(error: error, hint: hint, extras: extras)))
+            let result = toolTextResult(.error(HonestContract.encodeStateC(error: error, hint: hint, extras: extras)))
+            return finishAlchemyFailure(result, host: observedHost, operation: operation, attempted: false)
         }
         guard let request = AlchemyRequest(command, params) else {
             return refuse(.invalidParams, "Check this command’s required fields and types. Use only one editor action per request.")
@@ -208,15 +220,19 @@ extension PluginsDispatcher {
         case .success(let value): resolved = value
         }
         guard let reference = resolved.reference, let binding = resolved.binding,
-              let physical = binding.physicalTrack, let targetRegistry,
-              let slot = AlchemySlot.acquire(physical: physical, index: resolved.index, name: binding.descriptor.trackName),
-              liveTrackNames == nil || AlchemySlot.unique(liveTrackNames?(), index: resolved.index, name: slot.name) else {
+              let physical = binding.physicalTrack, let targetRegistry else {
             AlchemySession.current = nil
             return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
         guard let host = physical.runtime.logicProPID().flatMap(LogicHostIdentity.read) else {
             AlchemySession.current = nil
             return refuse(.readbackUnavailable, "Read fresh state when Logic is available.", reason: "instrument_host")
+        }
+        observedHost = host
+        guard let slot = AlchemySlot.acquire(physical: physical, index: resolved.index, name: binding.descriptor.trackName),
+              liveTrackNames == nil || AlchemySlot.unique(liveTrackNames?(), index: resolved.index, name: slot.name) else {
+            AlchemySession.current = nil
+            return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
         var previousPair: AlchemySampleReadback.ProjectPair?
         var issuedDigest: String?
@@ -697,11 +713,12 @@ extension PluginsDispatcher {
             else if let failure = error as? AlchemyPatch.Failure { reason = String(describing: failure) }
             else { reason = "alchemy_observation_unavailable" }
             if attempted {
-                return toolTextResult(ResourceHandlers.encodeJSONObject([
+                let result = toolTextResult(ResourceHandlers.encodeJSONObject([
                     "operation": operation, "state": "B", "success": false, "verified": false, "write_attempted": true,
                     "ui_restored": restored, "safe_to_retry": false, "reason": reason,
                     "hint": "Inspect the setting and read fresh state before taking any further action.",
                 ]))
+                return finishAlchemyFailure(result, host: host, operation: operation, attempted: true)
             }
             if error is AlchemyPatch.Failure {
                 return refuse(.invalidParams, "Check the patch layout, available controls, units and supported choices.",

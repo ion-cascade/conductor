@@ -995,6 +995,8 @@ This session exceeded the previous abort’s uptime. It used a different patch a
 
 Conductor checks the process ID and start time before acting on the editor. If Logic exits during cleanup, the result reports `logic_host_exited` and `ui_restored: false`. An attempted write remains unverified. Reopen the saved project and read fresh project, track and instrument state before deciding whether to edit again.
 
+**Exit during a refusal.** Conductor records the host before checking the Alchemy slot and checks again after preparing a refusal or an unverified write result. In a Mac mini regression test, a live child process preserved the original refusal. After the child exited, both responses reported the exit and cleared the restoration claim. Only the attempted write retained state B. The test did not force Logic to quit.
+
 **Exit during session inspection.** The bridge checks the host again after waiting for the inspection slot, before accepting the session data and after preparing references. When the original process exits during inspection, the bridge retires its references and clears the cached document before returning `logic_host_exited`. The response retains the history of any attempted navigation and cannot claim that the old window was restored.
 
 The Mac mini regression used a disposable child process as the monitored host. It exited during the window check. The previous build returned a capture and retained the old project and track references. The corrected build refused the capture and removed both references and the cached document. In the control case the same window check failed while the process stayed alive. The host monitor kept its bindings. This test did not terminate Logic.
