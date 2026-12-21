@@ -5,7 +5,7 @@ import Testing
 
 @Test func installedAlchemySoundPinsBelongToKnownRevisions() {
     let pins = AlchemyInstalledPreset.measuredSounds
-    #expect(pins.count == 34)
+    #expect(pins.count == 35)
     #expect(Set(pins.keys).isSubset(of: Set(AlchemyInstalledRevisions.byLocation.values)))
     #expect(Set(pins.values).count == pins.count)
     #expect(pins.values.allSatisfy { $0.count == 64 && $0.allSatisfy(\.isHexDigit) })

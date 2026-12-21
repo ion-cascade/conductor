@@ -11,6 +11,7 @@ struct AlchemyInstalledPreset {
     private let markers: AlchemyFactoryMarkers
     private let playback: AlchemyFactoryMap
     private let paths: [String]
+    private let decoder: AlchemySampleReadback.Decoder
     private let media: [String: Data]
     private let expectedSound: String?
 
@@ -32,6 +33,8 @@ struct AlchemyInstalledPreset {
             "c033c3b97a3ebe3143ddc5e72bcf484732979b83559a9e0a0ec2213cc6ea99c0",
         "3acec7bc76b87d533c488ba6d3698a4ad1a0877fd4e28d783a040d6f8e1d8e9a":
             "806ad131c6551d2accfc9e9c61e9c92c14de47675ef7e6f52bd0bcda027d86e4",
+        "567dde46fcd628166ff9d82de26bb4d90cc7bf5ab81b657eafbcd8960290d27a":
+            "dbb3a8497c0e974fbc7e7587049fc7fb07d39f1d13b73d3492ae5763a990a0e7",
         "5f10ee734899fc2950cc4bda6139a91b85cf174bf9369674ce471351726d2f04":
             "2ba94d9bc510210bd024420422d5c279d902cf5dff48daa4742c70b967f6e72b",
         "63e2b02cad8ff309e8cbbef8fac063622f34fd0edaa4fa933389be1a62bf1853":
@@ -250,9 +253,15 @@ struct AlchemyInstalledPreset {
                 throw Failure.invalidPreset
             }
         }
-        try decoder.renew()
+        try reader.verify(paths: paths, revision: hash)
+        self.decoder = decoder
         self.paths = paths
         media = records
+    }
+
+    func mediaUnchanged() -> Bool {
+        do { try decoder.renew(); return true }
+        catch { return false }
     }
 
     func matchesControls(in patch: AlchemyPatch) -> Bool {
@@ -266,7 +275,7 @@ struct AlchemyInstalledPreset {
 
     func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {
         let patch = observation.patch
-        guard patch.samplePaths == paths, matchesControls(in: patch) else { return false }
+        guard patch.samplePaths == paths, matchesControls(in: patch), mediaUnchanged() else { return false }
         if let expectedSound, patch.soundFingerprint != expectedSound { return false }
         return observation.sourceDigests == media.mapValues(AlchemyLibrary.digest)
     }

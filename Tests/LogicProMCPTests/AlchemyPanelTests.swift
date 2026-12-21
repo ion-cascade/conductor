@@ -157,9 +157,10 @@ private struct AlchemyPanelFixture {
         })
     }
 
-    func run(rebind: (@MainActor (AXUIElement) -> Bool)? = nil) async throws {
+    func run(rebind: (@MainActor (AXUIElement) -> Bool)? = nil, mediaUnchanged: @MainActor () -> Bool = { true }) async throws {
         try await AlchemyPanel.complete(app: app, editor: editor, pid: 4242, url: file, saving: saving,
-                                        runtime: runtime, keyboard: keyboard, rebind: rebind, pause: {}, permitted: { true })
+                                        runtime: runtime, keyboard: keyboard, rebind: rebind,
+                                        mediaUnchanged: mediaUnchanged, pause: {}, permitted: { true })
     }
 
     func refusal(rebind: (@MainActor (AXUIElement) -> Bool)? = nil) async throws -> AlchemyPanel.Failure {
@@ -188,6 +189,19 @@ func alchemyPanelOpensOrSavesUsingActualSelectedReference(saving: Bool) async th
     if saving {
         #expect(f.b.attributeValue(f.b.element(11), kAXValueAttribute) as? String == f.file.lastPathComponent)
     }
+}
+
+@MainActor @Test func alchemyPanelRejectsMediaChangeBeforeConfirmation() async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    do {
+        try await f.run(mediaUnchanged: { false })
+        Issue.record("Confirmed despite changed factory media")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(failure.reason == "alchemy_sample_changed")
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(f.returns == 1 && f.submissions == 0 && f.cancellations == 1)
 }
 
 @MainActor @Test(arguments: ["wrong_selection", "duplicate_column", "late_filename", "late_selection", "late_collision"])
@@ -260,10 +274,10 @@ func alchemyPanelRebindsOnlyTheCorroboratedReplacementAfterFolderReturn(saving: 
     let f = try AlchemyPanelFixture(saving: saving, fault: "editor_replaced")
     defer { f.cleanup() }
     var calls = 0
-    try await f.run { candidate in
+    try await f.run(rebind: { candidate in
         calls += 1
         return f.returns == 1 && CFEqual(candidate, f.b.element(21))
-    }
+    })
     #expect(calls == 1 && f.submissions == 1 && f.cancellations == 0)
 }
 

@@ -24,6 +24,20 @@ struct AlchemyFactoryMedia {
         name.hasPrefix(legacy) ? token + name.dropFirst(legacy.count) : name
     }
 
+    private func file(_ path: String) throws -> URL {
+        guard path.hasPrefix(Self.token) else { throw Failure.path }
+        let name = String(path.dropFirst(Self.token.count))
+        guard Self.valid(name) else { throw Failure.path }
+        return home.appendingPathComponent("Music/Logic Pro Library.bundle/Samples/Alchemy Samples")
+            .appendingPathComponent(name, isDirectory: false)
+    }
+
+    func verify(paths: [String], revision: String) throws {
+        let urls = try paths.filter { !$0.hasPrefix(Self.instrument) }.map(file)
+        guard let expected = AlchemyInstalledMedia.byRevision[revision],
+              try decoder.factoryDigest(urls) == expected else { throw Failure.mismatch }
+    }
+
     /// Return nil only for non-library sources. Never mix a factory
     /// descriptor with privately supplied zones or skip an empty zone.
     func identity(source: String, zones: [String]) throws -> Data? {
@@ -42,11 +56,8 @@ struct AlchemyFactoryMedia {
         var files = zones
         if !descriptor && !source.isEmpty { files.insert(source, at: 0) }
         for (position, path) in files.enumerated() {
-            guard path.hasPrefix(Self.token) else { throw Failure.path }
+            let url = try file(path)
             let name = String(path.dropFirst(Self.token.count))
-            guard Self.valid(name) else { throw Failure.path }
-            let url = home.appendingPathComponent("Music/Logic Pro Library.bundle/Samples/Alchemy Samples")
-                .appendingPathComponent(name, isDirectory: false)
             let role = descriptor || source.isEmpty ? position + 1 : position
             let digest: String
             switch url.pathExtension.lowercased() {

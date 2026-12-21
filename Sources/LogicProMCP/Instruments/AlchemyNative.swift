@@ -318,7 +318,7 @@ final class AlchemyNative {
         return true
     }
 
-    func transfer(_ url: URL, saving: Bool) async throws {
+    func transfer(_ url: URL, saving: Bool, installed: AlchemyInstalledPreset? = nil) async throws {
         let previousName = try presetName()
         try await performSetting(saving ? "Save A Copy As…" : "Load…") {
             filePanelRestored = false
@@ -333,7 +333,8 @@ final class AlchemyNative {
                             return false
                         }
                         return true
-                    }, permitted: { self.holdsTarget(panel: true) })
+                    }, mediaUnchanged: { installed?.mediaUnchanged() ?? true },
+                    permitted: { self.holdsTarget(panel: true) })
                 filePanelRestored = true
                 if !saving { submitted = true }
             } catch let error as AlchemyPanel.Failure {

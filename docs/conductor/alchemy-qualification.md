@@ -227,7 +227,15 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 40 presets opened, saved, reopened and rendered in Logic. For 34 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**Factory media.** The reference Mac mini had 440 settings with external media and 18 without. The 10,325 file references resolved to 5,230 distinct files, including 4,333 WAVs, 565 AAZ analyses and 332 CAFs. The [media inventory](../../Sources/LogicProMCP/Instruments/AlchemyInstalledMedia.swift) contains hashes only. It describes the tested installation of Logic Pro 13.0.1.
+
+For each preset, Conductor compares the original file bytes in source and zone order with that revision’s reference before opening the editor. This catches a replacement at the same path even if the new file decodes successfully. Conductor checks the file identities again before confirming Load and during readback. A changed container can fail even when its decoded audio matches.
+
+**Check your installation.** From the repository root on the Mac, run `python3 Scripts/check-alchemy-media.py`. The [read-only checker](../../Scripts/check-alchemy-media.py) lists affected presets without opening Logic. It checks the standard installation paths. A different library revision needs separate qualification.
+
+**Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
+
+**What a match proves.** The table below covers 41 presets opened, saved, reopened and rendered in Logic. For 35 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
@@ -288,6 +296,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | --- | --- |
 | **Another Time-Lapse** · Arpeggiated, v166 | 785 parameters matched. Mix passed. |
 | **Arp Voyage** · Arpeggiated, v166 | 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. |
+| **Chimes Of Our Life** · Arpeggiated, v166 | 1,028 parameters and 36 routes matched. Both solos peaked at 130 Hz. Levels were −28.426 and −28.569 dBFS RMS. The audio comparison passed with different PCM bytes. |
 | **Coal Scuttler** · Arpeggiated, v166 | 651 parameters matched. Mix passed. |
 | **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |

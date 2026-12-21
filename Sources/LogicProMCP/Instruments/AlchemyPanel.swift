@@ -59,6 +59,7 @@ final class AlchemyPanel {
         runtime: AXLogicProElements.Runtime, keyboard: MIDITrackExportPanel.Keyboard? = nil,
         peers: [AlchemyPeer] = [], target: String = "", audio: Bool = false,
         rebind: (@MainActor (AXUIElement) -> Bool)? = nil,
+        mediaUnchanged: @MainActor () -> Bool = { true },
         pause: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) },
         permitted: @escaping @MainActor () -> Bool
     ) async throws {
@@ -69,7 +70,7 @@ final class AlchemyPanel {
             session.peers = peers
             session.target = target
             session.rebind = rebind
-            try await session.run(url: url)
+            try await session.run(url: url, mediaUnchanged: mediaUnchanged)
         } catch {
             let reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
             let restored = await session.recover()
@@ -77,7 +78,7 @@ final class AlchemyPanel {
         }
     }
 
-    private func run(url: URL) async throws {
+    private func run(url: URL, mediaUnchanged: @MainActor () -> Bool) async throws {
         guard permitted() else { throw Refusal("panel_target_lost") }
         try await wait("acquisition") {
             guard let candidate = try self.presentPanel() else { return false }
@@ -115,6 +116,7 @@ final class AlchemyPanel {
             }
         }
         try check(panel)
+        guard mediaUnchanged() else { throw Refusal("alchemy_sample_changed") }
         guard file.unchanged(), OperationTraceContext.claimDeadlineEffect(
             saving ? "alchemy_save_copy" : "alchemy_load_setting", rejectTaskCancellationWithoutContext: true
         ) else { throw Refusal("panel_commit_scope_changed") }

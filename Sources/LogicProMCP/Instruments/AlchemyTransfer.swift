@@ -41,7 +41,8 @@ extension AlchemyNative {
     }
 
     func loadInstalled(_ selected: AlchemyInstalledPreset) async throws {
-        try await loadData(selected.preset.data, named: selected.preset.name)
+        guard selected.mediaUnchanged() else { throw AlchemySampleReadback.Failure.identity }
+        try await loadData(selected.preset.data, named: selected.preset.name, installed: selected)
     }
 
     func loadFactory(_ preset: AlchemyLibrary.Preset) async throws {
@@ -49,11 +50,11 @@ extension AlchemyNative {
         try await loadData(preset.data, named: preset.name)
     }
 
-    private func loadData(_ data: Data, named name: String) async throws {
+    private func loadData(_ data: Data, named name: String, installed: AlchemyInstalledPreset? = nil) async throws {
         try await withSettingFile(name) { url in
             try data.write(to: url, options: .withoutOverwriting)
             guard try Data(contentsOf: url) == data else { throw Failure.unavailable("staged_setting_changed") }
-            try await transfer(url, saving: false)
+            try await transfer(url, saving: false, installed: installed)
             guard try presetName() == name else { throw Failure.unavailable("loaded_setting_name") }
         }
     }

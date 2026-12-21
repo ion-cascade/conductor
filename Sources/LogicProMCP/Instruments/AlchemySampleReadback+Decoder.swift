@@ -114,6 +114,40 @@ extension AlchemySampleReadback {
             return PCM(sampleRate: format.sampleRate, channels: count, frames: frames, digest: hash.finalize())
         }
 
+        /// Bind the original container bytes to the very files that passed
+        /// decoding. Avoid reading a repeated zone twice or retaining raw audio.
+        func factoryDigest(_ urls: [URL]) throws -> String {
+            var known = [String: String]()
+            var ordered = [String]()
+            for url in urls {
+                let path = AlchemySampleReadback.physicalPath(url)
+                guard let decodedFile = files[path] else { throw Failure.identity }
+                if let previous = known[path] {
+                    ordered.append(previous)
+                    continue
+                }
+                let digest = try withFile(url, maxBytes: 40 * 1024 * 1024) { fd, size in
+                    var current = stat()
+                    guard fstat(fd, &current) == 0, Self.same(current, decodedFile) else { throw Failure.identity }
+                    let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                    var hash = SHA256()
+                    var remaining = size
+                    while remaining > 0 {
+                        try Task.checkCancellation()
+                        guard let bytes = try input.read(upToCount: min(262_144, Int(remaining))),
+                              !bytes.isEmpty else { throw Failure.identity }
+                        hash.update(data: bytes)
+                        remaining -= Int64(bytes.count)
+                    }
+                    return hash.finalize().map { String(format: "%02x", $0) }.joined()
+                }
+                known[path] = digest
+                ordered.append(digest)
+            }
+            try renew()
+            return AlchemyLibrary.digest(Data(ordered.joined(separator: "\n").utf8))
+        }
+
         private func withFile<T>(_ url: URL, maxBytes: Int, _ operation: (Int32, Int64) throws -> T) throws -> T {
             try Task.checkCancellation()
             let path = AlchemySampleReadback.physicalPath(url)
