@@ -229,9 +229,9 @@ The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched al
 
 **What a match proves.** The table below covers 20 presets opened, saved, reopened and rendered in Logic. For 19 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 130 named fields when present, plus scalar master pan. The 73 added fields include filter switches, effect rack positions, effect types and bypasses, synthesis modes, arpeggiator settings and modulation switches. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
-**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. Changing one control at a time produced 30 more refusals without changing the source media. The control comparison alone caught all 30. A separate test changed filter cutoff, which Logic can convert on load. The three sound fingerprints caught those changes.
+**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings and ten other controls one at a time. The control comparison alone caught all 165 changes with the source media unchanged. A separate test changed filter cutoff, which Logic can convert on load. The three sound fingerprints caught those changes.
 
 **Beyond Overdrive Lead.** The first load stopped at `factory_readback_mismatch`. Logic 13.0.1 converted filter 2 resonance from 0 to 1. The independent export and reopened patch agreed on 1. Conductor expects that conversion only for this exact v163 revision with filter type 36 and the measured sound fingerprint. Values of 0 and 0.5 failed the corrected check. All 458 control signatures remained distinct after the correction.
 
@@ -269,11 +269,11 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,204 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,218 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 284 had a direct parameter for every occurrence, 27 varied by occurrence and 325 had no direct binding. Ten of those 325 are metadata, seven are structural counts and three are file references. **305 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include per-source pitch bend settings, performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 298 had a direct parameter for every occurrence, 27 varied by occurrence and 311 had no direct binding. Ten of those 311 are metadata, seven are structural counts and three are file references. **291 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include voice priority, performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,525 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,637 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 
@@ -291,7 +291,37 @@ Every bounce started and ended the bend sequence at 220 Hz.
 
 Each row covers two eight-second solo bounces at 48 kHz and 24 bits, one before closing the project and one after reopening and reconnecting. We measured both channels over 900 ms at each position, with a tolerance of 0.5 Hz. The audio files differed slightly in level.
 
-Only the two [pitch bend ranges](alchemy.md#set-the-pitch-bend-range) changed among 757 parameters. The patch fingerprint, routing and MIDI note matched after reopening for each setting. This check covers global ranges with the link off. Linked ranges, individual sources and other intervals remain open.
+Only the two [pitch bend ranges](alchemy.md#set-the-pitch-bend-range) changed among 757 parameters. The patch fingerprint, routing and MIDI note matched after reopening for each setting. This first check used independent global ranges.
+
+### Global and per-source ranges
+
+The same MIDI fixture drove four additional tests with one source enabled at a time. The global range started at +5/−12. We switched to per-source voice settings, then returned to global settings for the last two rows. Each row shows the measured frequencies before and after saving, reopening and reconnecting.
+
+| Voice | Up | Down |
+| --- | ---: | ---: |
+| A linked | 440 Hz | 110 Hz |
+| B | 293.7 Hz | 196 Hz |
+| C | 246.9 Hz | 164.8 Hz |
+| D linked | 293.7 Hz | 164.8 Hz |
+| Global linked | 440 Hz | 110 Hz |
+| Global unlinked | 293.7 Hz | 110 Hz |
+
+All twelve stereo bounces returned to 220 Hz. After each reopen, all 771 parameters, the patch fingerprint, routing and the MIDI note matched. The linked tests set both ranges explicitly and checked the link flag on readback. They do not establish how dragging one control in Logic changes the other.
+
+### Four simultaneous bends
+
+We enabled four sine oscillators on the same MIDI note. The upward and downward ranges were +1/−3 for A, +6/−24 for B, +24/−6 for C and +3/−1 for D. The four frequencies appeared together in both channels.
+
+| Position | Peaks in Hz |
+| --- | --- |
+| Centre | 220 |
+| Full up | 233.1, 261.6, 311.1, 880 |
+| Full down | 55, 155.6, 185, 207.7 |
+| Return | 220 |
+
+The reopened bounce reproduced the same peaks. The seven supported magnitudes cover the ranges found in the 456 indexed presets. Other intervals remain unverified.
+
+**Refusals.** Linking unequal ranges, editing a source range in global mode and changing a disabled source all stopped before writing. Reusing the first instrument reference also stopped with `stale_target_reference`. Fresh readbacks after each refusal matched the patch before the test.
 
 ## Native controls and analysis
 

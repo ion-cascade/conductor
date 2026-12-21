@@ -65,6 +65,12 @@ struct AlchemyInstalledPreset {
     SNsVol SNsHp SNsLp SSpVol SGrVol SGrSize SGrDens F1Type F2Type F1Res F2Res F1Drive F2Drive FSerMix
     MorAll MorLinMd MorAllX MorAllY AhdAttck AhdHold AhdDecay AhdSustn AhdRelse LfoRate LfoPhase
     ArpRate ArpMode Amp Volume
+    PerSrcVc PlayMode S1PlayMd S2PlayMd S3PlayMd S4PlayMd
+    NmVoices S1NmVoc S2NmVoc S3NmVoc S4NmVoc NmViPho3 NmViPho4 NmViPad1 NmViPad2
+    Priority S1Priori S2Priori S3Priori S4Priori PortMode S1PortMd S2PortMd S3PortMd S4PortMd
+    Porto S1Porta S2Porta S3Porta S4Porta
+    PbUp S1PbUp S2PbUp S3PbUp S4PbUp PbDown S1PbDown S2PbDown S3PbDown S4PbDown
+    PbDownLk S1PbDLk S2PbDLk S3PbDLk S4PbDLk
     F1On F2On F1FxMix F2FxMix TuneCrs TuneFine MorLock MorTimeX MorTimeY MorPtchX MorPtchY
     MorAddX MorAddY MorSpecX MorSpecY MorFiltX MorFiltY S1MorOn S2MorOn S3MorOn S4MorOn
     SGrMode SAdMode SSpMode SGrRTim SGrRPan SGrTaps SGrSpac SF1On SF2On SF3On SF1Type SF2Type

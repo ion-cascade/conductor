@@ -91,10 +91,18 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     var matched = Set<String>()
     var refused = 0
     var alteredControls = 0
+    let masterKeys = ["PerSrcVc", "PlayMode", "NmVoices", "Priority", "PortMode", "Porto",
+                      "PbUp", "PbDown", "PbDownLk", "NmViPho3", "NmViPho4", "NmViPad1", "NmViPad2"]
+    let sourceKeys = (1...4).flatMap { n in
+        ["PlayMd", "NmVoc", "Priori", "PortMd", "Porta", "PbUp", "PbDown", "PbDLk"].map { "S\(n)" + $0 }
+    }
+    let voiceKeys = masterKeys + sourceKeys
+    try #require(Set(voiceKeys).count == 45)
     for entry in installed.sorted(by: { (refs[$0.name] == nil ? 1 : 0) < (refs[$1.name] == nil ? 1 : 0) }) {
         let selected = try library.read(entry)
         let candidate = try AlchemyInstalledPreset(selected, home: library.home)
         try #require(seen.insert(candidate.identity).inserted)
+        try #require(voiceKeys.allSatisfy { candidate.identity[$0]?.count == 1 })
         for (name, observed) in exports {
             if candidate.matches(observed) {
                 try #require(name == selected.name)
@@ -105,11 +113,20 @@ func installedAlchemySelectionAndIndependentReadback() throws {
                 let original = observed.patch
                 try #require(candidate.matchesControls(in: original))
                 for key in ["Pan", "F1On", "SF1On", "Slt1On", "SGrMode", "ArpSync",
-                            "MorLock", "AhdSync", "LfoBiPol", "TuneFine"] {
+                            "MorLock", "AhdSync", "LfoBiPol", "TuneFine"] + voiceKeys {
                     var lines = original.lines
                     let row = try #require(lines.firstIndex { $0.hasPrefix(key + " = ") })
                     let value = String(lines[row].dropFirst(key.count + 3))
-                    if key == "Pan" || key == "TuneFine" {
+                    if key.hasSuffix("PbUp") || key.hasSuffix("PbDown") {
+                        let bend = try #require(Int(value))
+                        let magnitude = abs(bend) == 5 ? 12 : 5
+                        lines[row] = key + " = " + String(bend < 0 ? -magnitude : magnitude)
+                    } else if key == "Porto" || key.hasSuffix("Porta") {
+                        try #require(value.hasPrefix("0.0000"))
+                        lines[row] = key + " = 0.2500" + value.dropFirst(6)
+                    } else if key.contains("NmV") {
+                        lines[row] = key + " = " + (value == "8" ? "4" : "8")
+                    } else if key == "Pan" || key == "TuneFine" {
                         try #require(value == "0.5000")
                         lines[row] = key + " = 0.4000"
                     } else {
@@ -131,7 +148,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
             }
         }
     }
-    #expect(alteredControls == 10 * refs.count)
+    #expect(alteredControls == 55 * refs.count)
     #expect(matched == Set(refs.keys))
     #expect(refused == (installed.count - 1) * refs.count)
     print("Alchemy installed revisions", seen.count, "matched native references", matched.count,

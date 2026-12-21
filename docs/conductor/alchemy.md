@@ -80,18 +80,33 @@ For example, this `changes` object edits four existing steps. First check that t
 
 ### Set the pitch bend range
 
-In the development build, check for both bend controls in `choices`. To make a full upward bend raise the note by an octave and a full downward bend lower it by five semitones, pass this object as `changes` to `edit_alchemy_patch`.
+In the development build, read `master.per_source_voices` and the available ranges in `choices`. With global voices, this `changes` object raises the note by an octave at full upward bend and lowers it by five semitones at full downward bend.
 
 ```json
 {
+  "master.pitch_bend_linked": false,
   "master.pitch_bend_up": 12,
   "master.pitch_bend_down": -5
 }
 ```
 
-The upward choices are 2, 5 and 12 semitones. The downward choices are −2, −5 and −12. These settings affect incoming pitch bend messages. They leave the MIDI events unchanged.
+Use positive integers for up and negative integers for down. The measured magnitudes are 1, 2, 3, 5, 6, 12 and 24 semitones. These settings affect incoming pitch bend messages and leave the MIDI events unchanged.
 
-Both controls require global voice settings and independent bend ranges. If either value falls outside the tested choices, Conductor omits both controls. See the [pitch bend checks](alchemy-qualification.md#pitch-bend).
+**Give each source its own range.** Switching voice mode affects all four sources, including their stored play mode, polyphony and glide settings. To switch and give source A a linked octave in each direction, send this object as `changes` in `edit_alchemy_patch`.
+
+```json
+{
+  "master.per_source_voices": true,
+  "source.a.enabled": true,
+  "source.a.pitch_bend_linked": true,
+  "source.a.pitch_bend_up": 12,
+  "source.a.pitch_bend_down": -12
+}
+```
+
+Use `b`, `c` or `d` for the other sources. When linked, set both directions to equal magnitudes. To set unequal ranges, turn the link off in the same edit. Conductor checks the resulting voice mode and refuses edits to inactive banks or disabled sources.
+
+After a refusal, read the patch again for a fresh instrument reference before correcting the request. Set `master.per_source_voices` to `false` to use the stored global ranges again. If a bank is missing, ambiguous or outside the measured choices, the mode switch is unavailable. See the [pitch bend checks](alchemy-qualification.md#pitch-bend).
 
 ### Match Logic’s control names
 

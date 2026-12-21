@@ -191,18 +191,7 @@ extension AlchemyPatch {
                 try optional("master.play_mode", "PlayMode", .index([0, 1, 2]))
                 try optional("master.portamento_mode", "PortMode", .index([0, 1]))
                 try optional("master.voices", "NmVoices", .index(Array(1...16)))
-                // Independent signed ranges only on the measured global voice layout.
-                func single(_ key: String) -> String? {
-                    guard let rows = section.fields[key], rows.count == 1 else { return nil }
-                    return lines[rows[0]]
-                }
-                if single("PerSrcVc") == "PerSrcVc = 0", single("PbDownLk") == "PbDownLk = 0",
-                   let up = single("PbUp"), let down = single("PbDown"),
-                   [2, 5, 12].contains(where: { up == "PbUp = \($0)" }),
-                   [2, 5, 12].contains(where: { down == "PbDown = -\($0)" }) {
-                    try add("master.pitch_bend_up", "PbUp", .index([2, 5, 12]))
-                    try add("master.pitch_bend_down", "PbDown", .index([-12, -5, -2]))
-                }
+                try bindVoiceRanges(lines, section, into: &result)
                 try add("master.volume", "Volume")
                 try add("master.amplitude", "Amp", route: true)
                 try add("master.pan", "Pan", route: true)
@@ -289,6 +278,50 @@ extension AlchemyPatch {
         return result
     }
 
+    /// A complete bank is needed to switch voice mode. Retain the global
+    /// controls on older, global-only exports. Never infer a missing range.
+    private static func bindVoiceRanges(_ lines: [String], _ section: Section,
+                                        into result: inout [String: Field]) throws {
+        func scalar(_ key: String, _ allowed: [Int]) -> Int? {
+            guard let rows = section.fields[key], rows.count == 1 else { return nil }
+            return allowed.first { lines[rows[0]] == "\(key) = \($0)" }
+        }
+        // Every distinct magnitude found in the installed factory library.
+        let up = [1, 2, 3, 5, 6, 12, 24]
+        let down = up.reversed().map { -$0 }
+        func bank(_ key: String, _ prefix: String) throws -> [String: Field]? {
+            let lock = key.isEmpty ? "PbDownLk" : key + "PbDLk"
+            guard let u = scalar(key + "PbUp", up), let d = scalar(key + "PbDown", down),
+                  let linked = scalar(lock, [0, 1]), linked == 0 || u == -d else { return nil }
+            return [
+                prefix + ".pitch_bend_up": try field(key + "PbUp", .index(up)),
+                prefix + ".pitch_bend_down": try field(key + "PbDown", .index(down)),
+                prefix + ".pitch_bend_linked": try field(lock, .toggle),
+            ]
+        }
+        func field(_ key: String, _ kind: Kind) throws -> Field {
+            guard let index = section.fields[key]?.first else { throw Failure.unsupportedLayout(key) }
+            return try Field(lines, index: index, key: key, kind: kind, modulatable: false)
+        }
+        func publish(_ values: [String: Field]) throws {
+            for (id, value) in values {
+                guard result[id] == nil else { throw Failure.unsupportedLayout(id) }
+                result[id] = value
+            }
+        }
+        guard let mode = scalar("PerSrcVc", [0, 1]), let global = try bank("", "master") else { return }
+        var voices = global
+        for (i, source) in sourceIDs.enumerated() {
+            guard let ranges = try bank("S\(i + 1)", "source." + source) else {
+                if mode == 0 { try publish(global) }
+                return
+            }
+            for (id, value) in ranges { voices[id] = value }
+        }
+        voices["master.per_source_voices"] = try field("PerSrcVc", .toggle)
+        try publish(voices)
+    }
+
     /// Resolve mode checks against the proposed state so one transaction can
     /// enable a source and configure it. Refuse accidental writes to dormant
     /// engines and edits that would assume a sample had already been imported.
@@ -301,8 +334,20 @@ extension AlchemyPatch {
             guard let field = fields[id], let value = Double(field.text), Self.arpPositions.contains(value)
             else { throw Failure.invalidValue(id) }
         }
+        // A malformed or incomplete bank may have no mode control. In
+        // that case never assume an inactive master setting will apply.
+        let modeRows = sections.first { $0.kind == "master" }?.fields["PerSrcVc"]
+        let globalVoices = modeRows == nil || modeRows?.map { lines[$0] } == ["PerSrcVc = 0"]
+        let perSource = fields["master.per_source_voices"]?.text == "1"
         for id in changed.sorted() {
             let parts = id.split(separator: ".").map(String.init)
+            if parts.last?.hasPrefix("pitch_bend_") == true {
+                guard fields[id] != nil, perSource == (parts.first == "source") else {
+                    throw Failure.unavailable(id)
+                }
+            }
+            if !globalVoices, ["master.portamento", "master.play_mode", "master.portamento_mode",
+                           "master.voices"].contains(id) { throw Failure.unavailable(id) }
             if parts.first == "source", parts.count >= 3 {
                 let source = parts[1]
                 let prefix = "source.\(source)."

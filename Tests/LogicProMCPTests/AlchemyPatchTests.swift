@@ -36,7 +36,7 @@ struct AlchemyPatchTests {
 
     private typealias Patch = AlchemyPatch
 
-    @Test func globalBendsRequireIndependentUnambiguousRanges() throws {
+    @Test func globalBendsRequireUnambiguousSignedRanges() throws {
         let rows = ["PerSrcVc = 0", "PbDownLk = 0", "PbUp = 2", "PbDown = -2"]
         func patch(_ values: [String]) throws -> Patch {
             let text = example().replacingOccurrences(of: "<master>", with: (["<master>"] + values).joined(separator: "\r\n"))
@@ -44,26 +44,88 @@ struct AlchemyPatchTests {
         }
         let up = "master.pitch_bend_up", down = "master.pitch_bend_down"
         var edited = try patch(rows)
-        for n in [12, 5, 2] {
+        for n in [24, 12, 6, 5, 3, 1, 2] {
             try edited.apply(changes: [up: n, down: -n])
             let parsed = try Patch(data: edited.data)
             #expect(parsed.fields[up]?.decoded as? Int == n)
             #expect(parsed.fields[down]?.decoded as? Int == -n)
         }
         let original = edited.data
-        for bad in [0, 2.5, 24, -5] {
+        for bad in [0, 2.5, 4, 25, -5] {
             #expect(throws: Patch.Failure.self) { try edited.apply(changes: [up: bad]) }
             #expect(throws: Patch.Failure.self) { try edited.apply(changes: [down: -bad]) }
             #expect(edited.data == original)
         }
         for i in rows.indices {
             var changed = rows
-            changed[i] = ["PerSrcVc = 1", "PbDownLk = 1", "PbUp = 24", "PbDown = -24"][i]
+            changed[i] = ["PerSrcVc = 1", "PbDownLk = 2", "PbUp = 25", "PbDown = -25"][i]
             for values in [changed, rows + [rows[i]], rows.filter { $0 != rows[i] }] {
                 let unavailable = try patch(values)
                 #expect(unavailable.fields[up] == nil)
                 #expect(unavailable.fields[down] == nil)
             }
+        }
+    }
+
+    @Test func voiceBanksUseFinalModeAndKeepDormantRanges() throws {
+        var rows = ["<master>", "PerSrcVc = 0", "PbDownLk = 0", "PbUp = 2", "PbDown = -2"]
+        for n in 1...4 {
+            rows += ["S\(n)PbDLk = 0", "S\(n)PbUp = 2", "S\(n)PbDown = -2"]
+        }
+        let mode = "master.per_source_voices"
+        let global = "master.pitch_bend_up"
+        let a = "source.a.pitch_bend_up", b = "source.b.pitch_bend_down"
+        func parseBank(_ values: [String]) throws -> Patch {
+            try parse(example().replacingOccurrences(of: "<master>", with: values.joined(separator: "\r\n")))
+        }
+        var patch = try parseBank(rows)
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: [a: 5]) }
+        try patch.apply(changes: [mode: true, a: 5])
+        let before = patch.data
+        for edit: [String: Any] in [[global: 5], [b: -5], [mode: false, a: 12],
+                                    ["source.a.pitch_bend_linked": true], [mode: 0]] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: edit) }
+            #expect(patch.data == before)
+        }
+        try patch.apply(changes: ["source.b.enabled": true, b: -12, "source.a.pitch_bend_linked": true,
+                                  "source.a.pitch_bend_down": -5])
+        #expect(patch.lines.contains("S1PbDLk = 1"))
+        #expect(patch.lines.contains("S2PbDown = -12"))
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: [a: 12]) }
+        try patch.apply(changes: [mode: false, global: 12])
+        #expect(patch.fields[a]?.decoded as? Int == 5)
+        #expect(patch.fields[b]?.decoded as? Int == -12)
+        let linked = "master.pitch_bend_linked"
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: [linked: true]) }
+        try patch.apply(changes: [linked: true, "master.pitch_bend_down": -12])
+        #expect(patch.lines.contains("PbDownLk = 1"))
+        var edits: [String: Any] = [mode: true]
+        let ranges = [(1, -3), (6, -24), (24, -6), (3, -1)]
+        for (i, name) in ["a", "b", "c", "d"].enumerated() {
+            let prefix = "source.\(name)."
+            edits[prefix + "enabled"] = true
+            edits[prefix + "pitch_bend_linked"] = false
+            edits[prefix + "pitch_bend_up"] = ranges[i].0
+            edits[prefix + "pitch_bend_down"] = ranges[i].1
+        }
+        try patch.apply(changes: edits)
+        let reopened = try Patch(data: patch.data)
+        for (i, pair) in ranges.enumerated() {
+            #expect(reopened.lines.contains("S\(i + 1)PbUp = \(pair.0)"))
+            #expect(reopened.lines.contains("S\(i + 1)PbDown = \(pair.1)"))
+            #expect(reopened.lines.contains("S\(i + 1)PbDLk = 0"))
+        }
+        #expect(reopened.fields[linked]?.decoded as? Bool == true)
+        var incomplete = Array(rows.dropLast())
+        incomplete[1] = "PerSrcVc = 1"
+        incomplete.append("NmVoices = 8")
+        var dormant = try parseBank(incomplete)
+        #expect(throws: Patch.Failure.self) { try dormant.apply(changes: ["master.voices": 4]) }
+        for sparse in [Array(rows.dropLast()), rows + ["S3PbUp = 2"]] {
+            let partial = try parseBank(sparse)
+            #expect(partial.fields[mode] == nil)
+            #expect(partial.fields[a] == nil)
+            #expect(partial.fields[global] != nil)
         }
     }
 
