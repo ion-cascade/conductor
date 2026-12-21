@@ -12,7 +12,7 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined imports on A–D matched native state. The A+D layer varied with random phase. All 15 fixed-phase comparisons passed. Other sample-dependent configurations remain open.
 
-**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — The four-source patch passed Controls readback and return at all seven zoom settings from 50% through 200%. The earlier 75% test used a drag. The current file picker passed an additive import at 100% near the top left of the second display. An in-place phase edit also preserved that window’s position and size. Two unlinked Alchemy editors passed a separate isolation check. Alternate views and constrained layouts still need checks.
+**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — The four-source patch passed Controls readback and return at all seven zoom settings from 50% through 200%. The earlier 75% test used a drag. The current file picker passed an additive import at 100% near the top left of the second display. An in-place phase edit also preserved that window’s position and size. Two unlinked Alchemy editors passed a separate isolation check. The [display edge checks](#editor-at-the-display-edge) cover the outer window. The internal tabs remain unverified.
 
 **[MIDI placement](https://github.com/ion-cascade/conductor/issues/77)** — Pitches 60 and 67 survived reopening at ticks 0 and 480, both 432 ticks long, with velocities 72 and 76. The neighbouring track retained its notes. The source lane is intentionally retained after a copy. Check the destination before cleaning up that lane.
 
@@ -90,6 +90,18 @@ At each zoom, the MCP read 22 visible rows of 719 in Controls and returned to th
 With the injection removed, we reopened the project and reconnected, verified the lead MIDI notes and ran a separate bounce. The eight-second PCM matched the pre-mute recording exactly (SHA-256 `66ba183a8962913dd039c6067a99fcde2351e6135c7cae676e92f7f0c75bbf99`).
 
 These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence. At 100% zoom a read-only accessibility probe sampled 756 positions in the upper editor area. Logic returned the window itself for 730 and wrapper controls for the rest. None identified a tab. This does not establish that all possible views are inaccessible.
+
+### Editor at the display edge
+
+At 50% zoom, the 579 × 514 editor sat six points from the right and bottom edges of the second display. Switching to Controls and back, importing a WAV into source A in Additive mode without formant analysis and changing its additive level from 0.7943 to 0.5143 all preserved the exact frame at (5431, 1172).
+
+**What persisted.** The edit regenerated the analysis file, so a check for identical bytes across the edit failed. A fresh native read confirmed the new digest. After saving, reopening and reconnecting, all 764 parameters, routing, snapshot and edited media digests matched. Both eight-second stereo bounces had identical PCM at −31.224 dBFS RMS with a dominant frequency of 130 Hz.
+
+**What moved.** Logic retained 50% zoom but reopened the editor at (1142, 495) on the first display. `editor_layout_preserved` describes a single operation. It does not guarantee the same window position across project opens.
+
+**Oversized editor.** Logic declined a request to move the window to (100, 40). At the existing position, 200% zoom produced a 2304 × 1624 window spanning both displays and extending below them. Conductor read 22 visible rows out of 477 and returned to that exact frame. Setting the level back to 0.7943 preserved the frame and restored all original parameter values and routing. With the same MIDI, the bounce rose by 11.326 dB to −19.898 dBFS RMS at 130 Hz. We restored 100% zoom before closing. After reopening and reconnecting, the second edited snapshot, media digests and bounce PCM matched exactly.
+
+**Repeated edits.** Each level edit reduced the bytes at offsets 9061 and 17560 by one in the 24,856-byte analysis. All other bytes matched. Returning the control to its starting value did not restore the initial analysis. Keep the original patch and media for exact recovery.
 
 ### Interrupted audio imports
 
