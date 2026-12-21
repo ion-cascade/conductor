@@ -1438,3 +1438,23 @@ struct AlchemyPatchTests {
         }
     }
 }
+
+extension AlchemyPatchTests {
+    @Test func delayedControlsRequireTheLivePageBeforeReadingCells() throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        let rows = Array(0..<1114)
+        func verified(_ page: [Int], _ targets: [Int], count: Int = 1114) throws -> Range<Int> {
+            try Controls.visibleTargets(rows, page: page, count: count, indices: targets, equal: ==)
+        }
+        let page = Array(980..<1002)
+        #expect(try verified(page, [990, 991]) == 980..<1002)
+        #expect(try verified(page, [980]) == 980..<1002)
+        for targets in [[], [990, 990], [979], [990, 1002], [-1], [1114]] {
+            #expect(throws: AlchemyNative.Failure.self) { try verified(page, targets) }
+        }
+        #expect(throws: AlchemyNative.Failure.self) { try verified(page, [990], count: 1113) }
+        #expect(throws: AlchemyNative.Failure.self) { try verified([989, 990, 992], [990]) }
+        #expect(throws: AlchemyNative.Failure.self) { try verified([990, 990], [990]) }
+        #expect(throws: AlchemyNative.Failure.self) { try verified(Array(1002..<1024), [990]) }
+    }
+}

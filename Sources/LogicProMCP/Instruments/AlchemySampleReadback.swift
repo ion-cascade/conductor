@@ -499,8 +499,8 @@ enum AlchemySampleReadback {
                 guard prior.payload.count == observed.payload.count else { throw Failure.mismatch }
                 return (original, prior)
             }
-            guard AnalysisReload.samePayload(prior.payload, observed.payload,
-                                             duration: Double(pcm.frames) / pcm.sampleRate)
+            guard AnalysisReload.projectPayload(prior.payload, observed.payload,
+                                                duration: Double(pcm.frames) / pcm.sampleRate, formant: formant)
             else { throw Failure.mismatch }
             return (original, prior)
         }

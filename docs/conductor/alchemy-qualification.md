@@ -134,7 +134,7 @@ We initialized Alchemy and imported the same WAV into one source at a time with 
 
 **Why the first B comparison failed.** Logic kept the original analysis in the project and re-encoded the export. A file from another test matched the re-encoded bytes. Its presence changed which analysis Conductor returned. The regression test reproduced the changed snapshot, changed source digest and acceptance of a missing managed original.
 
-The corrected reader checks the unique project companion, its managed original, decoded WAV and analysis payload. It allows only the [measured coefficient change](#two-additive-sources). The original identifies the patch. When export bytes differ, `additive_reencoded_sha256_by_source` reports the fresh hash separately. A fresh read of B matched the original edited snapshot and all 764 parameters. The post-fix bounce matched the first reopened recording sample for sample.
+The corrected reader checks the unique project companion, its managed original, decoded WAV and analysis payload. It checks the [measured coefficient change](#two-additive-sources) or, for a non-formant project analysis, the [counted timestamp runs](#controls-after-a-layout-change). The original identifies the patch. When export bytes differ, `additive_reencoded_sha256_by_source` reports the fresh hash separately. A fresh read of B matched the original edited snapshot and all 764 parameters. The post-fix bounce matched the first reopened recording sample for sample.
 
 **Across B, C and D.** Each source produced the same PCM as the other two at each stage. The isolated baseline measured −19.902 dBFS RMS. The edited bounce measured −31.228 before reopening and −31.224 after reopening, both at 130 Hz. The pre-reopen and reopened recordings differed by 0.004 dB and passed the [audio comparison](#what-the-audio-checks-measure).
 
@@ -630,6 +630,20 @@ python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
 **[Release blocker #80](https://github.com/ion-cascade/conductor/issues/80).** After reopening the 33-note source test, the MIDI read passed. Logic then aborted while opening the Alchemy window for the patch read. Conductor returned `editor_acquisition_changed`, reported no write and could not restore the UI. The crash stack included an accessibility action, plug-in window creation, SwiftUI layout and an AttributeGraph allocation failure. This request did not scan the Controls table. The cause remains unconfirmed.
 
 The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
+
+### Controls after a layout change
+
+**Delayed reads.** Logic can rebuild its Controls page after a menu selection or slider edit. Before reading those cells again, Conductor checks the row count, the continuous visible range and each requested row. The import mode and formant checkbox must both be visible when read together. The editor skips recentering when the required rows are already inside the page edges. These changes reduce exposure to offscreen cell creation. They do not establish the cause of the earlier crashes.
+
+**Live edit.** In a disposable project on the Mac mini, we imported a 1.5 second, 330 Hz mono WAV at 48 kHz into additive source A with formant analysis off. The editor stayed open and returned to the same 100% layout after import and edit. Only `source.a.additive.level` changed, from 0.7943 to 0.5143. Both channels fell from −23.8585 to −35.1846 dBFS RMS. The first reopened render measured −35.1824 dBFS RMS. All three peaked at 130 Hz with the same three MIDI notes.
+
+**First read refused.** After reopening, Conductor returned `alchemy_sample_mismatch` without writing. Logic’s project analysis matched the pre-close export byte for byte. Two independent exports after reopening matched each other. Five terminal values in the fresh analysis each moved down one Float32 step. All other payload bytes matched. The old comparison allowed at most two changes above 0.5.
+
+**Counted timestamp runs.** For a non-formant additive project companion, the additional check requires the original WAV, managed asset and project copy. It checks the payload duration and up to five single-step decreases after separate counted runs of increasing timestamps on a 256/44,100 second grid. All changed runs must share the same terminal timestamps. Other bytes must match. The fresh analysis hash is reported separately. Explicit preset loads retain their original comparison.
+
+**Reopened read passed after the fix.** A new QA bridge opened the saved project’s editor and matched all 881 parameters, four routes, source digest and sound fingerprint. The separate fresh hash matched both independent exports. A fourth bounce reproduced the first reopened PCM byte for byte. The pre-close and reopened PCM differ. Logic had been running for about 77 minutes, short of the uptime at the previous crash.
+
+For the Mac test, keep the original WAV and managed analysis in place. Save a Logic copy before closing as `visibleedit118.acp`, then two after reopening as `visibleback118.acp` and `visibleagain118.acp` beside the project. Set `CONDUCTOR_ALCHEMY_VISIBLE` to the project’s absolute path and run `swift test --filter 'AlchemyProjectAnalysisTests|delayedControlsRequireTheLivePage'`.
 
 ### Opening and closing the editor
 

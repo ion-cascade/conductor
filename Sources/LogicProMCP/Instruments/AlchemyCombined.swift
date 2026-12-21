@@ -210,12 +210,17 @@ extension AlchemyNative {
             // overshoots early rows such as Source On B after a view switch.
             guard let shown: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   !shown.isEmpty, shown.count <= rows.count else { throw Failure.unavailable("combined_viewport") }
-            let span = Double(max(1, rows.count - shown.count))
-            let center = (Double(index) - Double(shown.count - 1) / 2) / span
-            try await position(min(1, max(0, center)), revealing: rows[index], using: context)
-            guard CFEqual(try self.table().0, table),
-                  let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
-                  visible.contains(where: { CFEqual($0, rows[index]) }),
+            var targets = [index]
+            if requireFormant { targets.append(try Self.importRows(mode: hits, formant: formants).formant) }
+            let range = try AlchemyNative.viewportRange(rows, shown, equal: { CFEqual($0, $1) })
+            if !targets.allSatisfy({ range.dropFirst().dropLast().contains($0) }) {
+                let span = Double(max(1, rows.count - shown.count))
+                let center = (Double(index) - Double(shown.count - 1) / 2) / span
+                try await position(min(1, max(0, center)), revealing: rows[index], using: context)
+            }
+            guard CFEqual(try self.table().0, table) else { throw Failure.unavailable("combined_visibility") }
+            let live = try visibleRows(table, count: rows.count, indices: targets)
+            guard targets.allSatisfy({ CFEqual(live[$0], rows[$0]) }),
                   let node = try match(rows[index], name: name, role: role),
                   let current = try match(rows[index], name: name, role: role), CFEqual(current, node),
                   (AXHelpers.getAttribute(node, kAXEnabledAttribute, runtime: ax) as Bool?) == true
@@ -223,9 +228,7 @@ extension AlchemyNative {
             if requireFormant {
                 // Both controls live in the same import section. Never retain
                 // their cell children across a scroll or a change of view.
-                let pair = try Self.importRows(mode: hits, formant: formants)
-                guard visible.contains(where: { CFEqual($0, rows[pair.formant]) }),
-                      let check = try match(rows[pair.formant], name: formantLabel, role: kAXCheckBoxRole),
+                guard let check = try match(rows[targets[1]], name: formantLabel, role: kAXCheckBoxRole),
                       (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
                       case .success(.some(_)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
                 else { throw Failure.unavailable("combined_requires_formant") }
@@ -313,10 +316,9 @@ extension AlchemyNative {
 
         private func formantControl(_ location: Location, expecting mode: String) throws -> (AXUIElement, Bool) {
             let current = try table().0
-            guard let index = location.formantIndex,
-                  let rows: [AXUIElement] = AXHelpers.getAttribute(current, kAXRowsAttribute, runtime: ax),
-                  rows.count == location.count, rows.indices.contains(location.index), rows.indices.contains(index),
-                  let popup = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole),
+            guard let index = location.formantIndex else { throw Failure.unavailable("import_formant_unavailable") }
+            let rows = try visibleRows(current, count: location.count, indices: [location.index, index])
+            guard let popup = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole),
                   (AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: ax) as String?) == mode,
                   let check = try match(rows[index], name: "Import Mode Formant:", role: kAXCheckBoxRole),
                   (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
@@ -372,9 +374,8 @@ extension AlchemyNative {
                 // bank or press the item again while the menu is retiring.
                 try await Self.confirmMode(from: from, to: to) {
                     let current = try self.table().0
-                    guard let rows: [AXUIElement] = AXHelpers.getAttribute(current, kAXRowsAttribute, runtime: self.ax),
-                          rows.count == location.count, rows.indices.contains(location.index),
-                          let popup = try self.match(rows[location.index], name: name, role: kAXPopUpButtonRole),
+                    let rows = try self.visibleRows(current, count: location.count, indices: [location.index])
+                    guard let popup = try self.match(rows[location.index], name: name, role: kAXPopUpButtonRole),
                           (AXHelpers.getAttribute(popup, kAXEnabledAttribute, runtime: self.ax) as Bool?) == true
                     else { throw Failure.unavailable("combined_mode_row_changed") }
                     let value: String? = AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: self.ax)
@@ -403,9 +404,8 @@ extension AlchemyNative {
                 try await setFormant(location, mode: previousFormant.mode, to: previousFormant.enabled)
                 if let previousMode {
                     let current = try table().0
-                    guard let rows: [AXUIElement] = AXHelpers.getAttribute(current, kAXRowsAttribute, runtime: ax),
-                          rows.count == location.count,
-                          let button = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole)
+                    let rows = try visibleRows(current, count: location.count, indices: [location.index])
+                    guard let button = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole)
                     else { throw Failure.unavailable("combined_mode_row_changed") }
                     let refreshed = Location(button: button, index: location.index, count: rows.count, formantIndex: location.formantIndex)
                     try await choose(refreshed, name: "Import Mode:", from: previousMode.requested, to: previousMode.prior)

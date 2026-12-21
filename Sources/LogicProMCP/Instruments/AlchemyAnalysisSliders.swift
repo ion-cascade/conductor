@@ -170,6 +170,7 @@ extension AlchemyNative.CombinedControls {
             _ = AXHelpers.setAttribute(slider, kAXValueAttribute, NSNumber(value: change.target), runtime: ax)
             try await Task.sleep(for: .milliseconds(300))
             guard native.holdsTarget(), CFEqual(try table().0, retained),
+                  CFEqual(try visibleRows(retained, count: rows.count, indices: [index])[index], rows[index]),
                   let live = try match(rows[index], name: change.label, role: kAXSliderRole), CFEqual(live, slider),
                   (AXHelpers.getAttribute(live, kAXValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == Double(change.target)
             else { throw AlchemyNative.Failure.unavailable("analysis_slider_readback") }

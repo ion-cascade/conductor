@@ -2,6 +2,27 @@ import ApplicationServices
 import Foundation
 
 extension AlchemyNative.CombinedControls {
+    // The mode menu and slider writes can rebuild or move the page while
+    // the caller is suspended. Check the complete visible slice before
+    // asking for any cell children, including during cleanup.
+    nonisolated static func visibleTargets<T>(_ rows: [T], page: [T], count: Int,
+                                               indices: [Int], equal: (T, T) -> Bool) throws -> Range<Int> {
+        let range = try AlchemyNative.viewportRange(rows, page, equal: equal)
+        guard rows.count == count, !indices.isEmpty, Set(indices).count == indices.count,
+              indices.allSatisfy({ i in
+                  range.contains(i) && page.filter { equal($0, rows[i]) }.count == 1
+              }) else { throw AlchemyNative.Failure.unavailable("controls_viewport_changed") }
+        return range
+    }
+
+    func visibleRows(_ table: AXUIElement, count: Int, indices: [Int]) throws -> [AXUIElement] {
+        guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
+              let page: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax)
+        else { throw AlchemyNative.Failure.unavailable("controls_viewport") }
+        _ = try Self.visibleTargets(rows, page: page, count: count, indices: indices, equal: { CFEqual($0, $1) })
+        return rows
+    }
+
     // Avoid NSScroller accessibilitySetValueAttribute. Ask the enclosing
     // area to reveal a strip in screen coordinates. Never derive an edit
     // target from geometry. Callers verify live row identities afterward.
