@@ -14,7 +14,7 @@ extension AlchemyPatch {
     /// Map only native Version 166 fields. Normalized ACP values are not the
     /// physical units on the editor (seconds, Hz, semitones or decibels).
     static func bind(_ lines: [String], _ sections: [Section], nativeKeys: inout [String: Int],
-                     filterFatTypes: inout [String: [Int]]) throws -> [String: Field] {
+                     filterProfiles: inout [String: FilterProfile]) throws -> [String: Field] {
         var result: [String: Field] = [:]
         var sourceID: String?
         let sequencerCount = activeSequencers(lines, sections)
@@ -211,10 +211,10 @@ extension AlchemyPatch {
                     let base = prefix + "filter.\(n)."
                     try add(base + "enabled", "SF\(n)On", .toggle)
                     var types = [0, 4, 11, 13, 21, 26, 28, 29, 30, 32, 33, 34, 35, 36, 37]
-                    if let allowed = try fatTypes(lines, section: section, stem: "SF\(n)") {
-                        if allowed.contains(2) { types.insert(2, at: 1) }
+                    if let profile = try filterProfile(lines, section: section, stem: "SF\(n)") {
+                        if profile.version == 1 { types.insert(2, at: 1) }
                         try add(base + "fat", "SF\(n)Fat", .toggle)
-                        filterFatTypes[base + "fat"] = allowed
+                        filterProfiles[String(base.dropLast())] = profile
                     }
                     try optional(base + "type", "SF\(n)Type", .index(types))
                     try add(base + "cutoff", "SF\(n)Cut", route: true)
@@ -226,9 +226,9 @@ extension AlchemyPatch {
                     let prefix = "filter.\(n)."
                     try add(prefix + "enabled", "F\(n)On", .toggle)
                     try add(prefix + "type", "F\(n)Type", .index([0, 1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 23, 24, 26, 28, 29, 32, 33, 34, 36, 37]))
-                    if let allowed = try fatTypes(lines, section: section, stem: "F\(n)") {
+                    if let profile = try filterProfile(lines, section: section, stem: "F\(n)") {
                         try add(prefix + "fat", "F\(n)Fat", .toggle)
-                        filterFatTypes[prefix + "fat"] = allowed
+                        filterProfiles[String(prefix.dropLast())] = profile
                     }
                     try add(prefix + "cutoff", "F\(n)Cut", route: true)
                     try add(prefix + "resonance", "F\(n)Res", route: true)

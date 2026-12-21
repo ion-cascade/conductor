@@ -13,8 +13,7 @@ import Testing
 
 private let references = ["Arp Voyage": "Arp", "Another Time-Lapse": "Another", "Coal Scuttler": "Coal"]
 
-/// Cutoff is migrated by Logic. The legacy comparison alone cannot
-/// distinguish this edit, but a measured sound must still reject it.
+/// The control comparison must catch changes even without a measured sound.
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"] != nil))
 func installedAlchemyFingerprintRejectsChangedCutoff() throws {
     let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"])
@@ -65,10 +64,23 @@ private func verifyCutoffRejection(path: String, presets: [String: String]) thro
         let copy = scratch.appendingPathComponent(leaf + ".acp")
         try patch.data.write(to: copy, options: .withoutOverwriting)
         let changed = try AlchemySampleReadback.observe(patch, exportedAt: copy)
-        try #require(candidate.matchesControls(in: changed.patch))
+        try #require(!candidate.matchesControls(in: changed.patch))
         try #require(original.sourceDigests == changed.sourceDigests)
         try #require(original.patch.samplePaths == changed.patch.samplePaths)
         try #require(!candidate.matches(changed))
+
+        // Exercise the full fingerprint independently of the controls.
+        // The global arp level is outside the factory step comparison.
+        var other = original.patch
+        let level = try #require(other.fields["arp.level"]?.decoded as? Double)
+        try other.apply(changes: ["arp.level": level < 0.5 ? 0.75 : 0.25])
+        let alternate = scratch.appendingPathComponent(leaf + "-arp.acp")
+        try other.data.write(to: alternate, options: .withoutOverwriting)
+        let observed = try AlchemySampleReadback.observe(other, exportedAt: alternate)
+        try #require(candidate.matchesControls(in: observed.patch))
+        try #require(original.sourceDigests == observed.sourceDigests)
+        try #require(original.patch.samplePaths == observed.patch.samplePaths)
+        try #require(!candidate.matches(observed))
     }
 }
 
@@ -171,6 +183,9 @@ func installedAlchemySelectionAndIndependentReadback() throws {
         let selected = try library.read(entry)
         let candidate = try AlchemyInstalledPreset(selected, home: library.home)
         try #require(seen.insert(candidate.identity).inserted)
+        for key in ["F1Cut", "F2Cut", "SF1Cut", "SF2Cut", "SF3Cut"] {
+            try #require(candidate.identity[key]?.count == (key.hasPrefix("S") ? 4 : 1))
+        }
         try #require(voiceKeys.allSatisfy { candidate.identity[$0]?.count == 1 })
         for (name, observed) in exports {
             if candidate.matches(observed) {

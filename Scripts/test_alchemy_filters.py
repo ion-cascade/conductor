@@ -49,3 +49,15 @@ class FilterChecks(unittest.TestCase):
                                      (self.main, stereo(3000, 8388607), 'Clipped')]:
             with self.assertRaisesRegex(ValueError, reason):
                 compare(self.base, main, self.both, self.both, source, self.base)
+
+    def test_single_control(self):
+        single = filters['compare_single']
+        single(self.base, self.main, self.main, self.base)
+        for edit, recall, reset, reason in [
+            (self.main, self.base, self.base, 'Reopen'),
+            (self.main, self.main, self.main, 'reset'),
+            (self.base, self.base, self.base, 'difference'),
+            (stereo(2000, 1000), stereo(2000, 1000), self.base, 'channel 2'),
+        ]:
+            with self.assertRaisesRegex(ValueError, reason):
+                single(self.base, edit, recall, reset)

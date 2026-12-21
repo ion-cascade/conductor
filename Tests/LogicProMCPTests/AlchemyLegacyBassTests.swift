@@ -36,14 +36,13 @@ func legacyBassExportsMatchOnlyTheirOwnRevision() throws {
             if name == other {
                 try #require(candidate.matches(observation))
                 try #require(checked.insert(name).inserted)
-                // A different cutoff preserves the legacy projection. Only the
-                // full native fingerprint can distinguish this substitution.
+                // Compare cutoff separately from the migrated modulation routes.
                 let cutoff = try #require(patch.fields["filter.1.cutoff"]?.decoded as? Double)
                 try patch.apply(changes: ["filter.1.cutoff": cutoff < 0.5 ? 0.75 : 0.25])
                 let copy = scratch.appendingPathComponent(leaf + ".acp")
                 try patch.data.write(to: copy, options: .withoutOverwriting)
                 let changed = try AlchemySampleReadback.observe(patch, exportedAt: copy)
-                try #require(candidate.matchesControls(in: changed.patch))
+                try #require(!candidate.matchesControls(in: changed.patch))
                 try #require(changed.sourceDigests == observation.sourceDigests)
                 try #require(!candidate.matches(changed))
             } else {

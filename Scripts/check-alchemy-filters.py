@@ -1,4 +1,4 @@
-"""Compare two independent filter switches on a deterministic Alchemy patch."""
+"""Compare one or two filter controls on a deterministic Alchemy patch."""
 import argparse
 import hashlib
 import math
@@ -31,26 +31,44 @@ def deviation(values):
 def compare(base, main, both, reopened, source, reset):
     if both != reopened or base != reset:
         raise ValueError('Reopen or reset changed the audio')
-    cases = [base, main, both, source]
+    check_differences([base, main, both, source],
+                      [(0, 1, 'Main'), (0, 3, 'Source'), (1, 2, 'Source'), (3, 2, 'Main')])
+
+
+def compare_single(base, edited, reopened, reset):
+    if edited != reopened or base != reset:
+        raise ValueError('Reopen or reset changed the audio')
+    check_differences([base, edited], [(0, 1, 'Edited')])
+
+
+def check_differences(cases, pairs):
+    base = cases[0]
     if not base or len(base) % 6 or any(len(d) != len(base) for d in cases):
         raise ValueError('Expected equal, nonempty stereo recordings')
     for side, signals in enumerate(zip(*(channels(d) for d in cases)), 1):
         for signal in signals:
             if max(signal) >= 8388607 or min(signal) <= -8388608 or deviation(signal) <= 1e-5:
                 raise ValueError(f'Clipped or missing signal on channel {side}')
-        for a, b, switch in [(0, 1, 'Main'), (0, 3, 'Source'), (1, 2, 'Source'), (3, 2, 'Main')]:
+        for a, b, control in pairs:
             if deviation([x - y for x, y in zip(signals[a], signals[b])]) <= 1e-5:
-                raise ValueError(f'{switch} switch failed the difference check on channel {side}')
+                raise ValueError(f'{control} control failed the difference check on channel {side}')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for label in ('base', 'main', 'both', 'reopened', 'source', 'reset'):
-        parser.add_argument(label)
+    parser.add_argument('--single', action='store_true', help='test one control with four bounces')
+    parser.add_argument('files', nargs='+', help='base, main, both, reopened, source and reset WAVs, '
+                        'or base, edited, reopened and reset with --single')
+    args = parser.parse_args()
+    labels = (('base', 'edited', 'reopened', 'reset') if args.single else
+              ('base', 'main', 'both', 'reopened', 'source', 'reset'))
+    if len(args.files) != len(labels):
+        parser.error('Expected these WAV files in order — ' + ', '.join(labels))
     try:
-        recordings = {k: load(v) for k, v in vars(parser.parse_args()).items()}
+        recordings = {k: load(v) for k, v in zip(labels, args.files)}
         for name, pcm in recordings.items():
             print(name, hashlib.sha256(pcm).hexdigest(), flush=True)
-        compare(**recordings)
+        checker = compare_single if args.single else compare
+        checker(**recordings)
     except (EOFError, OSError, ValueError, wave.Error) as error:
         parser.exit(1, f'{error}\n')

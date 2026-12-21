@@ -167,14 +167,14 @@ func alchemyMarkerFrameExports() throws {
         #expect(changed.zones[index].slices.times[zone.start] == adjusted)
         #expect(!candidate.matchesControls(in: moved))
 
-        // A changed sound must fail even when the installed map still matches.
+        // A cutoff substitution must now fail the control check as well.
         var control = patch.lines
         let cutoff = try #require(control.firstIndex { $0.hasPrefix("F1Cut = ") })
         let cells = control[cutoff].components(separatedBy: " ")
         let value = try #require(Double(cells[2]))
         control[cutoff] = (["F1Cut", "=", value < 0.5 ? "0.7500" : "0.2500"] + cells.dropFirst(3)).joined(separator: " ")
         let changedPatch = try AlchemyPatch(data: Data(control.joined(separator: patch.newline).utf8))
-        try #require(candidate.matchesControls(in: changedPatch))
+        try #require(!candidate.matchesControls(in: changedPatch))
         try #require(changedPatch.soundFingerprint != patch.soundFingerprint)
         let copy = scratch.appendingPathComponent(file)
         try changedPatch.data.write(to: copy, options: .withoutOverwriting)

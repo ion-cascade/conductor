@@ -237,11 +237,11 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **What a match proves.** The table below covers 44 presets opened, saved, reopened and rendered in Logic. For 43 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
-**Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, even though the legacy controls and source digests matched. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
+**Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 195 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 195 named fields when present, plus scalar master pan and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -283,7 +283,7 @@ These bounds come from Logic 13.0.1 exports on the Mac mini. They allow more tha
 
 **Musical Box.** Logic expanded repeated loop times to adjacent frames in 10 of 12 zones at 44.1 kHz. Both presets retained their complete sound fingerprints, sample identities and routing after reopening and reconnecting. The new fingerprints were added after these live loads.
 
-To test the saved exports, set `CONDUCTOR_ALCHEMY_FRAME_EXPORTS` to the directory holding `blacksmith118.acp` and `musicalbox118.acp`. Run `swift test --filter alchemyMarkerFrameExports`. The test checks the 11 frame conversions and changes both linked tables together. It also checks a separate filter cutoff edit against the recorded fingerprint.
+To test the saved exports, set `CONDUCTOR_ALCHEMY_FRAME_EXPORTS` to the directory holding `blacksmith118.acp` and `musicalbox118.acp`. Run `swift test --filter alchemyMarkerFrameExports`. The test checks the 11 frame conversions and changes both linked tables together. It also verifies that the control comparison rejects a cutoff edit and that the sound fingerprint changes.
 
 **Longest marker tables.** Sweet Bell and Pluck Me account for all 58 zones with 507 markers. The next longest list has 88. Both presets use the same zone files and key ranges. They expose 1,302 parameters each, with 13 different values and different routing. Each retained its own sound fingerprint, source digests, routes and MIDI notes after reopening and reconnecting.
 
@@ -291,7 +291,7 @@ In both exports, Logic preserved all 507 times and offsets per zone and selected
 
 To check the two presets, export them from Logic as `sweetbell118.acp` and `pluckme118.acp`. Set `CONDUCTOR_ALCHEMY_KEYS` to that directory and run `swift test --filter alchemyKeyboardMarkerExports`.
 
-**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings and ten other controls one at a time. The control comparison alone caught all 165 changes with the source media unchanged. A separate test changed filter cutoff, which Logic can convert on load. The three sound fingerprints caught those changes.
+**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings and ten other controls one at a time. The control comparison alone caught all 165 changes with the source media unchanged. The original test relied on the full fingerprint to detect cutoff changes. The [cutoff comparison](#factory-filter-cutoff) now checks those values independently.
 
 **Beyond Overdrive Lead.** The first load stopped at `factory_readback_mismatch`. Logic 13.0.1 converted filter 2 resonance from 0 to 1. The independent export and reopened patch agreed on 1. Conductor expects that conversion only for this exact v163 revision with filter type 36 and the measured sound fingerprint. Values of 0 and 0.5 failed the corrected check. All 458 control signatures remained distinct after the correction.
 
@@ -558,6 +558,33 @@ For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directo
 
 **Repeat the readback check.** Export the original preset as `stringed118.acp` and mute B. Export the example as `shape1118.acp`, the cleared choices as `defaults118.acp` and the restored shapes as `restored118.acp`. Change only spectral amplitude to `Fmt 3` and export `fmt3118.acp`. Set `CONDUCTOR_ALCHEMY_SHAPES` to the folder and run `swift test --filter AlchemyPartialShapeTests`.
 
+## Factory filter cutoff
+
+All 458 installed revisions had 14 cutoff rows each. The comparison rejected 42 individual cutoff changes across three independent exports. When Logic loaded 20 factory presets, it appended a modulation route to 44 of the 280 cutoff rows. The original cutoff values matched. For example, one source in Arp Voyage kept its cutoff at 0.5000 while the route count rose from one to two.
+
+Conductor compares both main cutoffs and all three cutoffs for each of sources A–D in file order. It treats a scalar as a value with zero offset. For modulated values it compares the value and offset separately from the route count. A two-value row such as the second main cutoff in Ashes Of Time must still match both numbers in that specific format. Changing the global arpeggiator level in eight exports left this control comparison unchanged. The full fingerprint rejected all eight. This comparison cannot establish that every route matches. Where a complete sound fingerprint is available, it remains mandatory.
+
+To reproduce the substitution check on the reference Mac, put the three independent exports in `CONDUCTOR_ALCHEMY_FIXTURES` as `Arp.acp`, `Another.acp` and `Coal.acp`. Run `swift test --filter factoryCutoff`. The test changes one of the 14 values at a time in each export, including inactive filters. Run `swift test --filter installedAlchemySelectionAndIndependentReadback` with the same folder and installed media to check all 458 revisions.
+
+## Filter drive checks
+
+In the 456 installed files, 25 of 53 enabled version 0 main filters of type 1 stored nonzero drive. The only enabled source filter with nonzero drive used version 0, type 11 in Scrapyard Bass. We tested those types on a fixed-phase oscillator in a disposable project. The two Fat switches stayed off.
+
+| Drive settings | RMS (dBFS) | PCM hash¹ |
+| --- | --- | --- |
+| Both zero | −25.2307 | `0e5f5224` |
+| Main 0.44 | −24.2491 | `181cdc34` |
+| Both set | −19.8324 | `0f20b2e4` |
+| Reopened | −19.8324 | `0f20b2e4` |
+| Source 0.765 | −18.7485 | `6799e8cb` |
+| Both zero | −25.2307 | `0e5f5224` |
+
+¹ First eight digits of the stereo PCM SHA-256. RMS was equal in both channels.
+
+The same three notes were read back before each eight-second bounce. After reopening and reconnecting, all 878 parameters, four routes, source identities and sound fingerprint matched. Logic’s independent export stored main drive 0.4400 and source A drive 0.7650. Each drive changed both channels with the other control at zero and at its test value. Recall and reset were sample-exact. The [six-render checker](../../Scripts/check-alchemy-filters.py) passed. The [type 4 comparison](#filter-fat-checks) below still showed no difference.
+
+Set `CONDUCTOR_ALCHEMY_DRIVE_PAIR` to the directory containing the independent exports `legacyboth118.acp` and `pairboth118.acp`. Run `swift test --filter filterDriveReopenedPair` to compare the two filter types, drives and versions with the reopened sound. The test also resets both drives and checks the original bytes.
+
 ## Filter Fat checks
 
 **Stored settings verified. Audio effect unconfirmed.** The Mac mini loaded two copies of the same fixed-phase sound with different filter versions. The initialized patch refused Fat on type 0 before writing, including an unrelated pan edit in the same request. For the positive checks, both main filter 1 and source A filter 1 were active. Cutoff and resonance were 0.61 and 0.54 on the main filter and 0.68 and 0.39 on the source.
@@ -575,10 +602,13 @@ Each render contained 384,000 stereo frames at 48 kHz and 24 bits. The signal ch
 
 **Drive and cutoff control.** With version 0, type 4, we set main drive to 0.156 and source drive to 0.765. Neither the drive edit nor enabling both Fat switches changed a sample. We reset both drives and switches, confirmed the original fingerprint and PCM, then changed only main cutoff from 0.61 to 0.21. Both channels fell to −35.5699 dBFS RMS. The bounce captured the cutoff change. This result does not establish why the other settings had no measurable effect.
 
+**Source type 11 with drive.** Scrapyard Bass stores source C filter 2 with version 0, type 11, drive 0.765 and Fat on. We tested that combination on source A filter 1 of the fixed-phase sound from the drive check. We kept main drive at zero. Changing only Fat produced the same audio as the source-only drive bounce. After reopening and reconnecting, all 14 reported filter versions, 878 parameters and four routes matched. The independent ACP retained the flag. The reopened bounce again matched the source-only result exactly. This test did not load Scrapyard Bass or reproduce its modulation.
+
 To repeat the audio comparison on this deterministic patch, pass the six WAVs to the [filter checker](../../Scripts/check-alchemy-filters.py) in bounce order.
 
 ```bash
 python3 Scripts/check-alchemy-filters.py base.wav main.wav both.wav reopened.wav source.wav reset.wav
+python3 Scripts/check-alchemy-filters.py --single base.wav edited.wav reopened.wav reset.wav
 ```
 
 The checker requires exact recall and reset. For each switch, the standard deviation of the difference must exceed 0.00001 of full scale on each channel with the other switch both on and off. A pass establishes a measurable difference. The two sets above both failed.

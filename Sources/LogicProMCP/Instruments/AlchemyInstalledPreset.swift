@@ -139,9 +139,23 @@ struct AlchemyInstalledPreset {
     Slt9On Slt10On Slt11On Slt12On Slt13On Slt14On Slt15On Slt16On
     """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
 
+    private static let cutoffs: Set<String> = ["F1Cut", "F2Cut", "SF1Cut", "SF2Cut", "SF3Cut"]
+
+    // Logic can append a modulation route to a cutoff. Preserve both
+    // numeric components, independent of route count. An unmodulated
+    // scalar has zero offset. A two-value native pair stays distinct.
+    static func cutoffSignature(_ value: Substring) -> String {
+        let parts = value.split(separator: " ", omittingEmptySubsequences: false)
+        switch parts.count {
+        case 1: return String(value) + " 0.0000"
+        case 3: return parts.prefix(2).joined(separator: " ")
+        default: return "raw|" + value
+        }
+    }
+
     // Compare repeated rows in file order. The nth EffectRack, EffectSlot
     // and EffectType identify one effect, and each slot has five bypasses.
-    // Logic migrates cutoff, LFO attack/delay and some effect values.
+    // Logic migrates modulation routes, LFO attack/delay and some effect values.
     // Those require an independent migrated fingerprint.
     private static func collect(_ lines: [String]) -> [String: [String]] {
         var result: [String: [String]] = [:]
@@ -157,10 +171,12 @@ struct AlchemyInstalledPreset {
                     result[key, default: []].append(String(pan))
                 }
             }
-            if keys.contains(key) {
+            if cutoffs.contains(key) {
+                result[key, default: []].append(cutoffSignature(row[split.upperBound...]))
+            } else if keys.contains(key) {
                 result[key, default: []].append(String(row[split.upperBound...]))
-            } else if key == "F2Cut" || key == "Eq3LoBw" {
-                // Scalar cutoff and EQ rows may migrate. Preserve the position
+            } else if key == "Eq3LoBw" {
+                // Scalar EQ rows may migrate. Preserve the position
                 // of a recognised two-value row even among repeated effects.
                 occurrence[key, default: 0] += 1
                 if AlchemyPatch.Field.pairedRows.contains(row) {
