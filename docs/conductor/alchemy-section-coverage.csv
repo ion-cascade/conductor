@@ -9,10 +9,10 @@ ahdsr,AhdRelse,10,0,Direct
 ahdsr,AhdSustn,10,0,Direct
 ahdsr,AhdSync,10,0,Direct
 ahdsr,AhdTrig,10,0,Direct
-alchemypreset,Attribs,0,8,Review
+alchemypreset,Attribs,0,8,Browser metadata
 alchemypreset,Author,0,8,Metadata
-alchemypreset,Browse1,0,8,Review
-alchemypreset,Browse2,0,8,Review
+alchemypreset,Browse1,0,8,Browser metadata
+alchemypreset,Browse2,0,8,Browser metadata
 alchemypreset,Comments,0,8,Metadata
 alchemypreset,DataLoc,0,8,Review
 alchemypreset,GuiMode,0,8,Review
@@ -32,9 +32,9 @@ alchemypreset,PrsetLoc,0,8,Review
 alchemypreset,Quality,0,8,Review
 alchemypreset,RmOctKey,0,8,Review
 alchemypreset,SnapUpd,0,8,Review
-alchemypreset,SrchAttr,0,8,Review
-alchemypreset,SrchCols,0,8,Review
-alchemypreset,SrchText,0,8,Review
+alchemypreset,SrchAttr,0,8,Browser metadata
+alchemypreset,SrchCols,0,8,Browser metadata
+alchemypreset,SrchText,0,8,Browser metadata
 alchemypreset,Stars,0,8,Metadata
 alchemypreset,Tags,0,8,Metadata
 alchemypreset,UserData,0,8,Review
@@ -218,7 +218,7 @@ extensions,HasSteppedNoteProperties,0,8,Review
 extensions,HasSyncedLfoAttackAndDelay,0,8,Review
 extensions,LegMorphLinXF,0,8,Review
 extensions,LegacyCRStartEnd,0,8,Review
-extensions,LegacySpectralFX,0,8,Review
+extensions,LegacySpectralFX,0,8,Effect layout
 extensions,MIDICtrlA,0,8,Review
 extensions,MIDICtrlB,0,8,Review
 extensions,MIDICtrlBipolar,0,8,Review
@@ -230,7 +230,7 @@ extensions,MidiMonoPitchbendRange,0,8,Review
 extensions,MorAutoGain,8,0,Direct
 extensions,MorTimeAlign,8,0,Direct
 extensions,NewAddMagnetRange,0,8,Review
-extensions,NewAdditiveEffects,0,8,Review
+extensions,NewAdditiveEffects,0,8,Effect layout
 extensions,NormalisedLfos,0,8,Review
 extensions,OutputLimiterOn,8,0,Direct
 extensions,PresetMilestone,0,8,Review

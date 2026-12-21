@@ -171,6 +171,7 @@ struct AlchemyPatch: Sendable {
             "initialized": isInitialized,
             "effect_presets": Part.effects,
             "additive_effect_slots": additiveEffectSlots,
+            "spectral_effect_types": Self.spectralEffectTypes.map { $0.report },
             "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
             "filter_versions": filterProfiles.mapValues { $0.version },
@@ -245,9 +246,10 @@ struct AlchemyPatch: Sendable {
             self = proposed
             return
         }
+        let (resolved, resets) = try resolvingSpectralEffects(changes)
         var edits: [String: Field] = [:]
-        for id in changes.keys.sorted() where id != "routes" {
-            guard var field = fields[id], let value = changes[id] else { throw Failure.unavailable(id) }
+        for id in resolved.keys.sorted() where id != "routes" {
+            guard var field = fields[id], let value = resolved[id] else { throw Failure.unavailable(id) }
             field.text = try field.kind.encode(value, id: id)
             edits[id] = field
         }
@@ -271,7 +273,7 @@ struct AlchemyPatch: Sendable {
             }
         }
         let parsed = try Self(data: Data(candidate.joined(separator: newline).utf8))
-        try parsed.checkAvailability(changed: Set(edits.keys))
+        try parsed.checkAvailability(changed: Set(edits.keys).subtracting(resets))
         self = parsed
     }
 }

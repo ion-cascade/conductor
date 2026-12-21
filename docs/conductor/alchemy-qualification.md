@@ -106,7 +106,7 @@ At each zoom, the MCP read 22 visible rows of 719 in Controls and returned to th
 
 With the injection removed, we reopened the project and reconnected, verified the lead MIDI notes and ran a separate bounce. The eight-second PCM matched the pre-mute recording exactly (SHA-256 `66ba183a8962913dd039c6067a99fcde2351e6135c7cae676e92f7f0c75bbf99`).
 
-These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence. At 100% zoom a read-only accessibility probe sampled 756 positions in the upper editor area. Logic returned the window itself for 730 and wrapper controls for the rest. None identified a tab. This does not establish that all possible views are inaccessible.
+These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence. At 100% zoom a read-only accessibility probe sampled 756 positions in the upper editor area. Logic returned the window itself for 730 and wrapper controls for the rest. None identified a tab. All 154 local ACP exports inspected during the spectral menu checks reported `GuiMode = 2`. This sample provides no way to distinguish the three tabs by that field.
 
 ### Editor at the display edge
 
@@ -611,9 +611,30 @@ The Mac mini played three verified notes for each eight-second stereo bounce. We
 
 **Bypass and restore.** Slot 2 alone measured −34.231 dBFS RMS at 260 Hz. Bypassing both recovered the exact factory PCM while retaining both sets of parameters. Re-enabling both restored the edited fingerprint and passed the comparison at −13.232 dBFS RMS and 250 Hz.
 
-**Limits.** These checks establish the effect of the two groups of controls. They do not identify the menu name of type 1 or isolate the sound of each parameter. Earlier on Mystic Stringed Pluck, the edit survived export but its audio difference was close to the variation between unchanged renders. Muting its additive layer gave a peak of −68.751 dBFS. Conductor flagged that bounce as near-silent and it remains excluded from passing audio evidence.
+**Limits.** These checks establish the effect of the two groups of controls. The menu checks below identify type 1 as Smear. The two-slot test does not isolate the sound of each parameter. Earlier on Mystic Stringed Pluck, the edit survived export but its audio difference was close to the variation between unchanged renders. Muting its additive layer gave a peak of −68.751 dBFS. Conductor flagged that bounce as near-silent and it remains excluded from passing audio evidence.
 
 **Reproduce the checks.** Set `CONDUCTOR_ALCHEMY_STRUMS` to the folder with `strumbase118.acp` and `strumdry118.acp` from the original and reopened preset. Set `CONDUCTOR_ALCHEMY_STRUM_SLOTS` to the same folder with `strumone118.acp`, `strumboth118.acp`, `strumback118.acp` and `strumtwo118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to the folder with `stringed118.acp`. Run `swift test --filter AlchemySpectralEffectsTests`. Changing any of the 48 slot values on the factory export must fail the standalone control comparison.
+
+### Named spectral effects
+
+**Menu mapping.** With Octave Strums on source A, we chose the same item in both native menus, then exported the patch from Logic. We repeated this for all 11 effects and None. Both slots returned the same type and defaults for every selection. The menu order differs from the numeric IDs. Choosing None turned the slot off and reset its values to 0.8, 0, 0 and 0. Selecting Smear again required enabling the slot first in Logic.
+
+**Editor limits.** This test used the Advanced view at 100% on the Mac mini. A notification covered part of the editor during setup. We moved the editor, checked the target again and restored the original frame. The test used native menu items in a disposable project. Conductor edits the patch directly. The menu check does not establish automatic recognition of all three tabs or multi-display support.
+
+**Recall method.** Each row pairs two different selections. We compared the edit with the independent menu exports, saved the project and bounced the same three notes. After reopening and reconnecting, we read the patch again under fresh references and repeated the bounce. The audio check requires less than 1 dB RMS difference, at most 10 Hz peak movement and less than 15% change in spectral centroid. We measured level over eight seconds and spectrum over the first four.
+
+All six reopened patches matched the edited sound fingerprints, 1,174 parameters, 29 routes and sample identities. All 12 bounces passed signal checks. The pairs differed in PCM. These comparisons test recall of the paired edits, without isolating the contribution of each effect.
+
+| Slot 1 and slot 2 | RMS change | Peak shift | Centroid change | Audio check |
+| --- | ---: | ---: | ---: | --- |
+| Bloom + Blur | 0.626 dB | 10 Hz | 1.53% | Pass |
+| Cloud + Freq Shift | 0.227 dB | 10 Hz | 2.05% | Pass |
+| Freq Stretch + Gate | 0.036 dB | 0 Hz | 1.11% | Pass |
+| Glide + Metallize | 0.008 dB | 0 Hz | 0.39% | Pass |
+| Shimmer + Shuffle | 0.070 dB | 0 Hz | 0.31% | Pass |
+| Smear + None | 0.231 dB | 10 Hz | 1.57% | Pass |
+
+**Repeat the menu comparison.** Keep the initial two-slot export as `strumback118.acp`. Save the 12 exports as `fxname118x1.acp` through `fxname118x12.acp`, in this order — Bloom, Blur, Cloud, Freq Shift, Freq Stretch, Gate, Glide, Metallize, Shimmer, Shuffle, None and Smear. Point `CONDUCTOR_ALCHEMY_SPECTRAL_MENU` at their folder and run `swift test --filter AlchemySpectralMenuTests`. The comparison checks each complete sound fingerprint. It does not play audio.
 
 ## Partial shape checks
 
@@ -692,10 +713,12 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,477 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 31 varied by occurrence and 200 had no direct binding. **146 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include group triggers and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 31 varied by occurrence and 200 had no direct binding. **138 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include group triggers and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The other 54 keys without direct bindings include ten metadata keys, fourteen structural keys and three file references. The remaining 27 have specific roles.
+The other 62 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 35 have specific roles.
 
+- Six browser fields record tags, search and column selections. Edits preserve all six. The sound comparison ignores the five search and column fields. For `Attribs`, it recognizes specific tag changes observed on reopen and keeps other tag differences significant.
+- Two layout flags distinguish effect formats. Conductor binds the two spectral slots only with a single `LegacySpectralFX = 0` and reports modern additive slots only with a single `NewAdditiveEffects = 1`. Neither flag is an effect selector.
 - Seven keys identify the filter version. Five select the main and source filter type lists for Fat. Two distinguish the delay filters in the factory comparison. Conductor preserves all seven.
 - Twelve slot switches cover slots 5 through 16. These slots were empty across all five racks in all eight exports. Conductor binds a switch when its slot contains an effect.
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.

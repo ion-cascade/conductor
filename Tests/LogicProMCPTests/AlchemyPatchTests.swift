@@ -773,6 +773,19 @@ struct AlchemyPatchTests {
         return try #require(result["parameters"] as? [String: Any])
     }
 
+    @Test func browserSearchRowsSurviveEditsWithoutChangingTheSound() throws {
+        let initial = try parse(example())
+        for key in ["Browse1", "Browse2", "SrchAttr", "SrchCols", "SrchText"] {
+            let row = key + " = Test"
+            let text = example().replacingOccurrences(of: "Author = Test", with: "Author = Test\r\n" + row)
+            var patch = try parse(text)
+            #expect(patch.soundFingerprint == initial.soundFingerprint)
+            try patch.apply(changes: ["master.pan": 0.4])
+            #expect(patch.lines.contains(row))
+            #expect(patch.soundFingerprint != initial.soundFingerprint)
+        }
+    }
+
     @Test func onlyReopenedBrowserDefaultIsEquivalent() throws {
         let blank = example().replacingOccurrences(of: "Product = Alchemy", with: "Product = Alchemy\r\nAttribs = ")
         let snapshot = try parse(blank).snapshot

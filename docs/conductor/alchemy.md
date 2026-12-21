@@ -683,11 +683,33 @@ If a slot is off, use `type_id` and `enabled_id` to choose a nonzero type from `
 
 ### Edit two spectral effects
 
-**Lower your monitoring level first.** On Octave Strums, the two edits below raised the average level by about 23 dB. Try one slot at a time.
+**Lower your monitoring level first.** On Octave Strums, the two Smear edits below raised the average level by about 23 dB. Try one slot at a time.
 
 Load Octave Strums and read `get_alchemy_state`. Check that source A and its spectral engine are enabled. Look for `source.a.spectral.effect.1.type` in the response. The [two spectral effects](https://support.apple.com/en-euro/guide/logicpro/lgsi2e657b8f/mac) belong to this source, separately from the effects rack.
 
-Send this `changes` object to `edit_alchemy_patch` for slot 1.
+**Choose by name.** Send a `changes` object to `edit_alchemy_patch`. This example uses both slots.
+
+```json
+{
+  "source.a.spectral.effect.1.type": "Bloom",
+  "source.a.spectral.effect.2.type": "Blur"
+}
+```
+
+Read `spectral_effect_types` for the exact names, numeric types and four default values in parameter order. Selecting an effect by name enables the slot and loads its defaults, even if you select the same name again. Include individual parameters in the same edit to override those defaults. Each named selection uses six of the 128 changes allowed per batch, including any overrides for that slot.
+
+| Type | Name | Type | Name |
+| ---: | --- | ---: | --- |
+| 0 | None | 6 | Gate |
+| 1 | Smear | 7 | Glide |
+| 2 | Freq Shift | 8 | Metallize |
+| 3 | Blur | 9 | Shimmer |
+| 4 | Bloom | 10 | Shuffle |
+| 5 | Cloud | 11 | Freq Stretch |
+
+**Clear or bypass.** Set `type` to `"None"` to switch off the slot and reset the four values. To keep your settings, change only `enabled` to `false`. You can’t edit parameters in a disabled slot.
+
+**Set values yourself.** A numeric type leaves the switch and four values alone unless you supply them. To try Smear from the original Octave Strums preset, send this edit for slot 1.
 
 ```json
 {
@@ -715,7 +737,7 @@ Use the returned instrument reference and snapshot for slot 2.
 
 To hear slot 2 alone, send `{"source.a.spectral.effect.1.enabled": false}`. Bypassing a slot keeps its four settings. Enable the slot before changing them or enable it in the same edit.
 
-The [Mac mini checks](alchemy-qualification.md#spectral-effect-slots) cover native type 1 on source A. The unused slots in the installed presets have type 0. Other effect types, named mappings and legacy three-slot layouts remain unverified. Keep the current analysis files and use the source IDs returned by your patch.
+The [Mac mini checks](alchemy-qualification.md#spectral-effect-slots) cover both menus on source A. Legacy three-slot layouts remain read-only. Keep the current analysis files and use the source IDs returned by your patch.
 
 ### Select additive and spectral shapes
 

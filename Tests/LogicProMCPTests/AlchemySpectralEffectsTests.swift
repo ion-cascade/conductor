@@ -97,6 +97,46 @@ struct AlchemySpectralEffectsTests {
         #expect(try read("strumtwo").soundFingerprint == candidate.soundFingerprint)
     }
 
+    @Test func namedSelectionExpandsInsideTheBatchLimit() throws {
+        let candidate = try patch()
+        var changes = Dictionary(uniqueKeysWithValues: (1...122).map { ("other.\($0)", 0 as Any) })
+        changes[first + "type"] = "Shimmer"
+        let resolved = try candidate.resolvingSpectralEffects(changes)
+        #expect(resolved.values.count == 128)
+        #expect(resolved.resets.isEmpty)
+        changes[second + "type"] = "None"
+        #expect(throws: Error.self) { _ = try candidate.resolvingSpectralEffects(changes) }
+    }
+
+    @Test func namedSelectionsRespectSlotAndSourceAvailability() throws {
+        var candidate = try patch()
+        for name in ["None", "Bloom"] {
+            #expect(throws: Error.self) { try candidate.apply(changes: [first + "type": name]) }
+        }
+        try candidate.apply(changes: ["source.a.enabled": true])
+        #expect(throws: Error.self) { try candidate.apply(changes: [first + "type": "None"]) }
+        try candidate.apply(changes: ["source.a.spectral.enabled": true, first + "type": "Bloom",
+                                      first + "parameter.3": 0.1234])
+        #expect(candidate.fields[first + "enabled"]?.text == "1")
+        #expect(candidate.fields[first + "parameter.2"]?.text == "0.7143")
+        #expect(candidate.fields[first + "parameter.3"]?.text == "0.1234")
+        let before = candidate.data
+        for invalid: [String: Any] in [[first + "type": "None", first + "enabled": true],
+                                      [first + "type": "None", first + "parameter.1": 0.1],
+                                      [first + "type": "Gate", first + "enabled": false],
+                                      [first + "type": "Gate", second + "type": "Unknown"]] {
+            #expect(throws: Error.self) { try candidate.apply(changes: invalid) }
+            #expect(candidate.data == before)
+        }
+        try candidate.apply(changes: [first + "type": 3])
+        #expect(candidate.fields[first + "parameter.3"]?.text == "0.1234")
+        try candidate.apply(changes: [first + "type": "None"])
+        #expect(candidate.fields[first + "enabled"]?.text == "0")
+        #expect(candidate.fields[first + "parameter.1"]?.text == "0.8000")
+        #expect(candidate.fields[first + "parameter.3"]?.text == "0.0000")
+        #expect(candidate.fields[second + "parameter.1"]?.text == "0.0000")
+    }
+
     @Test func guardActiveEngineAndIndependentSlots() throws {
         var candidate = try patch()
         let edits: [String: Any] = [first + "type": 1, first + "enabled": true, first + "parameter.1": 0.7]
