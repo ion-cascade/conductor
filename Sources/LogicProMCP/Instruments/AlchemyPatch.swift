@@ -171,6 +171,10 @@ struct AlchemyPatch: Sendable {
             "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
             "read_only_zone_values": readOnlyZoneValues,
+            "loop_end_exclusive_seconds": fields.compactMapValues { field -> Double? in
+                if case .loopPoints(let limit) = field.kind { return limit }
+                return nil
+            },
             "read_only_pairs": readOnlyPairs,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },
@@ -251,7 +255,15 @@ struct AlchemyPatch: Sendable {
             try capVoiceCounts(limit, in: &candidate)
         }
         for field in edits.values.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
-            candidate.replaceSubrange(field.range, with: field.rendered)
+            if case .loopPoints = field.kind {
+                let index = field.range.lowerBound
+                let points = lines[index].split(separator: "\t")
+                let row = [String(points[0]), field.text, String(points[3]), ""].joined(separator: "\t")
+                candidate[index] = row
+                candidate[index + 3] = row
+            } else {
+                candidate.replaceSubrange(field.range, with: field.rendered)
+            }
         }
         let parsed = try Self(data: Data(candidate.joined(separator: newline).utf8))
         try parsed.checkAvailability(changed: Set(edits.keys))

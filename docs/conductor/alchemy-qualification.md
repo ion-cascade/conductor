@@ -385,11 +385,25 @@ With both values at zero the first and reopened bounces had identical PCM. The i
 
 Set `CONDUCTOR_ALCHEMY_GRAINS` to a directory containing the previous and fresh factory exports (`mud118.acp` and `wetmud118.acp`) plus the reopened edit (`mudboth118.acp`). Run `swift test --filter granularTimingAndPanMatchIndependentExports` with the reference library installed.
 
+## Sample loop points
+
+**Moving both points.** On a disposable copy of the [two-zone sampler](#sample-zone-loops), we moved the first loop from 1.0–1.4923076629638672 seconds to [0.5–1.125 seconds](alchemy.md#move-a-sample-loop). Logic’s independent export retained both times in its warp and slice tables. The edit and reopened bounce matched byte for byte. The earlier request with the end before the start was refused before writing. A fresh read showed no changes to either zone.
+
+**Second zone comparison failed with the original release.** In both channels the first change occurred at frame 53,803. With `envelope.1.release` at 0.5, the final difference occurred at frame 216,313, about 6.5 ms after the next note started. The peak error during that overlap was two PCM24 counts.
+
+**Shorter release.** At 0.2, the first changed frame was the same but the last was 214,241. Both channels matched exactly from the next note onward. This supports an overlapping release tail. The original comparison remains a failure.
+
+**Precision and paths.** The first Swift check found that localized formatting lost precision in the saved endpoint. The revised encoder restored the exact original table. Copying the project also changed the stored source path and its fingerprint. The two project copies had matching controls, decoded media and baseline audio. We compared edits against the copy’s own fingerprint.
+
+**Crossfade and reset.** With release restored to 0.5 and a 100 ms loop crossfade enabled, the second zone matched exactly. The reopened audio matched the edited bounce. The reopened state matched on 900 parameters and four routes. Restoring the original endpoints and disabling the crossfade reproduced the baseline audio byte for byte. The live run used the editable point pair. The additional `loop_end_exclusive_seconds` report field was added afterwards and checked in Swift.
+
+**Reproduce the checks.** Set `CONDUCTOR_ALCHEMY_LOOP_PROJECT` to the original Fades project and `CONDUCTOR_ALCHEMY_POINTS_PROJECT` to the Points copy. Place Logic’s baseline, moved and crossfaded exports beside the copy as `ptbefore118.acp`, `ptmove118.acp` and `ptfade118.acp`. Run `swift test --filter alchemyLoopPoints`. For audio, put the eight stereo PCM24 bounces in one folder as `ptbase.wav`, `ptmove.wav`, `ptmove-back.wav`, `ptshort.wav`, `ptreference.wav`, `ptfade.wav`, `ptfade-back.wav` and `ptreset.wav`. Run `python3 Scripts/check-alchemy-loops.py --points FOLDER`. The recorded run exits 1 because the original release failed isolation.
+
 ## Sample loop crossfades
 
 We used [Loop XFade](alchemy.md#crossfade-a-sample-loop) on zone 1 of the two-zone sampler below. With loop mode 1, the first edit enabled a 50 ms crossfade. The second changed only its duration to 100 ms. After each save, reopen and reconnect, all 898 parameters and four routes matched. Each edited stereo bounce matched its reopened PCM exactly. The second zone matched the original from 4.5 seconds onward. Disabling the crossfade restored the original sound fingerprint and all 384,000 stereo frames.
 
-The two durations first differed at frame 67,195 in both channels, about 1.400 seconds into the held note. Comparing either enabled bounce with the disabled original also showed a smaller difference during the first second. Its cause is unresolved. The two enabled versions agreed throughout that first second.
+The two durations first differed at frame 67,195 in both channels, about 1.400 seconds into the held note. The two enabled versions agreed throughout the first second. Enabling Loop XFade also changed playback before the loop. Phase changes in consecutive 100 ms windows from 0.1 to 1 second put the original near 219.989 Hz and both enabled versions near 220.000 Hz in each channel. That small pitch difference accumulated over the note. The exported CAF was byte-identical in all three cases. Switching the fade off recovered the original pitch. The cause inside Logic is unknown.
 
 **Refusal.** A 600 ms request exceeded the loop length. Conductor refused the whole batch before writing, including the change to the second zone. A fresh native read matched the original.
 
@@ -397,7 +411,7 @@ The two durations first differed at frame 67,195 in both channels, about 1.400 s
 
 ## Sample zone loops
 
-**Held note test.** On the Mac mini in Logic Pro 13.0.1, we changed [the first zone’s loop mode](alchemy.md#loop-sample-zones) on the two-zone sampler map below. MIDI note 48 lasted four seconds, well beyond the 1.5-second sample. Notes 52 and 55 started at 4.5 and 6 seconds in the second zone. We read all three notes back before each solo bounce.
+**Held note test.** On the Mac mini in Logic Pro 13.0.1, we changed [the first zone’s loop mode](alchemy.md#loop-sample-zones) on the two-zone sampler map below. MIDI note 48 lasted four seconds, well beyond the two-second WAV. The final time in the exported marker tables was 1.5 seconds. Notes 52 and 55 started at 4.5 and 6 seconds in the second zone. We read all three notes back before each solo bounce.
 
 **What changed.** With index 0, both channels were silent from 2.5 to 3.5 seconds. Index 1 sustained the tone at about −24.7 dBFS RMS. Index 2 produced identical audio to 1. Indices 3 and 4 each produced a different waveform starting at 1.485 seconds. Indices 5 and 6 matched 4 exactly. These four waveforms are specific to this map.
 
@@ -524,7 +538,7 @@ For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directo
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,411 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,412 distinct parameter IDs across those exports.
 
 Of 636 distinct section and key pairs, 385 had a direct parameter for every occurrence, 31 varied by occurrence and 220 had no direct binding. **173 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
@@ -534,7 +548,7 @@ The other 47 keys without direct bindings include ten metadata keys, fourteen st
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,593 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,593 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

@@ -107,6 +107,9 @@ extension AlchemyPatch {
                 }
                 try optional(prefix + "fade_mode", "ZnFadMod", .index([0, 1]))
                 try optional(prefix + "loop_mode", "ZnLoopMd", .index(Array(0...6)))
+                if let field = try loopPoints(lines, zone: section) {
+                    result[prefix + "loop_points_seconds"] = field
+                }
                 if let switches = section.fields["ZnLoopXE"], let row = switches.first,
                    section.fields["ZnLoopXF"] != nil {
                     guard switches.count == 1, let flag = Int(lines[row].dropFirst("ZnLoopXE = ".count)) else {
@@ -452,6 +455,12 @@ extension AlchemyPatch {
                 }
                 if engine == "zone", parts.count == 5 {
                     let base = prefix + "zone." + parts[3] + "."
+                    if parts[4] == "loop_points_seconds" {
+                        guard fields[id] != nil, fields[prefix + "granular.enabled"]?.text == "1",
+                              fields[prefix + "granular.mode"]?.text == "1",
+                              let flag = fields[base + "loop_crossfade"] else { throw Failure.unavailable(id) }
+                        if flag.text == "1" { try checkLoopFade(id: id, source: prefix, zone: base) }
+                    }
                     if parts[4] == "loop_crossfade" || parts[4] == "loop_crossfade_seconds" {
                         try checkLoopFade(id: id, source: prefix, zone: base)
                     }

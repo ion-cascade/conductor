@@ -427,6 +427,20 @@ To keep the sample playing under a held note, try index `1`. Save the original i
 
 The field uses native indices from 0 to 6. Changing the mode leaves the loop markers in place. The [sample loop checks](alchemy-qualification.md#sample-zone-loops) describe which indices sounded alike on the test map.
 
+### Move a sample loop
+
+Read the zone’s `loop_points_seconds` pair and keep it for undo. On a sampler zone with matching four-point warp and slice tables, set both times together. For example, to repeat the section from 0.5 to 1.125 seconds, send this `changes` object to `edit_alchemy_patch`.
+
+```json
+{
+  "source.a.zone.1.loop_points_seconds": [0.5, 1.125]
+}
+```
+
+The start must be positive and earlier than the end. Look up the same parameter ID in `loop_end_exclusive_seconds`. Keep the end below that value, which can be earlier than the end of the WAV. If the loop crossfade is active, allow room for it on both sides of the loop start. Conductor updates both tables together. It leaves sliced or warped tables with different timing untouched.
+
+Use the latest snapshot for undo. Restore the original pair at full precision. See the [loop point checks](alchemy-qualification.md#sample-loop-points).
+
 ### Crossfade a sample loop
 
 Use a populated zone with the Sampler element active and loop mode 1 or 2. [Apple’s waveform editor guide](https://support.apple.com/guide/logicpro/zone-waveform-editor-lgsie916f66a/mac) explains how Loop XFade blends the material before the loop start into the end of the loop.

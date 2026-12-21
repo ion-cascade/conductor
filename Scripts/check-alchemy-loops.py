@@ -1,5 +1,6 @@
 """Verify paired Logic renders of the two-zone sampler used for loop checks."""
 import argparse
+import cmath
 import hashlib
 import json
 import math
@@ -57,6 +58,24 @@ def check_relationships(hashes):
         raise ValueError('Modes 0, 1, 3 and 4 must produce distinct audio')
 
 
+def early_frequency(data, channel):
+    """Estimate drift around the fixture's 220 Hz sine before its first loop."""
+    length = RATE // 10
+    basis = [cmath.exp(-2j * math.pi * 220 * j / RATE) for j in range(length)]
+    phases = []
+    for window in range(1, 10):
+        start = window * length * STRIDE + channel * 3
+        vector = sum(weight * int.from_bytes(data[i:i+3], 'little', signed=True)
+                     for i, weight in zip(range(start, start + length * STRIDE, STRIDE), basis))
+        if abs(vector) * 2 / (length * 8388608) < 0.01:
+            raise ValueError('Missing 220 Hz tone before loop')
+        phases.append(vector)
+    steps = [cmath.phase(b / a) for a, b in zip(phases, phases[1:])]
+    if max(steps) - min(steps) > 0.002:
+        raise ValueError('Unstable tone before loop')
+    return 220 + sum(steps) / (2 * math.pi * 0.8)
+
+
 def compare_crossfades(base, short, long, reset):
     if reset != base:
         raise ValueError('Disabling the crossfade did not restore the original audio')
@@ -72,7 +91,27 @@ def compare_crossfades(base, short, long, reset):
     return starts
 
 
-def check(folder, crossfades=False):
+def point_difference(base, moved):
+    """Measure the loop edit and report any residual after the next note starts."""
+    result = []
+    for channel in (0, 1):
+        offset = channel * 3
+        first = next((i // STRIDE for i in range(offset, SECOND_ZONE, STRIDE)
+                      if base[i:i+3] != moved[i:i+3]), None)
+        if first is None or not 1110 * 48 <= first < 1140 * 48:
+            raise ValueError(f'Unexpected first loop change on channel {channel + 1}')
+        last, peak = None, 0
+        for i in range(SECOND_ZONE + offset, len(base), STRIDE):
+            if base[i:i+3] != moved[i:i+3]:
+                last = i // STRIDE
+                delta = int.from_bytes(base[i:i+3], 'little', signed=True) - int.from_bytes(
+                    moved[i:i+3], 'little', signed=True)
+                peak = max(peak, abs(delta))
+        result.append(dict(first_frame=first, last_overlap_frame=last, peak_overlap_counts=peak))
+    return result
+
+
+def check(folder, crossfades=False, points=False):
     seen = set()
 
     def read(name):
@@ -84,12 +123,28 @@ def check(folder, crossfades=False):
         seen.add(identity)
         return load(path)
 
+    if points:
+        baseline, moved = read('ptbase'), read('ptmove')
+        if moved != read('ptmove-back') or baseline != read('ptreset'):
+            raise ValueError('Loop point recall or reset mismatch')
+        reference, short = read('ptreference'), read('ptshort')
+        if short[SECOND_ZONE:] != reference[SECOND_ZONE:]:
+            raise ValueError('Second zone changed with short release')
+        faded = read('ptfade')
+        if faded in (baseline, moved) or faded != read('ptfade-back'):
+            raise ValueError('Loop crossfade edit or recall mismatch')
+        return dict(original_release=point_difference(baseline, moved),
+                    short_release=point_difference(reference, short),
+                    original_isolation_passed=baseline[SECOND_ZONE:] == moved[SECOND_ZONE:],
+                    fade_isolation_passed=baseline[SECOND_ZONE:] == faded[SECOND_ZONE:])
     if crossfades:
         baseline = read('xfbase')
         short, long = read('xfshort'), read('xflong')
         result = {name: compare(name, baseline, data, read(name + '-back'))
                   for name, data in [('xfshort', short), ('xflong', long)]}
         result['first_changed_frame'] = compare_crossfades(baseline, short, long, read('xfreset'))
+        result['early_hz'] = {name: [round(early_frequency(audio, ch), 6) for ch in (0, 1)]
+                              for name, audio in [('off', baseline), ('short', short), ('long', long)]}
         return result
     baseline = read('baseline')
     hashes = {
@@ -103,9 +158,14 @@ def check(folder, crossfades=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
-    parser.add_argument('--crossfades', action='store_true', help='Check the six loop crossfade bounces')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--points', action='store_true', help='Measure the eight loop point bounces')
+    modes.add_argument('--crossfades', action='store_true', help='Check the six loop crossfade bounces')
     args = parser.parse_args()
     try:
-        print(json.dumps(check(args.folder, args.crossfades), indent=2))
+        result = check(args.folder, args.crossfades, args.points)
+        print(json.dumps(result, indent=2))
+        if args.points and not (result['original_isolation_passed'] and result['fade_isolation_passed']):
+            parser.exit(1, 'Loop point audio differs after the second zone starts\n')
     except (ValueError, OSError, EOFError, wave.Error) as error:
         parser.error(str(error))

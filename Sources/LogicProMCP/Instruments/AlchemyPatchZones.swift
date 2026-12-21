@@ -20,6 +20,31 @@ extension AlchemyPatch {
         return nil
     }
 
+    /// Only expose the two interior points when both native tables describe
+    /// the same simple, unwarped loop. Sliced maps have separate topology.
+    static func loopPoints(_ lines: [String], zone: Section) throws -> Field? {
+        func row(_ name: String) -> Int? {
+            guard let indices = zone.fields[name], indices.count == 1 else { return nil }
+            return indices.first
+        }
+        guard let warp = row("ZnWarpMk"), let slices = row("ZnSlceMk"),
+              slices == warp + 3, zone.range.contains(slices + 2),
+              let start = row("ZnLoopS"), lines[start] == "ZnLoopS = 1",
+              let end = row("ZnLoopE"), lines[end] == "ZnLoopE = 2",
+              let offset = row("ZnSmpOff"), lines[offset] == "ZnSmpOff = 0",
+              let stop = row("ZnSmpEnd"), lines[stop] == "ZnSmpEnd = 0",
+              let table = AlchemyFactoryMarkers.Table(lines, at: warp, key: "ZnWarpMk"),
+              let linked = AlchemyFactoryMarkers.Table(lines, at: slices, key: "ZnSlceMk"),
+              table == linked, table.times.count == 4, table.times[0] == 0,
+              zip(table.times, table.times.dropFirst()).allSatisfy({ $0 < $1 }),
+              table.offsets.allSatisfy({ $0 == 0 }),
+              lines[warp + 1] == lines[slices + 1], lines[warp + 1].hasSuffix("\t"),
+              lines[warp + 1].split(separator: "\t", omittingEmptySubsequences: false).count == 5
+        else { return nil }
+        return try Field(lines, index: warp + 1, key: "ZnWarpMk",
+                         kind: .loopPoints(limit: table.times[3]), modulatable: false)
+    }
+
     func checkLoopFade(id: String, source: String, zone: String) throws {
         guard fields[source + "granular.enabled"]?.text == "1",
               fields[source + "granular.mode"]?.text == "1",

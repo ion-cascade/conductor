@@ -11,6 +11,7 @@ extension AlchemyPatch {
         case tracking
         case midi
         case loopFade
+        case loopPoints(limit: Double)
         case normalized(Int)
         case asset(Asset)
         case index([Int])
@@ -24,6 +25,7 @@ extension AlchemyPatch {
             case .tracking: return "key_tracking"
             case .label: return "label"
             case .toggle, .decimalToggle: return "bool"
+            case .loopPoints: return "loop_seconds"
             case .loopFade: return "seconds_3dp"
             case .normalized: return "normalized"
             case .asset(let type): return type == .oscillator ? "waveform" : type.rawValue
@@ -96,6 +98,15 @@ extension AlchemyPatch {
                     throw Failure.invalidValue(id)
                 }
                 return number.boolValue ? "1" : "0"
+            case .loopPoints(let limit):
+                guard let pair = input as? [NSNumber], pair.count == 2,
+                      pair.allSatisfy({ CFGetTypeID($0) != CFBooleanGetTypeID() && $0.doubleValue.isFinite }),
+                      pair[0].doubleValue > 0, pair[0].doubleValue < pair[1].doubleValue,
+                      pair[1].doubleValue < limit else { throw Failure.invalidValue(id) }
+                // The localized formatter rounds to 15 significant digits on macOS.
+                let encoded = pair.map { String(format: "%.16f", locale: nil, $0.doubleValue) }
+                guard encoded.compactMap(Double.init) == pair.map(\.doubleValue) else { throw Failure.invalidValue(id) }
+                return encoded.joined(separator: "\t")
             case .loopFade:
                 guard let value = input as? NSNumber, CFGetTypeID(value) != CFBooleanGetTypeID(),
                       value.doubleValue.isFinite, value.doubleValue > 0 else { throw Failure.invalidValue(id) }
@@ -141,7 +152,7 @@ extension AlchemyPatch {
 
         var decoded: Any {
             switch kind {
-            case .curve: return text.split(separator: "\t").compactMap { Double($0) }
+            case .loopPoints, .curve: return text.split(separator: "\t").compactMap { Double($0) }
             case .steps(_, let ties):
                 let entries = text.split(separator: " ")
                 if ties { return entries.map { $0 == "1" } }
@@ -181,6 +192,10 @@ extension AlchemyPatch {
             self.offset = nil
             self.text = value
             switch kind {
+            case .loopPoints:
+                let points = lines[index].split(separator: "\t")
+                guard points.count == 4 else { throw Failure.unsupportedLayout(key) }
+                self.text = points[1...2].joined(separator: "\t")
             case .curve(let count, _, _):
                 self.text = lines[index]
                 let points = text.split(separator: "\t", omittingEmptySubsequences: false)

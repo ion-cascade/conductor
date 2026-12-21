@@ -101,4 +101,70 @@ func alchemyLoopCrossfadeNativeReadback() throws {
     }
     #expect(fingerprints.count == 3)
 }
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_PROJECT"] != nil))
+func alchemyLoopPointsKeepTablesLinked() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_PROJECT"])
+    let file = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("looporiginal118.acp")
+    var patch = try AlchemyPatch(data: Data(contentsOf: file))
+    let original = patch.data
+    let id = "source.a.zone.1.loop_points_seconds"
+    let other = "source.a.zone.2.loop_points_seconds"
+    let field = try #require(patch.fields[id])
+    let points = try #require(field.decoded as? [Double])
+    let limits = try #require(patch.report()["loop_end_exclusive_seconds"] as? [String: Double])
+    #expect(limits[id] == 1.5)
+    #expect(limits[other] == 1.5)
+    let row = field.range.lowerBound
+    #expect(points == [1, 1.4923076629638672])
+    for bad: Any in [[1], [0, 1], [1, 1], [1.1, 1], [0.5, 1.5], [0.5, 2], [0.5, Double.nan],
+                     [true, 1.25] as [Any], [0.2, 0.4, 0.7]] {
+        #expect(throws: Error.self) { try patch.apply(changes: [id: bad, other: [0.5, 1.25]]) }
+        #expect(patch.data == original)
+    }
+    for changes: [String: Any] in [
+        [id: [0.5, 1.125], "source.a.granular.mode": "0"],
+        [id: [0.5, 0.55], "source.a.zone.1.loop_crossfade": true]
+    ] {
+        #expect(throws: Error.self) { try patch.apply(changes: changes) }
+        #expect(patch.data == original)
+    }
+    let old = patch.lines
+    try patch.apply(changes: [id: [0.5, 1.125]])
+    #expect(old.indices.filter { old[$0] != patch.lines[$0] } == [row, row + 3])
+    #expect(patch.lines[row] == patch.lines[row + 3])
+    #expect(patch.fields[other]?.decoded as? [Double] == points)
+    var unlinked = patch.lines
+    unlinked[row + 3] = old[row + 3]
+    let sliced = try AlchemyPatch(data: Data(unlinked.joined(separator: patch.newline).utf8))
+    #expect(sliced.fields[id] == nil)
+    try patch.apply(changes: [id: points])
+    #expect(patch.data == original)
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_POINTS_PROJECT"] != nil))
+func alchemyLoopPointsAfterReopening() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_POINTS_PROJECT"])
+    let project = URL(fileURLWithPath: path, isDirectory: true)
+    func read(_ name: String) throws -> AlchemySampleReadback.Observation {
+        let file = project.deletingLastPathComponent().appendingPathComponent(name + ".acp")
+        let patch = try AlchemyPatch(data: Data(contentsOf: file))
+        return try AlchemySampleReadback.observe(patch, exportedAt: file, project: project)
+    }
+    let base = try read("ptbefore118")
+    let key = "source.a.zone.1.loop_points_seconds"
+    let on = "source.a.zone.1.loop_crossfade"
+    let original = try #require(base.patch.fields[key]?.decoded as? [Double])
+    try #require(base.sampleDigest != nil)
+    var expected = base.patch
+    for (name, enabled) in [("ptmove118", false), ("ptfade118", true)] {
+        let native = try read(name)
+        try expected.apply(changes: [key: [0.5, 1.125], on: enabled])
+        #expect(native.patch.fields[key]?.decoded as? [Double] == [0.5, 1.125])
+        #expect(native.patch.soundFingerprint == expected.soundFingerprint)
+        #expect(native.sampleDigest == base.sampleDigest)
+        #expect(native.sourceDigests == base.sourceDigests)
+    }
+    try expected.apply(changes: [key: original, on: false])
+    #expect(expected.data == base.patch.data)
+}
 #endif

@@ -1,3 +1,4 @@
+import math
 import runpy
 import tempfile
 import unittest
@@ -42,6 +43,16 @@ class LoopChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'distinct audio'):
             check('abbbddd')
 
+    def test_pitch_estimate_separates_channel_drift_from_level(self):
+        def tone(frequency, gain, frame):
+            value = round(gain * math.sin(math.tau * frequency * frame / 48000))
+            return value.to_bytes(3, 'little', signed=True)
+        audio = b''.join(tone(219.989, 800000, i) + tone(220.0, 600000, i) for i in range(48000))
+        self.assertAlmostEqual(loops['early_frequency'](audio, 0), 219.989, places=4)
+        self.assertAlmostEqual(loops['early_frequency'](audio, 1), 220.0, places=4)
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            loops['early_frequency'](bytes(len(audio)), 1)
+
     def test_crossfade_timing_both_channels_and_reset(self):
         compare = loops['compare_crossfades']
         short = self.baseline[:69600*6] + bytes(480*6) + self.baseline[70080*6:]
@@ -54,6 +65,19 @@ class LoopChecks(unittest.TestCase):
                 compare(self.baseline, short, wrong, self.baseline)
         with self.assertRaisesRegex(ValueError, 'restore'):
             compare(self.baseline, short, long, short)
+
+    def test_loop_points_distinguish_onset_from_release_overlap(self):
+        moved = bytearray(self.baseline)
+        moved[54000*6:54001*6] = bytes(6)
+        moved[216313*6+3] = 2
+        left, right = loops['point_difference'](self.baseline, moved)
+        self.assertEqual(left['first_frame'], 54000)
+        self.assertIsNone(left['last_overlap_frame'])
+        self.assertEqual(right['last_overlap_frame'], 216313)
+        self.assertEqual(right['peak_overlap_counts'], 2)
+        moved[0] = 1
+        with self.assertRaisesRegex(ValueError, 'channel 1'):
+            loops['point_difference'](self.baseline, moved)
 
     def test_independent_files(self):
         with tempfile.TemporaryDirectory() as folder:
