@@ -25,7 +25,7 @@ Send the following requests to `logic_plugins`. Replace each placeholder with th
 
 This opens the editor if needed and leaves it visible. Conductor uses Logic’s **Save A Copy As** to read a fresh patch. Let the file panels finish. Check `preset`, `initialized`, `parameters`, `units` and `choices` before editing.
 
-**Read Logic’s Controls view.** Add `"include_controls": true` to the read request to inspect live values such as noise tuning in semitones and envelope follower attack in seconds. Conductor opens the Controls view temporarily and restores the previous editor zoom. Each row in `controls_view` contains the label, display value and native control elements when Logic provides them. Row numbers can change when the patch changes. Only IDs in the patch editing contract are valid for writes.
+**Read Logic’s Controls view.** Add `"include_controls": true` to inspect the currently visible rows only. Conductor temporarily switches to Controls if needed, reads up to 64 visible rows without scrolling and restores the editor zoom. It refuses a larger or changing viewport. Check `controls_scope` (`visible_rows`), `controls_total` and `controls_complete` before interpreting a missing row. The native patch parameter read is independent of this view. Each row in `controls_view` contains the label, display value and native control elements when Logic provides them. Row numbers can change when the patch changes. Only IDs in the patch editing contract are valid for writes.
 
 **Use the latest response for every write.** Copy its `instrument_ref` and pass its `snapshot_hash` as `expected_snapshot`. Each successful state read or write replaces the previous binding. Read again after manual edits, switching tracks, reopening the project or reconnecting.
 

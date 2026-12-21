@@ -468,7 +468,11 @@ extension PluginsDispatcher {
                   native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
             if request.includeControls {
                 let original = try native.presetName()
-                extras["controls_view"] = try await native.controlsInventory()
+                let page = try await native.controlsInventory()
+                extras["controls_view"] = page.rows
+                extras["controls_scope"] = "visible_rows"
+                extras["controls_total"] = page.total
+                extras["controls_complete"] = page.rows.count == page.total
                 guard native.holdsTarget(), try native.presetName() == original else {
                     throw AlchemyNative.Failure.unavailable("controls_preset_changed")
                 }

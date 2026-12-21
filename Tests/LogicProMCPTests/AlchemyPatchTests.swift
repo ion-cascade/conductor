@@ -5,6 +5,18 @@ import Testing
 /// A synthetic, deliberately sparse document. Repeated unknown keys, labels
 /// before the nine XY banks, and nested routes make accidental flattening visible.
 struct AlchemyPatchTests {
+    @Test func controlsViewportMustBeBoundedAndContiguous() throws {
+        let rows = Array(0..<1114)
+        func range(_ page: [Int]) throws -> Range<Int> {
+            try AlchemyNative.viewportRange(rows, page, equal: ==)
+        }
+        #expect(try range([80, 81, 82]) == 80..<83)
+        #expect(try range([1113]) == 1113..<1114)
+        for page in [[], [1, 3], [2, 2], [1113, 1114], [-1], Array(0..<65)] {
+            #expect(throws: Error.self) { try range(page) }
+        }
+    }
+
     private typealias Patch = AlchemyPatch
 
     @Test func combinedPredecessorKeepsPeersAndRejectsAmbiguousFields() throws {

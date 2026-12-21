@@ -6,7 +6,7 @@ extension AlchemyNative {
     // evidence about this view only. Never turn its ordinal into a write ID.
     static let editorZoomTitles = ["50%", "75%", "100%", "125%", "150%", "175%", "200%"]
 
-    func controlsInventory() async throws -> [[String: Any]] {
+    func controlsInventory() async throws -> (rows: [[String: Any]], total: Int) {
         guard holdsTarget() else { throw Failure.unavailable("controls_context") }
         let original = try viewTitle()
         let change = original != "Controls"
@@ -16,10 +16,10 @@ extension AlchemyNative {
             }
             controlsRestored = false
         }
-        let result: [[String: Any]]
+        let result: (rows: [[String: Any]], total: Int)
         do {
             if change { try await switchView(from: original, to: "Controls") }
-            result = try await scanControls()
+            result = try readVisibleControls()
         } catch {
             if change, holdsTarget(), (try? viewTitle()) == "Controls" {
                 try? await switchView(from: "Controls", to: original)
@@ -122,28 +122,35 @@ extension AlchemyNative {
         throw Failure.unavailable("controls_switch_timeout")
     }
 
-    private func scanControls() async throws -> [[String: Any]] {
-        let controls = CombinedControls(self)
-        try controls.rememberScroll()
-        controlsRestored = false
-        do {
-            let result = try await readVisibleControls(controls)
-            try await controls.restore("Controls")
-            controlsRestored = false
-            return result
-        } catch {
-            if holdsTarget(), (try? viewTitle()) == "Controls" { try? await controls.restore("Controls") }
-            throw error
+    nonisolated static func viewportRange<T>(_ rows: [T], _ page: [T], equal: (T, T) -> Bool) throws -> Range<Int> {
+        guard (1...2048).contains(rows.count), (1...64).contains(page.count),
+              let first = page.first, let start = rows.firstIndex(where: { equal($0, first) }),
+              start + page.count <= rows.count,
+              zip(rows.dropFirst(start), page).allSatisfy({ equal($0, $1) }) else {
+            throw Failure.unavailable("controls_viewport")
         }
+        return start..<(start + page.count)
     }
 
-    private func readVisibleControls(_ controls: CombinedControls) async throws -> [[String: Any]] {
+    // Logic has aborted while setting AXValue on its table scrollbar.
+    // A diagnostic read must never page, even to restore a scroll position.
+    private func readVisibleControls() throws -> (rows: [[String: Any]], total: Int) {
+        let controls = CombinedControls(self)
         let ax = runtime.ax
         let (table, _) = try controls.table()
         guard let initial: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
               (1...2048).contains(initial.count) else { throw Failure.unavailable("controls_rows") }
         var result = [[String: Any]]()
-        try await controls.visitVisible(table, initial, initial.indices) { index, row in
+        func viewport() throws -> [AXUIElement] {
+            guard holdsTarget(), CFEqual(try controls.table().0, table),
+                  let page: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax)
+            else { throw Failure.unavailable("controls_viewport_changed") }
+            return page
+        }
+        let page = try viewport()
+        let range = try Self.viewportRange(initial, page, equal: { CFEqual($0, $1) })
+        for (index, row) in zip(range, page) {
+            try Task.checkCancellation()
             let cells = try children(row)
             guard cells.count == 1, let cell = cells.first, AXHelpers.getRole(cell, runtime: ax) == kAXCellRole else {
                 throw Failure.unavailable("controls_cell")
@@ -173,6 +180,12 @@ extension AlchemyNative {
             }
             result.append(["row": index, "elements": values])
         }
-        return result
+        let current = try viewport()
+        guard let final: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
+              initial.count == final.count, zip(initial, final).allSatisfy({ CFEqual($0, $1) }),
+              try Self.viewportRange(final, current, equal: { CFEqual($0, $1) }) == range else {
+            throw Failure.unavailable("controls_viewport_changed")
+        }
+        return (result, initial.count)
     }
 }
