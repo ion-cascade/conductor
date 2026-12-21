@@ -67,14 +67,20 @@ def evidence(text):
     return matches
 
 
-def render(rows, qualification):
+def reference_tables():
     revisions = dict(re.findall(r'"([0-9a-f]{64})": "([0-9a-f]{64})"',
                                  (SOURCE / 'AlchemyInstalledRevisions.swift').read_text()))
     source = (SOURCE / 'AlchemyInstalledPreset.swift').read_text()
     pin_source = source.split('static let measuredSounds:', 1)[1].split('    ]', 1)[0]
     for alias, value in re.findall(r'static let (\w+) = "([0-9a-f]{64})"', source):
         pin_source = pin_source.replace('        ' + alias + ':', f'        "{value}":')
-    pins = set(re.findall(r'"([0-9a-f]{64})":\s*"[0-9a-f]{64}"', pin_source))
+    sounds = dict(re.findall(r'"([0-9a-f]{64})":\s*"([0-9a-f]{64})"', pin_source))
+    return revisions, sounds
+
+
+def render(rows, qualification):
+    revisions, sounds = reference_tables()
+    pins = set(sounds)
     matches = evidence(qualification)
     groups, seen, names, measured = {}, set(), set(), set()
     failures = 0

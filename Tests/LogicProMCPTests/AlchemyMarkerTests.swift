@@ -99,7 +99,8 @@ func alchemyInstalledMarkerInventory() throws {
     #expect(morphPresets == 23)
     #expect(morphZones == 671)
     #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad", "Liquid Chaos", "Waves of Enlightenment",
-                               "Unstoppable Loop", "Oceanic Interference", "Icarus", "Living History"])
+                               "Unstoppable Loop", "Oceanic Interference", "Icarus", "Living History",
+                               "The Retreat", "Weather Pipes", "Ebb and Flow"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -210,6 +211,9 @@ func alchemyMorphMarkerCopies() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     for (name, count, files) in [
+        ("The Retreat", 4, ["retreatraw118", "retreatrawback118"]),
+        ("Weather Pipes", 4, ["weatherraw118", "weatherrawback118"]),
+        ("Ebb and Flow", 36, ["ebbraw118", "ebbrawback118"]),
         ("Living History", 33, ["livinghistoryraw118", "livinghistoryrawback118"]),
         ("Icarus", 4, ["icarusraw118", "icarusrawback118"]),
         ("Oceanic Interference", 17, ["oceanicraw118", "oceanicrawback118"]),

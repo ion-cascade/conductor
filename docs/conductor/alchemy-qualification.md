@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 54 presets opened, saved, reopened and rendered in Logic. For 53 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 57 presets opened, saved, reopened and rendered in Logic. For 56 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -315,9 +315,9 @@ Conductor checks the marker counts, order, offsets, non-loop times and the link 
 
 ### Morph preset markers
 
-Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Nine presets have independent Logic exports before and after reopening. Eight retained their full sound fingerprints. One lost a crossfade. The other 14 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
+Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Twelve presets have independent Logic exports before and after reopening. Eleven retained their full sound fingerprints. One lost a crossfade. The other 11 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
 
-All nine pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
+All twelve pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
 
 | Source | How Conductor checks the four slice points |
 | --- | --- |
@@ -328,6 +328,8 @@ All nine pairs kept the five warp points and added a separate four-point slice t
 | Empty zone | Check the four native defaults at 0, 1, 1.49230766 and 1.5 seconds. |
 
 **Living History.** In 13 of its 33 zones, the WAV loop end already equalled the file length. Conductor expected an extra frame and refused the first load after reading it back. Both native exports placed the first loop end at frame 282,310 and the last slice at 282,311. The corrected reader rejects a loop starting at the file length or ending beyond it.
+
+The Retreat, Weather Pipes and Ebb and Flow used the same boundary in 2, 1 and 21 zones respectively. All three loaded directly on the corrected build. The Mac mini verified the native state, MIDI and solo audio again after reopening and reconnecting. The largest level difference was 0.923 dB for The Retreat.
 
 **Icarus.** Logic changed filter 2 resonance from 0 to 1 and the modulation depth from 1 to 0.25. It also added a filter 1 cutoff route. In all four 44.1 kHz WAV zones, Logic rounded the warp loop start down and the end up to whole frames. The first loop ran from frame 179,712 to 516,098. The other three warp points and every offset stayed unchanged in each zone.
 
@@ -355,6 +357,9 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | --- | --- | --- |
 | 90s Luscious Pad | `padmorph118.acp` | `padmorphback118.acp` |
 | Prismatic Bell | `bellrefusal118.acp` | `bellafter118.acp` |
+| The Retreat | `retreatraw118.acp` | `retreatrawback118.acp` |
+| Weather Pipes | `weatherraw118.acp` | `weatherrawback118.acp` |
+| Ebb and Flow | `ebbraw118.acp` | `ebbrawback118.acp` |
 | Living History | `livinghistoryraw118.acp` | `livinghistoryrawback118.acp` |
 | Icarus | `icarusraw118.acp` | `icarusrawback118.acp` |
 | Liquid Chaos | `liquidraw118.acp` | `liquidrawback118.acp` |
@@ -440,9 +445,11 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. <!-- audio Solo passed --> |
 | **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. <!-- audio Solo passed --> |
 | **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. <!-- audio Solo passed --> |
+| **[Ebb and Flow](#morph-preset-markers)** · Pad, v166 | 1,737 parameters and 55 routes matched. Solo passed at −38.467 and −38.300 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Icarus](#morph-preset-markers)** · Pad, v166 | 1,067 parameters and 28 routes matched. Both solos had identical PCM at −47.778 dBFS RMS. <!-- audio Solo passed --> |
 | **[Living History](#morph-preset-markers)** · Pad, v166 | 1,654 parameters and 53 routes matched. Solo passed at −34.137 and −33.750 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Oceanic Interference](#morph-preset-markers)** · Pad, v166 | 1,236 parameters and 26 routes matched. Solo passed at −44.218 and −43.839 dBFS RMS. <!-- audio Solo passed --> |
+| **[The Retreat](#morph-preset-markers)** · Pad, v166 | 1,185 parameters and 47 routes matched. Solo passed at −41.791 and −40.868 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. <!-- audio Solo passed --> |
 | **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Clockwork Guitar** · Rhythmic, v166 | 901 parameters matched. Solo passed at −35.745 and −35.752 dBFS RMS, 120 → 120 Hz. <!-- audio Solo passed --> |
@@ -456,6 +463,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Crypt Crawlers** · Soundscapes, v166 | 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. <!-- audio Solo passed --> |
 | **Kaleidoscope Skies** · Soundscapes, v166 | 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](#what-the-audio-checks-measure). <!-- audio Failed --> |
 | **[Waves of Enlightenment](#morph-preset-markers)** · Soundscapes, v166 | 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. <!-- audio Solo passed --> |
+| **[Weather Pipes](#morph-preset-markers)** · Soundscapes, v166 | 1,076 parameters and 38 routes matched. Solo passed at −47.337 and −47.346 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Aquatic Resonator** · Synth, v166 | 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
 | **Aqua Mallet** · Synth, v166 | 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
@@ -482,6 +490,16 @@ Across all 21 zones, Logic retained the five installed warp points and wrote fou
 ## What the audio checks measure
 
 Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Both channels must contain audio and remain below clipping. The 1.17 comparison also checks a level difference under 1 dB, a dominant frequency difference of at most 10 Hz and a spectral centroid ratio within 15% of unity over the first four seconds.
+
+**Recheck a factory pair.** For the Conductor Echo fixture, use Python 3 with NumPy. Each render log must contain the four MCP exchanges for initialization, session inspection, MIDI readback and export. Keep the original WAV names from the capture, each named after its export directory. Run this from the repository root.
+
+```sh
+python3 Scripts/check-alchemy-factory-pair.py \
+  load.json initial.jsonl initial-123.wav \
+  reopened.json reopened.jsonl reopened-456.wav
+```
+
+The check requires a verified factory load, a fresh native read with new references, a known sound fingerprint and the matching eight pitch-48 notes. It checks the export range, filename, size and peak before comparing audio. It cannot establish solo status or prove a project was closed from those six files alone. Keep the solo, close and reopen records with them.
 
 A mixed bounce includes another instrument in the opening bar. The separate control bounce was silent from two seconds onwards. A lead-only interval helps diagnose a mixed comparison but does not override a failed check. Changes in generated audio require investigation even when every exported control matches.
 

@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**54 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 403 await individual checks.
+**57 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 400 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -259,7 +259,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Cloud Chamber` · v163 · M2 | Pending |
 | `Darkness Beyond` · v166 · M2 | Pending |
 | `Distant Ocean Pad` · v166 · M2 | Pending |
-| `Ebb and Flow` · v166 · M3 | Pending |
+| `Ebb and Flow` · v166 · M3 | Match · Solo |
 | `Emerging From Ice` · v166 · M2 | Pending |
 | `False Identity` · v166 · M2 | Pending |
 | `Fathers` · v166 · M2 | Pending |
@@ -299,7 +299,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Sympathetic` · v166 · M2 | Pending |
 | `Tesla Waves` · v166 · M2 | Pending |
 | `The Cave` · v166 · M2 | Pending |
-| `The Retreat` · v166 · M3 | Pending |
+| `The Retreat` · v166 · M3 | Match · Solo |
 | `Those Insects` · v166 · M2 | Pending |
 | `Through the Void` · v166 · M3 | Pending |
 | `Vortex Distortion` · v166 · M2 | Pending |
@@ -404,7 +404,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Voice Of Sun` · v166 · M2 | Pending |
 | `Water Reflects Light` · v166 · M2 | Pending |
 | `Waves of Enlightenment` · v166 · M3 | Match · Solo |
-| `Weather Pipes` · v166 · M3 | Pending |
+| `Weather Pipes` · v166 · M3 | Match · Solo |
 | `Whispered Dreams` · v166 · M2 | Pending |
 
 ## Synth
