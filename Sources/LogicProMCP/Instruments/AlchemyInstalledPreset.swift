@@ -25,6 +25,8 @@ struct AlchemyInstalledPreset {
     // Keys are the installed file digests. Keep the source/media checks even
     // when the complete migrated sound is known.
     static let measuredSounds: [String: String] = [
+        "2ca6c12db2b3fb5a88c44ee8f08094693cf8c0eefdbe9f7a8c59bfb3cfb5b54d":
+            "0046a93ab427d3068fce5b588ab555ceaa725a0f0209721d15852bf0b683b18b",
         "0f10593307e441994596ca540a8db015b509e77fb2d3e6d6d2d7c193ff4af276":
             "fa54af0fbb79493a8911c2974e1183d00dda3f629a16f421232b15cfe0f3145e",
         "2216602b6b0d9a3b16d90b757f75b905acb3073ac54640d690548f3427c54178":
@@ -130,6 +132,7 @@ struct AlchemyInstalledPreset {
     F1On F2On F1FxMix F2FxMix TuneCrs TuneFine MorLock MorTimeX MorTimeY MorPtchX MorPtchY
     F1Ver F2Ver SF1Ver SF2Ver SF3Ver F1Fat F2Fat SF1Fat SF2Fat SF3Fat DelF1Fat DelF2Fat
     MorAddX MorAddY MorSpecX MorSpecY MorFiltX MorFiltY S1MorOn S2MorOn S3MorOn S4MorOn
+    SSpE1On SSpEfT1 SSpE2On SSpEfT2 SSpEP1 SSpEP2 SSpEP3 SSpEP4 SSpEP5 SSpEP6 SSpEP7 SSpEP8
     SGrMode SAdMode SSpMode SGrRTim SGrRPan SGrTaps SGrSpac SF1On SF2On SF3On SF1Type SF2Type
     SF3Type SF1Res SF2Res SF3Res SF1Drv SF2Drv SF3Drv AhdSync LfoBiPol LfoSync
     ArpShuff ArpSustn ArpOct ArpKVel ArpSplit ArpLatch ArpCur ArpSync ArpTrig ArpQuant

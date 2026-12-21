@@ -681,6 +681,42 @@ If a slot is off, use `type_id` and `enabled_id` to choose a nonzero type from `
 
 **Which control changes the sound?** Start with the effect slot. The separate `legacy_shape_id` points to a stored selector. Changing the three legacy selectors left the [test audio](alchemy-qualification.md#additive-effect-slots) unchanged.
 
+### Edit two spectral effects
+
+**Lower your monitoring level first.** On Octave Strums, the two edits below raised the average level by about 23 dB. Try one slot at a time.
+
+Load Octave Strums and read `get_alchemy_state`. Check that source A and its spectral engine are enabled. Look for `source.a.spectral.effect.1.type` in the response. The [two spectral effects](https://support.apple.com/en-euro/guide/logicpro/lgsi2e657b8f/mac) belong to this source, separately from the effects rack.
+
+Send this `changes` object to `edit_alchemy_patch` for slot 1.
+
+```json
+{
+  "source.a.spectral.effect.1.type": 1,
+  "source.a.spectral.effect.1.enabled": true,
+  "source.a.spectral.effect.1.parameter.1": 0.85,
+  "source.a.spectral.effect.1.parameter.2": 0.32,
+  "source.a.spectral.effect.1.parameter.3": 0.74,
+  "source.a.spectral.effect.1.parameter.4": 0.26
+}
+```
+
+Use the returned instrument reference and snapshot for slot 2.
+
+```json
+{
+  "source.a.spectral.effect.2.type": 1,
+  "source.a.spectral.effect.2.enabled": true,
+  "source.a.spectral.effect.2.parameter.1": 0.65,
+  "source.a.spectral.effect.2.parameter.2": 0.52,
+  "source.a.spectral.effect.2.parameter.3": 0.38,
+  "source.a.spectral.effect.2.parameter.4": 0.87
+}
+```
+
+To hear slot 2 alone, send `{"source.a.spectral.effect.1.enabled": false}`. Bypassing a slot keeps its four settings. Enable the slot before changing them or enable it in the same edit.
+
+The [Mac mini checks](alchemy-qualification.md#spectral-effect-slots) cover native type 1 on source A. The unused slots in the installed presets have type 0. Other effect types, named mappings and legacy three-slot layouts remain unverified. Keep the current analysis files and use the source IDs returned by your patch.
+
 ### Select additive and spectral shapes
 
 Read `get_alchemy_state` and check the source’s `choices`. On Mystic Stringed Pluck, source A has both engines enabled. This example sets additive amplitude to Fifths, pan to Brightness, pitch to Dbl-Odds and spectral amplitude to Fmt 2. Send the following `changes` object to `edit_alchemy_patch`.

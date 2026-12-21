@@ -18,6 +18,8 @@ extension AlchemyPatch {
         var result: [String: Field] = [:]
         var sourceID: String?
         let sequencerCount = activeSequencers(lines, sections)
+        let spectralFlags = sections.filter { $0.kind == "extensions" }.flatMap { $0.fields["LegacySpectralFX"] ?? [] }
+        let modernSpectral = spectralFlags.count == 1 && lines[spectralFlags[0]] == "LegacySpectralFX = 0"
         var zone = 0
         for section in sections {
             func add(_ id: String, _ key: String, _ kind: Kind = .normalized(4),
@@ -180,6 +182,9 @@ extension AlchemyPatch {
                 try optional(prefix + "granular.offset", "SGrStOf")
                 try optional(prefix + "spectral.enabled", "SSpOn", .toggle)
                 try optional(prefix + "spectral.mode", "SSpMode", .mode(["0", "1"]))
+                if modernSpectral {
+                    try bindSpectralEffects(lines, section, prefix: prefix, into: &result)
+                }
                 try optional(prefix + "spectral.key_tracking", "SSpKtrk", .toggle)
                 for (id, key) in [("level", "SSpVol"), ("amplitude", "SSpAmp"),
                                   ("high_pass", "SSpHp"), ("low_pass", "SSpLp")] {
@@ -443,7 +448,7 @@ extension AlchemyPatch {
                 if ["oscillator", "granular", "additive", "noise", "spectral"].contains(engine) {
                     let toggle = prefix + engine + ".enabled"
                     if id != toggle, fields[toggle]?.text != "1" { throw Failure.unavailable(id) }
-                    if engine == "additive", parts.count >= 6, parts[3] == "effect" {
+                    if (engine == "additive" || engine == "spectral"), parts.count >= 6, parts[3] == "effect" {
                         let base = parts.prefix(5).joined(separator: ".")
                         let active = fields[base + ".enabled"]?.text == "1"
                         let populated = (Int(fields[base + ".type"]?.text ?? "") ?? 0) > 0

@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 44 presets opened, saved, reopened and rendered in Logic. For 43 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 45 presets opened, saved, reopened and rendered in Logic. For 44 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -369,6 +369,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. |
+| **Octave Strums** · Guitars, v166 | 1,174 parameters and 29 routes matched. Both solos had identical PCM at −35.905 dBFS RMS with a 390 Hz peak. |
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
 | **Musical Box** · Keyboard, v166 | 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. |
 | **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. |
@@ -598,6 +599,22 @@ We measured the partials with a three-second Hann window starting 100 ms into th
 
 For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directory containing `Canonical118.acp` (initialized), `partialpitch118.acp` (three selector edits) and `fxpitch118.acp` (selectors reset and all three slot edits). Run `swift test --filter AlchemyAdditiveEffectsTests`.
 
+## Spectral effect slots
+
+All 1,824 source records from the 456 installed presets had both spectral effects switched off and both type indices at zero. We used [two separate edits](alchemy.md#edit-two-spectral-effects) to exercise the slots on Octave Strums. Only source A was active. It used six spectral zones and no additive engine.
+
+The Mac mini played three verified notes for each eight-second stereo bounce. We compared 1,174 parameters, 29 routes, sample identities and the two slots on every source. Independent Logic exports confirmed each switch, type and set of four values. After reopening the two-slot edit and reconnecting, the full sound fingerprint matched.
+
+- **Factory sound.** Both bounces had identical PCM at −35.905 dBFS RMS. The dominant peak was 390 Hz.
+- **First slot.** Type 1 with the first four settings measured −25.755 dBFS RMS at 260 Hz.
+- **Both slots.** With the second slot also set to type 1, the first and reopened bounces measured −13.325 and −13.236 dBFS RMS. The peak moved from 240 to 250 Hz. The centroid moved from 1,690.518 to 1,658.624 Hz. The comparison passed with different PCM.
+
+**Bypass and restore.** Slot 2 alone measured −34.231 dBFS RMS at 260 Hz. Bypassing both recovered the exact factory PCM while retaining both sets of parameters. Re-enabling both restored the edited fingerprint and passed the comparison at −13.232 dBFS RMS and 250 Hz.
+
+**Limits.** These checks establish the effect of the two groups of controls. They do not identify the menu name of type 1 or isolate the sound of each parameter. Earlier on Mystic Stringed Pluck, the edit survived export but its audio difference was close to the variation between unchanged renders. Muting its additive layer gave a peak of −68.751 dBFS. Conductor flagged that bounce as near-silent and it remains excluded from passing audio evidence.
+
+**Reproduce the checks.** Set `CONDUCTOR_ALCHEMY_STRUMS` to the folder with `strumbase118.acp` and `strumdry118.acp` from the original and reopened preset. Set `CONDUCTOR_ALCHEMY_STRUM_SLOTS` to the same folder with `strumone118.acp`, `strumboth118.acp`, `strumback118.acp` and `strumtwo118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to the folder with `stringed118.acp`. Run `swift test --filter AlchemySpectralEffectsTests`. Changing any of the 48 slot values on the factory export must fail the standalone control comparison.
+
 ## Partial shape checks
 
 **Source isolation.** We loaded Mystic Stringed Pluck in a disposable project and muted source B to hear A alone. The [four shape edits](alchemy.md#select-additive-and-spectral-shapes) survived saving, reopening and reconnecting. The independent export differed from the original in those four settings and the source B switch. All 1,102 parameters, routes, sample identities and the paired EQ value matched the expected state.
@@ -673,9 +690,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,429 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,477 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 393 had a direct parameter for every occurrence, 31 varied by occurrence and 212 had no direct binding. **158 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 31 varied by occurrence and 200 had no direct binding. **146 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include group triggers and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
 The other 54 keys without direct bindings include ten metadata keys, fourteen structural keys and three file references. The remaining 27 have specific roles.
 
@@ -684,7 +701,7 @@ The other 54 keys without direct bindings include ten metadata keys, fourteen st
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,708 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,092 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 
