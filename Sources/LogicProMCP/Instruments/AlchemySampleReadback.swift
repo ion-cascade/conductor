@@ -30,6 +30,7 @@ enum AlchemySampleReadback {
         let patch: AlchemyPatch
         let sampleDigest: String?
         let sourceDigests: [String: String]
+        let additiveExports: [String: String]
         let spectralIdentities: [String: SpectralIdentity]
         // Validated original WAV and managed analysis, in source order.
         // Keep these separate from the freshly exported paths.
@@ -52,12 +53,13 @@ enum AlchemySampleReadback {
         }
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
-                         spectralIdentities: [String: SpectralIdentity] = [:],
+                         spectralIdentities: [String: SpectralIdentity] = [:], additiveExports: [String: String] = [:],
                          namedCompanions: Set<String> = [], packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
             self.spectralPayloads = spectralPayloads
             self.namedCompanions = namedCompanions
             self.packagedInputs = packagedInputs
             self.spectralIdentities = spectralIdentities
+            self.additiveExports = additiveExports
             self.deferred = deferred
             func digest(_ bytes: Data) -> String {
                 SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
@@ -185,6 +187,7 @@ enum AlchemySampleReadback {
                 else { throw Failure.layout }
             }
             var pending = [String: AlchemyAnalysis]()
+            var additiveExports = [String: String]()
             var spectralIdentities = [String: SpectralIdentity]()
             var deferred = [AlchemyAnalysis]()
             var namedCompanions = Set<String>()
@@ -352,15 +355,23 @@ enum AlchemySampleReadback {
                                 payloads[key] = AlchemyLibrary.digest(verified.payload)
                                 spectralIdentities[key] = .init(packaged: prior.digest, fresh: verified.digest)
                                 deferred.append(verified)
-                            } else {
-                                do { try verified.verify(using: decoder) }
-                                catch Failure.path {
-                                    guard !spectral else { throw Failure.path }
-                                    let recovered = try consolidated(source, key: key, spectral: false,
-                                                                     combined: combined, formant: formant, observed: verified)
-                                    verified = recovered.analysis
-                                    resolved[resolved.count - 1] = recovered.original.path
+                            } else if !spectral, verified.predecessor == nil,
+                                      let packaged = try namedAdditive(source, key: key, formant: formant) {
+                                // Logic re-encodes a named import on reopen. An unrelated
+                                // publication of the new bytes cannot replace this project's
+                                // original or bypass its PCM and coefficient checks.
+                                let recovered = try consolidated(source, key: key, spectral: false,
+                                                                 combined: false, formant: formant, observed: verified,
+                                                                 additiveBytes: packaged)
+                                if verified.digest != recovered.analysis.digest {
+                                    additiveExports[key] = verified.digest
                                 }
+                                verified = recovered.analysis
+                                resolved[resolved.count - 1] = recovered.original.path
+                            } else {
+                                guard spectral || !AlchemySampleReadback.isProjectSample(source, project: project)
+                                else { throw Failure.path }
+                                try verified.verify(using: decoder)
                             }
                         }
                         resolved.append(verified.url.path)
@@ -425,7 +436,8 @@ enum AlchemySampleReadback {
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,
-                               spectralIdentities: spectralIdentities, namedCompanions: namedCompanions,
+                               spectralIdentities: spectralIdentities, additiveExports: additiveExports,
+                               namedCompanions: namedCompanions,
                                packagedInputs: inputs, spectralPayloads: payloads)
         }
 
@@ -446,7 +458,8 @@ enum AlchemySampleReadback {
         // On reopen Logic rewrites the embedded WAV path and re-encodes
         // the analysis. Bind the package to an already published original.
         // A read never creates, replaces or repairs a managed asset.
-        private func consolidated(_ copy: URL, key: String, spectral: Bool, combined: Bool, formant: Bool, observed: AlchemyAnalysis)
+        private func consolidated(_ copy: URL, key: String, spectral: Bool, combined: Bool, formant: Bool, observed: AlchemyAnalysis,
+                                  additiveBytes: Data? = nil)
             throws -> (original: URL, analysis: AlchemyAnalysis) {
             let packagedWAV = AlchemySampleReadback.isProjectSample(copy, project: project)
             guard let project, project.isFileURL, project.host?.isEmpty != false,
@@ -460,7 +473,8 @@ enum AlchemySampleReadback {
             if spectral {
                 bytes = try decoder.analysisBytes(media.appendingPathComponent("#init" + suffix))
             } else {
-                bytes = try additiveCompanion(in: media, suffix: suffix)
+                guard let additiveBytes else { throw Failure.path }
+                bytes = additiveBytes
             }
             guard bytes.starts(with: [65, 65, 90, 20]),
                   let path = String(bytes: bytes.dropFirst(4).prefix(Int(PATH_MAX)).prefix(while: { $0 != 0 }),
@@ -490,10 +504,16 @@ enum AlchemySampleReadback {
         // Logic can keep an external WAV while packaging the analysis
         // under the last preset name. Never infer the preset prefix or
         // choose between competing source/filename matches.
-        private func additiveCompanion(in media: URL, suffix: String) throws -> Data {
+        private func namedAdditive(_ source: URL, key: String, formant: Bool) throws -> Data? {
+            guard let project, project.isFileURL, project.host?.isEmpty != false,
+                  project.pathExtension.lowercased() == "logicx" else { return nil }
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            let suffix = key.uppercased() + "0000-" + source.deletingPathExtension().lastPathComponent
+                + AlchemyAnalysis.suffix(spectral: false, combined: false, formant: formant)
             let path = AlchemySampleReadback.physicalPath(media)
             let flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC
             let fd = open(path, flags)
+            if fd < 0 && errno == ENOENT { return nil }
             guard fd >= 0 else { throw Failure.path }
             guard let directory = fdopendir(fd) else { close(fd); throw Failure.path }
             defer { closedir(directory) }
@@ -520,8 +540,7 @@ enum AlchemySampleReadback {
                 else { throw Failure.layout }
                 candidate = name
             }
-            guard let candidate else { throw Failure.path }
-            let bytes = try decoder.analysisBytes(media.appendingPathComponent(candidate, isDirectory: false))
+            let bytes = try candidate.map { try decoder.analysisBytes(media.appendingPathComponent($0, isDirectory: false)) }
             let renewed = open(path, flags)
             guard renewed >= 0 else { throw Failure.identity }
             defer { close(renewed) }

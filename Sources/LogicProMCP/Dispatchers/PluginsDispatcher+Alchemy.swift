@@ -108,6 +108,7 @@ private enum AlchemySession {
         let snapshot: String
         let sampleDigest: String?
         let projectPair: AlchemySampleReadback.ProjectPair?
+        let additiveExports: [String: String]
         let spectralIdentities: [String: AlchemySampleReadback.SpectralIdentity]
     }
     static var current: Binding?
@@ -175,6 +176,7 @@ extension PluginsDispatcher {
         }
         var previousPair: AlchemySampleReadback.ProjectPair?
         var issuedDigest: String?
+        var issuedAdditive = [String: String]()
         var issuedIdentities = [String: AlchemySampleReadback.SpectralIdentity]()
         if request.writing {
             guard let current = AlchemySession.current, current.project == project, current.track == track,
@@ -183,6 +185,7 @@ extension PluginsDispatcher {
             }
             previousPair = current.projectPair
             issuedDigest = current.sampleDigest
+            issuedAdditive = current.additiveExports
             issuedIdentities = current.spectralIdentities
             guard current.snapshot == args["expected_snapshot"] else {
                 return refuse(.staleSnapshot, "Use the snapshot from the latest Alchemy read.")
@@ -225,7 +228,7 @@ extension PluginsDispatcher {
             let initial = try await native.readback()
             let before = initial.patch
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
-                issuedIdentities != initial.spectralIdentities) {
+                issuedIdentities != initial.spectralIdentities || issuedAdditive != initial.additiveExports) {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
             }
             let projectURL = URL(string: slot.physical.document)
@@ -256,6 +259,7 @@ extension PluginsDispatcher {
             var expected = before
             var observation = before
             var observedDigest = initial.sampleDigest
+            var observedAdditive = initial.additiveExports
             var observedIdentities = initial.spectralIdentities
             var sourceDigests = initial.sourceDigests
             var expectedSamples = AlchemySampleExpectation(initial)
@@ -449,6 +453,7 @@ extension PluginsDispatcher {
                 let after = try await native.readback(publishingAnalysisFor: publications)
                 observation = after.patch
                 observedDigest = after.sampleDigest
+                observedAdditive = after.additiveExports
                 observedIdentities = after.spectralIdentities
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
@@ -518,6 +523,7 @@ extension PluginsDispatcher {
                     }
                 } else if layerEdit {
                     guard observation.snapshot == expected.snapshot,
+                          initial.additiveExports == after.additiveExports,
                           initial.spectralIdentities == after.spectralIdentities else {
                         throw AlchemyNative.Failure.unavailable("layer_readback_changed")
                     }
@@ -574,11 +580,12 @@ extension PluginsDispatcher {
                 AlchemySession.current = .init(project: project, track: track, instrument: id, slot: slot.group,
                                                snapshot: observation.snapshot, sampleDigest: observedDigest,
                                                projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
-                                               spectralIdentities: observedIdentities)
+                                               additiveExports: observedAdditive, spectralIdentities: observedIdentities)
             }
             var result = observation.report()
             let switched = before.snapshot == observation.snapshot ? nil : analysisLayer
             result.merge(observation.layeredRenderEvidence(afterEnabling: switched)) { _, current in current }
+            if !observedAdditive.isEmpty { result["additive_reencoded_sha256_by_source"] = observedAdditive }
             if !observedIdentities.isEmpty {
                 result["spectral_analysis_by_source"] = observedIdentities.mapValues(\.report)
                 if observedIdentities.count == 1, let identity = observedIdentities.values.first {

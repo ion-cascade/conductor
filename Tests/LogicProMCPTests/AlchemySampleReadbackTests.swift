@@ -811,10 +811,25 @@ extension AlchemySampleReadbackTests {
             #expect(recovered.patch.snapshot == before.patch.snapshot)
             #expect(recovered.sourceDigests == before.sourceDigests)
             #expect(!fm.fileExists(atPath: analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(fresh) + ".aaz").path))
+            // Another project may already have published the re-encoded
+            // export. Its presence must not change this project's identity.
+            let unrelated = analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(fresh) + ".aaz")
+            try fresh.write(to: unrelated)
+            let cached = try read()
+            #expect(cached.patch.snapshot == before.patch.snapshot)
+            #expect(cached.sourceDigests == before.sourceDigests)
+            #expect(cached.additiveExports == ["a": AlchemyLibrary.digest(fresh)])
+            #expect(cached.additiveExports == recovered.additiveExports)
+            #expect(before.additiveExports.isEmpty)
+            try fm.removeItem(at: managed)
+            #expect(throws: Readback.Failure.self) { try read() }
+            try bytes.write(to: managed)
             var changed = fresh
             changed[changed.count - 1] ^= 1
             try changed.write(to: zone)
+            try changed.write(to: analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(changed) + ".aaz"))
             #expect(throws: Readback.Failure.mismatch) { try read() }
+            try fresh.write(to: zone)
             let duplicate = media.appendingPathComponent("OtherA0000-Tone-AF.aaz")
             try bytes.write(to: duplicate)
             #expect(throws: Readback.Failure.layout) { try read() }
