@@ -75,6 +75,17 @@ struct Logic13ArrangeKeyboardScope: @unchecked Sendable {
                 app, kAXFocusedUIElementAttribute as String, runtime: runtime.ax) else { return false }
         let tracks = groups("Tracks", in: children)
         guard tracks.count == 1 else { return false }
+        // A track header can contain an editable combo box or a custom
+        // field. Before either Copy or Paste, recheck the exact witness
+        // after walking the tree, including the parentless lane path.
+        func stillFocused() -> Bool {
+            guard windowChildren() != nil,
+                  let current: AXUIElement = AXHelpers.getAttribute(
+                    app, kAXFocusedUIElementAttribute as String, runtime: runtime.ax),
+                  CFEqual(current, focused) else { return false }
+            return AccessibilityChannel.readLogicKeyboardFocus(of: current, runtime: runtime) == .notTextEditing
+        }
+
         // Logic 13.0.1 can focus a lane or a region on it after import.
         // Its AXParent is absent even though the Arrange group lists it.
         // Prove membership from the document down, then recheck focus.
@@ -101,17 +112,15 @@ struct Logic13ArrangeKeyboardScope: @unchecked Sendable {
                     focused, kAXTopLevelUIElementAttribute as String, runtime: runtime.ax),
                   CFEqual(owner, binding.window),
                   let active: Bool = AXHelpers.getAttribute(focused, kAXFocusedAttribute as String, runtime: runtime.ax),
-                  active, windowChildren() != nil,
-                  let current: AXUIElement = AXHelpers.getAttribute(
-                    app, kAXFocusedUIElementAttribute as String, runtime: runtime.ax),
-                  CFEqual(current, focused) else { return false }
-            return true
+                  active else { return false }
+            return stillFocused()
         }
         var element = focused
         for _ in 0..<12 {
-            if CFEqual(element, tracks[0]) { return true }
+            if CFEqual(element, tracks[0]) { return stillFocused() }
             guard let role = AXHelpers.getRole(element, runtime: runtime.ax),
-                  ![kAXTextFieldRole as String, kAXTextAreaRole as String, kAXWindowRole as String].contains(role),
+                  ![kAXTextFieldRole as String, kAXTextAreaRole as String,
+                    kAXComboBoxRole as String, kAXWindowRole as String].contains(role),
                   let parent: AXUIElement = AXHelpers.getAttribute(
                     element, kAXParentAttribute as String, runtime: runtime.ax),
                   !CFEqual(element, parent) else { return false }

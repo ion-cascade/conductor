@@ -18,6 +18,16 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Delivery](https://github.com/ion-cascade/conductor/issues/78)** — The candidate passed the focused Swift checks and GitHub bridge checks. Installation, final artifact checks and release approval are pending.
 
+## MIDI placement and keyboard focus
+
+Logic 13.0.1 sometimes gives keyboard focus to a lane with no accessible parent. In 1.17, the copy stopped at `arrange_focus_unverified`. Conductor now verifies the focused lane or region against the Tracks area of the bound document and checks focus again before Copy and Paste. A selected track alone is insufficient.
+
+On the Mac mini a single `record_sequence` request placed one region on the empty Alchemy destination. Before and after saving, reopening and reconnecting, the destination and import lane each contained exactly the two notes listed above on channel 1. The neighbouring region retained its three original notes. The destination played directly from the new region. Its solo bounces measured −34.018 and −34.032 dBFS RMS, both at 390 Hz.
+
+Only after comparing all three tracks did the test remove the retained import lane by fresh track reference. A final read confirmed both remaining regions and all five notes. If an import result is uncertain, inspect the tracks before trying again.
+
+The 56 focused Swift tests covered the keyboard and recording paths, including refusal for text, combo boxes, custom insertion points and a foreign document. Cancellation, deadlines and extra paste results were tested with simulated failures. The live checks above used the normal Logic workflow.
+
 ## Patch checks
 
 **Custom recall.** The test changed a partial effect and the depth of an existing filter cutoff route, saved the patch, initialized the instrument, loaded the saved patch, and reopened the project. All 746 controls matched. The three solo bounces had identical PCM samples. Their SHA-256 digest was `22ec0ca3d03aa35eaabb09faf0efcb07a12df2872080396c0fcf8e448b6120a5`.
