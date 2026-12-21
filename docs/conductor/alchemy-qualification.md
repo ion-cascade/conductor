@@ -227,7 +227,7 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 38 presets opened, saved, reopened and rendered in Logic. For 32 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 40 presets opened, saved, reopened and rendered in Logic. For 34 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
@@ -254,6 +254,12 @@ To repeat the comparison, export Brawler, Power Drone and Water Jug Smack Bass f
 **Warp and slice markers.** The 456 indexed files contain 9,962 zones. Of these, 1,199 have more than five markers. In six independent native exports, Logic moved the installed marker list to the slice table and selected four positions for the warp table. They mark the start, loop start, loop end and end. Aquaponics used indices 0, 2, 6 and 8. At The Ruins used 0, 26, 38 and 75.
 
 Conductor checks the marker counts, order, offsets, non-loop times and the link between the two tables. Logic can move loop endpoints onto adjacent sample frames. For presets without a measured sound fingerprint, the absolute times of those two points remain unverified. The two bundled settings already contain both tables.
+
+**Longest marker tables.** Sweet Bell and Pluck Me account for all 58 zones with 507 markers. The next longest list has 88. Both presets use the same zone files and key ranges. They expose 1,302 parameters each, with 13 different values and different routing. Each retained its own sound fingerprint, source digests, routes and MIDI notes after reopening and reconnecting.
+
+In both exports, Logic preserved all 507 times and offsets per zone and selected indices 0, 110, 305 and 506 for the warp table. Each export matched only its own revision among the 24 Keyboard entries. Conductor rejected the 46 other pairings. Moving the first zone’s loop end to 1.8 in both tables preserved their link and the media digests. Conductor rejected both altered copies.
+
+To check the two presets, export them from Logic as `sweetbell118.acp` and `pluckme118.acp`. Set `CONDUCTOR_ALCHEMY_KEYS` to that directory and run `swift test --filter alchemyKeyboardMarkerExports`.
 
 **Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. For each of the three exports, we changed each of the 45 voice settings and ten other controls one at a time. The control comparison alone caught all 165 changes with the source media unchanged. A separate test changed filter cutoff, which Logic can convert on load. The three sound fingerprints caught those changes.
 
@@ -297,6 +303,8 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. |
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
+| **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. |
+| **Sweet Bell** · Keyboard, v166 | 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
 | **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. |

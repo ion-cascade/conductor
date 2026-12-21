@@ -60,6 +60,7 @@ func alchemyInstalledMarkerInventory() throws {
     let entries = try library.catalog().filter { $0.origin != "user" }
     try #require(entries.count == AlchemyInstalledRevisions.byLocation.count)
     var total = 0, extended = 0
+    var longest = [String: Int]()
     for entry in entries {
         let file = try library.read(entry)
         let text = try #require(String(data: file.data, encoding: .utf8))
@@ -71,6 +72,10 @@ func alchemyInstalledMarkerInventory() throws {
                 try #require(zone.start > 0 && zone.start < zone.end && zone.end < zone.warp.times.count - 1)
                 total += 1
                 if zone.warp.times.count > 5 { extended += 1 }
+                if zone.warp.times.count > 88 {
+                    try #require(zone.warp.times.count == 507)
+                    longest[entry.name, default: 0] += 1
+                }
             } else {
                 try #require(!zone.slices.times.isEmpty)
             }
@@ -78,4 +83,5 @@ func alchemyInstalledMarkerInventory() throws {
     }
     #expect(total == 9962)
     #expect(extended == 1199)
+    #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
 }
