@@ -36,6 +36,37 @@ struct AlchemyPatchTests {
 
     private typealias Patch = AlchemyPatch
 
+    @Test func globalBendsRequireIndependentUnambiguousRanges() throws {
+        let rows = ["PerSrcVc = 0", "PbDownLk = 0", "PbUp = 2", "PbDown = -2"]
+        func patch(_ values: [String]) throws -> Patch {
+            let text = example().replacingOccurrences(of: "<master>", with: (["<master>"] + values).joined(separator: "\r\n"))
+            return try Patch(data: Data(text.utf8))
+        }
+        let up = "master.pitch_bend_up", down = "master.pitch_bend_down"
+        var edited = try patch(rows)
+        for n in [12, 5, 2] {
+            try edited.apply(changes: [up: n, down: -n])
+            let parsed = try Patch(data: edited.data)
+            #expect(parsed.fields[up]?.decoded as? Int == n)
+            #expect(parsed.fields[down]?.decoded as? Int == -n)
+        }
+        let original = edited.data
+        for bad in [0, 2.5, 24, -5] {
+            #expect(throws: Patch.Failure.self) { try edited.apply(changes: [up: bad]) }
+            #expect(throws: Patch.Failure.self) { try edited.apply(changes: [down: -bad]) }
+            #expect(edited.data == original)
+        }
+        for i in rows.indices {
+            var changed = rows
+            changed[i] = ["PerSrcVc = 1", "PbDownLk = 1", "PbUp = 24", "PbDown = -24"][i]
+            for values in [changed, rows + [rows[i]], rows.filter { $0 != rows[i] }] {
+                let unavailable = try patch(values)
+                #expect(unavailable.fields[up] == nil)
+                #expect(unavailable.fields[down] == nil)
+            }
+        }
+    }
+
     @Test func combinedPredecessorKeepsPeersAndRejectsAmbiguousFields() throws {
         var rows = example().components(separatedBy: "\r\n")
         let file = try #require(rows.firstIndex(of: "SFile = "))

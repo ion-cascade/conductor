@@ -269,13 +269,29 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,202 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,204 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 282 had a direct parameter for every occurrence, 27 varied by occurrence and 327 had no direct binding. Ten of those 327 are metadata, seven are structural counts and three are file references. **307 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include pitch bend settings, performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 284 had a direct parameter for every occurrence, 27 varied by occurrence and 325 had no direct binding. Ten of those 325 are metadata, seven are structural counts and three are file references. **305 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include per-source pitch bend settings, performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,509 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,525 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
+
+## Pitch bend
+
+On the Mac mini, Logic Pro 13.0.1 played one sustained A3 on an initialized Alchemy track. The wheel moved fully up after two seconds, fully down after four and back to centre after six. A test-only MIDI generator supplied the wheel events. The unmodified candidate handled the Alchemy edits, readback and bounces.
+
+Every bounce started and ended the bend sequence at 220 Hz.
+
+| Range | Up | Down |
+| --- | ---: | ---: |
+| +2 / −2 | 246.9 Hz | 196 Hz |
+| +12 / −5 | 440 Hz | 164.8 Hz |
+| +5 / −12 | 293.7 Hz | 110 Hz |
+
+Each row covers two eight-second solo bounces at 48 kHz and 24 bits, one before closing the project and one after reopening and reconnecting. We measured both channels over 900 ms at each position, with a tolerance of 0.5 Hz. The audio files differed slightly in level.
+
+Only the two [pitch bend ranges](alchemy.md#set-the-pitch-bend-range) changed among 757 parameters. The patch fingerprint, routing and MIDI note matched after reopening for each setting. This check covers global ranges with the link off. Linked ranges, individual sources and other intervals remain open.
 
 ## Native controls and analysis
 

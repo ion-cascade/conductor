@@ -292,9 +292,9 @@ master,NmViPho3,0,8,Review
 master,NmViPho4,0,8,Review
 master,NmVoices,8,0,Direct
 master,Pan,8,0,Direct
-master,PbDown,0,8,Review
+master,PbDown,8,0,Direct
 master,PbDownLk,0,8,Review
-master,PbUp,0,8,Review
+master,PbUp,8,0,Direct
 master,PerSrcVc,0,8,Review
 master,PlayMode,8,0,Direct
 master,PortMode,8,0,Direct

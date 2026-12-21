@@ -78,6 +78,21 @@ For example, this `changes` object edits four existing steps. First check that t
 }
 ```
 
+### Set the pitch bend range
+
+In the development build, check for both bend controls in `choices`. To make a full upward bend raise the note by an octave and a full downward bend lower it by five semitones, pass this object as `changes` to `edit_alchemy_patch`.
+
+```json
+{
+  "master.pitch_bend_up": 12,
+  "master.pitch_bend_down": -5
+}
+```
+
+The upward choices are 2, 5 and 12 semitones. The downward choices are −2, −5 and −12. These settings affect incoming pitch bend messages. They leave the MIDI events unchanged.
+
+Both controls require global voice settings and independent bend ranges. If either value falls outside the tested choices, Conductor omits both controls. See the [pitch bend checks](alchemy-qualification.md#pitch-bend).
+
 ### Match Logic’s control names
 
 Use the IDs returned for the current patch. These labels appear in Logic’s **Controls** view.

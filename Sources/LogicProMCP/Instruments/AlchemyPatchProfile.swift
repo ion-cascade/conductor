@@ -191,6 +191,18 @@ extension AlchemyPatch {
                 try optional("master.play_mode", "PlayMode", .index([0, 1, 2]))
                 try optional("master.portamento_mode", "PortMode", .index([0, 1]))
                 try optional("master.voices", "NmVoices", .index(Array(1...16)))
+                // Independent signed ranges only on the measured global voice layout.
+                func single(_ key: String) -> String? {
+                    guard let rows = section.fields[key], rows.count == 1 else { return nil }
+                    return lines[rows[0]]
+                }
+                if single("PerSrcVc") == "PerSrcVc = 0", single("PbDownLk") == "PbDownLk = 0",
+                   let up = single("PbUp"), let down = single("PbDown"),
+                   [2, 5, 12].contains(where: { up == "PbUp = \($0)" }),
+                   [2, 5, 12].contains(where: { down == "PbDown = -\($0)" }) {
+                    try add("master.pitch_bend_up", "PbUp", .index([2, 5, 12]))
+                    try add("master.pitch_bend_down", "PbDown", .index([-12, -5, -2]))
+                }
                 try add("master.volume", "Volume")
                 try add("master.amplitude", "Amp", route: true)
                 try add("master.pan", "Pan", route: true)
