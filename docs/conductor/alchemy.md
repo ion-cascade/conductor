@@ -276,6 +276,21 @@ Use the IDs returned for the current patch. These labels appear in Logic’s **C
 
 Enable the noise source before changing its tuning. For example, use `{"source.a.noise.enabled": true, "source.a.noise.tune": 0.5625}` as the changes object. The normalized tuning value corresponds to 5625 on Logic’s 0–10000 slider scale. Check the returned `choices` for the available additive effect types in each slot.
 
+### Change a source send
+
+Read `source.a.send_destination` before editing. This integer selects a pair of [Send destinations in Logic](https://support.apple.com/en-ie/guide/logicpro/lgsi2cec5611/10.7/mac/11.0). The separate `filter_mix` control blends between the two endpoints. Use the letter of an enabled source, from `a` through `d`.
+
+For example, to recall the first alternate pair at its right endpoint on source A, use these `changes` with `edit_alchemy_patch`.
+
+```json
+{
+  "source.a.send_destination": 1,
+  "source.a.filter_mix": 1
+}
+```
+
+The selector accepts integers 0 through 8. These are native patch values. Keep the original value to restore it. The numbers in the filter table below belong to a different menu. See the [source send checks](alchemy-source-sends.md) for the measured sounds and the remaining mapping work.
+
 ### Route a filter to an effects rack
 
 Use `filter.1.effects_destination` or `filter.2.effects_destination` on an enabled main filter. Use the menu index for [Logic’s filter destination](https://support.apple.com/guide/logicpro/lgsi7131ceac/mac). The rack number in an effect ID starts at 1.

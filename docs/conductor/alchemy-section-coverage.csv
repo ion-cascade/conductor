@@ -466,7 +466,7 @@ source,GpName,13,19,Varies by occurrence
 source,GpNum,0,32,Structure
 source,GpPoly,13,19,Varies by occurrence
 source,GpTrig,13,19,Varies by occurrence
-source,SAEfxRot,0,32,Review
+source,SAEfxRot,8,24,Varies by occurrence
 source,SAdAmp,32,0,Direct
 source,SAdAmpS,32,0,Direct
 source,SAdDet,32,0,Direct
@@ -501,9 +501,9 @@ source,SAdShpe,32,0,Direct
 source,SAdSym,32,0,Direct
 source,SAdVol,32,0,Direct
 source,SAmp,32,0,Direct
-source,SBEfxRot,0,32,Review
-source,SCEfxRot,0,32,Review
-source,SDEfxRot,0,32,Review
+source,SBEfxRot,8,24,Varies by occurrence
+source,SCEfxRot,8,24,Varies by occurrence
+source,SDEfxRot,8,24,Varies by occurrence
 source,SF1Cut,32,0,Direct
 source,SF1Drv,32,0,Direct
 source,SF1Fat,32,0,Direct

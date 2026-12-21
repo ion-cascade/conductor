@@ -3,6 +3,19 @@ import Foundation
 extension AlchemyPatch {
     static let sourceIDs = ["a", "b", "c", "d"]
 
+    // Logic writes the four send selectors to every source and imports
+    // the last set. Bind only canonical copies, never guess a winner.
+    static func sendRows(_ lines: [String], _ sections: [Section], key: String) -> [Int]? {
+        let rows = sections.filter { $0.kind == "source" }.compactMap { section -> Int? in
+            guard let indices = section.fields[key], indices.count == 1 else { return nil }
+            return indices.first
+        }
+        guard rows.count == 4, let first = rows.first,
+              rows.allSatisfy({ lines[$0] == lines[first] }),
+              (0...8).contains(where: { lines[first] == "\(key) = \($0)" }) else { return nil }
+        return rows
+    }
+
     // Native grid indices observed separately for each axis. Grid
     // selection does not quantize the existing points.
     static let mapSnapX = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16, 17, 20, 25, 33, 34]
@@ -138,6 +151,10 @@ extension AlchemyPatch {
                 zone = 0
                 sourceID = sourceIDs[section.ordinal - 1]
                 let prefix = "source." + sourceIDs[section.ordinal - 1] + "."
+                let sendKey = "S" + sourceIDs[section.ordinal - 1].uppercased() + "EfxRot"
+                if sendRows(lines, sections, key: sendKey) != nil {
+                    try add(prefix + "send_destination", sendKey, .index(Array(0...8)))
+                }
                 let zones = sections[(position + 1)...].prefix { $0.kind == "zone" }
                 if let groups = SampleGroups(lines, section, zones: zones) {
                     try groups.bind(lines, prefix: prefix, into: &result)

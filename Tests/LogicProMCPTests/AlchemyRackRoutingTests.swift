@@ -47,12 +47,16 @@ func factoryRackDestinationsRejectSubstitutions() throws {
     let candidate = try AlchemyInstalledPreset(library.read(entries[0]), home: library.home)
     let original = try AlchemyPatch(data: Data(contentsOf: URL(fileURLWithPath: path)))
     try #require(candidate.matchesControls(in: original))
-    for key in ["F1EfxRot", "F2EfxRot", "EfxMastA", "EfxMastB", "EfxMastC", "EfxMastD"] {
-        var rows = original.lines
-        let index = try #require(rows.firstIndex { $0.hasPrefix(key + " = ") })
-        rows[index] = key + (key.hasPrefix("F") ? " = 1" : " = 0.7500")
-        let altered = try AlchemyPatch(data: Data(rows.joined(separator: original.newline).utf8))
-        #expect(!candidate.matchesControls(in: altered))
+    for key in ["F1EfxRot", "F2EfxRot", "EfxMastA", "EfxMastB", "EfxMastC", "EfxMastD",
+                "SAEfxRot", "SBEfxRot", "SCEfxRot", "SDEfxRot"] {
+        let indices = original.lines.indices.filter { original.lines[$0].hasPrefix(key + " = ") }
+        try #require(indices.count == (key.hasPrefix("S") ? 4 : 1))
+        for index in indices {
+            var rows = original.lines
+            rows[index] = key + (key.hasPrefix("EfxMast") ? " = 0.7500" : " = 1")
+            let altered = try AlchemyPatch(data: Data(rows.joined(separator: original.newline).utf8))
+            #expect(!candidate.matchesControls(in: altered))
+        }
     }
 }
 

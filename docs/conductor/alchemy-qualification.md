@@ -1054,9 +1054,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,512 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,516 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 414 had a direct parameter for every occurrence, 36 varied by occurrence and 186 had no direct binding. **90 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 414 had a direct parameter for every occurrence, 40 varied by occurrence and 182 had no direct binding. **86 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key. The [four source sends](alchemy-source-sends.md) each count once per patch. The other three occurrences are mirrored copies.
 
 The other 96 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 69 have specific roles.
 
@@ -1072,7 +1072,7 @@ The other 96 keys without direct bindings include ten general metadata keys, fou
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,225 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,257 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

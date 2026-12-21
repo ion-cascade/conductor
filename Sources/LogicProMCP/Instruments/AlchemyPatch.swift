@@ -273,6 +273,13 @@ struct AlchemyPatch: Sendable {
             try applyRoutes(routeEdits, to: &edits)
         }
         var candidate = lines
+        // Mirror selectors before variable-length route edits shift indices.
+        for (id, field) in edits where id.hasSuffix(".send_destination") {
+            guard let rows = Self.sendRows(lines, sections, key: field.key) else {
+                throw Failure.unavailable(id)
+            }
+            for row in rows { candidate[row] = "\(field.key) = \(field.text)" }
+        }
         if let voices = edits["master.voices"], let limit = Int(voices.text),
            voices.text != fields["master.voices"]?.text {
             try capVoiceCounts(limit, in: &candidate)
