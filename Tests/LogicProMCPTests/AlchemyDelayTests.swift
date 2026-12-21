@@ -103,13 +103,14 @@ func delaySetupInstalledInventory() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     try #require(entries.count == 456)
-    var presets = 0, instances = 0
+    var presets = 0, instances = 0, reverbs = 0
     for entry in entries {
         let data = try library.read(entry).data
         let lines = String(decoding: data, as: UTF8.self)
             .split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
         let count = lines.filter { $0.hasPrefix("DelSync = ") }.count
-        guard count > 0 else { continue }
+        let acousticCount = lines.filter { $0 == "EffectType = 11" }.count
+        guard count > 0 || acousticCount > 0 else { continue }
         let sections = try AlchemyPatch.indexedSections(lines)
         let section = try #require(sections.first { $0.kind == "effects" })
         var fields = [String: AlchemyPatch.Field]()
@@ -122,9 +123,19 @@ func delaySetupInstalledInventory() throws {
                 #expect(encoded == field.text)
             }
         }
+        for key in ["AcoQual", "AcoVar", "AcoSize"] {
+            let values = fields.filter { $0.key.hasSuffix(".type_11." + key) }
+            try #require(values.count == acousticCount, "Acoustic setup in \(entry.name), \(key)")
+            for (id, field) in values {
+                let encoded = try field.kind.encode(field.decoded, id: id)
+                #expect(encoded == field.text)
+            }
+        }
+        reverbs += acousticCount
         instances += count
-        presets += 1
+        if count > 0 { presets += 1 }
     }
     #expect(presets == 327)
     #expect(instances == 329)
+    #expect(reverbs == 351)
 }

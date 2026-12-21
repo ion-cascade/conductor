@@ -254,6 +254,22 @@ Choose an ID from `effect_presets` or `pattern_presets`. This example fills an e
 }
 ```
 
+### Edit Acoustic Reverb
+
+Choose a patch that already uses [Acoustic Reverb](https://support.apple.com/en-ca/guide/logicpro/lgsi01e3bbbf/mac). In `get_alchemy_state`, look for `AcoMix` and copy its rack and slot prefix. Check that the effect is enabled and its mix is audible. The example below uses rack 1, slot 1.
+
+Send these values in the `changes` object of `edit_alchemy_patch`.
+
+```json
+{
+  "effects.1.1.type_11.AcoQual": 0.355,
+  "effects.1.1.type_11.AcoVar": 0.045,
+  "effects.1.1.type_11.AcoSize": 0.235
+}
+```
+
+`AcoQual` sets processing quality, `AcoVar` changes the reverb colour and `AcoSize` sets the room size. Use numbers from 0 to 1 with up to three decimal places. Logic stores these as fixed settings, so they cannot be modulation destinations. Check the [reverb test results](alchemy-qualification.md#acoustic-reverb) before comparing bounces.
+
 ### Edit a stereo delay
 
 On an initialized patch, insert `Delay/Slapback.dly` in rack 1, slot 1 using the example above. Read the patch again. If you use a different slot, copy its exact parameter names from the result.

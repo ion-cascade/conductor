@@ -405,6 +405,10 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 **Kaleidoscope Skies remains open.** The first solo bounce peaked at 130 Hz. After reopening, three consecutive renders peaked at 260, 390 and 530 Hz without another project change. After a second reopen they peaked at 130 and 400 Hz. MIDI, source identities, routing, the sound fingerprint and the two values for source A pan matched. The level ranged from −39.257 to −30.554 dBFS RMS. Variation also occurred within one session. Its cause remains unconfirmed.
 
+**Kaleidoscope Skies control test.** Two consecutive factory renders peaked at 260 and 750 Hz without reopening. We changed only `lfo.6.waveform` from `Basic/Random Glide` to `Basic/Sine`. This LFO modulates filter 2 cutoff. Independent exports confirmed the edit before and after reopening. All 1,137 parameters, the source A pan pair and the routes matched across the reconnect.
+
+The edited renders peaked at 4,170 and 530 Hz before reopening and 130 and 270 Hz afterwards. Restoring Random Glide recovered the factory sound fingerprint and produced a 760 Hz peak. Changing LFO 6 alone did not stabilize the audio. We kept the original comparison limits.
+
 **Mystic Stringed Pluck remains open.** The original pair measured −45.607 and −44.599 dBFS RMS. Both peaked at 260 Hz, but the 1.008 dB difference exceeded the limit. Two further renders in the same session peaked at 260 and 450 Hz. The sound fingerprint, MIDI, routing, media and EQ pair matched after reopening.
 
 In a disposable copy, we changed only `source.b.granular.random_time` from 0.275 to 0. All other 985 parameters and the EQ pair stayed unchanged. Two renders before reopening and two afterwards measured −43.946 to −43.947 dBFS RMS. All four peaked at 260 Hz. Restoring 0.275 recovered the original sound fingerprint and produced a −45.088 dBFS RMS bounce peaking at 450 Hz. Random grain timing appears to contribute to the variation. This experiment changes the sound, so the original failure still counts.
@@ -544,6 +548,22 @@ The left channel was 7.2 dB louder than the right between 0.5 and 0.6 seconds in
 
 **Validation.** Swift tests changed the last of 80 pattern records while preserving the first and all unused patterns. They rejected missing rows, unequal lengths, invalid values and attempts to resize the hidden seven-step record. Tests covered one and 128 steps in memory. The live tests covered 16 to four and 16 to three.
 
+## Acoustic Reverb
+
+Of the 456 installed factory presets, 351 contained an Acoustic Reverb. Each used effect type 11 with 17 automatable parameters followed by three fixed settings. All 1,053 fixed values decoded and re-encoded to their original text. The factory comparison now includes all three in file order.
+
+We placed the Acoustic Reverb block from Aquatic Resonator in rack 1, slot 1 of a fixed-phase test sound. We kept the mix at 0.485 and played the same three MIDI notes before each eight-second stereo bounce. Each edit changed one of the 899 parameters and preserved the four routes.
+
+We applied the edits in order. For each step we subtracted the previous bounce at its original level and measured the RMS difference in each channel.
+
+- **Quality** went from 1 to 0.355. The difference measured −38.179 dBFS on the left and −36.687 on the right.
+- **Variation** went from 0.775 to 0.045. The difference measured −37.723 dBFS on the left and −37.497 on the right.
+- **Size** went from 1 to 0.235. The difference measured −37.728 dBFS on the left and −36.160 on the right.
+
+After saving, reopening and reconnecting, all 899 settings and four routes matched. Independent Logic exports confirmed the three values. The edited and reopened bounces matched sample for sample at 48 kHz and 24 bits. The PCM SHA-256 began with `97266b40bb21`. Resetting all three settings recovered the original PCM exactly (`8792d59ec20b`).
+
+**Reproduce the checks.** Set `CONDUCTOR_ALCHEMY_ACOUSTIC` to the directory holding the fixed-phase input `roomfixture118.acp` and Logic exports `roomedit118.acp` and `roomback118.acp`. Set `CONDUCTOR_ALCHEMY_FACTORY_STEPS` for the Aquatic Resonator and Kaleidoscope Skies exports (`resonator118.acp` and `skies118.acp`). Run `swift test --filter acousticSetup`. The factory test changes each setting separately and checks that the altered patch fails even without a complete sound fingerprint.
+
 ## Delay setup
 
 The Mac mini inventory found 329 delay instances in 327 of 456 installed browser presets. All six setup values per instance decoded and encoded back to their original text. The factory comparison also checks both filter versions. This inventory covers the installed files. The two live checks below used the same six bindings before we expanded the filter choices to include the remaining indices in the inventory.
@@ -653,9 +673,9 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,426 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,429 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 390 had a direct parameter for every occurrence, 31 varied by occurrence and 215 had no direct binding. **161 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 393 had a direct parameter for every occurrence, 31 varied by occurrence and 212 had no direct binding. **158 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
 The other 54 keys without direct bindings include ten metadata keys, fourteen structural keys and three file references. The remaining 27 have specific roles.
 
@@ -664,7 +684,7 @@ The other 54 keys without direct bindings include ten metadata keys, fourteen st
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,705 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,708 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

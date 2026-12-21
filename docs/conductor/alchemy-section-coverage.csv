@@ -81,10 +81,10 @@ effects,AcoGtRel,1,0,Direct
 effects,AcoHold,1,0,Direct
 effects,AcoMix,1,0,Direct
 effects,AcoPreDe,1,0,Direct
-effects,AcoQual,0,1,Review
-effects,AcoSize,0,1,Review
+effects,AcoQual,1,0,Direct
+effects,AcoSize,1,0,Direct
 effects,AcoTime,1,0,Direct
-effects,AcoVar,0,1,Review
+effects,AcoVar,1,0,Direct
 effects,AcoWidth,1,0,Direct
 effects,AutomatableParams,0,10,Structure
 effects,DelCross,4,0,Direct

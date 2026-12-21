@@ -44,10 +44,33 @@ extension AlchemyPatch {
                       fields[id] == nil else { throw Failure.unsupportedLayout("effect_key") }
                 fields[id] = try Field(lines, index: row, key: name, kind: .normalized(4), modulatable: true)
             }
+            if type == 11, controls == 17, lines[rows[start + 5]] == "NonAutomatableParams = 3" {
+                let block = rows[(start + 6)..<end]
+                try bindAcousticSetup(lines, rows: block, prefix: prefix + "type_11.", into: &fields)
+            }
             if type == 1, controls == 13, lines[rows[start + 5]] == "NonAutomatableParams = 10" {
                 let block = rows[(start + 6)..<end]
                 try bindDelaySetup(lines, rows: block, prefix: prefix + "type_1.", into: &fields)
             }
+        }
+    }
+
+    private static func bindAcousticSetup(_ lines: [String], rows: ArraySlice<Int>, prefix: String,
+                                          into fields: inout [String: Field]) throws {
+        let controls = ["AcoHold", "AcoPreDe", "AcoWidth", "AcoGtAm", "AcoGtAt", "AcoGtRel", "AcoTime",
+                        "AcoDiffu", "AcoEqLoF", "AcoEqLoG", "AcoEqHiF", "AcoEqHiG", "AcoMix",
+                        "AcoDmpLF", "AcoDmpLA", "AcoDmpHF", "AcoDmpHA"]
+        let setup = ["AcoQual", "AcoVar", "AcoSize"]
+        let keys = controls + setup
+        guard rows.count >= keys.count,
+              zip(rows, keys).allSatisfy({ lines[$0].hasPrefix($1 + " = ") }),
+              !rows.dropFirst(keys.count).contains(where: { lines[$0].hasPrefix("Aco") })
+        else { throw Failure.unsupportedLayout("acoustic_setup") }
+        for (row, key) in zip(rows.dropFirst(controls.count), setup) {
+            let raw = String(lines[row].dropFirst(key.count + 3))
+            guard raw.range(of: #"^(0\.[0-9]{3}|1\.000)$"#, options: .regularExpression) != nil
+            else { throw Failure.unsupportedLayout(key) }
+            fields[prefix + key] = try Field(lines, index: row, key: key, kind: .normalized(3), modulatable: false)
         }
     }
 
