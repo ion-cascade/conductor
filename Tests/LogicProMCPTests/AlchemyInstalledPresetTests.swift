@@ -67,6 +67,47 @@ func installedAlchemyGuitarMigration() throws {
     }
 }
 
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"] != nil))
+func installedAlchemyPlaybackMap() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"])
+    let directory = URL(fileURLWithPath: path, isDirectory: true)
+    let library = AlchemyLibrary()
+    let installed = try library.catalog().filter { $0.origin == "factory" }
+    var alteredMaps = 0
+    for (name, leaf) in references {
+        let entries = installed.filter { $0.name == name }
+        try #require(entries.count == 1)
+        let candidate = try AlchemyInstalledPreset(library.read(entries[0]), home: library.home)
+        let url = directory.appendingPathComponent(leaf + ".acp")
+        let original = try AlchemyPatch(data: Data(contentsOf: url))
+        try #require(candidate.matchesControls(in: original))
+        // Exercise a later zone, keeping even the empty file rows
+        // unchanged. Compare before the full fingerprint check.
+        let mapKeys = AlchemyFactoryMap.group + AlchemyFactoryMap.zone.dropFirst()
+        let baseline = try #require(AlchemyFactoryMap(original.lines, installed: false))
+        for key in mapKeys {
+            var lines = original.lines
+            let rows = lines.indices.filter { lines[$0].hasPrefix(key + " = ") }
+            try #require(rows.count >= 2)
+            let row = rows[1]
+            let value = String(lines[row].dropFirst(key.count + 3))
+            let changed: String
+            if key == "GpName" { changed = value + " alternate" }
+            else if value.contains(".") { changed = value == "0.250" ? "0.500" : "0.250" }
+            else { changed = value == "0" ? "1" : "0" }
+            lines[row] = key + " = " + changed
+            let altered = try #require(AlchemyFactoryMap(lines, installed: false))
+            try #require(altered != baseline)
+            let patch = try AlchemyPatch(data: Data(lines.joined(separator: original.newline).utf8))
+            try #require(patch.samplePaths == original.samplePaths)
+            try #require(!candidate.matchesControls(in: patch))
+            alteredMaps += 1
+        }
+    }
+    #expect(alteredMaps == 26 * references.count)
+    print("Alchemy altered playback settings", alteredMaps)
+}
+
 /// Opt-in host audit. Save each reference through Logic's Save A Copy As in
 /// an isolated fixture directory. No factory settings are checked into Git.
 /// This checks substitutions against those exports, not 458 native loads.

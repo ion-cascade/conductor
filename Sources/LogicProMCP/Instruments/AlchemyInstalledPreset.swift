@@ -7,6 +7,7 @@ import Foundation
 struct AlchemyInstalledPreset {
     private typealias Failure = AlchemyLibrary.Failure
     private let controls: [String: [String]]
+    private let playback: AlchemyFactoryMap
     private let paths: [String]
     private let media: [String: Data]
     private let expectedSound: String?
@@ -111,6 +112,8 @@ struct AlchemyInstalledPreset {
         self.preset = preset
         expectedSound = Self.measuredSounds[hash]
         let lines = text.split(whereSeparator: { $0.isNewline }).map(String.init)
+        guard let playback = AlchemyFactoryMap(lines, installed: true) else { throw Failure.invalidPreset }
+        self.playback = playback
         var expected = Self.collect(lines)
         // Logic 13.0.1 converts the second filter resonance in this v163
         // revision of Beyond Overdrive Lead. Require both the observed
@@ -157,7 +160,7 @@ struct AlchemyInstalledPreset {
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         var observed = Self.collect(patch.lines)
         if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
-        return observed == controls
+        return observed == controls && AlchemyFactoryMap(patch.lines, installed: false) == playback
     }
 
     func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {
