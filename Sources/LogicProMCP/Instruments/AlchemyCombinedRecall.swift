@@ -14,6 +14,7 @@ extension AlchemyPatch {
         let first: FirstImport?
         let source: String
         let sample: AlchemyLibrary.Sample
+        let formant: Bool
         let importedSnapshot: String
         let steps: [LayerStep]
     }
@@ -149,16 +150,17 @@ extension AlchemyPatch {
                   first.sample.data.count <= AlchemyLibrary.maximumSampleBytes - second.data.count
             else { throw Failure.unsupportedLayout("combined_pair_predecessor") }
             return CombinedRecipe(first: .init(source: first.source, sample: first.sample, patch: previous),
-                                  source: owners[1], sample: second, importedSnapshot: imported.snapshot, steps: steps)
+                                  source: owners[1], sample: second, formant: true, importedSnapshot: imported.snapshot, steps: steps)
         }
         guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }
         let sample = try library.sample(path: path)
         let (imported, steps) = try combinedLayers(source: source)
         let baseline = try imported.combinedPredecessor(source: source)
         guard baseline.isInitialized,
-              imported.verifiesAdditiveImport(from: baseline, source: source, sample: sample, project: project, combined: true)
+              let formant = imported.fields["source.\(source).formant.analysis.enabled"]?.decoded as? Bool,
+              imported.verifiesAdditiveImport(from: baseline, source: source, sample: sample, project: project, combined: true, formant: formant)
         else { throw Failure.unsupportedLayout("combined_recipe") }
-        return CombinedRecipe(first: nil, source: source, sample: sample, importedSnapshot: imported.snapshot, steps: steps)
+        return CombinedRecipe(first: nil, source: source, sample: sample, formant: formant, importedSnapshot: imported.snapshot, steps: steps)
     }
 
     func combinedPredecessor(source: String) throws -> Self {

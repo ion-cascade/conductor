@@ -72,7 +72,7 @@ struct AlchemyRequest {
             guard let source = strings["source"], ["a", "b", "c", "d"].contains(source),
                   let mode = strings["mode"], ["granular", "sampler", "additive", "spectral", "additive_spectral"].contains(mode) else { return nil }
             if let raw = params["formant_analysis"] {
-                guard case .bool(let enabled) = raw, ["additive", "spectral"].contains(mode) else { return nil }
+                guard case .bool(let enabled) = raw, ["additive", "spectral", "additive_spectral"].contains(mode) else { return nil }
                 formantAnalysis = enabled
             }
             if let raw = params["zones"] {
@@ -347,7 +347,7 @@ extension PluginsDispatcher {
                             combinedRecall = recipe
                             analyzing = recipe.source
                             sample = recipe.sample
-                            try await native.importAnalysis(input, source: recipe.source, mode: .combined)
+                            try await native.importAnalysis(input, source: recipe.source, mode: .combined, formant: recipe.formant ? nil : false)
                         }
                     } else {
                         try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
@@ -373,7 +373,8 @@ extension PluginsDispatcher {
                 extras["sample"] = sample.report
                 if mode == "additive" || mode == "spectral" || mode == "additive_spectral" {
                     guard initial.spectralIdentities.isEmpty,
-                          before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral") else {
+                          before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral",
+                                                 formant: request.formantAnalysis ?? true) else {
                         return refuse(.invalidParams, "Initialize first or choose a vacant source with the same analysis mode.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
@@ -477,7 +478,7 @@ extension PluginsDispatcher {
                           observation.verifiesAdditiveImport(from: importBase.patch, source: analyzing, sample: sample,
                                                             project: projectURL, spectral: args["mode"] == "spectral",
                                                             combined: combinedRecall != nil || args["mode"] == "additive_spectral",
-                                                            formant: request.formantAnalysis ?? true)
+                                                            formant: combinedRecall?.formant ?? request.formantAnalysis ?? true)
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
                     if let recipe = combinedRecall {
                         guard observation.snapshot == recipe.importedSnapshot, let preset else {

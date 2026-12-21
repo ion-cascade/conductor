@@ -70,6 +70,8 @@ struct AlchemyPatchAnalysisTests {
         var off = observed
         off[12] = "SFmtAOn = 0"
         #expect(restores(off, formant: false))
+        #expect(restores(off, combined: true, formant: false))
+        #expect(!restores(observed, combined: true, formant: false))
         #expect(!restores(off))
         #expect(!restores(observed, formant: false))
         off[12] = "SFmtAOn = 2"

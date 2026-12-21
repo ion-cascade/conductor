@@ -605,21 +605,23 @@ extension AlchemySampleReadbackTests {
         }
     }
 
-    @Test func spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis() throws {
+    @Test(arguments: [true, false]) func spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis(combined: Bool) throws {
         try fixture { home, _, exported, _ in
             let fm = FileManager.default
-            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-S.aaz")
+            let suffix = combined ? "-AS.aaz" : "-S.aaz"
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone" + suffix)
             var rows = try patch(source: "~/Music/Tone.wav", zone: zone.path).lines
-            for key in ["SSpOn", "SOn"] {
+            for key in ["SSpOn", "SOn"] + (combined ? ["SAdMode", "SAdOn"] : []) {
                 let i = try #require(rows.firstIndex(of: key + " = 0"))
                 rows[i] = key + " = 1"
             }
             let start = try #require(rows.firstIndex(of: "SSpOn = 1"))
             rows.insert("SFmtAOn = 0", at: start)
+            if combined { rows.insert("SSpMode = 1", at: start) }
             let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
             let project = home.appendingPathComponent("External.logicx", isDirectory: true)
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
-            let companion = media.appendingPathComponent("#initA0000-Tone-S.aaz")
+            let companion = media.appendingPathComponent("#initA0000-Tone" + suffix)
             try native.data.write(to: exported)
             try analysis().write(to: zone)
             let before = try Readback.observe(native, exportedAt: exported, home: home, project: project, publishingAnalysisFor: ["a"])
@@ -633,6 +635,12 @@ extension AlchemySampleReadbackTests {
             }
             try fm.createDirectory(at: media, withIntermediateDirectories: true)
             try analysis().write(to: companion)
+            try analysis().write(to: zone)
+            let exact = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(exact.spectralIdentities.isEmpty)
+            #expect(!exact.needsRetention)
+            #expect(exact.sampleDigest == before.sampleDigest)
+            try fresh.write(to: zone)
             let reopened = try Readback.observe(native, exportedAt: exported, home: home, project: project)
             #expect(reopened.needsRetention)
             #expect(reopened.spectralIdentities["a"]?.packaged == AlchemyLibrary.digest(analysis()))

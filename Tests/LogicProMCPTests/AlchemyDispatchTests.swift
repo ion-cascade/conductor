@@ -38,7 +38,7 @@ struct AlchemyDispatchTests {
             for enabled in [true, false] {
                 params["formant_analysis"] = .bool(enabled)
                 let request = AlchemyRequest("import_alchemy_audio", params)
-                if ["additive", "spectral"].contains(mode) {
+                if ["additive", "spectral", "additive_spectral"].contains(mode) {
                     #expect(request?.formantAnalysis == enabled)
                 } else { #expect(request == nil) }
             }

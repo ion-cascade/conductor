@@ -102,7 +102,25 @@ All four bounces peaked at 130 Hz.
 
 **Spectral.** The first reopen check refused an external WAV with its analysis inside the project. The corrected reader verified the original WAV path and the project’s `-S.aaz` file against the managed analysis. The fresh export had a different checksum. Conductor reports both and leaves prior analysis equivalence unverified. The bounces passed the [audio checks](#what-the-audio-checks-measure).
 
-These results cover disabled formant analysis on A. Combined analysis and starting a second import from a formant-off source remain outside this check. See [#75](https://github.com/ion-cascade/conductor/issues/75).
+### Combined analysis without formants
+
+The Mac mini imported one WAV on A with both engines enabled and formant analysis off. An early save refused the patch while the project, managed file and fresh export still matched. The reader now checks all three copies and the original WAV path before accepting that match.
+
+Saving the preset took 8.2 seconds. After reopening and reconnecting, all 764 settings and routes matched. The fresh analysis had a different checksum, reported separately from the original. Loading the saved preset into the initialized instrument took 48.8 seconds and restored the original analysis checksum and settings.
+
+All three eight-second bounces used the same verified MIDI and peaked at 130 Hz. The original and recalled sounds measured −20.032 dBFS RMS. The reopened sound measured −20.028 dBFS RMS. The PCM differed across renders.
+
+### Two additive layers without formants
+
+We imported separate WAVs on A and B with `formant_analysis` set to `false` each time. Adding B preserved A’s WAV, analysis checksum, routes and every setting outside B. All 773 settings and both source identities matched after reopening and reconnecting.
+
+- The paired bounces measured −16.830 and −16.989 dBFS RMS. Both peaked at 130 Hz.
+- Muting B after reopening reproduced the reopened A-only reference byte for byte. The two A-only renders made before reopening also matched each other exactly.
+- Enabling B restored the original 773 settings. The PCM matched the reopened pair byte for byte.
+
+On the first reconnect the QA process reported `instrument_accessibility` before reading the instrument. A second read in the same process also failed. Starting the updated QA binary against the same open project restored access. Restarting that same binary again preserved access and returned all 773 settings. The cause of the first refusal remains unconfirmed. No import was repeated.
+
+Paired combined analysis with formants off remains open in [#75](https://github.com/ion-cascade/conductor/issues/75).
 
 ### Switching from Spectral to Additive
 

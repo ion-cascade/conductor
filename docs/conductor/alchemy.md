@@ -251,21 +251,21 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 **Additive and spectral** analysis uses one WAV per source. Open one unlinked Alchemy editor. You can stay in Controls or use the graphical editor. Run a confirmed initialization, then send `import_alchemy_audio` with `source` set to `a`, `b`, `c` or `d` and `mode` set to `additive` or `spectral`.
 
-**Choose formant analysis.** For an additive or spectral WAV import, include `"formant_analysis": false` to analyse without formants or `"formant_analysis": true` to enable them. Conductor checks the exported setting and restores the previous import preference. If you omit the option, Import Mode Formant must already be on. Omit it for sampler, granular, zone maps and combined analysis.
+**Choose formant analysis.** For an additive, spectral or combined WAV import, include `"formant_analysis": false` to analyse without formants or `"formant_analysis": true` to enable them. Conductor checks the exported setting and restores the previous import preference. If you omit the option, Import Mode Formant must already be on. Omit it for sampler, granular and zone maps.
 
-The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysis) cover a single WAV on A with formants off. For additive layering, keep formants on. A source imported without them cannot yet serve as the starting point for another analysis. When spectral readback reports `prior_analysis_equivalence: unverified`, preserve the original WAV, project and analysis files. The fresh export has its own identity.
+The [Mac mini checks](alchemy-qualification.md#importing-without-formant-analysis) cover a single WAV on A in each analysis mode and [two additive layers](alchemy-qualification.md#two-additive-layers-without-formants) on A and B. For two additive layers without formants, include `"formant_analysis": false` in both imports. When spectral readback reports `prior_analysis_equivalence: unverified`, preserve the original WAV, project and analysis files. The fresh export has its own identity.
 
 **Layer additive sources.** Initialize once. Import a WAV into A with `mode` set to `additive`. Use the returned instrument reference and snapshot to import the second WAV into B with the same mode. Leave other patch settings unchanged until both imports finish. Conductor rejects an occupied source and verifies that adding B preserves A’s sample, analysis, settings and routing. Keep both WAVs and both analysis files. You can continue with C and D using the latest references after each import. The Mac mini tests covered A+B, then C and D in that order. Keep every original WAV and its managed analysis.
 
 **Hear one layer.** With the A+B patch active and the editor showing Manual, send `{"source.b.enabled": false}` as the only change in `edit_alchemy_patch`. Use the new reference and snapshot to switch B back on. Leave another additive source enabled. Restore both before saving the custom patch.
 
-**Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view.
+**Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view. For one combined source you can turn off formant analysis. Save the custom patch before closing the project. Recall from an initialized instance uses the saved analysis setting.
 
 ### Two combined sources in the development build
 
 Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier attempt to rebuild two sources through the Controls table. The current paired recall uses Logic’s native Load command. Creating a pair still uses the Controls table.
 
-**Create and save the pair.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import the second WAV on B with the same mode. Finish both imports before editing. Keep both original WAVs and their managed analyses. Save the Logic project. A preset saved before reopening uses the same-project workflow below. For a different project, save a new preset after reopening.
+**Create and save the pair.** Keep formant analysis on for both sources. Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import the second WAV on B with the same mode. Finish both imports before editing. Keep both original WAVs and their managed analyses. Save the Logic project. A preset saved before reopening uses the same-project workflow below. For a different project, save a new preset after reopening.
 
 **Move a variation to another project on the same Mac**
 
