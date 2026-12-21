@@ -79,6 +79,27 @@ class LoopChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'channel 1'):
             loops['point_difference'](self.baseline, moved)
 
+    def test_independent_sum_includes_preroll_and_last_frame(self):
+        peer = bytes(6) + self.tone * 2
+        tail = self.tone + bytes(12)
+        mix = bytearray(self.tone * 3)
+        mix[3] = 2
+        mix[-3] = 1
+        left, right = loops['measure_sum'](mix, tail, peer)
+        self.assertEqual(left['frames'], 0)
+        self.assertIsNone(left['first_frame'])
+        self.assertEqual(right, dict(first_frame=0, last_frame=2, frames=2, peak_counts=2,
+                                     peer_start_frame=1, tail_end_frame=0))
+
+    def test_separate_rejects_one_count_peer_change_and_silent_control(self):
+        files = dict.fromkeys(('ptbase', 'ptmove', 'tailbase', 'tailmove', 'peerbase',
+                               'peeredit', 'peeredit-back', 'sepreset'), bytes(len(self.baseline)))
+        with self.assertRaisesRegex(ValueError, 'Missing second-zone'):
+            loops['check_separate'](files.get)
+        files['peeredit-back'] = files['peerbase'][:-1] + bytes([1])
+        with self.assertRaisesRegex(ValueError, 'Isolated second zone'):
+            loops['check_separate'](files.get)
+
     def test_independent_files(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)

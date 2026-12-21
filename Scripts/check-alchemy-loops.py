@@ -111,7 +111,52 @@ def point_difference(base, moved):
     return result
 
 
-def check(folder, crossfades=False, points=False):
+def measure_sum(mix, tail, peer):
+    """Measure residuals across the entire print, including audio before note-on."""
+    result = []
+    for channel in (0, 1):
+        first, last, count, peak = None, None, 0, 0
+        peer_start, tail_end = None, None
+        for i in range(channel * 3, len(mix), STRIDE):
+            a, b, c = (int.from_bytes(x[i:i+3], 'little', signed=True) for x in (mix, tail, peer))
+            if c and peer_start is None:
+                peer_start = i // STRIDE
+            if b:
+                tail_end = i // STRIDE
+            error = abs(a - b - c)
+            if error:
+                if first is None:
+                    first = i // STRIDE
+                last = i // STRIDE
+                peak = max(peak, error)
+                count += 1
+        result.append(dict(first_frame=first, last_frame=last, frames=count, peak_counts=peak,
+                           peer_start_frame=peer_start, tail_end_frame=tail_end))
+    return result
+
+
+def check_separate(read):
+    base, moved = read('ptbase'), read('ptmove')
+    tail, edited = read('tailbase'), read('tailmove')
+    peer = read('peerbase')
+    if peer != read('peeredit') or peer != read('peeredit-back'):
+        raise ValueError('Isolated second zone changed')
+    if base != read('sepreset'):
+        raise ValueError('Isolation reset mismatch')
+    for channel in (0, 1):
+        for start in (4600, 6100):
+            if rms(peer, start, start + 600, channel) < 0.001:
+                raise ValueError(f'Missing second-zone note in channel {channel + 1}')
+    if any(peer[:4*RATE*STRIDE]) or any(tail[5*RATE*STRIDE:]) or any(edited[5*RATE*STRIDE:]):
+        raise ValueError('Unexpected audio from an excluded note')
+    return dict(peer_sha256=hashlib.sha256(peer).hexdigest(),
+                original_sum_residual=measure_sum(base, tail, peer),
+                edited_sum_residual=measure_sum(moved, edited, peer),
+                isolated_tail_changes=point_difference(tail, edited),
+                mixed_changes=point_difference(base, moved))
+
+
+def check(folder, crossfades=False, points=False, separate=False):
     seen = set()
 
     def read(name):
@@ -123,6 +168,8 @@ def check(folder, crossfades=False, points=False):
         seen.add(identity)
         return load(path)
 
+    if separate:
+        return check_separate(read)
     if points:
         baseline, moved = read('ptbase'), read('ptmove')
         if moved != read('ptmove-back') or baseline != read('ptreset'):
@@ -159,12 +206,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--separate', action='store_true', help='Check independently isolated zones and their sum')
     modes.add_argument('--points', action='store_true', help='Measure the eight loop point bounces')
     modes.add_argument('--crossfades', action='store_true', help='Check the six loop crossfade bounces')
     args = parser.parse_args()
     try:
-        result = check(args.folder, args.crossfades, args.points)
+        result = check(args.folder, args.crossfades, args.points, args.separate)
         print(json.dumps(result, indent=2))
+        if args.separate and any(channel['frames'] for key in ('original_sum_residual', 'edited_sum_residual')
+                                 for channel in result[key]):
+            parser.exit(1, 'Isolated zones do not sum exactly to both mixes\n')
         if args.points and not (result['original_isolation_passed'] and result['fade_isolation_passed']):
             parser.exit(1, 'Loop point audio differs after the second zone starts\n')
     except (ValueError, OSError, EOFError, wave.Error) as error:

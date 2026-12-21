@@ -395,9 +395,19 @@ Set `CONDUCTOR_ALCHEMY_GRAINS` to a directory containing the previous and fresh 
 
 **Precision and paths.** The first Swift check found that localized formatting lost precision in the saved endpoint. The revised encoder restored the exact original table. Copying the project also changed the stored source path and its fingerprint. The two project copies had matching controls, decoded media and baseline audio. We compared edits against the copy’s own fingerprint.
 
-**Crossfade and reset.** With release restored to 0.5 and a 100 ms loop crossfade enabled, the second zone matched exactly. The reopened audio matched the edited bounce. The reopened state matched on 900 parameters and four routes. Restoring the original endpoints and disabling the crossfade reproduced the baseline audio byte for byte. The live run used the editable point pair. The additional `loop_end_exclusive_seconds` report field was added afterwards and checked in Swift.
+**Crossfade and reset.** With release restored to 0.5 and a 100 ms loop crossfade enabled, the second zone matched exactly. The reopened audio matched the edited bounce. The reopened state matched on 900 parameters and four routes. Restoring the original endpoints and disabling the crossfade reproduced the baseline audio byte for byte. The live run used the editable point pair. The next live run reported a 1.5 second exclusive upper bound for each zone through `loop_end_exclusive_seconds`.
 
 **Reproduce the checks.** Set `CONDUCTOR_ALCHEMY_LOOP_PROJECT` to the original Fades project and `CONDUCTOR_ALCHEMY_POINTS_PROJECT` to the Points copy. Place Logic’s baseline, moved and crossfaded exports beside the copy as `ptbefore118.acp`, `ptmove118.acp` and `ptfade118.acp`. Run `swift test --filter alchemyLoopPoints`. For audio, put the eight stereo PCM24 bounces in one folder as `ptbase.wav`, `ptmove.wav`, `ptmove-back.wav`, `ptshort.wav`, `ptreference.wav`, `ptfade.wav`, `ptfade-back.wav` and `ptreset.wav`. Run `python3 Scripts/check-alchemy-loops.py --points FOLDER`. The recorded run exits 1 because the original release failed isolation.
+
+### Isolating the two zones
+
+**The second zone passed independently.** We kept the release at 0.5 and all three MIDI velocities at 80. Setting zone 1’s lower velocity limit to 81 excluded the first note. The two remaining notes matched byte for byte with the original loop, the edited loop and the reopened edit. Reset restored the complete baseline mix.
+
+**The first zone’s release changed.** Setting zone 2’s upper velocity limit to 79 excluded both later notes. The last nonzero frame moved from 213,699 to 218,342. The isolated second zone first produced a nonzero sample at frame 215,754. The edited tail overlapped that audio in both channels.
+
+**The edited sum failed exact comparison.** Adding the isolated PCM24 prints reproduced the original mix exactly. The edited mix differed from the sum on 2,199 frames per channel, all during the overlap. The largest difference was two counts. These results rule out a change to the isolated second zone on this fixture. They do not establish how Logic processes the overlapping voices.
+
+Run `python3 Scripts/check-alchemy-loops.py --separate FOLDER` with `ptbase.wav`, `ptmove.wav`, `tailbase.wav`, `tailmove.wav`, `peerbase.wav`, `peeredit.wav`, `peeredit-back.wav` and `sepreset.wav`. The command checks the isolated second zone and reset first, reports both sums and exits 1 for the edited sum.
 
 ## Sample loop crossfades
 
