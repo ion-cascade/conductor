@@ -34,6 +34,23 @@ class VoiceBounces(unittest.TestCase):
             with self.assertRaises(ValueError):
                 window(samples, (57, 69))
 
+    def test_initialized_control_requires_each_saw_note(self):
+        windows = list(voices['windows']('control'))
+        self.assertEqual(windows, [(14400, (48,)), (225600, (52,)), (297600, (55,))])
+        check = voices['check_saw_window']
+        for _, (note,) in windows:
+            hz = 440 * 2**((note - 69) / 12)
+            phases = [(n * hz / 48000 + 0.37) % 1 for n in range(voices['FRAMES'])]
+            saw = [0.1 * (2 * phase - 1) for phase in phases]
+            sine = [0.1 * math.sin(2 * math.pi * phase) for phase in phases]
+            self.assertGreater(check(saw, note), 0.8)
+            with self.assertRaises(ValueError):
+                check(saw, note + 1)
+            bleed = [x + 0.08 * math.sin(n * math.pi / 60) for n, x in enumerate(saw)]
+            for bad in (sine, bleed, saw[:-1], [0] * len(saw), [1] * len(saw)):
+                with self.assertRaises(ValueError):
+                    check(bad, note)
+
     def test_right_channel_is_independently_required(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'one-sided.wav'

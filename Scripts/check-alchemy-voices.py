@@ -46,8 +46,27 @@ def check_window(samples, notes):
     return round(sum(energy), 4)
 
 
+def check_saw_window(samples, note):
+    # Initialized Alchemy uses a random start phase. Compare spectral power
+    # for the three strongest saw partials independently in each channel.
+    if len(samples) != FRAMES:
+        raise ValueError('Incomplete audio window')
+    power = sum(x * x for x in samples) / FRAMES
+    if power < 1e-8 or any(abs(x) >= 0.99999 for x in samples):
+        raise ValueError('Silent or clipped window')
+    ratios = [tone_power(samples, note + 12 * math.log2(k)) / power for k in (1, 2, 3)]
+    # A saw has power proportional to 1/k². A sine alone, a second pitch
+    # or a large contribution from the neighbouring chord must fail.
+    if any(abs(part * k * k - 0.61) > 0.1 for k, part in enumerate(ratios, 1)):
+        raise ValueError(f'Expected saw on note {note}, partial power ratios {ratios}')
+    return round(sum(ratios), 4)
+
+
 def windows(mode):
-    if mode in ('newest', 'oldest'):
+    if mode == 'control':
+        for tenths, note in ((3, 48), (47, 52), (62, 55)):
+            yield tenths * RATE // 10, (note,)
+    elif mode in ('newest', 'oldest'):
         yield 38 * RATE // 10, tuple(range(48, 80))
         first = 49 if mode == 'newest' else 48
         yield 61 * RATE // 10, tuple(range(first, first + 32))
@@ -74,7 +93,10 @@ def check(path, mode):
                 samples = [int.from_bytes(data[i:i + 3], 'little', signed=True) / 8388608
                            for i in range(3 * channel, len(data), 6)]
                 try:
-                    scores.append(check_window(samples, notes))
+                    if mode == 'control':
+                        scores.append(check_saw_window(samples, notes[0]))
+                    else:
+                        scores.append(check_window(samples, notes))
                 except ValueError as error:
                     raise ValueError(f'{path}, {start / RATE}s, channel {channel + 1}, {error}') from error
         wav.setpos(RATE * 8 - 1)
@@ -85,7 +107,7 @@ def check(path, mode):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('poly', 'priority', 'newest', 'oldest'))
+    parser.add_argument('mode', choices=('poly', 'priority', 'newest', 'oldest', 'control'))
     parser.add_argument('before', type=Path)
     parser.add_argument('reopened', type=Path)
     args = parser.parse_args()

@@ -611,6 +611,26 @@ The final edit check moved master pan from 0.5 to 0.25. The first request to ret
 
 This test covered a normal restart. The original crash in a long-running Logic session and the separate Controls table crashes remain open.
 
+### Two-track restart check
+
+We used a disposable copy of the 33-note project. An initial run stopped when Logic reported that its selected audio interface was unavailable. The test bridge shut down before reconnecting. Logic offered built-in audio for that session. We acknowledged the notification without changing the saved audio preferences.
+
+In the repeat run the same private bridge stayed connected during a normal quit and relaunch. The test harness acknowledged the same notification. The first inspection after startup found the same saved project with a new project reference and two new track references. The project epoch advanced from 5 to 7.
+
+Both tracks retained their individual sound fingerprints, 864 parameters and four routes each. All 36 MIDI notes matched. In both channels the three-note solo retained the expected harmonics and the 33-note solo retained pitches 48 through 79 under the 32-voice limit. RMS levels changed by less than 0.002 dB per channel on both tracks. This comparison allows oscillator phase to vary.
+
+**Repeat the comparison.** Keep the two inspections taken immediately before quitting and after reopening. In each of two directories, save the following files from that side of the restart.
+
+- `session.json` contains the structured result of `inspect_session` with the tracks domain.
+- `oldest.json` and `oldest-midi.json` contain the native Alchemy and MIDI results for Conductor Control, the 33-note track. Use `control.json` and `control-midi.json` for Conductor Lead, the three-note comparison track. Read the MIDI and patch with the same project and track references.
+- `oldest.wav` and `control.wav` are individual solo bounces from bar 1 to bar 5 at 120 BPM, stereo 48 kHz PCM24.
+
+```sh
+python3 Scripts/check-alchemy-reconnect.py before after
+```
+
+The [checker](../../Scripts/check-alchemy-reconnect.py) verifies the two specific patch fingerprints, notes, routes, parameters and reference changes. It checks both channels of every solo for expected pitches and less than 1 dB of level change. Verify the Logic and bridge process identities separately. A normal relaunch cannot establish recovery from an unexpected crash.
+
 ## Pitch bend
 
 On the Mac mini, Logic Pro 13.0.1 played one sustained A3 on an initialized Alchemy track. The wheel moved fully up after two seconds, fully down after four and back to centre after six. A test-only MIDI generator supplied the wheel events. The unmodified candidate handled the Alchemy edits, readback and bounces.
