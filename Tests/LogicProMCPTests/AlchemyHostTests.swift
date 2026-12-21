@@ -15,6 +15,40 @@ struct AlchemyHostTests {
         #expect(LogicHostIdentity(pid: host.pid, seconds: host.seconds + 1, microseconds: host.microseconds).exited)
     }
 
+    @MainActor @Test(arguments: ["ready", "changed", "unobserved", "refused", "unconfirmed", "preference"])
+    func openRequiresConfirmedPressAndCurrentHost(scenario: String) throws {
+        let host = try #require(LogicHostIdentity.read(getpid()))
+        var checks = 0
+        var presses = 0
+        var readyChecks = 0
+        var owned = false
+        do {
+            let acknowledged = try AlchemyNative.pressOpen(identity: host, currentPID: {
+                checks += 1
+                if scenario == "unobserved" { return nil }
+                return scenario == "changed" && checks == 2 ? 0 : getpid()
+            }, ready: {
+                readyChecks += 1
+                return scenario != "refused"
+            }, press: {
+                presses += 1
+                return scenario == "ready"
+            })
+            try AlchemyNative.requireOpenEvidence(acknowledged: acknowledged, declinedPreference: scenario == "preference")
+            owned = true
+        } catch let failure as AlchemyNative.AcquisitionFailure {
+            #expect(scenario == "unconfirmed")
+            #expect(failure.reason == "editor_open_unconfirmed")
+            #expect(!failure.uiRestored)
+        } catch AlchemyNative.Failure.unavailable(let reason) {
+            #expect(["changed", "unobserved", "refused"].contains(scenario))
+            #expect(reason == "open_editor_authority")
+        }
+        #expect(readyChecks == (scenario == "unobserved" ? 0 : 1))
+        #expect(presses == (["ready", "unconfirmed", "preference"].contains(scenario) ? 1 : 0))
+        #expect(owned == (scenario == "ready" || scenario == "preference"))
+    }
+
     private var report: [String: Any] {
         ["state": "A", "success": true, "verified": true, "instrument_ref": "alc_new",
          "parameters": Dictionary(uniqueKeysWithValues: (1...3400).map { ("control.\($0)", $0) })]

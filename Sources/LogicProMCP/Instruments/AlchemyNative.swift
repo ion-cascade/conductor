@@ -34,6 +34,24 @@ final class AlchemyNative {
         openedEditor = opened
     }
 
+    // AX can fail after dispatch. A matching window appearing later is
+    // insufficient evidence that we opened it and may close it on failure.
+    static func pressOpen(identity: LogicHostIdentity, currentPID: () -> pid_t?,
+                          ready: () -> Bool, press: () -> Bool) throws -> Bool {
+        guard identity.matches(currentPID()), ready(), identity.matches(currentPID()),
+              OperationTraceContext.claimDeadlineEffect("alchemy_open_editor", rejectTaskCancellationWithoutContext: true)
+        else { throw Failure.unavailable("open_editor_authority") }
+        return press()
+    }
+
+    // Logic can return an AX failure while its newly presented preference
+    // alert is blocking Open. Only the verified No path corroborates it.
+    static func requireOpenEvidence(acknowledged: Bool, declinedPreference: Bool) throws {
+        guard acknowledged || declinedPreference else {
+            throw AcquisitionFailure(reason: "editor_open_unconfirmed", uiRestored: false)
+        }
+    }
+
     static func acquire(slot: AlchemySlot, identity: LogicHostIdentity, openEditor: Bool = false) async throws -> AlchemyNative {
         let runtime = slot.physical.runtime
         guard slot.name != "Alchemy" else { throw Failure.unavailable("instrument_name_ambiguous") }
@@ -69,15 +87,21 @@ final class AlchemyNative {
         guard Set(peers.map(\.owner)).count == peers.count, found.count <= 1 else { throw Failure.unavailable("other_editor_or_dialog") }
         guard !opened || openEditor else { throw Failure.unavailable("open_editor_required") }
         var pressedOpen = false
+        var attemptedOpen = false
         do {
             if opened {
-                guard identity.matches(runtime.logicProPID()), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
-                      AlchemyPeer.canOpen(peers, app: app, project: slot.physical.window, target: slot.name, ax: runtime.ax),
-                      OperationTraceContext.claimDeadlineEffect("alchemy_open_editor", rejectTaskCancellationWithoutContext: true) else {
-                    throw Failure.unavailable("open_editor_authority")
-                }
-                _ = AXHelpers.performAction(slot.openButton, kAXPressAction, runtime: runtime.ax)
-                pressedOpen = true
+                let acknowledged = try pressOpen(identity: identity, currentPID: { runtime.logicProPID() }, ready: {
+                    guard slot.isCurrent(), let activity = try? AXLogicProElements.observedTransportActivity(
+                        in: slot.physical.window, runtime: runtime, checking: {}
+                    ), !activity.isPlaying, !activity.isRecording else { return false }
+                    return AlchemyPeer.canOpen(peers, app: app, project: slot.physical.window,
+                                               target: slot.name, ax: runtime.ax)
+                        && ProjectScore.foreground(pid, runtime: runtime)
+                }, press: {
+                    attemptedOpen = true
+                    return AXHelpers.performAction(slot.openButton, kAXPressAction, runtime: runtime.ax)
+                })
+                pressedOpen = acknowledged
                 var declinedPreference = false
                 for _ in 0..<30 {
                     try Task.checkCancellation()
@@ -107,9 +131,16 @@ final class AlchemyNative {
                        }), let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: runtime.ax),
                        CFEqual(focused, alert), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
                        OperationTraceContext.claimDeadlineEffect("alchemy_keep_editor_preference", rejectTaskCancellationWithoutContext: true) {
+                        guard identity.matches(runtime.logicProPID()) else {
+                            throw Failure.unavailable("editor_acquisition_changed")
+                        }
+                        guard AXHelpers.performAction(button, kAXPressAction, runtime: runtime.ax) else {
+                            throw AcquisitionFailure(reason: "editor_preference_unconfirmed", uiRestored: false)
+                        }
                         declinedPreference = true
-                        _ = AXHelpers.performAction(button, kAXPressAction, runtime: runtime.ax)
                     }
+                    try requireOpenEvidence(acknowledged: acknowledged, declinedPreference: declinedPreference)
+                    pressedOpen = true
                     found = current.filter(candidate)
                     if found.count == 1 { break }
                     try await Task.sleep(for: .milliseconds(80))
@@ -144,6 +175,9 @@ final class AlchemyNative {
             // the editor is returned. Retire only the uniquely identified editor
             // created by this acquisition, under the original document guard.
             if identity.exited { throw AcquisitionFailure(reason: "logic_host_exited", uiRestored: false) }
+            if attemptedOpen && !pressedOpen {
+                throw AcquisitionFailure(reason: "editor_open_unconfirmed", uiRestored: false)
+            }
             if pressedOpen {
                 var restored = false
                 if let current: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax) {

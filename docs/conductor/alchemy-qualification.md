@@ -905,6 +905,8 @@ For the Mac test, keep the original WAV and managed analysis in place. Save a Lo
 
 **Before Open.** After checking the selected track, Conductor reads the current windows again. If another editor or dialog appeared, the project changed or a known peer disappeared, the request stops before pressing Open. Simulated windows covered a late editor, an unidentified window, a missing project, a missing or replaced peer and a duplicated peer. A help tag alongside the expected project and peer was accepted.
 
+**Open confirmation.** Conductor checks the transport again and verifies the Logic process before and after checking the selected track and windows. A failed accessibility press can still bring up Logic’s preference question. We observed that sequence on the Mac mini. Conductor can continue if it finds the newly presented, focused Controls preference alert with its suppression box unchecked and successfully selects No. A matching editor title alone cannot confirm a failed press. An unconfirmed Open stops without a second press or an attempt to close the window.
+
 **After a write.** Use [the final write to close the editor](alchemy.md#finish-and-check-the-result). This avoids another Save A Copy As operation just to close. Keep the editor open during a series of edits.
 
 **Live check.** With Logic running for over four hours on the Mac mini, we tested four separate final writes. Each began with a read that opened and retained the editor. Saving Dimension Vortex as a user patch, initializing, importing a 330 Hz WAV into sampler A and loading the saved patch each passed readback and closed that editor. Each write returned `editor_opened: false`, `editor_closed: true` and `editor_retained: false`. Window visibility changed intentionally.
@@ -912,6 +914,12 @@ For the Mac test, keep the original WAV and managed analysis in place. Save a Lo
 The sampler read returned 879 parameters and the original WAV digest. Recall recovered all 3,367 parameters, 40 routes, sample identities and the original sound fingerprint. The immediate and reopened solo PCM both matched the original factory bounce exactly. After reconnecting, the first inspection found both tracks. The temporary WAV and user preset were removed after verifying their hashes.
 
 This test finished at about four hours and 19 minutes of host uptime. The earlier abort occurred at about four hours and 50 minutes. The window check narrows the interval in which a second editor could appear. It does not establish the cause of the abort or resolve the separate Controls table failures.
+
+**Long-running Logic session.** The first build refused Open at 4 hours 51 minutes of uptime when Logic presented its preference question. No patch write was attempted. We selected No, read the existing editor without requesting Open and verified the original sound fingerprint before closing the editor.
+
+The corrected build opened the two-zone sampler editor twice in the same Logic process, at 4 hours 52 minutes and 4 hours 53 minutes. We enabled the 100 ms crossfade on the first zone and saved the project. After reopening and starting a fresh relay, all 969 parameters, four routes, sample digest and sound fingerprint matched. The reopened solo bounce matched all 384,000 stereo frames. Disabling the crossfade restored the original audio exactly. Each edit reused and closed its retained editor.
+
+This session exceeded the previous abort’s uptime. It used a different patch and did not scroll Controls. Both [crash investigations](https://github.com/ion-cascade/conductor/issues/80) remain open.
 
 ### Detecting a host exit
 
