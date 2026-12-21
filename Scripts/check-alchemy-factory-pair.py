@@ -65,6 +65,11 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
         ordered = '\n'.join(f'{key}={sources[key]}' for key in sorted(sources))
         require(first.get('sample_digest') == hashlib.sha256(ordered.encode()).hexdigest() == second.get('sample_digest'),
                 'Missing or changed sample digest')
+    # Earlier sessions predate this report. Never accept it on just one side.
+    if 'read_only_compatibility' in first or 'read_only_compatibility' in second:
+        flags = first.get('read_only_compatibility')
+        require(isinstance(flags, dict) and flags and same_json(flags, second.get('read_only_compatibility')),
+                'Missing or changed playback compatibility rows')
     for key in ('preset', 'routes', 'samples', 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
         require(key in first and key in second and same_json(first[key], second[key]),
                 'Reopened state differs in ' + key)
@@ -75,7 +80,25 @@ def expected_tracks(tracks):
                      [(0, 'Conductor Control'), (1, 'Conductor Lead')])
 
 
-def check_render(state, rows, wav):
+def check_render_status(run, artifact, near_silent):
+    if not near_silent:
+        require(run['status'] == 'completed' and run['success'] is True
+                and artifact['state'] == 'A' and artifact['verified'] is True, 'Unverified bounce')
+        return
+    evidence = artifact['evidence']
+    require(run['status'] == 'uncertain' and run['success'] is False
+            and run['terminal'] is True and run['safe_to_retry'] is False
+            and run['artifacts_uncertain'] == run['artifacts_total'] == 1
+            and run['artifacts_verified'] == run['artifacts_failed'] == 0
+            and artifact['state'] == 'B' and artifact['verified'] is False
+            and artifact['bounce_fired'] is True and artifact['write_attempted'] is True
+            and artifact['reason'] == 'artifact_unverified: near_silent_output'
+            and evidence['verification_status'] == 'fail'
+            and evidence['verification_reasons'] == ['near_silent_output'],
+            'Expected a terminal near-silent bounce failure')
+
+
+def check_render(state, rows, wav, *, near_silent=False):
     commands = [r['request']['params']['arguments']['command'] for r in rows
                 if r['request']['method'] == 'tools/call']
     require(len(rows) == 4 and rows[0]['request']['method'] == 'initialize'
@@ -95,9 +118,10 @@ def check_render(state, rows, wav):
             'Unexpected native MIDI')
     job, = run['projects']
     artifact, = job['artifacts']
-    require(run['status'] == 'completed' and run['success'] is True and job['identity_verified'] is True
+    check_render_status(run, artifact, near_silent)
+    require(job['identity_verified'] is True
             and job['observed_project_path'] == job['project_path'] == project['file_path']
-            and artifact['state'] == 'A' and artifact['verified'] is True and artifact['kind'] == 'bounce'
+            and artifact['kind'] == 'bounce'
             and artifact['observed_bounce_range'] == dict(start='1.1.1.1', end='5.1.1.1'),
             'Unverified project or bounce range')
     path = Path(artifact['path'])
@@ -219,6 +243,8 @@ def main():
                         help='Solo on, load, project cycle, ready, reopened read and solo off logs')
     parser.add_argument('--crossfade-loss', action='store_true',
                         help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
+    parser.add_argument('--near-silent', action='store_true',
+                        help='Audit two near-silent export failures. Always returns 1 for a confirmed pair.')
     args = parser.parse_args()
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
@@ -227,7 +253,8 @@ def main():
     if args.crossfade_loss:
         pins = coverage['crossfade_losses']()
     compare_state(first, second, revisions, pins, crossfade_loss=args.crossfade_loss)
-    (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav)
+    (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav,
+                                                      near_silent=args.near_silent)
                           for state, (_, log, wav) in zip(states, pairs)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
@@ -239,6 +266,8 @@ def main():
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     failures = differences(a, b)
+    if args.near_silent:
+        failures.append("near_silent_output")
     print(json.dumps(dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                           session_logs_checked=bool(args.session_logs),
                           first=a, reopened=b, failed_audio_checks=failures), indent=2))

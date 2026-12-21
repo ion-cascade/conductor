@@ -16,15 +16,15 @@ alchemypreset,Browse2,0,8,Browser metadata
 alchemypreset,Comments,0,8,Metadata
 alchemypreset,DataLoc,0,8,Review
 alchemypreset,GuiMode,0,8,Review
-alchemypreset,LegAdGai,0,8,Review
-alchemypreset,LegArpSu,0,8,Review
-alchemypreset,LegBtRed,0,8,Review
-alchemypreset,LegClip,0,8,Review
-alchemypreset,LegEfAmp,0,8,Review
-alchemypreset,LegGrFB,0,8,Review
-alchemypreset,LegPorta,0,8,Review
-alchemypreset,LegSpGai,0,8,Review
-alchemypreset,LegSpVol,0,8,Review
+alchemypreset,LegAdGai,0,8,Legacy playback flag
+alchemypreset,LegArpSu,0,8,Legacy playback flag
+alchemypreset,LegBtRed,0,8,Legacy playback flag
+alchemypreset,LegClip,0,8,Legacy playback flag
+alchemypreset,LegEfAmp,0,8,Legacy playback flag
+alchemypreset,LegGrFB,0,8,Legacy playback flag
+alchemypreset,LegPorta,0,8,Legacy playback flag
+alchemypreset,LegSpGai,0,8,Legacy playback flag
+alchemypreset,LegSpVol,0,8,Legacy playback flag
 alchemypreset,Name,0,8,Metadata
 alchemypreset,PresetId,0,8,Metadata
 alchemypreset,Product,0,8,Metadata
@@ -59,8 +59,8 @@ arp,ArpSync,40,0,Direct
 arp,ArpTCrs,8,0,Direct
 arp,ArpTFine,8,0,Direct
 arp,ArpTrig,40,0,Direct
-arp,LegArpKl,0,8,Review
-arp,LegV1Arp,0,8,Review
+arp,LegArpKl,0,8,Legacy playback flag
+arp,LegV1Arp,0,8,Legacy playback flag
 arp,Pan,18,0,Direct
 arp,Swing,18,0,Direct
 arp,Tie,18,0,Direct
@@ -275,8 +275,8 @@ filters,F2Res,8,0,Direct
 filters,F2Type,8,0,Direct
 filters,F2Ver,0,8,Filter version
 filters,FSerMix,8,0,Direct
-lfo,LegLfRGS,0,17,Review
-lfo,LegLfoRG,0,17,Review
+lfo,LegLfRGS,0,17,Legacy playback flag
+lfo,LegLfoRG,0,17,Legacy playback flag
 lfo,LfoAttck,17,0,Direct
 lfo,LfoBiPol,17,0,Direct
 lfo,LfoDelay,17,0,Direct
@@ -347,8 +347,8 @@ modulators,MsgNum,0,8,Structure
 modulators,SeqNum,0,8,Structure
 morph,EPXfade,8,0,Direct
 morph,LegLogN,0,8,Review
-morph,LegMorph,0,8,Review
-morph,LegPchMr,0,8,Review
+morph,LegMorph,0,8,Legacy playback flag
+morph,LegPchMr,0,8,Legacy playback flag
 morph,LegXfad,0,8,Review
 morph,MorAddX,8,0,Direct
 morph,MorAddY,8,0,Direct

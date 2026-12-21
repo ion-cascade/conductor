@@ -46,6 +46,8 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
         "Splashy Keys": "splash126",
         "Carrier Wave Goodbye": "carrier126",
         "Arcadia": "arc127",
+        "Amanda Ee-Aa Morph": "amanda128",
+        "Drifting Choir": "choir128",
         "Guitar Machine Chaos": "chaos127",
         "Molecular Vibration": "molecule127"
     ]

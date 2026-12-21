@@ -136,6 +136,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Drifting Choir** · Vocals, v162 — 1,723 parameters and 35 routes matched. Both solos had identical PCM at −80.930 dBFS RMS. Both peaked at 520 Hz. The comparison failed for near-silent output (both peaks −67.865 dBFS). <!-- audio Failed --> |
+| **Amanda Ee-Aa Morph** · Vocals, v162 — 2,002 parameters and 28 routes matched. Both solos had identical PCM at −36.495 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Arcadia](alchemy-qualification.md#reopened-presets)** · Vocals, v162 — 1,566 parameters and 38 routes matched. Solos measured −32.485 and −32.384 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Ah Breezes** · Vocals, v162 — 1071 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **[Crow Girls](alchemy-qualification.md#morph-preset-markers)** · Vocals, v166 — 1,455 parameters and 42 routes matched. Both solos had identical PCM at −50.027 dBFS RMS. <!-- audio Solo passed --> |

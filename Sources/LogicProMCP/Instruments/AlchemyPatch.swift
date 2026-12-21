@@ -185,6 +185,7 @@ struct AlchemyPatch: Sendable {
                 if case .loopPoints(let limit) = field.kind { return limit }
                 return nil
             },
+            "read_only_compatibility": AlchemyFactoryCompatibility(lines)?.report ?? [:],
             "read_only_pairs": readOnlyPairs,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },

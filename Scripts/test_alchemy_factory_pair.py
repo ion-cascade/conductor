@@ -57,6 +57,18 @@ class FactoryPair(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(*states('Drums', 'Metallic Percussion'), revisions, pins)
 
+    def test_compatibility_report_must_match_when_present(self):
+        compare = pair['compare_state']
+        flags = {'LegLfoRG': ['1', '0']}
+        first = dict(self.first, read_only_compatibility=flags)
+        second = dict(self.second, read_only_compatibility=flags)
+        compare(first, second, *self.references)
+        for a, b in [(first, self.second), (self.first, second),
+                     (first, dict(second, read_only_compatibility={'LegLfoRG': ['0', '1']})),
+                     (dict(first, read_only_compatibility={}), dict(second, read_only_compatibility={}))]:
+            with self.assertRaises(ValueError):
+                compare(a, b, *self.references)
+
     def test_matching_but_inconsistent_media(self):
         for edit in [dict(source_digests={}), dict(source_digests={'a': 'd'*64}), dict(sample_digest='e'*64)]:
             with self.assertRaises(ValueError):
@@ -97,6 +109,24 @@ class FactoryPair(unittest.TestCase):
         for low, high in [(-8388608, 10), (-10, 8388607), (-8388608, 8388607)]:
             with self.subTest(low=low, high=high), self.assertRaises(ValueError):
                 check(low, high)
+
+    def test_near_silent_is_a_separate_failure(self):
+        check = pair['check_render_status']
+        run = dict(status='uncertain', success=False, safe_to_retry=False, terminal=True,
+                   artifacts_total=1, artifacts_uncertain=1, artifacts_failed=0, artifacts_verified=0)
+        evidence = dict(verification_status='fail', verification_reasons=['near_silent_output'])
+        artifact = dict(state='B', verified=False, bounce_fired=True, write_attempted=True,
+                        reason='artifact_unverified: near_silent_output', evidence=evidence)
+        check(run, artifact, True)
+        with self.assertRaises(ValueError):
+            check(run, artifact, False)
+        for edit in [dict(safe_to_retry=True), dict(terminal=False), dict(artifacts_verified=1)]:
+            with self.assertRaises(ValueError):
+                check(dict(run, **edit), artifact, True)
+        for edit in [dict(verified=True), dict(reason='other'), dict(bounce_fired=False),
+                     dict(evidence=dict(evidence, verification_reasons=['near_silent_output', 'other']))]:
+            with self.assertRaises(ValueError):
+                check(run, dict(artifact, **edit), True)
 
     def test_audio_limits(self):
         compare = pair['differences']

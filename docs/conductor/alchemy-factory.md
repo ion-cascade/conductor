@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**77 of 458 presets matched after reopening.** 8 of those failed the audio comparison. 9 other presets lost a crossfade. 372 await individual checks.
+**79 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 370 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -443,7 +443,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | --- | --- |
 | `Ah Breezes` · v162 · M2 | Match · Solo |
 | `Alchemists Choir` · v166 · M2 | Pending |
-| `Amanda Ee-Aa Morph` · v162 · M2 | Pending |
+| `Amanda Ee-Aa Morph` · v162 · M2 | Match · Solo |
 | `Anastacia Phrase Morphs` · v166 · M3 | Match · Solo |
 | `Angelic Host` · v166 · M2 | Pending |
 | `Arcadia` · v162 · M2 | Match · Solo |
@@ -471,7 +471,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Chordal Vox` · v166 · M2 | Pending |
 | `Crow Girls` · v166 · M3 | Match · Solo |
 | `Disjointed` · v166 · M2 | Pending |
-| `Drifting Choir` · v162 · M2 | Pending |
+| `Drifting Choir` · v162 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Epilogue` · v166 · M2 | Pending |
 | `Female Choir` · v166 · M2 | Pending |
 | `Female Choir Morph` · v166 · M2 | Pending |

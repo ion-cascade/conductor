@@ -13,6 +13,7 @@ struct AlchemyInstalledPreset {
     private let morphSlices: [AlchemyMorphSlices?]?
     private let zoneRates: [Double?]
     private let markers: AlchemyFactoryMarkers
+    private let compatibility: AlchemyFactoryCompatibility
     private let performance: AlchemyFactoryPerformance
     private let playback: AlchemyFactoryMap
     private let paths: [String]
@@ -22,6 +23,7 @@ struct AlchemyInstalledPreset {
     private let expandsWarpLoops: Bool
     private let mixedWarpLoops: Bool
 
+    private static let powerDrone = "b9c27cb307215160be4c1bce7acbf7d3faa0df64e64bed6b4c11ac59bddbd8c8"
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
@@ -104,7 +106,7 @@ struct AlchemyInstalledPreset {
             "651c7301c66d8e0d0ae1bfd23f5122af6db3400a8243961296827be0b46b9cf4",
         "b93e274e9fd3e8530aa24d24589305f937ec05801be240b2a1af27dc1dd41a7a":
             "cf2f9c574b8cb768dfbf50c53b2fcffc8645e600832cd710d56e7968b973f290",
-        "b9c27cb307215160be4c1bce7acbf7d3faa0df64e64bed6b4c11ac59bddbd8c8":
+        powerDrone:
             "414bd3f31cfb84af8577d047bbfca92d141779ce83413d314b040845f4751ec3",
         "f64029d920ee812420b8a7c48c84b3f6c821c5a35f4853d6644cb348c44c2c32":
             "104886c45569515449a02406c10c3578fbf30ef224b45e71f61db2d34a60defe",
@@ -188,6 +190,10 @@ struct AlchemyInstalledPreset {
             "dbc9fa151cff7095e0b3cd0265c72abd2be98f152cba0b83325fe5386e972354",
         "d2ac9610bdfc27b03cc40548b4da8c7f7343d6977c89c308702ed336e703d1e5":
             "4e085f51e679142c427d9326dc24028b409d87cd8d870fd9309d10ce78f1017c",
+        "6a213b61f2cd8824858903ac453ce78d5a5f04d0d988ea6c20d92d2bd2d9097f":
+            "29f78ec301d9ef8376e837d38374c47c84365a7185fecbb71f94257531d1c2e4",
+        "a7ea7beda6c1ec8ba053ec4d17718cd61cd221e1227ff06e755e07bfe5772472":
+            "9398db334f0ca834f34ea3d9f3c160e94b5209f16ecd817cb843358562d2ba93",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -378,6 +384,17 @@ struct AlchemyInstalledPreset {
         self.playback = playback
         guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
         self.performance = performance
+        // Power Drone's installed additive gain flag is cleared on load.
+        // Change only the installed expectation, never the observed copy.
+        var compatibilityRows = lines
+        if hash == Self.powerDrone {
+            let indices = lines.indices.filter { lines[$0].hasPrefix("LegAdGai = ") }
+            guard expectedSound != nil, indices.count == 1, let i = indices.first,
+                  lines[i] == "LegAdGai = 1" else { throw Failure.invalidPreset }
+            compatibilityRows[i] = "LegAdGai = 0"
+        }
+        guard let compatibility = AlchemyFactoryCompatibility(compatibilityRows) else { throw Failure.invalidPreset }
+        self.compatibility = compatibility
         var expected = Self.collect(lines)
         // Logic 13.0.1 converts the second filter resonance for these
         // exact installed revisions. Require both the observed
@@ -526,6 +543,7 @@ struct AlchemyInstalledPreset {
               AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
               Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
+              AlchemyFactoryCompatibility(patch.lines) == compatibility,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
         if let morphSlices {
