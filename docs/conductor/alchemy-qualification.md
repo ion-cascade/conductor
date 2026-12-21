@@ -418,6 +418,14 @@ In Pebble Snare, Logic converted legacy values 164 and 243 in the next two zones
 
 **Check the exports.** Append `raw118.acp` and `rawback118.acp` to each stem for the initial and reopened Logic copies. Run `AlchemyCrossfadeRecallTests` with the same directory setting as the renamed copies above. For verified loads that subsequently lost the flag, pass `--crossfade-loss` to the [factory pair check](#reopened-presets). It requires the recorded revision, original sound fingerprint and exact flag change. The result still reports a native failure and returns exit code 1.
 
+#### Opening the editor
+
+**Opening and closing Alchemy alone reproduced the loss.** We used a disposable Streaming Strummer copy with master volume reduced from 0.565 to 0.5. The other 1,034 parameter values matched. We saved, reopened and reconnected, then changed track solo and saved with the editor closed. Both embedded settings with the test name still contained the enabled first crossfade.
+
+We opened and closed the Alchemy window without asking for a patch export. After restoring solo and saving, the first embedded setting had the flag off. The second retained it. A subsequent independent export confirmed it was off. This locates the change in the saved data. It does not establish the live engine state before the editor opened. We inspected the disposable project files read-only.
+
+**Loop length and mode.** We tested the original coincident endpoints and a one-second interval ending at the same position, each with loop mode 0 and 1. All four lost the flag. Only the flag changed among exposed parameters. The four bounces for the one-second interval matched sample for sample at −34.443 dBFS RMS, peaking at 100 Hz. The Sampler element was inactive. [Apple’s waveform editor guide](https://support.apple.com/guide/logicpro/zone-waveform-editor-lgsie916f66a/mac) describes when Loop XFade is audible and how coincident endpoints can represent a sustain point. Moving a marker changes the patch and is not a repair.
+
 ### Loop endpoints and long marker tables
 
 **Loop endpoints.** Logic can move a legacy loop onto sample frames. When a time changes, Conductor checks it against that zone’s decoded sample rate. The start can shift by at most one frame in either direction. The end can move forward by up to two frames. A changed endpoint between frames or without a decoded rate fails verification. Matching the warp and slice tables alone is insufficient.
@@ -683,6 +691,12 @@ Run `python3 Scripts/check-alchemy-loops.py --separate FOLDER` with `ptbase.wav`
 We used [Loop XFade](alchemy.md#crossfade-a-sample-loop) on zone 1 of the two-zone sampler below. With loop mode 1, the first edit enabled a 50 ms crossfade. The second changed only its duration to 100 ms. After each save, reopen and reconnect, all 898 parameters and four routes matched. Each edited stereo bounce matched its reopened PCM exactly. The second zone matched the original from 4.5 seconds onward. Disabling the crossfade restored the original sound fingerprint and all 384,000 stereo frames.
 
 The two durations first differed at frame 67,195 in both channels, about 1.400 seconds into the held note. The two enabled versions agreed throughout the first second. Enabling Loop XFade also changed playback before the loop. Phase changes in consecutive 100 ms windows from 0.1 to 1 second put the original near 219.989 Hz and both enabled versions near 220.000 Hz in each channel. That small pitch difference accumulated over the note. The exported CAF was byte-identical in all three cases. Switching the fade off recovered the original pitch. The cause inside Logic is unknown.
+
+**Changing mode with a fade enabled.** The old validator accepted incompatible modes in a second request even though it rejected the same settings together. With a 100 ms fade active in mode 1, the corrected build refused a mode 0 request before writing to either zone. A fresh read matched the original sound. Mode 2 retained the fade. Turning the fade off and selecting mode 0 together also worked.
+
+After each accepted transition we saved, reopened and reconnected. All 969 parameters, four routes, sample identities and the sound fingerprint matched the immediate result. Both stereo pairs matched sample for sample across reopening. The mode 2 audio matched the prior mode 1 recording with a 100 ms fade. The mode 0 audio matched the earlier one-shot recording. The two results differed from each other and both preserved the later notes in zone 2.
+
+To compare the independent exports, set `CONDUCTOR_ALCHEMY_LOOP_TRANSITIONS` to the Fades project path. Keep `looporiginal118.acp`, `t122modeback118.acp` and `t122offback118.acp` beside it and run `swift test --filter alchemyLoopTransitionsAfterReopening`.
 
 **Refusal.** A 600 ms request exceeded the loop length. Conductor refused the whole batch before writing, including the change to the second zone. A fresh native read matched the original.
 

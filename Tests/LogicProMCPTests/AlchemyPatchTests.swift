@@ -709,7 +709,7 @@ struct AlchemyPatchTests {
         }
     }
 
-    private func example() -> String {
+    func example() -> String {
         var rows = [
             "<alchemypreset>", "Version = 166", "Name = Example", "Product = Alchemy", "Author = Test",
             "<perform>", "_RemixX = 0.025", "_RemixY = 0.410",

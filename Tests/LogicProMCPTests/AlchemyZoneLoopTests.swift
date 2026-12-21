@@ -1,8 +1,8 @@
-#if DEBUG
 import Foundation
 import Testing
 @testable import LogicProMCP
 
+#if DEBUG
 /// Each setting is exported from Logic after saving and reopening. Resolve
 /// each export's own CAFs against the two WAVs in the project before comparing.
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_PROJECT"] != nil))
@@ -59,6 +59,20 @@ func alchemyLoopCrossfadeBounds() throws {
     try patch.apply(changes: [on: true, time: 0.05, mode: 2])
     #expect(patch.fields[other]?.decoded as? Bool == false)
     #expect(patch.fields[time]?.text == "0.050")
+    // Two successive writes must enforce the same final state as a batch.
+    for incompatible in [0, 3, 4, 5, 6] {
+        var proposed = patch
+        #expect(throws: AlchemyPatch.Failure.self) { try proposed.apply(changes: [mode: incompatible]) }
+        #expect(proposed.data == patch.data)
+        var disabled = patch
+        try disabled.apply(changes: [on: false, mode: incompatible])
+        #expect(disabled.fields[on]?.decoded as? Bool == false)
+        #expect(disabled.fields[mode]?.decoded as? Int == incompatible)
+        #expect(disabled.fields[time]?.text == "0.050")
+        #expect(disabled.fields[other]?.decoded as? Bool == false)
+    }
+    try patch.apply(changes: [mode: 1])
+    #expect(patch.fields[on]?.decoded as? Bool == true)
     try patch.apply(changes: [time: 0.1, mode: 1])
     try patch.apply(changes: [on: false])
     #expect(patch.data == data)
@@ -167,4 +181,63 @@ func alchemyLoopPointsAfterReopening() throws {
     try expected.apply(changes: [key: original, on: false])
     #expect(expected.data == base.patch.data)
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_TRANSITIONS"] != nil))
+func alchemyLoopTransitionsAfterReopening() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_LOOP_TRANSITIONS"])
+    let project = URL(fileURLWithPath: path, isDirectory: true)
+    func read(_ name: String) throws -> AlchemySampleReadback.Observation {
+        let url = project.deletingLastPathComponent().appendingPathComponent(name + ".acp")
+        let patch = try AlchemyPatch(data: Data(contentsOf: url))
+        return try AlchemySampleReadback.observe(patch, exportedAt: url, project: project)
+    }
+    let base = try read("looporiginal118")
+    try #require(base.sampleDigest != nil)
+    let flag = "source.a.zone.1.loop_crossfade"
+    let mode = "source.a.zone.1.loop_mode"
+    var expected = base.patch
+    try expected.apply(changes: [flag: true])
+    let changes: [(String, [String: Any])] = [
+        ("t122modeback118", [mode: 2]),
+        ("t122offback118", [flag: false, mode: 0])
+    ]
+    for (name, edit) in changes {
+        try expected.apply(changes: edit)
+        let actual = try read(name)
+        #expect(actual.patch.soundFingerprint == expected.soundFingerprint)
+        #expect(actual.sampleDigest == base.sampleDigest)
+        #expect(actual.sourceDigests == base.sourceDigests)
+        #expect(actual.patch.fields["source.a.zone.2.loop_mode"]?.decoded as? Int == 1)
+    }
+    try expected.apply(changes: [mode: 1])
+    #expect(expected.data == base.patch.data)
+}
 #endif
+
+extension AlchemyPatchTests {
+    @Test func recheckAnExistingFadeWhenChangingLoopMode() throws {
+        var rows = example().components(separatedBy: "\r\n")
+        let sample = try #require(rows.firstIndex(of: "ZnFile = "))
+        let enabled = try #require(rows.firstIndex(of: "SGrOn = 0"))
+        let engine = try #require(rows.firstIndex(of: "SGrMode = 0"))
+        rows[enabled] = "SGrOn = 1"
+        rows[engine] = "SGrMode = 1"
+        rows.replaceSubrange(sample...sample, with: [
+            "ZnFile = /tmp/loop.wav", "ZnLoopMd = 1", "ZnLoopXE = 0", "ZnLoopXF = 0.100",
+            "ZnLoKey = 0", "ZnHiKey = 127", "ZnLoVel = 0", "ZnHiVel = 127",
+            "ZnWarpMk = 4 1", "0 1 1.5 2", "0 0 0 0"
+        ])
+        let flag = "source.a.zone.1.loop_crossfade"
+        let mode = "source.a.zone.1.loop_mode"
+        var patch = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+        try patch.apply(changes: [flag: true])
+        let original = patch.data
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [mode: 0, "master.pan": 0.5]) }
+        #expect(patch.data == original)
+        try patch.apply(changes: [mode: 2])
+        #expect(patch.fields[flag]?.decoded as? Bool == true)
+        try patch.apply(changes: [mode: 0, flag: false])
+        #expect(patch.fields[flag]?.decoded as? Bool == false)
+        #expect(patch.fields[mode]?.decoded as? Int == 0)
+    }
+}

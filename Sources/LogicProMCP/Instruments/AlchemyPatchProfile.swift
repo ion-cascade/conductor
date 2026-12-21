@@ -491,7 +491,9 @@ extension AlchemyPatch {
                               let flag = fields[base + "loop_crossfade"] else { throw Failure.unavailable(id) }
                         if flag.text == "1" { try checkLoopFade(id: id, source: prefix, zone: base) }
                     }
-                    if parts[4] == "loop_crossfade" || parts[4] == "loop_crossfade_seconds" {
+                    // Recheck an existing fade when changing its loop mode in a later edit.
+                    let keepsFade = parts[4] == "loop_mode" && fields[base + "loop_crossfade"]?.text == "1"
+                    if keepsFade || parts[4] == "loop_crossfade" || parts[4] == "loop_crossfade_seconds" {
                         try checkLoopFade(id: id, source: prefix, zone: base)
                     }
                     for range in ["key", "velocity"] {

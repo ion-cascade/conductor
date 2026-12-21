@@ -6,6 +6,8 @@ Start with a short MIDI phrase on a disposable software instrument track. This g
 
 ## Read the selected sound
 
+**Before opening an existing sound**, check the [factory preset index](alchemy-factory.md). If its state is marked **Changed**, work on a project copy. Opening Alchemy after reopening the project can clear a stored loop crossfade, even without an edit or export. [See the editor check](alchemy-qualification.md#opening-the-editor).
+
 1. Save the project. Load **Alchemy** on one uniquely named track such as **Glass Lead**. The exact track name `Alchemy` is ambiguous. Select only that track and show its Inspector.
 2. Stop playback and recording. Keep Logic in front. Close other editors, menus and dialogs. If the Alchemy editor is already open, turn off **Link**.
 3. Call `logic_project.inspect_session` with `scope` set to `whole_project` and `domains` set to `["tracks"]`. Use the current `project_ref` and pass the selected row’s `track_ref` as `target_ref`.
@@ -617,6 +619,15 @@ To play a sample once, find the populated zone in `get_alchemy_state` and send t
 
 ```json
 {
+  "source.a.zone.1.loop_mode": 0
+}
+```
+
+If the zone already has Loop XFade enabled, keep mode 1 or 2. To switch an active sampler loop to one-shot playback, change both settings in the same edit.
+
+```json
+{
+  "source.a.zone.1.loop_crossfade": false,
   "source.a.zone.1.loop_mode": 0
 }
 ```
