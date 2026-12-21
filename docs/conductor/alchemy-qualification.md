@@ -269,13 +269,13 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 46 presets opened, saved, reopened and rendered in Logic. For 45 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 48 presets opened, saved, reopened and rendered in Logic. For 47 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 211 named fields when present, plus scalar master pan and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 211 named fields when present, plus [master pan and its modulation](#master-pan-and-modulation) and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -367,6 +367,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. |
 | **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. |
 | **Power Drone** · Bass, v163 | 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. |
+| **[Steam Reese](#master-pan-and-modulation)** · Bass, v166 | 1,034 parameters and 29 routes matched. Solo passed at −25.155 and −25.769 dBFS RMS. The pan edit failed the peak comparison. |
 | **Water Jug Smack Bass** · Bass, v163 | 934 parameters and 33 routes matched. Solo passed at −34.860 and −35.028 dBFS RMS. |
 | **Water Shredder** · Bass, v166 | 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. |
 | **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
@@ -380,6 +381,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. |
 | **Sweet Bell** · Keyboard, v166 | 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
+| **[Prismatic Bell](#master-pan-and-modulation)** · Mallets, v166 | 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. |
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
 | **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. |
 | **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. |
@@ -400,6 +402,22 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Mystic Stringed Pluck** · Synth, v166 | 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. |
 | **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. |
 | **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. |
+
+## Master pan and modulation
+
+Across 458 installed revisions, 427 had a plain master pan value, 30 had one modulation route and one had two. The old comparison skipped all 31 modulated values. Conductor now compares the entire master pan row and its indented routes, including modulation applied to the depth of another route. The arpeggiator’s step values use the same name in a different section.
+
+**Steam Reese.** We played eight half-second notes at pitch 48, velocity 80, one per second at 120 BPM. The factory sound passed the [audio comparison](#what-the-audio-checks-measure) on reopening. Changing only `master.pan` from 0.5 to 0.2 moved the left channel from 2.86 dB below the right to 5.97 dB above it. After saving, reopening and reconnecting, the left channel remained 5.73 dB above the right. The two independent Logic copies differed only in their names and pan rows.
+
+**Failed audio check on the edit.** The two edited bounces measured −27.282 and −27.359 dBFS RMS. Both contained strong 30 Hz and 70 Hz bands. The 30 Hz band led by 0.233 dB before reopening and trailed by 1.426 dB afterward. That 40 Hz change exceeds the 10 Hz limit. Resetting pan to 0.5 restored the original sound fingerprint and put the left channel 2.80 dB below the right. The reset also failed the peak check against the original, with 70 Hz ahead of 30 Hz by 2.102 dB. The cause remains open under [#78](https://github.com/ion-cascade/conductor/issues/78).
+
+**Prismatic Bell.** LFO 5 and LFO 7 drive pan. Macro 6 controls both depths through different modulation maps. The first load returned `factory_readback_mismatch`. We took a fresh reading before doing anything else with the patch. The pan routes matched. The discrepancy came from the sample markers.
+
+Across all 21 zones, Logic retained the five installed warp points and wrote four new slice points. The two independent copies taken before and after reopening differed only in name and browser tags. Conductor accepts this layout only for the measured revision with the exact matching sound fingerprint. Changing a slice offset or a nested route depth fails verification.
+
+**Fresh load and edit.** After the fix, we initialized Alchemy and loaded Prismatic Bell again. The sound matched the first independent pair, which measured −37.994 and −37.354 dBFS RMS. The new bounces passed at −38.070 and −37.920 dBFS RMS. Changing only `master.pan` from 0.5 to 0.7 put the right channel 6.04 dB above the left and 6.33 dB above after reopening and reconnecting. The edited pair passed at −36.984 and −37.361 dBFS RMS. Independent copies differed only in file name and pan. Resetting pan recovered the original fingerprint and passed at −38.743 dBFS RMS. All seven bounces peaked at 260 Hz. The paired recordings differed at the sample level.
+
+**Reproduce the comparison.** On the qualification Mac, set `CONDUCTOR_ALCHEMY_PAN` to the directory containing independent Logic copies and run `swift test --filter independentPanCopies`. Use `dfsteamback118.acp` and `dfsteampanback118.acp` for Steam Reese at 0.5 and 0.2. Use `bellrefusal118.acp` and `bellafter118.acp` for Prismatic Bell before and after reopening. Use `dfbellpanback118.acp` and `dfbellpaneditback118.acp` for the reopened factory and edited copies at 0.5 and 0.7. The repository excludes factory files and local audio.
 
 ## What the audio checks measure
 
@@ -932,6 +950,10 @@ Conductor checks the process ID and start time before acting on the editor. If L
 The Mac mini regression used a disposable child process as the monitored host. It exited during the window check. The previous build returned a capture and retained the old project and track references. The corrected build refused the capture and removed both references and the cached document. In the control case the same window check failed while the process stayed alive. The host monitor kept its bindings. This test did not terminate Logic.
 
 **Live reference checks.** After reopening the two-zone sampler project and starting a fresh test relay, we submitted the old project, track and instrument references one at a time. Each returned `stale_target_reference` with no write attempted. The last check used the new project, track and snapshot with only the old instrument reference. Fresh reads matched all 969 parameters, four routes, sample digest and the original sound fingerprint.
+
+**Exit at file confirmation.** The Mac mini tests used a simulated file panel and a real disposable child process. The original build could still press Open after the child exited during the final media check. If the child exited during a press, the panel could report success or attempt Cancel afterward. These failures occurred in the panel test. We did not crash Logic.
+
+The corrected panel checks the original process and its start time after checking the media, before confirmation, during readback and before cleanup. A changed selection failed before submission. Across patch loads, audio imports and Save A Copy As, an exit during media verification produced zero confirmation presses. An exit during confirmation produced one press whether the panel disappeared or stayed visible. None of the nine cases sent Cancel or Escape after exit. A submitted instrument change remained unverified. Saving a temporary copy for inspection did not count as an instrument change.
 
 **Before returning an instrument reference.** Conductor now builds the text and structured MCP response before registering a new reference. It checks the response, cancellation and the original Logic process ID and start time again. If the process has exited, Conductor withholds the reference. A write that may have reached Logic remains unverified and must not be replayed automatically.
 

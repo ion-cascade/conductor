@@ -391,6 +391,8 @@ Use `set` to adjust an existing depth. For a source starting with `native.`, cop
 
 ### Route a sequencer or multi-stage envelope
 
+Check existing routes to `master.pan` before changing the stereo image. A preset can modulate pan from more than one source. The [factory comparison](alchemy-qualification.md#master-pan-and-modulation) checks these routes separately from the arpeggiator’s pan steps.
+
 To hear the first sequencer move the stereo image, check that `sequencer.1` appears in `route_sources` and `master.pan` appears in `route_destinations`. Start with a centered pan and a pattern containing different step values. Send this `changes` object once.
 
 ```json

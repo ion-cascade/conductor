@@ -18,6 +18,7 @@ struct AlchemyInstalledPreset {
     private let media: [String: Data]
     private let expectedSound: String?
 
+    private static let prismaticBell = "81ba82039573ed1e14c634dd5a7dfad13784531a75edc1cb166137159004429a"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
@@ -116,6 +117,10 @@ struct AlchemyInstalledPreset {
             "f87d76853c209e05f5abddc3d64c6f1d1466874a0f7cd76e5a2da6c2caacba81",
         "f8c0463490d1e193485620f7e28a070cfcaaded319793bb6599d3218abcc6d6e":
             "14af4ba153f75c47ab612df0c945e59b80ee5c0532494a1dbe217422feb56a17",
+        "923a71b0f0b4ae649bb670b6329eaba4b41097edacee1b55b6d9f58a7f8f7032":
+            "a0518c691db96e5ecb5b4abdd781100b25f8fe9709fddb3e16ddd5f5bb226455",
+        prismaticBell:
+            "83b8440718d425cedbdca14140a1303c9680d486fa17312b51ab4f00608f74a6",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -159,24 +164,30 @@ struct AlchemyInstalledPreset {
         }
     }
 
+    // The arpeggiator stores an unrelated vector under the same key.
+    // Preserve the entire master row and its indented modulation tree,
+    // including modulation of route depth. A missing row is never a match.
+    static func masterPan(_ lines: [String]) -> [String]? {
+        let sections = lines.indices.filter { lines[$0] == "<master>" }
+        guard sections.count == 1, let start = sections.first else { return nil }
+        let master = lines[(start + 1)...].prefix { !$0.hasPrefix("<") }
+        let rows = master.indices.filter { lines[$0].hasPrefix("Pan = ") }
+        guard rows.count == 1, let index = rows.first else { return nil }
+        let routes = master[(index + 1)...].prefix { $0.hasPrefix("  ") }
+        return [lines[index]] + routes
+    }
+
     // Compare repeated rows in file order. The nth EffectRack, EffectSlot
     // and EffectType identify one effect, and each slot has five bypasses.
     // Logic migrates modulation routes, LFO attack/delay and some effect values.
     // Those require an independent migrated fingerprint.
     private static func collect(_ lines: [String]) -> [String: [String]] {
         var result: [String: [String]] = [:]
+        result["Pan"] = masterPan(lines)
         var occurrence = [String: Int]()
         for row in lines {
             guard let split = row.range(of: " = ") else { continue }
             let key = String(row[..<split.lowerBound])
-            // Older revisions may omit master pan. Ignore the unrelated
-            // per-step vectors also named Pan.
-            if key == "Pan" {
-                let value = row[split.upperBound...]
-                if let pan = Double(value), pan.isFinite {
-                    result[key, default: []].append(String(pan))
-                }
-            }
             if cutoffs.contains(key) {
                 result[key, default: []].append(cutoffSignature(row[split.upperBound...]))
             } else if keys.contains(key) {
@@ -271,7 +282,7 @@ struct AlchemyInstalledPreset {
             expected["SF3Res"] = resonance
         }
         controls = expected
-        guard controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }
+        guard controls["Pan"] != nil, controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }
         let decoder = AlchemySampleReadback.Decoder()
         let reader = AlchemyFactoryMedia(home: home, decoder: decoder)
         var sources = [String]()
@@ -313,13 +324,24 @@ struct AlchemyInstalledPreset {
     }
 
     func matchesControls(in patch: AlchemyPatch) -> Bool {
-        var observed = Self.collect(patch.lines)
-        if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
+        let observed = Self.collect(patch.lines)
         guard observed == controls, AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
               Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
+        // This revision keeps the installed warp table. Logic generates
+        // four slice points per zone instead. Bind every generated value
+        // to the complete sound verified on load and after reopening.
+        if AlchemyLibrary.digest(preset.data) == Self.prismaticBell {
+            guard let expectedSound, patch.soundFingerprint == expectedSound,
+                  markers.zones.count == 21, native.zones.count == 21 else { return false }
+            return zip(markers.zones, native.zones).allSatisfy { source, result in
+                source.start == result.start && source.end == result.end &&
+                    source.warp.times.count == 5 && source.warp == result.warp &&
+                    source.slices.times.isEmpty && result.slices.times.count == 4
+            }
+        }
         return markers.matches(native, rates: zoneRates)
     }
 

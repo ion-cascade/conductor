@@ -16,7 +16,7 @@ final class AlchemyNative {
     }
     let slot: AlchemySlot
     let runtime: AXLogicProElements.Runtime
-    private let identity: LogicHostIdentity
+    let identity: LogicHostIdentity
     var pid: pid_t { identity.pid }
     let app: AXUIElement
     private(set) var editor: AXUIElement
@@ -358,7 +358,7 @@ final class AlchemyNative {
         try await performSetting(saving ? "Save A Copy As…" : "Load…") {
             filePanelRestored = false
             do {
-                try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: url,
+                try await AlchemyPanel.complete(app: app, editor: editor, host: identity, url: url,
                     saving: saving, runtime: runtime, peers: peers, target: slot.name, rebind: { candidate in
                         let previous = self.editor
                         self.editor = candidate

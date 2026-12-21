@@ -16,7 +16,11 @@ private struct AlchemyPanelFixture {
     let app: AXUIElement
     let editor: AXUIElement
 
-    init(saving: Bool, fault: String = "", audio: Bool = false) throws {
+    let host: LogicHostIdentity
+
+    init(saving: Bool, fault: String = "", audio: Bool = false, pid: pid_t = getpid(),
+         onSubmit: @escaping @Sendable () -> Void = {}) throws {
+        host = try #require(LogicHostIdentity.read(pid))
         self.saving = saving
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
@@ -81,7 +85,7 @@ private struct AlchemyPanelFixture {
         if fault == "wrong_selection" {
             b.setAttribute(field, kAXURLAttribute, folder.deletingLastPathComponent() as NSURL)
         }
-        runtime = b.makeLogicRuntime(appElement: app, attributeValueHandler: { element, attribute in
+        runtime = b.makeLogicRuntime(pid: pid, appElement: app, attributeValueHandler: { element, attribute in
             if CFEqual(element, ok), attribute == kAXEnabledAttribute {
                 if fault == "late_filename" { b.setAttribute(name, kAXValueAttribute, "Wrong.acp") }
                 if fault == "late_selection" { b.setAttribute(field, kAXURLAttribute, folder.deletingLastPathComponent() as NSURL) }
@@ -103,6 +107,7 @@ private struct AlchemyPanelFixture {
         }, setAttributeHandler: nil, performActionHandler: { element, action in
             guard action == kAXPressAction else { return false }
             b.setAttribute(element, "presses", (b.attributeValue(element, "presses") as? Int ?? 0) + 1)
+            if CFEqual(element, ok) { onSubmit() }
             if CFEqual(element, close) { b.setAttribute(path, kAXValueAttribute, "" as NSString) }
             if CFEqual(element, cancel) || (CFEqual(element, ok) && fault != "stalled_confirmation") {
                 let current = fault == "editor_replaced" ? extra : editor
@@ -158,7 +163,7 @@ private struct AlchemyPanelFixture {
     }
 
     func run(rebind: (@MainActor (AXUIElement) -> Bool)? = nil, mediaUnchanged: @MainActor () -> Bool = { true }) async throws {
-        try await AlchemyPanel.complete(app: app, editor: editor, pid: 4242, url: file, saving: saving,
+        try await AlchemyPanel.complete(app: app, editor: editor, host: host, url: file, saving: saving,
                                         runtime: runtime, keyboard: keyboard, rebind: rebind,
                                         mediaUnchanged: mediaUnchanged, pause: {}, permitted: { true })
     }
@@ -351,7 +356,7 @@ func alchemyAudioPanelChecksAuthorityAfterItsSingleSubmission(retained: Bool) as
     let f = try AlchemyPanelFixture(saving: false, audio: true)
     defer { f.cleanup() }
     do {
-        try await AlchemyPanel.complete(app: f.app, editor: f.editor, pid: 4242, url: f.file,
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
             saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
             pause: {}, permitted: { retained || f.submissions == 0 })
         #expect(retained)
@@ -390,7 +395,7 @@ func alchemyAnalysisPickerRefusesAmbiguousTargetsAndChangedAudio(fault: String) 
     let f = try AlchemyPanelFixture(saving: false, fault: fault, audio: true)
     defer { f.cleanup() }
     do {
-        try await AlchemyPanel.complete(app: f.app, editor: f.editor, pid: 4242, url: f.file,
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
             saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
             pause: {}, permitted: { true })
         Issue.record("Unexpected audio submission for \(fault)")
@@ -405,7 +410,7 @@ func alchemyAudioBusyReadNeverRepeatsOpenOrIgnoresFocusLoss(fault: String) async
     let f = try AlchemyPanelFixture(saving: false, fault: fault, audio: true)
     defer { f.cleanup() }
     do {
-        try await AlchemyPanel.complete(app: f.app, editor: f.editor, pid: 4242, url: f.file,
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
             saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
             pause: {}, permitted: { true })
         #expect(fault == "busy_after_open")
@@ -416,4 +421,70 @@ func alchemyAudioBusyReadNeverRepeatsOpenOrIgnoresFocusLoss(fault: String) async
         #expect(failure.submitted)
     }
     #expect(f.submissions == 1 && f.cancellations == 0)
+}
+
+@MainActor @Test(arguments: ["during_media_check", "during_press", "stalled_confirmation"], ["patch", "audio", "copy"])
+func alchemyPanelHostExitNeverReplaysOrCancels(stage: String, kind: String) async throws {
+    // Keep the original PID and the AX fixture available after the child
+    // exits. Neither is sufficient authority to act on the panel.
+    let child = Process()
+    let input = Pipe()
+    child.executableURL = URL(fileURLWithPath: "/bin/cat")
+    child.standardInput = input
+    child.standardOutput = FileHandle.nullDevice
+    try child.run()
+    let finish: @Sendable () -> Void = {
+        if child.isRunning {
+            input.fileHandleForWriting.closeFile()
+            child.waitUntilExit()
+        }
+    }
+    defer { finish() }
+    let beforePress = stage == "during_media_check"
+    let f = try AlchemyPanelFixture(saving: kind == "copy", fault: stage, audio: kind == "audio", pid: child.processIdentifier,
+                                    onSubmit: { if !beforePress { finish() } })
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: f.saving, runtime: f.runtime, keyboard: f.keyboard, audio: kind == "audio",
+            mediaUnchanged: {
+                if beforePress { finish() }
+                return true
+            }, pause: {}, permitted: { true })
+        Issue.record("The load completed after its host exited")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(failure.reason == "logic_host_exited")
+        #expect(failure.submitted == !beforePress)
+        #expect(!failure.uiRestored)
+        // Save A Copy As is an observation. Its temporary file is not
+        // a submitted change to the instrument.
+        let attempted = !f.saving && !beforePress
+        let operation = kind == "audio" ? "plugin.import_alchemy_audio" : "plugin.edit_alchemy_patch"
+        let result = PluginsDispatcher.alchemyHostExit(operation: operation, attempted: !f.saving && failure.submitted)
+        let body = try #require(sharedJSONObject(sharedToolText(result)))
+        #expect(body["state"] as? String == (attempted ? "B" : "C"))
+        #expect(body["write_attempted"] as? Bool == attempted)
+        #expect(body["safe_to_retry"] as? Bool == false)
+        #expect(body["ui_restored"] as? Bool == false)
+    }
+    #expect(f.host.exited)
+    #expect(f.submissions == (beforePress ? 0 : 1))
+    #expect(f.cancellations == 0)
+    #expect(f.escapes == 0)
+}
+
+@MainActor @Test func alchemyPanelRechecksSelectionAfterMediaVerification() async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    do {
+        try await f.run(mediaUnchanged: {
+            f.b.setAttribute(f.b.element(16), kAXURLAttribute, f.folder as NSURL)
+            return true
+        })
+        Issue.record("Submitted a different file after checking media")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!failure.submitted)
+        #expect(failure.uiRestored)
+    }
+    #expect(f.submissions == 0 && f.cancellations == 1)
 }

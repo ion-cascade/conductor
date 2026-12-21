@@ -55,7 +55,7 @@ extension AlchemyNative {
             try await controls.choose("Source \(source.uppercased()) File:", from: "", to: "Import Audio")
             filePanelRestored = false
             do {
-                try await AlchemyPanel.complete(app: app, editor: editor, pid: pid, url: sample.url,
+                try await AlchemyPanel.complete(app: app, editor: editor, host: identity, url: sample.url,
                     saving: false, runtime: runtime, target: slot.name, audio: true,
                     rebind: { self.rebindControls($0) }, permitted: {
                         self.holdsTarget(panel: true) && AlchemyAnalysisFile.revision(of: sample.url) == revision
