@@ -110,6 +110,16 @@ Saving the preset took 8.2 seconds. After reopening and reconnecting, all 764 se
 
 All three eight-second bounces used the same verified MIDI and peaked at 130 Hz. The original and recalled sounds measured −20.032 dBFS RMS. The reopened sound measured −20.028 dBFS RMS. The PCM differed across renders.
 
+### Two combined sources without formants
+
+We imported a different WAV on each of A and B with `additive_spectral` and `formant_analysis` set to `false`. Adding B preserved A’s sample and analysis, the routing and every setting outside B. Reopening the project and restarting the relay preserved all 773 settings and routes. Both packaged analyses matched their original checksums. Both fresh exports differed, so Conductor reports `prior_analysis_equivalence: unverified` for each source.
+
+With the same MIDI notes, the eight-second stereo bounces measured −16.986 dBFS RMS before reopening and −17.145 dBFS RMS afterwards. Both peaked at 130 Hz.
+
+Muting B changed only its enable switch. Its bounce matched the reopened A-only reference at −20.028 dBFS RMS and 130 Hz. Enabling B restored the exact reopened snapshot.
+
+We saved the pair as a custom preset, initialized Alchemy and loaded the preset by ID in the same project. After another save, reopen and reconnect, the snapshot, routes and both sets of analysis checksums matched the first reopened pair. The restored, saved, recalled and reopened renders all measured −17.145 dBFS RMS at 130 Hz. Their PCM differed. This test covers both sources with formant analysis off in one project. Mixed settings and transfer to a different project remain unverified for this configuration.
+
 ### Two additive layers without formants
 
 We imported separate WAVs on A and B with `formant_analysis` set to `false` each time. Adding B preserved A’s WAV, analysis checksum, routes and every setting outside B. All 773 settings and both source identities matched after reopening and reconnecting.

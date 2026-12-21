@@ -23,6 +23,7 @@ extension AlchemySampleReadback {
         private let paths: [String]
         private let identities: [String: SpectralIdentity]
         private let digests: [String: String]
+        private let namedCompanions: Set<String>
         private let project: URL
 
         init?(_ observation: Observation, project: URL?) {
@@ -32,6 +33,7 @@ extension AlchemySampleReadback {
                   sources.count == 2, sources == Set(observation.spectralIdentities.keys),
                   sources == Set(observation.sourceDigests.keys), observation.sampleDigest != nil else { return nil }
             originals = sources.sorted().flatMap { observation.packagedInputs[$0] ?? [] }
+            namedCompanions = observation.namedCompanions
             self.project = project
             paths = observation.patch.samplePaths
             identities = observation.spectralIdentities
@@ -67,7 +69,10 @@ extension AlchemySampleReadback {
                 let original = URL(fileURLWithPath: path)
                 let external = path.utf8.elementsEqual(paths[2 * i].utf8)
                 let copy = external ? original : media.appendingPathComponent(original.lastPathComponent)
-                let suffix = key.uppercased() + "0000-" + original.deletingPathExtension().lastPathComponent + "-ASF.aaz"
+                guard let formant = requested.fields["source.\(key).formant.analysis.enabled"]?.decoded as? Bool
+                else { throw Failure.layout }
+                let suffix = key.uppercased() + "0000-" + original.deletingPathExtension().lastPathComponent
+                    + AlchemyAnalysis.suffix(spectral: true, combined: true, formant: formant)
                 let package = media.appendingPathComponent("#init" + suffix)
                 guard let identity = identities[key],
                       copy.path.utf8.elementsEqual(paths[2 * i].utf8),
@@ -75,7 +80,9 @@ extension AlchemySampleReadback {
                       (paths[2 * i + 1] as NSString).lastPathComponent == identity.fresh + ".aaz",
 
                       try reader.audio(original) == reader.audio(copy) else { throw Failure.identity }
-                if external {
+                // An external WAV can still have a named #init analysis.
+                // Keep the observed binding even when a hash copy exists.
+                if external && !namedCompanions.contains(key) {
                     try checkPackageCopy(project, hash: identity.packaged, reader: reader)
                 } else {
                     guard try AlchemyLibrary.digest(reader.analysisBytes(package)) == identity.packaged else {

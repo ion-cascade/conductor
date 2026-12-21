@@ -33,6 +33,7 @@ enum AlchemySampleReadback {
         let spectralIdentities: [String: SpectralIdentity]
         // Validated original WAV and managed analysis, in source order.
         // Keep these separate from the freshly exported paths.
+        let namedCompanions: Set<String>
         let packagedInputs: [String: [String]]
         let spectralPayloads: [String: String]
 
@@ -52,8 +53,9 @@ enum AlchemySampleReadback {
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
                          spectralIdentities: [String: SpectralIdentity] = [:],
-                         packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
+                         namedCompanions: Set<String> = [], packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
             self.spectralPayloads = spectralPayloads
+            self.namedCompanions = namedCompanions
             self.packagedInputs = packagedInputs
             self.spectralIdentities = spectralIdentities
             self.deferred = deferred
@@ -185,6 +187,7 @@ enum AlchemySampleReadback {
             var pending = [String: AlchemyAnalysis]()
             var spectralIdentities = [String: SpectralIdentity]()
             var deferred = [AlchemyAnalysis]()
+            var namedCompanions = Set<String>()
             var inputs = [String: [String]]()
             var payloads = [String: String]()
             // The patch reader recognizes only canonical top-level rows.
@@ -313,7 +316,7 @@ enum AlchemySampleReadback {
                             let external = spectral && !formant && verified.predecessor == nil
                             let linked = try external && hasSpectralCompanion(source, key: key, combined: combined)
                             if spectral && (linked || AlchemySampleReadback.isProjectSample(source, project: project)) {
-                                guard targets.isEmpty, spectralIdentities[key] == nil else { throw Failure.layout }
+                                guard spectralIdentities[key] == nil else { throw Failure.layout }
                                 let recovered = try consolidated(source, key: key, spectral: true,
                                                                  combined: combined, formant: formant, observed: verified)
                                 // The project may already contain the exact managed
@@ -323,6 +326,10 @@ enum AlchemySampleReadback {
                                    recovered.original.path.utf8.elementsEqual(source.path.utf8) {
                                     try verified.verify(using: decoder)
                                 } else {
+                                    // A second import may coexist only with a
+                                    // fully verified, byte-identical first analysis.
+                                    guard targets.isEmpty else { throw Failure.layout }
+                                    namedCompanions.insert(key)
                                     payloads[key] = AlchemyLibrary.digest(verified.payload)
                                     inputs[key] = [recovered.original.path, recovered.analysis.url.path]
                                     spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
@@ -417,7 +424,8 @@ enum AlchemySampleReadback {
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,
-                               spectralIdentities: spectralIdentities, packagedInputs: inputs, spectralPayloads: payloads)
+                               spectralIdentities: spectralIdentities, namedCompanions: namedCompanions,
+                               packagedInputs: inputs, spectralPayloads: payloads)
         }
 
         private func hasSpectralCompanion(_ source: URL, key: String, combined: Bool) throws -> Bool {

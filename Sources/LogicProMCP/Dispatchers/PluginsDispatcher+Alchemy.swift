@@ -373,8 +373,7 @@ extension PluginsDispatcher {
                 extras["sample"] = sample.report
                 if mode == "additive" || mode == "spectral" || mode == "additive_spectral" {
                     guard initial.spectralIdentities.isEmpty,
-                          before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral",
-                                                 formant: request.formantAnalysis ?? true) else {
+                          before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral") else {
                         return refuse(.invalidParams, "Initialize first or choose a vacant source with the same analysis mode.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }

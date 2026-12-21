@@ -142,15 +142,16 @@ extension AlchemyPatch {
             else { throw Failure.unsupportedLayout("combined_pair") }
             let second = try library.sample(path: path)
             let previous = try imported.analysisPredecessor(source: owners[1])
-            guard imported.verifiesAdditiveImport(from: previous, source: owners[1], sample: second,
-                                         project: project, combined: true),
+            guard let formant = imported.fields["source.\(owners[1]).formant.analysis.enabled"]?.decoded as? Bool,
+                  imported.verifiesAdditiveImport(from: previous, source: owners[1], sample: second,
+                                                  project: project, combined: true, formant: formant),
                   previous.combinedSource == owners[0],
                   let first = try previous.combinedRecipe(library: library, project: project),
                   first.steps.isEmpty, first.importedSnapshot == previous.snapshot,
                   first.sample.data.count <= AlchemyLibrary.maximumSampleBytes - second.data.count
             else { throw Failure.unsupportedLayout("combined_pair_predecessor") }
             return CombinedRecipe(first: .init(source: first.source, sample: first.sample, patch: previous),
-                                  source: owners[1], sample: second, formant: true, importedSnapshot: imported.snapshot, steps: steps)
+                                  source: owners[1], sample: second, formant: formant, importedSnapshot: imported.snapshot, steps: steps)
         }
         guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }
         let sample = try library.sample(path: path)

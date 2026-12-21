@@ -25,21 +25,20 @@ extension AlchemyPatch {
     /// Additional analyses can only fill a vacant slot in a patch made
     /// from native imports. Reverse the populated slots independently and
     /// require the entire original Initialize Setting fingerprint.
-    func acceptsAnalysis(source: String, spectral: Bool, combined: Bool, formant: Bool = true) -> Bool {
+    func acceptsAnalysis(source: String, spectral: Bool, combined: Bool) -> Bool {
         guard Self.sourceIDs.contains(source), samples[source] == nil else { return false }
         if isInitialized { return true }
         let owners = managedAnalysisSources
-        guard !spectral, (!combined || formant), !owners.isEmpty, !hasLayeredSpectralAnalysis, Set(samples.keys) == owners,
+        guard !spectral, !owners.isEmpty, !hasLayeredSpectralAnalysis, Set(samples.keys) == owners,
               samplePaths.count == 2 * owners.count else { return false }
         var baseline = self
         for owner in owners.sorted() {
             guard let ordinal = Self.sourceIDs.firstIndex(of: owner),
                   let section = baseline.sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 })
             else { return false }
-            // Additive imports keep each source's own analysis flag.
-            // Paired combined recall still requires two formant analyses.
+            // Validate each owner independently of the incoming source.
             guard let flag = baseline.fields["source.\(owner).formant.analysis.enabled"]?.text,
-                  flag == "1" || (!combined && flag == "0") else { return false }
+                  flag == "1" || flag == "0" else { return false }
             let mode = combined ? "1" : "0"
             for (key, value) in ["SOn": "1", "SAdOn": "1", "SAdMode": "1", "SSpOn": mode,
                                  "SSpMode": mode, "SFmtAOn": flag, "SVAOn": "0"] {
@@ -91,7 +90,7 @@ extension AlchemyPatch {
     /// copy with the same name is not sufficient evidence of that identity.
     func verifiesAdditiveImport(from initial: AlchemyPatch, source: String,
                                 sample: AlchemyLibrary.Sample, project: URL?, spectral: Bool = false, combined: Bool = false, formant: Bool = true) -> Bool {
-        guard initial.acceptsAnalysis(source: source, spectral: spectral, combined: combined, formant: formant),
+        guard initial.acceptsAnalysis(source: source, spectral: spectral, combined: combined),
               let ordinal = Self.sourceIDs.firstIndex(of: source),
               let target = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
               sections.indices.contains(target + 1), sections[target + 1].kind == "zone",

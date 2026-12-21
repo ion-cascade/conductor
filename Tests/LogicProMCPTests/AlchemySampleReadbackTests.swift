@@ -447,7 +447,8 @@ extension AlchemySampleReadbackTests {
             let key = ordinal == 0 ? "A" : "B"
             ordinal += 1
             let stem = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
-            let file = home.appendingPathComponent("Fresh/Copy/Copy" + key + "0000-" + stem + "-ASF.aaz")
+            let suffix = requested.fields["source.\(key.lowercased()).formant.analysis.enabled"]?.text == "0" ? "-AS.aaz" : "-ASF.aaz"
+            let file = home.appendingPathComponent("Fresh/Copy/Copy" + key + "0000-" + stem + suffix)
             var payload = analysis()
             payload.append(UInt8(ordinal + 2))
             try payload.write(to: file)
@@ -469,7 +470,10 @@ extension AlchemySampleReadbackTests {
         #expect(throws: Readback.Failure.self) { try read() }
     }
 
-    @Test(arguments: [false, true]) func spectralReadBindsEachLayerAndRefusesPartialRetention(combined: Bool) throws {
+    @Test(arguments: ["-SF.aaz", "-ASF.aaz", "-AS.aaz"])
+    func spectralReadBindsEachLayerAndRefusesPartialRetention(ending: String) throws {
+        let combined = ending != "-SF.aaz"
+        let external = ending == "-AS.aaz"
         try fixture { home, original, exported, _ in
             let fm = FileManager.default
             let project = home.appendingPathComponent("Example.logicx", isDirectory: true)
@@ -478,19 +482,19 @@ extension AlchemySampleReadbackTests {
             for folder in [media, managed] {
                 try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             }
-            let wav = media.appendingPathComponent("Tone.wav")
-            try fm.copyItem(at: original, to: wav)
+            let wav = external ? original : media.appendingPathComponent("Tone.wav")
+            if !external { try fm.copyItem(at: original, to: wav) }
             let template = try patch(source: "", zone: "")
             let dry = try AlchemyPatch(data: Data(template.lines.map { line in
                 if combined && line == "SSpOn = 0" {
-                    return ["SSpOn = 0", "SSpMode = 1", "SFmtAOn = 1"].joined(separator: template.newline)
+                    return ["SSpOn = 0", "SSpMode = 1", external ? "SFmtAOn = 0" : "SFmtAOn = 1"].joined(separator: template.newline)
                 }
                 return line
             }.joined(separator: template.newline).utf8))
             var rows = dry.lines
             var expected = [String: Readback.SpectralIdentity]()
             for (ordinal, key) in [(1, "a"), (2, "b")] {
-                let suffix = key.uppercased() + "0000-Tone" + (combined ? "-ASF.aaz" : "-SF.aaz")
+                let suffix = key.uppercased() + "0000-Tone" + ending
                 let zone = home.appendingPathComponent("Fresh/Copy/Copy" + suffix)
                 var packaged = analysis()
                 packaged.append(UInt8(ordinal))
@@ -519,7 +523,7 @@ extension AlchemySampleReadbackTests {
             #expect(result.needsRetention)
             #expect(throws: Readback.Failure.layout) { try result.retainForWrite() }
             #expect(try fm.contentsOfDirectory(atPath: managed.path).count == 2)
-            let companion = media.appendingPathComponent(combined ? "#initB0000-Tone-ASF.aaz" : "#initB0000-Tone-SF.aaz")
+            let companion = media.appendingPathComponent("#initB0000-Tone" + ending)
             if combined {
                 let pair = try #require(Readback.ProjectPair(result, project: project))
                 var requested = result.patch
@@ -573,7 +577,7 @@ extension AlchemySampleReadbackTests {
                 var swapped = requested
                 try swapped.remapSamples { path in path == stored[0] ? stored[1] : path }
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(swapped, project: project) }
-                let second = home.appendingPathComponent("Fresh/Copy/CopyB0000-Tone-ASF.aaz")
+                let second = home.appendingPathComponent("Fresh/Copy/CopyB0000-Tone" + ending)
                 var changed = try Data(contentsOf: second)
                 changed[changed.count - 1] ^= 1
                 try changed.write(to: second)
@@ -584,15 +588,20 @@ extension AlchemySampleReadbackTests {
                 // cannot change the PCM bound to the prior observation.
                 let priorPCM = try Data(contentsOf: original)
                 try fm.removeItem(at: original)
-                try fm.removeItem(at: wav)
+                if !external { try fm.removeItem(at: wav) }
                 try audio(original, changed: true)
-                try fm.copyItem(at: original, to: wav)
+                if !external { try fm.copyItem(at: original, to: wav) }
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
                 let changedPCM = try Readback.observe(requested, exportedAt: nil, home: home)
                 #expect(throws: Readback.Failure.self) { try proof.requireOriginal(changedPCM) }
                 try priorPCM.write(to: original)
-                try priorPCM.write(to: wav)
+                if !external { try priorPCM.write(to: wav) }
                 #expect(try pair.projectedSnapshot(requested, project: project) == snapshot)
+                if external {
+                    // A hash-named copy must not mask a replaced named source.
+                    let originalB = URL(fileURLWithPath: stored[1])
+                    try fm.copyItem(at: originalB, to: media.appendingPathComponent(originalB.lastPathComponent))
+                }
                 try Data().write(to: companion)
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
             } else {
