@@ -524,6 +524,58 @@ extension AlchemySampleReadbackTests {
         }
     }
 
+    @Test func externalWAVRequiresOneBoundPresetCompanionAndExactManagedOriginal() throws {
+        try fixture { home, _, exported, _ in
+            let fm = FileManager.default
+            let project = home.appendingPathComponent("Layers.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            let package = media.appendingPathComponent("Custom PairA0000-Tone-AF.aaz")
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let native = try additive(zone)
+            try native.data.write(to: exported)
+            func payload(_ level: Float) -> Data {
+                var bytes = analysis()
+                let start = Float(35000.0 / 48000 + 0.014)
+                for v in [start, start + 0.000010, 0.0001, level] {
+                    var value = v.bitPattern.littleEndian
+                    withUnsafeBytes(of: &value) { bytes.append(contentsOf: $0) }
+                }
+                bytes.append(0)
+                return bytes
+            }
+            let bytes = payload(0.75)
+            try bytes.write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+            let managed = URL(fileURLWithPath: try #require(before.patch.samplePaths.last))
+            // A missing exact managed copy cannot be repaired by the reader.
+            try fm.removeItem(at: managed)
+            try bytes.write(to: package)
+            func read() throws -> Readback.Observation {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+            #expect(throws: Readback.Failure.self) { try read() }
+            try bytes.write(to: managed)
+            let fresh = payload(Float(0.75).nextDown)
+            try fresh.write(to: zone)
+            let recovered = try read()
+            #expect(recovered.patch.snapshot == before.patch.snapshot)
+            #expect(recovered.sourceDigests == before.sourceDigests)
+            #expect(!fm.fileExists(atPath: analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(fresh) + ".aaz").path))
+            var changed = fresh
+            changed[changed.count - 1] ^= 1
+            try changed.write(to: zone)
+            #expect(throws: Readback.Failure.mismatch) { try read() }
+            let duplicate = media.appendingPathComponent("OtherA0000-Tone-AF.aaz")
+            try bytes.write(to: duplicate)
+            #expect(throws: Readback.Failure.layout) { try read() }
+            try fm.removeItem(at: duplicate)
+            try fm.removeItem(at: package)
+            try fm.createSymbolicLink(at: package, withDestinationURL: managed)
+            #expect(throws: Readback.Failure.self) { try read() }
+        }
+    }
+
     @Test func additiveCompanionRequiresExplicitPublicationAndSurvivesExportRemoval() throws {
         try fixture { home, original, exported, _ in
             let manager = FileManager.default

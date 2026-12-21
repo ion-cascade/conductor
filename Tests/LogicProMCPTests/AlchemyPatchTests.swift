@@ -5,6 +5,23 @@ import Testing
 /// A synthetic, deliberately sparse document. Repeated unknown keys, labels
 /// before the nine XY banks, and nested routes make accidental flattening visible.
 struct AlchemyPatchTests {
+    @Test func wrapperLayoutRequiresMeasuredGeometryAndNativeZoom() throws {
+        let origin = CGPoint(x: -1400, y: 35)
+        let size = CGSize(width: 866, height: 688)
+        for title in AlchemyNative.editorZoomTitles {
+            let layout = try #require(AlchemyNative.EditorLayout(title: title, origin: origin, size: size))
+            #expect(layout.report["zoom_percent"] as? Int == Int(title.dropLast()))
+            #expect(layout.report["x"] as? Double == -1400)
+            #expect(layout != AlchemyNative.EditorLayout(title: title, origin: .zero, size: size))
+        }
+        let controls = try #require(AlchemyNative.EditorLayout(title: "Controls", origin: origin, size: size))
+        #expect(controls.report["zoom_percent"] == nil)
+        #expect(controls.report["view"] as? String == "controls")
+        #expect(AlchemyNative.EditorLayout(title: "Advanced", origin: origin, size: size) == nil)
+        #expect(AlchemyNative.EditorLayout(title: "100%", origin: origin, size: .zero) == nil)
+        #expect(AlchemyNative.EditorLayout(title: "100%", origin: CGPoint(x: CGFloat.nan, y: 0), size: size) == nil)
+    }
+
     @Test func controlsViewportMustBeBoundedAndContiguous() throws {
         let rows = Array(0..<1114)
         func range(_ page: [Int]) throws -> Range<Int> {

@@ -4,7 +4,39 @@ import Foundation
 extension AlchemyNative {
     // The Controls table is dynamic and contains duplicate labels. A row is
     // evidence about this view only. Never turn its ordinal into a write ID.
-    static let editorZoomTitles = ["50%", "75%", "100%", "125%", "150%", "175%", "200%"]
+    nonisolated static let editorZoomTitles = ["50%", "75%", "100%", "125%", "150%", "175%", "200%"]
+
+    /// AX reports the outer Logic wrapper. Its zoom cannot identify
+    /// Alchemy's Browse, Simple or Advanced tab.
+    struct EditorLayout: Equatable {
+        let title: String
+        let origin: CGPoint
+        let size: CGSize
+
+        init?(title: String, origin: CGPoint, size: CGSize) {
+            guard title == "Controls" || AlchemyNative.editorZoomTitles.contains(title),
+                  origin.x.isFinite, origin.y.isFinite, size.width.isFinite, size.height.isFinite,
+                  size.width > 0, size.height > 0 else { return nil }
+            self.title = title
+            self.origin = origin
+            self.size = size
+        }
+
+        var report: [String: Any] {
+            var result: [String: Any] = ["view": title == "Controls" ? "controls" : "editor",
+                                         "x": Double(origin.x), "y": Double(origin.y),
+                                         "width": Double(size.width), "height": Double(size.height)]
+            if let zoom = Int(title.dropLast()) { result["zoom_percent"] = zoom }
+            return result
+        }
+    }
+
+    func editorLayout() -> EditorLayout? {
+        guard let title = try? viewTitle(),
+              let origin = AXHelpers.getPosition(editor, runtime: runtime.ax),
+              let size = AXHelpers.getSize(editor, runtime: runtime.ax) else { return nil }
+        return EditorLayout(title: title, origin: origin, size: size)
+    }
 
     func controlsInventory() async throws -> (rows: [[String: Any]], total: Int) {
         guard holdsTarget() else { throw Failure.unavailable("controls_context") }

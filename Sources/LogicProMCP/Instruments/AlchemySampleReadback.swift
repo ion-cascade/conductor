@@ -365,16 +365,24 @@ enum AlchemySampleReadback {
         // A read never creates, replaces or repairs a managed asset.
         private func consolidated(_ copy: URL, key: String, spectral: Bool, combined: Bool, observed: AlchemyAnalysis)
             throws -> (original: URL, analysis: AlchemyAnalysis) {
-            guard AlchemySampleReadback.isProjectSample(copy, project: project) else { throw Failure.path }
-            let name = "#init" + key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent
+            let packagedWAV = AlchemySampleReadback.isProjectSample(copy, project: project)
+            guard let project, project.isFileURL, project.host?.isEmpty != false,
+                  project.pathExtension.lowercased() == "logicx", packagedWAV || !spectral else { throw Failure.path }
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            let suffix = key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent
                 + (combined ? "-ASF.aaz" : spectral ? "-SF.aaz" : "-AF.aaz")
-            let file = copy.deletingLastPathComponent().appendingPathComponent(name, isDirectory: false)
-            let bytes = try decoder.analysisBytes(file)
+            let bytes: Data
+            if spectral {
+                bytes = try decoder.analysisBytes(media.appendingPathComponent("#init" + suffix))
+            } else {
+                bytes = try additiveCompanion(in: media, suffix: suffix)
+            }
             guard bytes.starts(with: [65, 65, 90, 20]),
                   let path = String(bytes: bytes.dropFirst(4).prefix(Int(PATH_MAX)).prefix(while: { $0 != 0 }),
                                     encoding: .utf8) else { throw Failure.layout }
             let original = try expand(path)
-            guard original.lastPathComponent.utf8.elementsEqual(copy.lastPathComponent.utf8),
+            guard packagedWAV || original.path.utf8.elementsEqual(copy.path.utf8),
+                  original.lastPathComponent.utf8.elementsEqual(copy.lastPathComponent.utf8),
                   !AlchemySampleReadback.isProjectSample(original, project: project) else { throw Failure.path }
             let pcm = try validateOriginal(original, outside: nil)
             guard try decoder.audio(copy) == pcm else { throw Failure.mismatch }
@@ -392,6 +400,50 @@ enum AlchemySampleReadback {
                                              duration: Double(pcm.frames) / pcm.sampleRate)
             else { throw Failure.mismatch }
             return (original, prior)
+        }
+
+        // Logic can keep an external WAV while packaging the analysis
+        // under the last preset name. Never infer the preset prefix or
+        // choose between competing source/filename matches.
+        private func additiveCompanion(in media: URL, suffix: String) throws -> Data {
+            let path = AlchemySampleReadback.physicalPath(media)
+            let flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC
+            let fd = open(path, flags)
+            guard fd >= 0 else { throw Failure.path }
+            guard let directory = fdopendir(fd) else { close(fd); throw Failure.path }
+            defer { closedir(directory) }
+            var initial = stat()
+            guard fstat(fd, &initial) == 0 else { throw Failure.identity }
+            var candidate: String?
+            var budget = 4096
+            while true {
+                try Task.checkCancellation()
+                errno = 0
+                guard let entry = readdir(directory) else {
+                    guard errno == 0 else { throw Failure.path }
+                    break
+                }
+                guard budget > 0 else { throw Failure.limit }
+                budget -= 1
+                let name = withUnsafePointer(to: entry.pointee.d_name) {
+                    $0.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(validatingCString: $0) }
+                }
+                guard let name else { throw Failure.path }
+                guard name.utf8.count > suffix.utf8.count,
+                      name.utf8.suffix(suffix.utf8.count).elementsEqual(suffix.utf8) else { continue }
+                guard candidate == nil, !name.hasPrefix("."), name.rangeOfCharacter(from: .controlCharacters) == nil
+                else { throw Failure.layout }
+                candidate = name
+            }
+            guard let candidate else { throw Failure.path }
+            let bytes = try decoder.analysisBytes(media.appendingPathComponent(candidate, isDirectory: false))
+            let renewed = open(path, flags)
+            guard renewed >= 0 else { throw Failure.identity }
+            defer { close(renewed) }
+            var current = stat()
+            guard fstat(renewed, &current) == 0, AlchemyLibrary.revision(initial) == AlchemyLibrary.revision(current)
+            else { throw Failure.identity }
+            return bytes
         }
 
         private func expand(_ raw: String) throws -> URL {

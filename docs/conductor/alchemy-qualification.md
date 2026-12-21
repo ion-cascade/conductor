@@ -12,7 +12,7 @@ All native checks use a disposable project in English Logic Pro 13.0.1, build 78
 
 **[Audio sources](https://github.com/ion-cascade/conductor/issues/75)** — Sampler playback, a two-zone map, granular controls and additive import produced stereo audio after reopening. Spectral analysis changed on disk. Combined imports on A–D matched native state. The A+D layer varied with random phase. All 15 fixed-phase comparisons passed. Other sample-dependent configurations remain open.
 
-**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — Measured 50%, 75%, 100% and 125% layouts. The earlier 75% test used a drag. The current file picker passed an additive import at 100% near the top left of the second display. An in-place phase edit also preserved that window’s position and size. Two unlinked Alchemy editors passed a separate isolation check. Alternate views and constrained layouts still need checks.
+**[Editor targeting](https://github.com/ion-cascade/conductor/issues/76)** — The four-source patch passed Controls readback and return at all seven zoom settings from 50% through 200%. The earlier 75% test used a drag. The current file picker passed an additive import at 100% near the top left of the second display. An in-place phase edit also preserved that window’s position and size. Two unlinked Alchemy editors passed a separate isolation check. Alternate views and constrained layouts still need checks.
 
 **[MIDI placement](https://github.com/ion-cascade/conductor/issues/77)** — Pitches 60 and 67 survived reopening at ticks 0 and 480, both 432 ticks long, with velocities 72 and 76. The neighbouring track retained its notes. The source lane is intentionally retained after a copy. Check the destination before cleaning up that lane.
 
@@ -47,7 +47,35 @@ All six pairwise audio comparisons passed. The last three bounces had identical 
 
 **Layer isolation.** Disabling B changed only its enable flag. The A-only bounce dropped to −20.596 dBFS RMS, a 2.763 dB difference. Re-enabling B restored the exact snapshot and both source digests. The restored and reopened bounces matched the pre-mute PCM byte for byte. The three comparisons between active-pair renders passed. All three comparisons against the muted control differed as expected.
 
-These checks cover two additive imports on A and B. Three or four concurrent analyses, other pairings and multiple spectral analyses remain unverified.
+These checks cover two additive imports on A and B. The following check extends the pair to C and D. Multiple spectral analyses remain unverified.
+
+### Four additive sources
+
+Starting with the reopened pair, we imported two different two-second WAVs into C and D. Logic reported 782 parameters with C and 791 with D. Both additions preserved the earlier sources, routing and unrelated settings. Each import took about 112 seconds on the Mac mini.
+
+The first client exited during readback after reopening. A new client returned `alchemy_sample_path`. A separate native export showed that Logic kept the C and D WAVs outside the project and stored their analyses under the earlier custom preset name. The D payload changed by one Float32 step at a terminal coefficient. Conductor now checks for a unique additive companion in the bound project, verifies its managed original and checks the payload. Ambiguous names, missing originals, links and unrelated byte changes failed in focused tests. Neither import was repeated. The corrected reader recovered all four source identities and the full snapshot.
+
+**Custom recall.** At 75% zoom, saving the patch, initializing and recalling it preserved the window frame. The recalled patch matched all 791 parameters and the routing. In the analysis payloads, two coefficients on A, one on B and one on D each moved down one Float32 step. C was unchanged. A new relay confirmed the post-load snapshot and all four source digests after reopening. The initial four-source bounce measured −17.268 dBFS RMS. The reopened, recalled and reopened-again bounces measured −17.264 dBFS RMS and had identical PCM. All six comparisons passed at 130 Hz.
+
+### Editor zoom and window position
+
+At each zoom, the MCP read 22 visible rows of 719 in Controls and returned to the editor. Independent macOS accessibility measurements matched the reported frame before and after every request. The origin remained at (1022, 375), including when part of the editor extended beyond the primary display. All 791 parameters, routing and four source identities matched throughout.
+
+| Zoom | Window size in points |
+| ---: | ---: |
+| 50% | 579 × 514 |
+| 75% | 867 × 699 |
+| 100% | 1154 × 884 |
+| 125% | 1442 × 1069 |
+| 150% | 1729 × 1254 |
+| 175% | 2017 × 1439 |
+| 200% | 2304 × 1624 |
+
+**Edits at both extremes.** At 200% we switched D off. Only its enable flag changed and RMS dropped by 0.665 dB. At 50% we switched D on again. Both edits preserved the starting frame, zoom, routes and analysis identities. The restored snapshot and PCM matched the original four-source state.
+
+**Export interruption remains open.** After reopening and reconnecting, all 791 parameters and source digests matched. The next bounce stopped at Go to Folder with `project_custody_lost`. The export reported no write and no bounce. The output directory was empty, but the sheet and save panel remained open. We closed the two owned panels, independently verified the project, track and MIDI notes, then exported to a new empty folder. That bounce matched the pre-mute PCM byte for byte. The original interruption and incomplete panel cleanup still need investigation.
+
+These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence.
 
 ## Factory readback
 

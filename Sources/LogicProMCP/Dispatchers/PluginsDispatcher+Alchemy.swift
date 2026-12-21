@@ -213,6 +213,7 @@ extension PluginsDispatcher {
             }
             let native = try await AlchemyNative.acquire(slot: slot, openEditor: request.open)
             source = native
+            let originalLayout = native.editorLayout()
             let initial = try await native.readback()
             let before = initial.patch
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
@@ -497,6 +498,11 @@ extension PluginsDispatcher {
                 }
             }
             let setting = try native.presetName()
+            let finalLayout = native.editorLayout()
+            let preserved = originalLayout != nil && originalLayout == finalLayout
+            if let originalLayout { extras["editor_layout_before"] = originalLayout.report }
+            if let finalLayout { extras["editor_layout"] = finalLayout.report }
+            extras["editor_layout_preserved"] = preserved
             if request.close {
                 guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }
             }
@@ -522,7 +528,7 @@ extension PluginsDispatcher {
                 "instrument": "Alchemy", "profile": "logic13.alchemy.acp.v166", "preset": setting,
                 "snapshot_hash": observation.snapshot, "instrument_ref": id, "project_ref": project, "target_ref": track,
                 "editor_opened": native.openedEditor, "editor_closed": request.close, "editor_retained": !request.close,
-                "ui_restored": !native.openedEditor && !request.close,
+                "ui_restored": !native.openedEditor && !request.close && preserved && native.panelRestored,
                 "verify_source": "native_alchemy_save_copy",
             ]) { _, value in value }
             return toolTextResult(ResourceHandlers.encodeJSONObject(result))
