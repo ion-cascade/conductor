@@ -451,7 +451,25 @@ With the test launcher kept connected, four independent bridge starts returned t
 
 **Two-zone recall.** Removing the external test WAVs exposed a second failure. Conductor read the first WAV from the project but looked in Music for the next one. The corrected build checked both project copies against Logic’s exported CAFs. After reopening and reconnecting to the same bridge with both external files absent, the first inspection identified both tracks. Both MIDI sequences, all 876 parameters, routes and sample digests matched. The resolved second path changed the fingerprint. The eight-second solo bounce matched the original sampler PCM byte for byte.
 
-**Mix comparison remains open.** Three full mixes differed within the first 1.32 seconds and matched exactly thereafter. The control track also varied between two consecutive solo renders without editing or reopening. That observation does not prove the cause of every mix difference. Only the sampler solo passed the exact audio comparison.
+### Two-track mix recall
+
+**Random phase.** Three full mixes differed within the first 1.32 seconds and matched exactly thereafter. Two consecutive solos of the untouched control also differed. Subtracting the [sampler solo](#sample-zone-fades) from each mix left the control’s two pitches at 262 and 392 Hz. These mixes failed the exact comparison.
+
+**Fixed phase.** In the same two-track project, we changed only `source.a.oscillator.phase` from 1 to 0 on the control track. It had one active oscillator. Independent Logic exports showed one changed setting, `SVAPhas` on source A. Both MIDI sequences, all 848 control parameters, routes and the edited fingerprint matched after reopening and reconnecting to the same bridge. The immediate, repeat and reopened mixes matched byte for byte across all 384,000 stereo frames. The sampler retained the same project-local media. This isolates the phase setting in this fixture. Conductor leaves the musician’s phase choice intact during a bounce.
+
+Restoring phase to 1 recovered the original control fingerprint and all five MIDI notes. The reset mix differed from the fixed mix only in the first 1.5 seconds.
+
+To repeat the check, use 120 BPM and 960 ticks per quarter note.
+
+1. Load two equal-level, two-second sine waves into the [two-zone map](#sample-zone-fades) with all fades cleared. Use 220 Hz at root key 48 and 330 Hz at root key 55. Play notes 48, 52 and 55 at velocity 80 starting at ticks 0, 4320 and 5760 for 3840, 960 and 960 ticks respectively.
+2. On a second initialized Alchemy track, set source A oscillator phase to 0. Place MIDI notes 60 and 67 at ticks 0 and 480 with velocities 72 and 76. Each lasts 432 ticks.
+3. Print eight seconds from bar 1 as 48 kHz stereo PCM24. Bounce the sampler solo, then both tracks together twice. Save, reopen, reconnect and print the mix again.
+
+```sh
+python3 Scripts/check-alchemy-zone-mix.py solo.wav mix.wav repeat.wav reopened.wav
+```
+
+The [checker](../../Scripts/check-alchemy-zone-mix.py) requires the sampler and both control notes in each channel. It also checks the sampler alone against the mix from 1.5 seconds onward. It rejects any PCM difference between mixes, including differences outside the note checks.
 
 ### Restart between requests
 
