@@ -224,6 +224,24 @@ Choose an ID from `effect_presets` or `pattern_presets`. This example fills an e
 }
 ```
 
+### Edit a stereo delay
+
+On an initialized patch, insert `Delay/Slapback.dly` in rack 1, slot 1 using the example above. Read the patch again. If you use a different slot, copy its exact parameter names from the result.
+
+This example turns off tempo sync, enables mono and switches from the first filter to the second. It also sets filter 1’s type for the next time you enable it.
+
+```json
+{
+  "effects.1.1.type_1.DelSync": false,
+  "effects.1.1.type_1.DelMono": true,
+  "effects.1.1.type_1.DelF1On": false,
+  "effects.1.1.type_1.DelF2On": true,
+  "effects.1.1.type_1.DelF1Typ": 12
+}
+```
+
+Check `choices` separately for `DelF1Typ` and `DelF2Typ`. The available numbers depend on each filter’s version. For example, Slapback starts with filter 2 at 0. The six setup controls take direct edits and cannot be modulation destinations. See the [delay checks](alchemy-qualification.md#delay-setup).
+
 ### Modulation
 
 For multi-stage envelopes and modulation maps, send the complete point array. Keep the same number of points in time order. Logic stores single-precision values. For example, a level of `0.45` reads back as `0.44999999`.

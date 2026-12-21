@@ -1376,6 +1376,47 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func delaySetupTargetsOnlyItsRackAndRejectsInvalidValues() throws {
+        var rows = ["<effects>"] + (1...5).map { _ in "Slt1On = 1" }
+        rows.append("NumEffects = 2")
+        for rack in [0, 1] {
+            rows += ["EffectRack = \(rack)", "EffectSlot = 0", "EffectType = 1", "ExtraData = n/a",
+                     "AutomatableParams = 13", "NonAutomatableParams = 10"]
+            rows += ["DelLRate", "DelRRate", "DelLOff", "DelROff", "DelMix", "DelFback", "DelFbaR",
+                     "DelCross", "DelF1Cut", "DelF2Cut", "DelF1Res", "DelF2Res", "DelIPan"].map { $0 + " = 0.5000" }
+            rows += ["DelSync = 1.000", "DelF1On = 0.000", "DelF2On = 1.000", "DelF1Typ = 4",
+                     "DelF2Typ = 21", "DelMono = 0.000", "DelF1Ver = 0.000", "DelF2Ver = 0.000",
+                     "DelF1Fat = 0.000", "DelF2Fat = 0.000"]
+        }
+        let text = example() + rows.joined(separator: "\r\n")
+        var patch = try parse(text)
+        let original = patch.data
+        let prefix = "effects.2.1.type_1."
+        for (key, bad) in [("DelMono", 1), ("DelSync", 0), ("DelF1Typ", 36), ("DelF2Typ", 29), ("DelF1Fat", 1)] {
+            #expect(throws: Patch.Failure.self) {
+                try patch.apply(changes: [prefix + key: bad, prefix + "DelF1On": true])
+            }
+            #expect(patch.data == original)
+        }
+        try patch.apply(changes: [prefix + "DelSync": false, prefix + "DelMono": true,
+                                  prefix + "DelF1On": true, prefix + "DelF2On": false,
+                                  prefix + "DelF1Typ": 21, prefix + "DelF2Typ": 4])
+        let reopened = try Patch(data: patch.data)
+        for key in ["DelSync", "DelMono", "DelF1On", "DelF2On", "DelF1Typ", "DelF2Typ"] {
+            let first = try #require(reopened.fields["effects.1.1.type_1." + key])
+            let second = try #require(reopened.fields[prefix + key])
+            #expect(first.text != second.text)
+            #expect(!second.modulatable)
+        }
+        #expect(reopened.fields[prefix + "DelSync"]?.decoded as? Bool == false)
+        #expect(reopened.fields[prefix + "DelMono"]?.text == "1.000")
+        for bad in ["DelMono = 1", "DelMono = 0.125", "DelSync = 0.000", "DelMono = 1.000 0.0000 1"] {
+            #expect(throws: Patch.Failure.self) {
+                try parse(text.replacingOccurrences(of: "DelMono = 0.000", with: bad))
+            }
+        }
+    }
+
     @Test func effectsBindByRackSlotAndType() throws {
         var rows = ["<effects>"] + (1...5).map { _ in "Slt1On = 1" }
         rows.append("NumEffects = 2")

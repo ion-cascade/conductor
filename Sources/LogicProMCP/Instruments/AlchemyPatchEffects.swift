@@ -1,9 +1,9 @@
 import Foundation
 
 extension AlchemyPatch {
-    /// The effect type owns the meaning of the rows that follow. Only the
-    /// declared automation block is editable. Skip extra data and retain
-    /// nested routing, rack order and non-automatable setup bytes.
+    /// The effect type owns the meaning of the rows that follow. Bind the
+    /// declared automation block and recognized type-specific settings.
+    /// Preserve all other setup data, nested routing and rack order.
     static func bindEffects(_ lines: [String], _ section: Section, into fields: inout [String: Field]) throws {
         let rows = section.range.filter { !lines[$0].hasPrefix(" ") && lines[$0].contains(" = ") }
         func integer(_ position: Int, _ key: String) throws -> Int {
@@ -44,6 +44,48 @@ extension AlchemyPatch {
                       fields[id] == nil else { throw Failure.unsupportedLayout("effect_key") }
                 fields[id] = try Field(lines, index: row, key: name, kind: .normalized(4), modulatable: true)
             }
+            if type == 1, controls == 13, lines[rows[start + 5]] == "NonAutomatableParams = 10" {
+                let block = rows[(start + 6)..<end]
+                try bindDelaySetup(lines, rows: block, prefix: prefix + "type_1.", into: &fields)
+            }
+        }
+    }
+
+    private static func bindDelaySetup(_ lines: [String], rows: ArraySlice<Int>, prefix: String,
+                                       into fields: inout [String: Field]) throws {
+        let controls = ["DelLRate", "DelRRate", "DelLOff", "DelROff", "DelMix", "DelFback", "DelFbaR",
+                        "DelCross", "DelF1Cut", "DelF2Cut", "DelF1Res", "DelF2Res", "DelIPan"]
+        let setup = ["DelSync", "DelF1On", "DelF2On", "DelF1Typ", "DelF2Typ", "DelMono",
+                     "DelF1Ver", "DelF2Ver", "DelF1Fat", "DelF2Fat"]
+        let keys = controls + setup
+        // Never interpret extra data or the following slot as delay setup.
+        guard rows.count >= keys.count,
+              zip(rows, keys).allSatisfy({ lines[$0].hasPrefix($1 + " = ") }),
+              !rows.dropFirst(keys.count).contains(where: { row in
+                  keys.contains { lines[row].hasPrefix($0 + " = ") }
+              }) else { throw Failure.unsupportedLayout("delay_setup") }
+        let data = Array(rows.dropFirst(controls.count).prefix(setup.count))
+        for (row, key) in zip(data, setup.prefix(6)) {
+            let kind: Kind
+            switch key {
+            case "DelF1Typ", "DelF2Typ":
+                // Bundled delay subsettings and older factory patches
+                // use different filter tables. Never mix their indices.
+                let first = key == "DelF1Typ"
+                switch lines[data[first ? 6 : 7]] {
+                case "DelF1Ver = 0.000", "DelF2Ver = 0.000":
+                    kind = .index(first ? [0, 4, 13, 21, 26, 28, 29, 33, 34, 37] : [4, 21, 26, 34, 36])
+                case "DelF1Ver = 1.000", "DelF2Ver = 1.000":
+                    kind = .index(first ? [0, 1, 11, 12, 14] : [0, 17])
+                default: continue
+                }
+            default: kind = .decimalToggle
+            }
+            let field = try Field(lines, index: row, key: key, kind: kind, modulatable: false)
+            if case .index(let allowed) = kind {
+                guard let value = Int(field.text), allowed.contains(value) else { continue }
+            }
+            fields[prefix + key] = field
         }
     }
 }

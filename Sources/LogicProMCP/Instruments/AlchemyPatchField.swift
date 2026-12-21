@@ -6,6 +6,7 @@ extension AlchemyPatch {
         case curve(count: Int, horizontal: Bool, time: Bool)
         case steps(count: Int, ties: Bool)
         case toggle
+        case decimalToggle
         case label(allowEmpty: Bool)
         case tracking
         case midi
@@ -21,7 +22,7 @@ extension AlchemyPatch {
             case .midi: return "midi_0_127"
             case .tracking: return "key_tracking"
             case .label: return "label"
-            case .toggle: return "bool"
+            case .toggle, .decimalToggle: return "bool"
             case .normalized: return "normalized"
             case .asset(let type): return type == .oscillator ? "waveform" : type.rawValue
             case .index: return "native_index"
@@ -86,6 +87,8 @@ extension AlchemyPatch {
             case .tracking:
                 if input as? String == "2" { return "2" }
                 return try Kind.toggle.encode(input, id: id)
+            case .decimalToggle:
+                return try Kind.toggle.encode(input, id: id) + ".000"
             case .toggle:
                 guard let number = input as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else {
                     throw Failure.invalidValue(id)
@@ -138,6 +141,7 @@ extension AlchemyPatch {
             case .tracking:
                 if text == "2" { return "2" }
                 return text == "1"
+            case .decimalToggle: return text == "1.000"
             case .toggle: return text == "1"
             case .normalized: if let number = Double(text) { return number }
             case .index, .midi: if let number = Int(text) { return number }
@@ -187,6 +191,8 @@ extension AlchemyPatch {
                 guard let midi = Int(value), (0...127).contains(midi) else { throw Failure.unsupportedLayout(key) }
             case .tracking:
                 guard ["0", "1", "2"].contains(value) else { throw Failure.unsupportedLayout(key) }
+            case .decimalToggle:
+                guard value == "0.000" || value == "1.000" else { throw Failure.unsupportedLayout(key) }
             case .toggle:
                 guard value == "0" || value == "1" else { throw Failure.unsupportedLayout(key) }
             case .index:

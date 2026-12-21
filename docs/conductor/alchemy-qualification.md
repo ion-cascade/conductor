@@ -241,7 +241,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 183 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -464,6 +464,20 @@ The left channel was 7.2 dB louder than the right between 0.5 and 0.6 seconds in
 
 **Validation.** Swift tests changed the last of 80 pattern records while preserving the first and all unused patterns. They rejected missing rows, unequal lengths, invalid values and attempts to resize the hidden seven-step record. Tests covered one and 128 steps in memory. The live tests covered 16 to four and 16 to three.
 
+## Delay setup
+
+The Mac mini inventory found 329 delay instances in 327 of 456 installed browser presets. All six setup values per instance decoded and encoded back to their original text. The factory comparison also checks both filter versions. This inventory covers the installed files. The two live checks below used the same six bindings before we expanded the filter choices to include the remaining indices in the inventory.
+
+Tools Of Construction reported six additional setup values for its delay. Its original 1,834 parameters and sound fingerprint stayed unchanged. The earlier factory audio discrepancy remains open.
+
+For the [Slapback example](alchemy.md#edit-a-stereo-delay), we initialized Alchemy, set source A oscillator phase to 0 and inserted Slapback into the first slot of rack 1. The edit changed only the five requested settings. Filter 2 retained type 0. All 884 parameters, routes and the edited sound fingerprint matched after reopening and reconnecting. The original bounce measured −28.731 dBFS RMS. The edited and reopened bounces both measured −31.228 dBFS RMS and matched across all 384,000 stereo frames. Resetting the five controls recovered the original sound fingerprint and PCM.
+
+**Dimension Vortex.** We changed only `effects.1.4.type_1.DelF2Typ` from 21 to 4. The other 3,372 parameters, all 40 routes and the source digests stayed unchanged. The difference between original and edited audio measured −56.267 dBFS RMS on the left and −56.500 on the right. Original and edited bounces each matched their reopened PCM exactly. Restoring 21 recovered the original sound fingerprint and PCM.
+
+**Scope.** All five bundled delay subsettings used filter version 1. Tools Of Construction and Dimension Vortex used version 0. The tests check the two tables separately and refuse an index from the wrong table. The Slapback check covers a combined edit. Individual switch contributions and every possible index have not been tested live.
+
+To repeat the Swift checks, put independent exports of Initialize, Tools Of Construction and the reopened Slapback edit in one folder as `Canonical118.acp`, `toolstest118.acp` and `delaychange118.acp`. Set `CONDUCTOR_ALCHEMY_DELAY` to that folder. Save the original and reopened edited Dimension Vortex exports as `delaylegacy118.acp` and `delaysecond118.acp`. Set `CONDUCTOR_ALCHEMY_DELAY_FILTER` to their folder and run `swift test --filter delaySetup`.
+
 ## Additive effect slots
 
 **Repeatable starting point.** We [enabled additive synthesis](alchemy.md#shape-an-additive-sound) on initialized source A with the oscillator off and level 0.55. We set amplitude, pitch and pan to 0.78, 0.67 and 0.81. The three shapes were Fundamental, Harmonic and Unison. Logic exported `NewAdditiveEffects = 1`. Each eight-second solo bounce used MIDI notes 48, 52 and 55 at velocity 80.
@@ -500,11 +514,11 @@ For independent export comparison, set `CONDUCTOR_ALCHEMY_PARTIALS` to a directo
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,383 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,395 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 379 had a direct parameter for every occurrence, 29 varied by occurrence and 228 had no direct binding. Ten of those 228 are metadata, seven are structural counts and three are file references. **208 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 385 had a direct parameter for every occurrence, 29 varied by occurrence and 222 had no direct binding. Ten of those 222 are metadata, seven are structural counts and three are file references. **202 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,535 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,559 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 
