@@ -50,6 +50,8 @@ The shared broker accepts **16 simultaneous clients**. When all slots are occupi
 | Bridge unavailable after eight seconds | No request was sent. Check the Mac Terminal tab and start the selected release if the broker exited. |
 | Bridge connection closed, or the reply never arrived | Reconnect the MCP client and check the live project. A submitted write can finish after the connection closes. |
 
+**Window access in the 1.18 development build.** If session inspection reports `accessibility_disabled`, macOS denied the window read. Check Accessibility for the Mac app running the bridge. Keep the managed bridge open and connect through `relay`. Confirm the project and tracks with a fresh inspection before editing.
+
 **A reconnect never replays a request.** Fetch fresh project and target references. For [Alchemy](alchemy.md), read the instrument again and use its new binding. Inspect the actual setting or exported file before deciding whether an interrupted write is still needed.
 
 The bridge listens on a per-user Unix socket. SSH authentication and host identity are managed by your SSH client.

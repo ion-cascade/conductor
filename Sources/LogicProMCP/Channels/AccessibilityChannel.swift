@@ -1756,9 +1756,18 @@ actor AccessibilityChannel: Channel {
         }
         for _ in 0..<3 {
             try check()
-            guard case .found(let window) = AXLogicProElements.arrangeWindowRead(runtime: logic) else {
+            let lookup = AXLogicProElements.arrangeWindowVerifiedRead(runtime: logic)
+            guard case .found(let window) = lookup else {
+                var accessDisabled = false
+                if case .unreadable(let stage, let status) = lookup {
+                    accessDisabled = status == String(AXError.apiDisabled.rawValue)
+                    Log.info("Fresh population window unreadable at \(stage) (\(status))", subsystem: "ax")
+                } else {
+                    Log.info("Fresh population window absent", subsystem: "ax")
+                }
                 return .init(project: nil, tracks: nil, strips: nil, fileTrackCount: nil,
-                             beganAt: beganAt, endedAt: Date(), stable: true)
+                             beganAt: beganAt, endedAt: Date(), stable: true,
+                             accessibilityDisabled: accessDisabled)
             }
             let firstReadStarted = ContinuousClock.now
             let before = try read(in: window)

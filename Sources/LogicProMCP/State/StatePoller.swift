@@ -365,6 +365,7 @@ actor StatePoller {
                 )
             }
         } else {
+            Log.info("Fresh population has no visible Logic window", subsystem: "poller")
             let now = Date()
             population = .init(project: nil, tracks: nil, strips: nil, fileTrackCount: nil,
                                beganAt: now, endedAt: now, stable: true)
