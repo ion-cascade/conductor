@@ -129,6 +129,68 @@ struct AlchemyPatchTests {
         }
     }
 
+    @Test func globalPolyphonyPreservesLowerCountsAndRejectsAmbiguousRows() throws {
+        let rows = ["NmViPho3 = 2", "NmViPho4 = 3", "NmViPad1 = 3", "NmViPad2 = 8"]
+        func fixture(_ values: [String]) throws -> Patch {
+            let text = (["<master>", "NmVoices = 8"] + values).joined(separator: "\r\n")
+            return try parse(example().replacingOccurrences(of: "<master>", with: text))
+        }
+        var patch = try fixture(rows)
+        try patch.apply(changes: ["master.voices": 3])
+        #expect(patch.lines.filter { $0.hasPrefix("NmVi") } == Array(rows.prefix(3)) + ["NmViPad2 = 3"])
+        try patch.apply(changes: ["master.voices": 1])
+        let lowered = patch.lines.filter { $0.hasPrefix("NmVi") }
+        #expect(lowered == ["NmViPho3 = 1", "NmViPho4 = 1", "NmViPad1 = 1", "NmViPad2 = 1"])
+        try patch.apply(changes: ["master.voices": 32])
+        #expect(patch.lines.filter { $0.hasPrefix("NmVi") } == lowered)
+        for malformed in [rows + [rows[0]], Array(rows.dropLast()), Array(rows.dropLast()) + ["NmViPad2 = x"]] {
+            var bad = try fixture(malformed)
+            let before = bad.data
+            #expect(throws: Patch.Failure.self) { try bad.apply(changes: ["master.voices": 2]) }
+            #expect(bad.data == before)
+        }
+    }
+
+    @Test func voiceSettingsFollowModeWithoutChangingUnisonOrOtherSources() throws {
+        var rows = ["<master>", "PerSrcVc = 0", "PbDownLk = 0", "PbUp = 2", "PbDown = -2",
+                    "Priority = 0", "NmVoices = 8", "PortMode = 0", "PlayMode = 0", "Porto = 0.0000"]
+        for i in 1...4 {
+            let k = "S\(i)"
+            rows += [k + "PbDLk = 0", k + "PbUp = 2", k + "PbDown = -2", k + "Priori = 0",
+                     k + "NmVoc = 8", k + "PortMd = 0", k + "PlayMd = 0", k + "Porta = 0.0000"]
+        }
+        var patch = try parse(example().replacingOccurrences(of: "<master>", with: rows.joined(separator: "\r\n")))
+        let mode = "master.per_source_voices"
+        let controls: [String: Any] = ["voices": 1, "priority": 1, "play_mode": 2,
+                                       "portamento_mode": 1, "portamento": 0.3225]
+        for (name, value) in controls {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["source.a." + name: value]) }
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: [mode: true, "master." + name: value]) }
+        }
+        var edit: [String: Any] = [mode: true, "source.d.enabled": true]
+        for (name, value) in controls { edit["source.d." + name] = value }
+        try patch.apply(changes: ["source.a.oscillator.voices": 0.25])
+        let original = patch.data
+        edit["source.d.voices"] = 33
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: edit) }
+        #expect(patch.data == original)
+        edit["source.d.voices"] = 1
+        try patch.apply(changes: edit)
+        let read = try Patch(data: patch.data)
+        for row in ["S4NmVoc = 1", "S4Priori = 1", "S4PlayMd = 2", "S4PortMd = 1", "S4Porta = 0.3225",
+                    "S3NmVoc = 8", "NmVoices = 8", "Priority = 0"] {
+            #expect(read.lines.contains(row))
+        }
+        #expect(read.fields["source.a.oscillator.voices"]?.decoded as? Double == 0.25)
+        try patch.apply(changes: ["source.a.oscillator.voices": 0.75])
+        #expect(patch.fields["source.d.voices"]?.decoded as? Int == 1)
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["source.b.voices": 2]) }
+        try patch.apply(changes: [mode: false, "master.priority": 3, "master.voices": 32])
+        #expect(patch.fields["master.voices"]?.decoded as? Int == 32)
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["master.priority": 4]) }
+        #expect(patch.fields["source.d.priority"]?.decoded as? Int == 1)
+    }
+
     @Test func combinedPredecessorKeepsPeersAndRejectsAmbiguousFields() throws {
         var rows = example().components(separatedBy: "\r\n")
         let file = try #require(rows.firstIndex(of: "SFile = "))

@@ -78,6 +78,37 @@ For example, this `changes` object edits four existing steps. First check that t
 }
 ```
 
+### Choose which notes survive a chord
+
+The development build lets you set polyphony, note priority, trigger mode and glide for the whole patch or separately for A–D. These settings determine what happens when notes overlap.
+
+To make a monophonic bass that follows the lowest held note, pass this object as `changes` to `edit_alchemy_patch`. Start with an initialized patch.
+
+```json
+{
+  "master.per_source_voices": true,
+  "source.a.voices": 1,
+  "source.a.priority": 2
+}
+```
+
+| Priority | Note kept at one voice |
+| --- | --- |
+| 0 | Most recent |
+| 1 | First held |
+| 2 | Lowest pitch |
+| 3 | Highest pitch |
+
+**Build a split.** Keep A on the lowest note. Enable B, set `source.b.voices` to 1 and set `source.b.priority` to 3. Holding a chord now gives A the bottom note and B the top. You can enable B in the same request.
+
+**Return to global settings.** Set `master.per_source_voices` to `false` and use `master.voices` and `master.priority`. Both global and source voice counts accept integers from 1 to 32. Stored source values remain readable. Changes must target the active voice mode and an enabled source. `source.a.oscillator.voices` controls oscillator unison separately.
+
+Lowering the global limit can also reduce four saved compatibility counts in Logic. Raising it again leaves the reduced counts in place. Save a copy of the patch first if you need to preserve those values.
+
+**Adjust glide.** Set `source.a.portamento` between 0 and 1. With `source.a.portamento_mode` set to 0, wider intervals take longer. With mode 1, the same glide time applies across intervals. The corresponding trigger setting is `source.a.play_mode`. Read `choices` for the available indices.
+
+See the [voice priority and glide checks](alchemy-qualification.md#voice-priority-and-glide) for a repeatable chord test and Apple’s [master and voices guide](https://support.apple.com/guide/logicpro/lgsi1d9b7d23/mac) for the controls in Logic.
+
 ### Set the pitch bend range
 
 In the development build, read `master.per_source_voices` and the available ranges in `choices`. With global voices, this `changes` object raises the note by an octave at full upward bend and lowers it by five semitones at full downward bend.

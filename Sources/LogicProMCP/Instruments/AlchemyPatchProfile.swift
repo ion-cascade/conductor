@@ -187,11 +187,21 @@ extension AlchemyPatch {
                 }
                 try add("filter.series_mix", "FSerMix", route: true)
             case "master":
-                try optional("master.portamento", "Porto")
-                try optional("master.play_mode", "PlayMode", .index([0, 1, 2]))
-                try optional("master.portamento_mode", "PortMode", .index([0, 1]))
-                try optional("master.voices", "NmVoices", .index(Array(1...16)))
                 try bindVoiceRanges(lines, section, into: &result)
+                func voice(_ prefix: String, _ key: String) throws {
+                    let global = key.isEmpty
+                    try optional(prefix + "portamento", global ? "Porto" : key + "Porta")
+                    try optional(prefix + "play_mode", global ? "PlayMode" : key + "PlayMd", .index([0, 1, 2]))
+                    try optional(prefix + "portamento_mode", global ? "PortMode" : key + "PortMd", .index([0, 1]))
+                    try optional(prefix + "voices", global ? "NmVoices" : key + "NmVoc", .index(Array(1...32)))
+                    try optional(prefix + "priority", global ? "Priority" : key + "Priori", .index([0, 1, 2, 3]))
+                }
+                try voice("master.", "")
+                if result["master.per_source_voices"] != nil {
+                    for (i, name) in sourceIDs.enumerated() {
+                        try voice("source.\(name).", "S\(i + 1)")
+                    }
+                }
                 try add("master.volume", "Volume")
                 try add("master.amplitude", "Amp", route: true)
                 try add("master.pan", "Pan", route: true)
@@ -346,8 +356,12 @@ extension AlchemyPatch {
                     throw Failure.unavailable(id)
                 }
             }
-            if !globalVoices, ["master.portamento", "master.play_mode", "master.portamento_mode",
-                           "master.voices"].contains(id) { throw Failure.unavailable(id) }
+            // Only direct voice controls depend on PerSrcVc. Nested
+            // oscillator unison voices remain independent of this mode.
+            if let name = parts.last, ["portamento", "play_mode", "portamento_mode", "voices", "priority"].contains(name) {
+                if parts.count == 2, parts.first == "master", !globalVoices { throw Failure.unavailable(id) }
+                if parts.count == 3, parts.first == "source", !perSource { throw Failure.unavailable(id) }
+            }
             if parts.first == "source", parts.count >= 3 {
                 let source = parts[1]
                 let prefix = "source.\(source)."

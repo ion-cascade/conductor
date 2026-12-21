@@ -1,6 +1,6 @@
 # Alchemy coverage in the 1.18 development build
 
-**Release pending.** Use the [1.17.0 guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md) for the published build. The [1.18 milestone](https://github.com/ion-cascade/conductor/milestone/23) tracks the remaining work.
+**Release pending.** [Editor crash and recovery](#editor-crash-and-recovery) remains open. Use the [1.17.0 guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md) for the published build. The [1.18 milestone](https://github.com/ion-cascade/conductor/milestone/23) tracks the remaining work.
 
 ## What has been checked
 
@@ -269,13 +269,70 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,218 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,239 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 298 had a direct parameter for every occurrence, 27 varied by occurrence and 311 had no direct binding. Ten of those 311 are metadata, seven are structural counts and three are file references. **291 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include voice priority, performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 319 had a direct parameter for every occurrence, 27 varied by occurrence and 290 had no direct binding. Ten of those 290 are metadata, seven are structural counts and three are file references. **270 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include performance locks, spectral effect fields and zone fades. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,637 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 6,805 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
+
+## Voice priority and glide
+
+In the Mac mini fixture, one Alchemy track played two chords with overlapping notes. The first chord used MIDI notes 57, 64 and 60 in that order. The second used 60, 53 and 57. The first note was the lowest in one chord and the highest in the other. This distinguished arrival order from pitch order.
+
+**Reproduce the test.** Use a disposable project at 120 BPM. Initialize Alchemy and enable only its four sine oscillators, one per source. Set each source level to 0.5 and set `tune_coarse` to 0.375, 0.5, 0.625 and 0.75 for A through D. The octave separation lets each source be heard independently. Use this `notes` string with `record_sequence` at bar 1.
+
+```text
+57,0,3500,72,1;64,1000,2500,72,1;60,2000,1500,72,1;60,4000,3500,72,1;53,5000,2500,72,1;57,6000,1500,72,1
+```
+
+Solo the instrument and bounce bars 1–4 as an eight-second stereo WAV, 48 kHz, 24 bits, with no tail. Repeat after saving, reopening and reconnecting. At the default eight global voices, both renders contained all twelve frequencies when each chord was held.
+
+Next enable per-source voices. Give each source one voice and [set its priority](alchemy.md#choose-which-notes-survive-a-chord) as shown below. The table gives the input note each source retained before the octave shift.
+
+| Source | Priority | First chord | Second chord |
+| --- | --- | --- | --- |
+| A | 0 | 60 | 57 |
+| B | 1 | 57 | 60 |
+| C | 2 | 57 | 53 |
+| D | 3 | 64 | 60 |
+
+Both bounces reproduced these choices. When D alone had three voices, D retained all three notes while A–C kept their individual priorities.
+
+The [WAV checker](../../Scripts/check-alchemy-voices.py) uses Python’s standard library. It checks six windows per channel, including each new note. Every expected sine must be present and their summed tone power must reach at least 95% of the measured power in each window. This ratio can slightly exceed one because of spectral leakage. This is a test for the specified fixture. Verify MIDI, patch state and the reopen separately.
+
+```sh
+python3 Scripts/check-alchemy-voices.py poly before.wav reopened.wav
+python3 Scripts/check-alchemy-voices.py priority priority.wav priority-reopened.wav
+```
+
+**Glide.** We set all sources to one voice, priority 0 and portamento 0.2. Source A used glide mode 0. Sources B–D used mode 1. At 100 ms into the seven-semitone rise, A was still sliding from 110 to 164.8 Hz, with a measured peak near 146 Hz. At the same offset into the four-semitone fall it had reached 131 Hz. B was still moving in both cases, with peaks near 268 and 295 Hz respectively.
+
+Both renders matched the measured rate and time behaviour across four transitions. The trigger indices 0, 1 and 2 persisted on the same patch. This pitch test does not establish how each trigger restarts an envelope or a sample.
+
+### Global voice count readback
+
+A change from eight global voices to one initially returned `native_setting_mismatch`. We read the instrument again before editing. The three requested controls had changed, and a separate native export showed four additional changes. Logic reduced `NmViPho3`, `NmViPho4`, `NmViPad1` and `NmViPad2` from 2, 3, 3 and 8 to 1 each.
+
+Conductor now caps those counts when changing the global limit. Raising the limit leaves lower counts alone. It still compares the full patch after the write and refuses incomplete or ambiguous count sets. Source voice edits leave those rows alone.
+
+**Testing the limit.** A fresh initialized patch on the corrected build passed the change from eight voices to one. Source A alone used a sine wave at level 0.4. We held 33 notes at velocity 60 on channel 1, starting MIDI notes 48 through 79 at 100 ms intervals from time zero, then adding note 80 at 5.5 seconds. All notes ended at 7.5 seconds.
+
+With a single global voice and highest priority, note 79 gave way to note 80. Both bounces measured 784 Hz followed by 830.6 Hz. At 32 global voices with newest priority, notes 48–79 gave way to 49–80. Only the oldest pitch dropped out. Each case survived reopening and reconnecting.
+
+With 32 voices on A and oldest priority, MIDI notes 48–79 stayed audible throughout both measured windows. The recovery below was required for the second bounce. Run the same checker with the matching pair of files for each setting.
+
+```sh
+python3 Scripts/check-alchemy-voices.py newest global.wav global-reopened.wav
+python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
+```
+
+### Editor crash and recovery
+
+**[Release blocker #80](https://github.com/ion-cascade/conductor/issues/80).** After reopening the 33-note source test, the MIDI read passed. Logic then aborted while opening the Alchemy window for the patch read. Conductor returned `editor_acquisition_changed`, reported no write and could not restore the UI. The crash stack included an accessibility action, plug-in window creation, SwiftUI layout and an AttributeGraph allocation failure. This request did not scan the Controls table. The cause remains unconfirmed.
+
+The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
 
 ## Pitch bend
 

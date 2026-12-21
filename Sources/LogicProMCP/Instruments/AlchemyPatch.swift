@@ -171,6 +171,23 @@ struct AlchemyPatch: Sendable {
         ]
     }
 
+    // Logic clamps these four saved counts when a lower global limit
+    // is loaded. Make the same change before import so the complete native
+    // fingerprint must still match. Never change them for a source edit.
+    private func capVoiceCounts(_ limit: Int, in candidate: inout [String]) throws {
+        guard let master = sections.first(where: { $0.kind == "master" }) else {
+            throw Failure.unsupportedLayout("master")
+        }
+        let keys = ["NmViPho3", "NmViPho4", "NmViPad1", "NmViPad2"]
+        guard keys.contains(where: { master.fields[$0] != nil }) else { return }
+        for key in keys {
+            guard let rows = master.fields[key], rows.count == 1, let row = rows.first,
+                  let count = Int(lines[row].dropFirst(key.count + 3)), (1...32).contains(count),
+                  lines[row] == "\(key) = \(count)" else { throw Failure.unsupportedLayout(key) }
+            if count > limit { candidate[row] = "\(key) = \(limit)" }
+        }
+    }
+
     /// A batch either parses and validates as a whole or leaves self unchanged.
     /// Replacements run from the end, so route insertion never shifts a later
     /// edit onto another source, snapshot or control.
@@ -208,6 +225,10 @@ struct AlchemyPatch: Sendable {
             try applyRoutes(routeEdits, to: &edits)
         }
         var candidate = lines
+        if let voices = edits["master.voices"], let limit = Int(voices.text),
+           voices.text != fields["master.voices"]?.text {
+            try capVoiceCounts(limit, in: &candidate)
+        }
         for field in edits.values.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
             candidate.replaceSubrange(field.range, with: field.rendered)
         }
