@@ -10,6 +10,7 @@ SOURCE = ROOT / 'Sources/LogicProMCP/Instruments'
 DOCS = ROOT / 'docs/conductor'
 PAGE = DOCS / 'alchemy-factory.md'
 QUAL = 'alchemy-qualification.md'
+RESULTS = 'alchemy-reopened.md'
 ISSUE = 'https://github.com/ion-cascade/conductor/issues/'
 MORPH = QUAL + '#morph-preset-markers'
 CROSSFADE = QUAL + '#factory-loop-crossfades'
@@ -60,14 +61,28 @@ def from_page(page):
 
 
 def evidence(text):
-    section = text.split('<!-- results -->', 1)[1].split('\n##', 1)[0]
+    if text.count('<!-- results -->') != 1:
+        raise ValueError('Expected one recall table collection')
+    section = text.split('<!-- results -->', 1)[1]
+    current = None
+    headings = set()
     matches = {}
     for line in section.splitlines():
+        if line.startswith('## '):
+            current = line[3:]
+            if current in headings:
+                raise ValueError('Duplicate bank: ' + current)
+            headings.add(current)
         if not line.startswith('| **'):
             continue
-        label, bank, version, detail, audio = re.fullmatch(
-            r'\| \*\*(.+?)\*\* · (.+?), v(\d+) \| (.+) <!-- audio ([^|]+) --> \|', line).groups()
-        name = re.sub(r'^\[(.+)\]\(#[^)]+\)$', r'\1', label)
+        row = re.fullmatch(
+            r'\| \*\*(.+?)\*\* · (.+?), v(\d+) — (.+) <!-- audio ([^|]+) --> \|', line)
+        if not row:
+            raise ValueError('Malformed result: ' + line)
+        label, bank, version, detail, audio = row.groups()
+        if bank != current:
+            raise ValueError('Wrong result section: ' + bank)
+        name = re.sub(r'^\[(.+)\]\(alchemy-qualification\.md#[^)]+\)$', r'\1', label)
         if name in matches or name in REFUSED:
             raise ValueError('Duplicate or refused match: ' + name)
         if audio not in {'Solo passed', 'Mix passed', 'Retest passed', 'Failed'}:
@@ -75,6 +90,8 @@ def evidence(text):
         if audio == 'Failed' and 'failed' not in detail.lower():
             raise ValueError('Describe the failed comparison for ' + name)
         matches[name] = (bank, version, audio)
+    if headings != {bank for bank, _, _ in matches.values()}:
+        raise ValueError('Empty results category')
     return matches
 
 
@@ -98,11 +115,11 @@ def crossfade_losses():
     return dict(pairs)
 
 
-def render(rows, qualification):
+def render(rows, results):
     revisions, sounds = reference_tables()
     pins = set(sounds)
     losses = set(crossfade_losses())
-    matches = evidence(qualification)
+    matches = evidence(results)
     groups, seen, names, measured = {}, set(), set(), set()
     failures = 0
     for group, name, version, mode, digest in rows:
@@ -129,7 +146,7 @@ def render(rows, qualification):
                 raise ValueError('No native fingerprint: ' + name)
             if audio == 'Failed':
                 failures += 1
-                audio = f'[Failed]({QUAL}#reopened-presets)'
+                audio = f'[Failed]({RESULTS}#{group.lower()})'
         elif name in REFUSED:
             if revisions[key] not in losses:
                 raise ValueError('No crossfade evidence for ' + name)
@@ -152,7 +169,7 @@ def render(rows, qualification):
         f'{len(REFUSED)} other presets lost a crossfade. {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
         'Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. '
         'The labels v and M give the installed file version and morph mode.', '', links, '',
-        f'**Reopen** shows [native state]({QUAL}#reopened-presets). '
+        f'**Reopen** shows [native state]({RESULTS}). '
         f'Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. '
         f'Pending means only the [library checks]({QUAL}#factory-readback) are recorded here. '
         f'[Factory coverage]({ISSUE}73) remains open.', '',
@@ -172,13 +189,52 @@ def render(rows, qualification):
     return '\n'.join(lines) + '\n'
 
 
+def summaries(results, qualification, compatibility):
+    """Refresh only the two published recaps after checking the source records."""
+    records = evidence(results)
+    total = len(records)
+    if 'Analog Glide Lead' not in records:
+        raise ValueError('Missing snapshot-only result')
+    failed = sorted(name for name, (_, _, outcome) in records.items() if outcome == 'Failed')
+    failures = ', '.join(failed[:-1]) + ' and ' + failed[-1] if len(failed) > 1 else ''.join(failed)
+    sentence = failures + ' failed the audio comparison.' if failed else 'All matched presets passed the audio comparison.'
+
+    def replace(text, pattern, value):
+        updated, count = re.subn(pattern, lambda _: value, text)
+        if count != 1:
+            raise ValueError('Missing or ambiguous factory summary')
+        return updated
+
+    qualification = replace(qualification,
+        r'covers \d+ presets opened, saved, reopened and rendered in Logic\. For \d+ of them',
+        f'covers {total} presets opened, saved, reopened and rendered in Logic. For {total-1} of them')
+    compatibility = replace(compatibility,
+        r'We reopened and rendered \d+ presets with matching native state\. Conductor checks \d+ of those',
+        f'We reopened and rendered {total} presets with matching native state. Conductor checks {total-1} of those')
+    compatibility = replace(compatibility,
+        r'(?<=Analog Glide Lead against its original snapshot\. )'
+        r'(?:[^.\n]+ failed the audio comparison|All matched presets passed the audio comparison)\.',
+        sentence)
+    return qualification, compatibility
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--installed', action='store_true', help='Read the qualification library on the Mac')
-    parser.add_argument('--render', action='store_true', help='Print the page to standard output')
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument('--render', action='store_true', help='Print the index to standard output')
+    actions.add_argument('--update', action='store_true', help='Refresh the index and derived guide summaries')
     args = parser.parse_args()
-    result = render(installed() if args.installed else from_page(PAGE.read_text()), (DOCS / QUAL).read_text())
+    results = (DOCS / RESULTS).read_text()
+    index = render(installed() if args.installed else from_page(PAGE.read_text()), results)
     if args.render:
-        print(result, end='')
-    elif result != PAGE.read_text():
-        sys.exit('Alchemy factory coverage has changed. Check the native evidence before updating the index.')
+        print(index, end='')
+    else:
+        guides = [DOCS / QUAL, DOCS / 'compatibility.md']
+        pages = [PAGE, *guides]
+        contents = [index, *summaries(results, *(p.read_text() for p in guides))]
+        for page, text in zip(pages, contents):
+            if page.read_text() != text:
+                if not args.update:
+                    sys.exit(f'{page.name} has changed. Review the evidence and run with --update.')
+                page.write_text(text)

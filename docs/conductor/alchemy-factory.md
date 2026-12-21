@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**71 of 458 presets matched after reopening.** 7 of those failed the audio comparison. 9 other presets lost a crossfade. 378 await individual checks.
+**74 of 458 presets matched after reopening.** 8 of those failed the audio comparison. 9 other presets lost a crossfade. 375 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
 [Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
-**Reopen** shows [native state](alchemy-qualification.md#reopened-presets). Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+**Reopen** shows [native state](alchemy-reopened.md). Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
 
 **Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Conductor refuses revisions where Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, even when the audio matched.
 
@@ -55,8 +55,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Square Bell Patterns` · v166 · M2 | Pending |
 | `Staccato Arps` · v163 · M0 | Pending |
 | `Ta Ta Arps` · v163 · M2 | Pending |
-| `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
-| `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 
 ## Bass
 
@@ -121,7 +121,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Low Long Drums` · v166 · M2 | Pending |
 | `Massive Gong` · v166 · M2 | Pending |
 | `Metallic Impact` · v166 · M2 | Pending |
-| `Metallic Percussion` · v162 · M2 | Pending |
+| `Metallic Percussion` · v162 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
 | `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
 | `Quicksilver Multi SFX` · v163 · M2 | Pending |
 | `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
@@ -191,7 +191,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Reservoir Rhodes` · v166 · M0 | Pending |
 | `River Spray` · v163 · M2 | Pending |
 | `Servo-Assisted` · v166 · M2 | Pending |
-| `Splashy Keys` · v162 · M2 | Pending |
+| `Splashy Keys` · v162 · M2 | Match · Solo |
 | `Steampunk Piano` · v166 · M2 | Pending |
 | `Strings Of Distant Lands` · v166 · M2 | Pending |
 | `Sun Setting in Bora Bora` · v166 · M2 | Pending |
@@ -252,7 +252,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `At the Beach` · v166 · M2 | Pending |
 | `Atlantean Bells` · v166 · M2 | Match · Solo |
 | `Beneath The Waves` · v166 · M2 | Pending |
-| `Carrier Wave Goodbye` · v162 · M2 | Pending |
+| `Carrier Wave Goodbye` · v162 · M2 | Match · Solo |
 | `Catalyst` · v166 · M2 | Pending |
 | `Cirrus Clouds` · v166 · M2 | Pending |
 | `Cistern Strings` · v166 · M2 | Pending |
@@ -338,13 +338,13 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
 | `Impact Suspense` · v166 · M2 | Pending |
 | `Jug Kalimba` · v166 · M2 | Pending |
-| `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Marching Forward` · v166 · M2 | Pending |
 | `Messages From Space` · v166 · M2 | Pending |
 | `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
 | `Molecular Vibration` · v162 · M2 | Pending |
-| `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
-| `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Robotic Groove` · v166 · M2 | Pending |
 | `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact |
 | `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
@@ -388,7 +388,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Glass Grumbles` · v166 · M2 | Pending |
 | `Hit Me` · v166 · M2 | Pending |
 | `Hush Voices` · v166 · M2 | Pending |
-| `Kaleidoscope Skies` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Kaleidoscope Skies` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
 | `Let Her Go` · v166 · M2 | Pending |
 | `Metal Pipes` · v166 · M2 | Pending |
 | `Nitrogen Port` · v166 · M2 | Pending |
@@ -422,7 +422,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Glowing Synth Lead` · v166 · M2 | Pending |
 | `Guitar Vox` · v166 · M2 | Pending |
 | `Melodious Vowel Piano-Duo` · v163 · M2 | Pending |
-| `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
 | `Piranha Echo Lead` · v163 · M2 | Pending |
 | `Plastic Pizzicato` · v166 · M2 | Pending |
 | `Rainy Day Requiem` · v163 · M2 | Pending |

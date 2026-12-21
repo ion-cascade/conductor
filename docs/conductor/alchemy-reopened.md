@@ -1,0 +1,146 @@
+# Alchemy preset recall
+
+These presets retained their native state after saving, reopening and reconnecting on the Mac mini. A sound can pass this check and still fail the [audio comparison](alchemy-qualification.md#what-the-audio-checks-measure). See the [factory preset index](alchemy-factory.md) for pending checks and settings that changed.
+
+[Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds)
+
+<!-- results -->
+
+## Arpeggiated
+
+| Preset recall |
+| --- |
+| **Another Time-Lapse** · Arpeggiated, v166 — 785 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Arp Voyage** · Arpeggiated, v166 — 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. <!-- audio Retest passed --> |
+| **Chimes Of Our Life** · Arpeggiated, v166 — 1,028 parameters and 36 routes matched. Both solos peaked at 130 Hz. Levels were −28.426 and −28.569 dBFS RMS. The audio comparison passed with different PCM bytes. <!-- audio Solo passed --> |
+| **Coal Scuttler** · Arpeggiated, v166 — 651 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Dimension Vortex** · Arpeggiated, v166 — 3,367 parameters and 40 routes matched. Both solos had identical PCM at −38.011 dBFS RMS and peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Light Glider** · Arpeggiated, v162 — 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Percussion Hit Loops** · Arpeggiated, v163 — 709 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Tools Of Construction** · Arpeggiated, v166 — 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](alchemy-qualification.md#tools-of-construction-grain-timing). <!-- audio Failed --> |
+| **[Power Chords](alchemy-qualification.md#morph-preset-markers)** · Arpeggiated, v166 — 4,041 parameters and 29 routes matched. Direct load and solo passed at −20.886 and −20.957 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **[The Rhythms](alchemy-qualification.md#morph-preset-markers)** · Arpeggiated, v166 — 2,466 parameters and 29 routes matched. Solo level comparison failed by 1.602 dB at 660 Hz. <!-- audio Failed --> |
+
+## Bass
+
+| Preset recall |
+| --- |
+| **Analog Glide Lead** · Bass, v166 — 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Aquifer Blockage** · Bass, v166 — 1,058 parameters and 29 routes matched. Solos measured −30.154 and −30.248 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Bamboo Slurp** · Bass, v166 — 1,069 parameters and 39 routes matched. Solos measured −28.070 and −28.131 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Blacksmith** · Bass, v166 — 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
+| **Brawler** · Bass, v162 — 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. <!-- audio Solo passed --> |
+| **Crypt Bass** · Bass, v166 — 1,109 parameters and 31 routes matched. Solos measured −33.337 and −33.676 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Echo Back Bass** · Bass, v166 — 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. <!-- audio Solo passed --> |
+| **Power Drone** · Bass, v163 — 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. <!-- audio Solo passed --> |
+| **[Steam Reese](alchemy-qualification.md#master-pan-and-modulation)** · Bass, v166 — 1,034 parameters and 29 routes matched. Solo passed at −25.155 and −25.769 dBFS RMS. The pan edit failed the peak comparison. <!-- audio Solo passed --> |
+| **Water Jug Smack Bass** · Bass, v163 — 934 parameters and 33 routes matched. Solo passed at −34.860 and −35.028 dBFS RMS. <!-- audio Solo passed --> |
+| **Water Shredder** · Bass, v166 — 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. <!-- audio Solo passed --> |
+
+## Brass
+
+| Preset recall |
+| --- |
+| **Brass Section** · Brass, v162 — 729 parameters matched. Mix passed. <!-- audio Mix passed --> |
+
+## Drums
+
+| Preset recall |
+| --- |
+| **[Metallic Percussion](alchemy-qualification.md#reopened-presets)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. <!-- audio Failed --> |
+| **[Dirty Quantum Water Jug](alchemy-qualification.md#delay-filter-fat-switches)** · Drums, v166 — 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. <!-- audio Solo passed --> |
+| **Gesture Drums** · Drums, v166 — 699 parameters matched. Mix passed. <!-- audio Mix passed --> |
+
+## Guitars
+
+| Preset recall |
+| --- |
+| **80s Dream Guitar** · Guitars, v166 — 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Beyond Overdrive Lead** · Guitars, v163 — 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. <!-- audio Solo passed --> |
+| **Octave Strums** · Guitars, v166 — 1,174 parameters and 29 routes matched. Both solos had identical PCM at −35.905 dBFS RMS with a 390 Hz peak. <!-- audio Solo passed --> |
+| **[Plucked Into Echoes](alchemy-qualification.md#morph-preset-markers)** · Guitars, v166 — 1,244 parameters and 25 routes matched. Both solos had identical PCM at −37.650 dBFS RMS. <!-- audio Solo passed --> |
+| **[Strange Stringed Thing](alchemy-qualification.md#morph-preset-markers)** · Guitars, v166 — 2,153 parameters and 35 routes matched. Solo passed at −37.913 and −38.139 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+
+## Keyboard
+
+| Preset recall |
+| --- |
+| **Splashy Keys** · Keyboard, v162 — 1,095 parameters and 57 routes matched. Solos measured −35.105 and −35.050 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Aquatic Mallets** · Keyboard, v166 — 773 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Musical Box** · Keyboard, v166 — 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
+| **Pluck Me** · Keyboard, v166 — 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. <!-- audio Solo passed --> |
+| **Sweet Bell** · Keyboard, v166 — 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. <!-- audio Solo passed --> |
+
+## Mallets
+
+| Preset recall |
+| --- |
+| **Balinese Dawn** · Mallets, v166 — 934 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **[Prismatic Bell](alchemy-qualification.md#master-pan-and-modulation)** · Mallets, v166 — 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. <!-- audio Solo passed --> |
+
+## Pad
+
+| Preset recall |
+| --- |
+| **[Carrier Wave Goodbye](alchemy-qualification.md#reopened-presets)** · Pad, v162 — 1,189 parameters and 38 routes matched. Both solos had identical PCM at −49.617 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[90s Luscious Pad](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,046 parameters and 37 routes matched. Solo passed at −33.351 and −33.598 dBFS RMS. <!-- audio Solo passed --> |
+| **Ashes Of Time** · Pad, v166 — 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. <!-- audio Solo passed --> |
+| **Atlantean Bells** · Pad, v166 — 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. <!-- audio Solo passed --> |
+| **Aquaponics** · Pad, v166 — 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. <!-- audio Solo passed --> |
+| **[Ebb and Flow](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,737 parameters and 55 routes matched. Solo passed at −38.467 and −38.300 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[Icarus](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,067 parameters and 28 routes matched. Both solos had identical PCM at −47.778 dBFS RMS. <!-- audio Solo passed --> |
+| **[Living History](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,654 parameters and 53 routes matched. Solo passed at −34.137 and −33.750 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[Oceanic Interference](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,236 parameters and 26 routes matched. Solo passed at −44.218 and −43.839 dBFS RMS. <!-- audio Solo passed --> |
+| **[The Retreat](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,185 parameters and 47 routes matched. Solo passed at −41.791 and −40.868 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **[Through the Void](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,421 parameters and 43 routes matched. Solo passed at −42.403 and −42.655 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+
+## Rhythmic
+
+| Preset recall |
+| --- |
+| **At The Ruins** · Rhythmic, v166 — 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. <!-- audio Solo passed --> |
+| **Andromeda Probe** · Rhythmic, v166 — 783 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Clockwork Guitar** · Rhythmic, v166 — 901 parameters matched. Solo passed at −35.745 and −35.752 dBFS RMS, 120 → 120 Hz. <!-- audio Solo passed --> |
+| **Impact Atmosphere** · Rhythmic, v166 — 992 parameters matched. Solo passed at −40.947 and −40.982 dBFS RMS, 20 → 20 Hz. <!-- audio Solo passed --> |
+| **[Liquid Chaos](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v162 — 1,132 parameters and 41 routes matched. The peak comparison failed. <!-- audio Failed --> |
+| **Microscopic Wave Machine** · Rhythmic, v166 — 953 parameters matched. Solo passed at −45.580 and −45.696 dBFS RMS, 30 → 20 Hz. <!-- audio Solo passed --> |
+| **Mud Flats** · Rhythmic, v166 — 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. See the [grain controls](alchemy-qualification.md#mud-flats-grain-controls). <!-- audio Failed --> |
+| **Random Phrase** · Rhythmic, v166 — 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. <!-- audio Failed --> |
+| **[Unstoppable Loop](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v166 — 1,031 parameters and 25 routes matched. Both solos had identical PCM at −36.703 dBFS RMS. <!-- audio Solo passed --> |
+| **[Clockwork Grooves](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v166 — 1,446 parameters and 27 routes matched. Solo passed at −48.294 and −48.060 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+
+## Soundscapes
+
+| Preset recall |
+| --- |
+| **Air and Water** · Soundscapes, v166 — 1230 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Crypt Crawlers** · Soundscapes, v166 — 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. <!-- audio Solo passed --> |
+| **Kaleidoscope Skies** · Soundscapes, v166 — 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](alchemy-qualification.md#what-the-audio-checks-measure). <!-- audio Failed --> |
+| **[Waves of Enlightenment](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. <!-- audio Solo passed --> |
+| **[Weather Pipes](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,076 parameters and 38 routes matched. Solo passed at −47.337 and −47.346 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
+| **[Dust of Yesteryear](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,145 parameters and 54 routes matched. Solo passed at −51.755 and −52.262 dBFS RMS. The peak moved from 470 to 480 Hz. <!-- audio Solo passed --> |
+
+## Synth
+
+| Preset recall |
+| --- |
+| **Amphibian** · Synth, v166 — 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Aquatic Resonator** · Synth, v166 — 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
+| **Aqua Mallet** · Synth, v166 — 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
+| **Mystic Stringed Pluck** · Synth, v166 — 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. <!-- audio Failed --> |
+| **[Thunder Line](alchemy-qualification.md#phat-switches)** · Synth, v163 — 1,048 parameters and 49 routes matched. Solo passed at −30.120 and −30.265 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+
+## Vocals
+
+| Preset recall |
+| --- |
+| **Ah Breezes** · Vocals, v162 — 1071 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **[Crow Girls](alchemy-qualification.md#morph-preset-markers)** · Vocals, v166 — 1,455 parameters and 42 routes matched. Both solos had identical PCM at −50.027 dBFS RMS. <!-- audio Solo passed --> |
+| **[Art Shimmer](alchemy-qualification.md#morph-preset-markers)** · Vocals, v162 — 1,088 parameters and 31 routes matched. Solo passed at −60.071 and −59.811 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **[Anastacia Phrase Morphs](alchemy-qualification.md#morph-preset-markers)** · Vocals, v166 — 2,993 parameters and 28 routes matched. Both solos had identical PCM at −29.353 dBFS RMS. <!-- audio Solo passed --> |
+
+## Woodwinds
+
+| Preset recall |
+| --- |
+| **Calliope Echoes** · Woodwinds, v166 — 763 parameters matched. Solo passed. <!-- audio Solo passed --> |

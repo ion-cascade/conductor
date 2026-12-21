@@ -132,7 +132,7 @@ class AlchemyInventory(unittest.TestCase):
         guide = Path(__file__).resolve().parents[1] / 'docs/conductor'
         report = (guide / 'alchemy-qualification.md').read_text(encoding='utf-8')
         compatibility = (guide / 'compatibility.md').read_text(encoding='utf-8')
-        table = report.split('### Reopened presets\n', 1)[1].split('\n## ', 1)[0]
+        table = (guide / 'alchemy-reopened.md').read_text(encoding='utf-8')
         names = [row.split('**')[1].split('](')[0].lstrip('[')
                  for row in table.splitlines() if row.startswith('| **')]
         self.assertEqual(len(names), len(set(names)))

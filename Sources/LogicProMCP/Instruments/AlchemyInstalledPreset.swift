@@ -22,6 +22,7 @@ struct AlchemyInstalledPreset {
     private let expandsWarpLoops: Bool
     private let mixedWarpLoops: Bool
 
+    private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let crowGirls = "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159"
@@ -34,6 +35,8 @@ struct AlchemyInstalledPreset {
     // Keys are the installed file digests. Keep the source/media checks even
     // when the complete migrated sound is known.
     static let measuredSounds: [String: String] = [
+        carrierWave:
+            "496d520aa8f71d7303e3246e44b9b0ef690c72add212ef6e28f988e8a8bd904e",
         "2ca6c12db2b3fb5a88c44ee8f08094693cf8c0eefdbe9f7a8c59bfb3cfb5b54d":
             "0046a93ab427d3068fce5b588ab555ceaa725a0f0209721d15852bf0b683b18b",
         "0f10593307e441994596ca540a8db015b509e77fb2d3e6d6d2d7c193ff4af276":
@@ -174,6 +177,10 @@ struct AlchemyInstalledPreset {
             "8ce51ed93ece06318ed83c33717b0711ebbf3f8cb587f0f62c9ffbeb91f08543",
         "84d1a2c506d7c5037648714d7fbc86972d3e326f12c10fe3a5f5f3f0168e8653":
             "8656c7dcf208441fb4b5a41cd1d57ce5155a2e36120d3f736516fa7f727b57aa",
+        "cfcf7fec83f4e14d13b1755082b30f8112c7809ff9708c1e5d90521f115d3215":
+            "4782572126d6d9280a674796f19b22cffb2b45c795c0ffe2b33b57f49da9c947",
+        "c1c5a24ebc913462ee98ae8b1dcbc22afd8cf135e8558540c60905abb21674cc":
+            "f97609654e170f42a6131bd5925c26d8188162dae9b0ffb4e872144fd4d78635",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -335,7 +342,18 @@ struct AlchemyInstalledPreset {
         self.steps = steps
         guard let markers = AlchemyFactoryMarkers(lines) else { throw Failure.invalidPreset }
         self.markers = markers
-        guard let playback = AlchemyFactoryMap(lines, installed: true) else { throw Failure.invalidPreset }
+        // In this v162 revision Logic converts A's fifth and sixth loop
+        // crossfade flags to 1. Keep every other flag and all native reads
+        // exact, including on revisions with similar legacy encodings.
+        var playbackRows = lines
+        if hash == Self.carrierWave {
+            let flags = lines.indices.filter { lines[$0].hasPrefix("ZnLoopXE = ") }
+            let values = ["0", "0", "0", "1", "66", "213", "0", "0", "0"]
+            guard expectedSound != nil, flags.map({ lines[$0] }) == values.map({ "ZnLoopXE = " + $0 })
+            else { throw Failure.invalidPreset }
+            for index in [4, 5] { playbackRows[flags[index]] = "ZnLoopXE = 1" }
+        }
+        guard let playback = AlchemyFactoryMap(playbackRows, installed: true) else { throw Failure.invalidPreset }
         self.playback = playback
         guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
         self.performance = performance

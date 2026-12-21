@@ -13,10 +13,11 @@ class FactoryIndex(unittest.TestCase):
     def setUpClass(cls):
         cls.page = coverage['PAGE'].read_text()
         cls.rows = list(coverage['from_page'](cls.page))
-        cls.report = (coverage['DOCS'] / coverage['QUAL']).read_text()
+        cls.report = (coverage['DOCS'] / coverage['RESULTS']).read_text()
 
     def test_exact_index(self):
         self.assertEqual(render(self.rows, self.report), self.page)
+        self.assertIn('](alchemy-reopened.md)', (coverage['DOCS'] / coverage['QUAL']).read_text())
         self.assertEqual(len(self.rows), 458)
         self.assertEqual(sum(row[0] == 'Bundled' for row in self.rows), 2)
         self.assertEqual(sum(row[3] == '3' for row in self.rows), 23)
@@ -49,7 +50,7 @@ class FactoryIndex(unittest.TestCase):
     def test_separates_audio_from_native_state(self):
         def result(name):
             return next(line for line in self.page.splitlines() if line.startswith(f'| `{name}` ·'))
-        self.assertIn('Match · [Failed]', result('Liquid Chaos'))
+        self.assertIn('Match · [Failed](alchemy-reopened.md#rhythmic)', result('Liquid Chaos'))
         self.assertIn('Match · [Failed]', result('The Rhythms'))
         self.assertIn('Changed', result('Old Vinyl Piano Mallet'))
         self.assertIn('Exact', result('Old Vinyl Piano Mallet'))
@@ -60,3 +61,31 @@ class FactoryIndex(unittest.TestCase):
         self.assertNotIn('Exact', result('Organic Android'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))
         self.assertIn('Snapshot · Retest', result('Analog Glide Lead'))
+
+    def test_result_bank_must_match_visible_heading(self):
+        for text in (self.report.replace('## Bass\n', '## Drums\n'),
+                     self.report + '\n## More sounds\n',
+                     self.report + '\n<!-- results -->\n',
+                     self.report + '\n| **Bad row** |\n'):
+            with self.assertRaises(ValueError):
+                render(self.rows, text)
+
+    def test_both_recaps_follow_the_same_results(self):
+        guide = (coverage['DOCS'] / coverage['QUAL']).read_text()
+        compat = (coverage['DOCS'] / 'compatibility.md').read_text()
+        update = coverage['summaries']
+        self.assertEqual(update(self.report, guide, compat), (guide, compat))
+        added = self.report + '\n| **New voice** · Woodwinds, v162 — Level failed. <!-- audio Failed --> |\n'
+        q, c = update(added, guide, compat)
+        count = len(coverage['evidence'](self.report))
+        self.assertIn(f'covers {count+1} presets', q)
+        self.assertIn(f'checks {count} of those', c)
+        self.assertIn('New voice', c)
+        self.assertEqual(update(self.report, q, c), (guide, compat))
+        note = 'Keep this observation. '
+        annotated = compat.replace('Conductor refuses [presets that lost', note + 'Conductor refuses [presets that lost')
+        self.assertIn(note, update(added, guide, annotated)[1])
+        with self.assertRaises(ValueError):
+            update(self.report, guide + guide, compat)
+        with self.assertRaises(ValueError):
+            update(self.report, guide, '')
