@@ -259,11 +259,19 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 ### Two combined sources in the development build
 
-**Known crash in Logic Pro 13.0.1.** Logic quit during recall of an edited pair with formant synthesis enabled on B. Avoid paired preset recall in working projects. The test below describes the development build. Keep a separate saved project.
+Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier attempt to rebuild two sources through the Controls table. The current paired recall uses Logic’s native Load command. Creating a pair still uses the Controls table.
 
-Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import a second WAV on B with the same mode. Finish both imports before changing settings or reopening the project. Save the Logic project. After reopening, check `spectral_analysis_by_source.a` and `spectral_analysis_by_source.b` separately. Each contains the packaged and freshly exported SHA-256 values. Keep both originals. A similar bounce does not establish that Logic preserved the analysis bytes.
+**Create and save the pair.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import the second WAV on B with the same mode. Finish both imports before editing. Save the preset with `save_alchemy_patch` before reopening the project. Keep both original WAVs and their managed analyses. Save the Logic project separately.
 
-**Save the pair for recall.** With both original imports active, adjust the spectral level and formant shift as needed. Use `save_alchemy_patch` before reopening the project. Keep both original WAVs and their managed analysis files. Save the Logic project separately. To restore the preset, initialize an instance with matching MIDI settings and call `load_alchemy_preset` once with the saved preset ID. The Mac mini took 205 seconds for the original pair and 249 seconds for an edited pair. Conductor verifies the first source before importing the second. If the call ends without verification, read the current state before doing anything else.
+**Recall a saved variation in the same project**
+
+1. Reopen the project and read the instrument. Check that `spectral_analysis_by_source` lists both A and B. Each must have a packaged hash and a fresh export hash.
+2. List the presets and locate the saved variation using the same original WAVs, analyses and MIDI settings. Save any project changes you want to keep.
+3. Call `initialize_alchemy` on that instrument. This replaces its current sound. Keep the editor open.
+4. Use the returned `instrument_ref` and `snapshot_hash` immediately with `load_alchemy_preset`. Pass the snapshot as `expected_snapshot`. An intervening read, editor close or reconnection can discard the reference.
+5. Check for `recall_method: project_analysis_pair` and compare a bounce. Conductor checks each fresh analysis against its earlier export and each packaged analysis against its original. Logic can rewrite analysis data, so the two hashes can differ.
+
+A blank instance lacks this evidence. If you receive `paired_analysis_reference_required`, reopen the saved project with the pair intact. Do not keep initializing the blank instance. If a connection drops during Load, read the current state before taking another action.
 
 **Try an edited pair.** After importing both sources, pass these normalized values as `changes` in one `edit_alchemy_patch` request. Keep both layers enabled. Use the returned reference and snapshot to save the preset. The Mac test verified these four sliders after recall and again after reopening.
 
@@ -278,13 +286,13 @@ Start from Initialize. Import a WAV on A with `additive_spectral`, then use the 
 
 Use the Logic project to preserve changes made after reopening. Conductor refuses to save a new paired preset from rewritten project analyses.
 
-The edited pair with A muted took nearly the full five minutes to recall. If the connection drops, check the current patch before sending another command. The project retained B’s formant synthesis setting after reopening. Rebuilding that preset from scratch failed.
+The Mac mini loaded the muted variation and the variation with formant synthesis on B in about 21 seconds each. These timings cover the Load call, including readback. Initialization and bouncing take additional time.
 
 If a moved preset returns `unknown_or_changed_preset`, verify the intended file and list the presets again before using its current ID.
 
 **Isolate a layer.** Send `{"source.a.enabled": false}` as the only change in `edit_alchemy_patch` to hear B. Use the latest reference and snapshot for each edit. Re-enable A before muting B. Conductor refuses to mute the last enabled analysis source or to change a muted source’s spectral sliders.
 
-**Check the level after restoring both layers.** If Logic opened with A muted, enabling A made the pair play 4.419 dB louder on the test project. Switching it off and on again did not help. Save with both layers enabled, reopen and compare a bounce before relying on the mix. The response uses `verification_scope: native_patch_and_media` and `audio_verified: false`. A changed switch that enables a layer also returns `render_check: reopen_after_layer_enable` because the current setting cannot establish whether that layer was muted when Logic opened.
+**Check the level after restoring both layers.** On a reopened A+B pair, Conductor applies supported edits by loading a copy of the patch with the original media. Switching A on through this path restored the reference level immediately and after reopening. An earlier switch through the Controls table produced a 4.419 dB jump. Keep a reference bounce for your own project. The response uses `verification_scope: native_patch_and_media` and `audio_verified: false`. A changed switch that enables a layer also returns `render_check: reopen_after_layer_enable` because the current setting cannot establish whether that layer was muted when Logic opened.
 
 **Shape B while A is muted.** Start near the current shift value. On the test WAV, even a shift from 0.5000 to 0.5201 with a modest spectral level change lowered RMS by about 14 dB. These are normalized values. Listen at a consistent monitoring level and check the bounce before adjusting gain.
 

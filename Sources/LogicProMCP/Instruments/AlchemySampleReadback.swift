@@ -31,6 +31,9 @@ enum AlchemySampleReadback {
         let sampleDigest: String?
         let sourceDigests: [String: String]
         let spectralIdentities: [String: SpectralIdentity]
+        // Validated original WAV and managed analysis, in source order.
+        // Keep these separate from the freshly exported paths.
+        let packagedInputs: [String: [String]]
 
         // A spectral export can be requantized by Logic. Keep its *new*
         // identity distinct. No read may install a file, or claim that a
@@ -47,7 +50,9 @@ enum AlchemySampleReadback {
         }
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
-                         spectralIdentities: [String: SpectralIdentity] = [:]) {
+                         spectralIdentities: [String: SpectralIdentity] = [:],
+                         packagedInputs: [String: [String]] = [:]) {
+            self.packagedInputs = packagedInputs
             self.spectralIdentities = spectralIdentities
             self.deferred = deferred
             func digest(_ bytes: Data) -> String {
@@ -137,6 +142,16 @@ enum AlchemySampleReadback {
         return candidate.soundFingerprint == observed.patch.soundFingerprint
     }
 
+    static func pcmRecord(_ pcm: PCM, key: String, role: Int) -> Data {
+        var record = Data("pcm1|\(key)|\(role)|\(pcm.sampleRate.bitPattern)|\(pcm.channels)|\(pcm.frames)|".utf8)
+        record.append(contentsOf: pcm.digest)
+        return record
+    }
+
+    static func analysisRecord(_ digest: String, key: String) -> Data {
+        Data("aaz1|\(key)|1|\(digest)".utf8)
+    }
+
     private final class Reader {
         let home: URL
         let decoder = Decoder()
@@ -156,9 +171,7 @@ enum AlchemySampleReadback {
             guard AlchemyPatch.sourceIDs.indices.contains(source - 1) else { throw Failure.layout }
             let key = AlchemyPatch.sourceIDs[source - 1]
             let pcm = try decoder.audio(url)
-            let header = "pcm1|\(key)|\(role)|\(pcm.sampleRate.bitPattern)|\(pcm.channels)|\(pcm.frames)|"
-            records[key, default: Data()].append(contentsOf: header.utf8)
-            records[key, default: Data()].append(contentsOf: pcm.digest)
+            records[key, default: Data()].append(AlchemySampleReadback.pcmRecord(pcm, key: key, role: role))
         }
 
         func read(_ patch: AlchemyPatch, exportedAt: URL?, publishingAnalysisFor targets: Set<String>) throws -> Observation {
@@ -170,6 +183,7 @@ enum AlchemySampleReadback {
             var pending = [String: AlchemyAnalysis]()
             var spectralIdentities = [String: SpectralIdentity]()
             var deferred = [AlchemyAnalysis]()
+            var inputs = [String: [String]]()
             // The patch reader recognizes only canonical top-level rows.
             // A second or malformed file key must not evade validation.
             var hasOwner = false
@@ -286,6 +300,7 @@ enum AlchemySampleReadback {
                                 guard targets.isEmpty, spectralIdentities[key] == nil else { throw Failure.layout }
                                 let recovered = try consolidated(source, key: key, spectral: true,
                                                                  combined: combined, observed: verified)
+                                inputs[key] = [recovered.original.path, recovered.analysis.url.path]
                                 spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
                                 do { try verified.verify(using: decoder) }
                                 catch Failure.path { deferred.append(verified) }
@@ -301,8 +316,7 @@ enum AlchemySampleReadback {
                             }
                         }
                         resolved.append(verified.url.path)
-                        let record = "aaz1|\(key)|1|\(verified.digest)"
-                        records[key, default: Data()].append(contentsOf: record.utf8)
+                        records[key, default: Data()].append(AlchemySampleReadback.analysisRecord(verified.digest, key: key))
                         continue
                     }
                     if let folder, try sameDirectory(zone.deletingLastPathComponent(), folder) {
@@ -363,7 +377,7 @@ enum AlchemySampleReadback {
                 try decoder.renew()
             }
             return Observation(patch: copy, records: records, deferred: deferred,
-                               spectralIdentities: spectralIdentities)
+                               spectralIdentities: spectralIdentities, packagedInputs: inputs)
         }
 
         // On reopen Logic rewrites the embedded WAV path and re-encodes

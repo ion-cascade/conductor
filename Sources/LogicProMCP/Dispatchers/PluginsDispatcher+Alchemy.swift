@@ -102,6 +102,7 @@ private enum AlchemySession {
         let slot: AXUIElement
         let snapshot: String
         let sampleDigest: String?
+        let projectPair: AlchemySampleReadback.ProjectPair?
         let spectralIdentities: [String: AlchemySampleReadback.SpectralIdentity]
     }
     static var current: Binding?
@@ -167,6 +168,7 @@ extension PluginsDispatcher {
             AlchemySession.current = nil
             return refuse(.readbackUnavailable, "Select one uniquely named Alchemy track in the saved foreground project and show the Inspector.")
         }
+        var previousPair: AlchemySampleReadback.ProjectPair?
         var issuedDigest: String?
         var issuedIdentities = [String: AlchemySampleReadback.SpectralIdentity]()
         if request.writing {
@@ -174,6 +176,7 @@ extension PluginsDispatcher {
                   current.instrument == args["instrument_ref"], CFEqual(current.slot, slot.group) else {
                 return refuse(.staleTargetReference, "Read fresh Alchemy state before editing this instrument.")
             }
+            previousPair = current.projectPair
             issuedDigest = current.sampleDigest
             issuedIdentities = current.spectralIdentities
             guard current.snapshot == args["expected_snapshot"] else {
@@ -252,8 +255,9 @@ extension PluginsDispatcher {
             var expectedSamples = AlchemySampleExpectation(initial)
             var factory: AlchemyFactoryProfile?
             var analyzing: String?
+            var pairLoad: (AlchemySampleReadback.ProjectPair, String, AlchemyPatch)?
             var combinedRecall: AlchemyPatch.CombinedRecipe?
-            var importBase = initial
+            let importBase = initial
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
@@ -307,32 +311,20 @@ extension PluginsDispatcher {
                         let input = try AlchemySampleReadback.AdditiveInput(recipe.sample, project: projectURL, library: library)
                         guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
-                        if let first = recipe.first {
-                            // Prove the first complete source before asking Logic to import
-                            // the second. Never retry either file picker on an uncertain result.
-                            let firstInput = try AlchemySampleReadback.AdditiveInput(first.sample, project: projectURL, library: library)
-                            let prefix = try AlchemySampleReadback.observe(first.patch, exportedAt: nil, project: projectURL)
-                            try await native.importAnalysis(firstInput, source: first.source, mode: .combined)
-                            await recordClaimedWriteBoundary(traceID)
-                            recorded = true
-                            try await Task.sleep(for: .seconds(3))
-                            try AlchemySampleExpectation.withVerifiedInput(first.sample) {}
-                            let one = try await native.readback(publishingAnalysisFor: [first.source])
-                            guard one.patch.snapshot == first.patch.snapshot,
-                                  one.patch.verifiesAdditiveImport(from: before, source: first.source,
-                                      sample: first.sample, project: projectURL, combined: true),
-                                  one.spectralIdentities.isEmpty, try library.load(id: preset.id).data == preset.data,
-                                  await targetRegistry.resolve(reference) != nil,
-                                  await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
-                                  native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("first_analysis_mismatch") }
-                            try AlchemySampleExpectation(prefix).verify(AlchemySampleExpectation(one))
-                            try expectedSamples.verifyOriginals(expected, project: projectURL)
-                            importBase = one
+                        if recipe.first != nil {
+                            guard let previousPair else {
+                                return refuse(.invalidParams, "Initialize from the reopened project containing both analyses, then use the returned reference.",
+                                              reason: "paired_analysis_reference_required", restored: native.panelRestored)
+                            }
+                            let snapshot = try previousPair.projectedSnapshot(expected, project: projectURL)
+                            pairLoad = (previousPair, snapshot, expected)
+                            try await native.load(expected, named: preset.name)
+                        } else {
+                            combinedRecall = recipe
+                            analyzing = recipe.source
+                            sample = recipe.sample
+                            try await native.importAnalysis(input, source: recipe.source, mode: .combined)
                         }
-                        combinedRecall = recipe
-                        analyzing = recipe.source
-                        sample = recipe.sample
-                        try await native.importAnalysis(input, source: recipe.source, mode: .combined)
                     } else {
                         try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                         try await native.load(expected, named: preset.name)
@@ -379,6 +371,16 @@ extension PluginsDispatcher {
                 try expected.apply(changes: request.changes)
                 if layerEdit {
                     guard before.snapshot != expected.snapshot else { break }
+                    if let pair = AlchemySampleReadback.ProjectPair(initial, project: projectURL) {
+                        let original = try pair.originalPatch(for: expected, project: projectURL)
+                        guard try original.combinedRecipe(library: library, project: projectURL)?.first != nil
+                        else { throw AlchemySampleReadback.Failure.layout }
+                        let selected = try AlchemySampleReadback.observe(original, exportedAt: nil, project: projectURL)
+                        expectedSamples = AlchemySampleExpectation(selected)
+                        pairLoad = (pair, expected.snapshot, original)
+                        try await native.load(original, named: "Conductor Edit")
+                        break
+                    }
                     let phase = "source.a.oscillator.phase"
                     if let synthesis, let enabled = expected.fields["source.\(synthesis).formant.synthesis.enabled"]?.decoded as? Bool {
                         try await native.editAnalysisLayer(.synthesis(synthesis, enabled))
@@ -417,7 +419,7 @@ extension PluginsDispatcher {
                 }
                 // A single import may publish only its own source. Only
                 // validated whole-patch loads can replace multiple analyses.
-                let publishAll = analyzing == nil && command != "initialize_alchemy" && installed == nil && !layerEdit
+                let publishAll = pairLoad == nil && analyzing == nil && command != "initialize_alchemy" && installed == nil && !layerEdit
                 let publications: Set<String> = publishAll ? expected.managedAnalysisSources : Set([analyzing].compactMap { $0 })
                 let after = try await native.readback(publishingAnalysisFor: publications)
                 observation = after.patch
@@ -434,6 +436,10 @@ extension PluginsDispatcher {
                     guard observation.snapshot == factory.snapshot, after.sampleDigest == nil else {
                         throw AlchemyNative.Failure.unavailable("factory_readback_mismatch")
                     }
+                } else if let (pair, snapshot, original) = pairLoad {
+                    try pair.verify(after, snapshot: snapshot)
+                    try expectedSamples.verifyOriginals(original, project: projectURL)
+                    extras["recall_method"] = "project_analysis_pair"
                 } else if let analyzing, let sample {
                     // Pin all prior source identities independently of the
                     // parameter comparison, including otherwise silent peers.
@@ -537,6 +543,7 @@ extension PluginsDispatcher {
             if !request.close {
                 AlchemySession.current = .init(project: project, track: track, instrument: id, slot: slot.group,
                                                snapshot: observation.snapshot, sampleDigest: observedDigest,
+                                               projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
                                                spectralIdentities: observedIdentities)
             }
             var result = observation.report()

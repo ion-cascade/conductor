@@ -1,0 +1,86 @@
+import Foundation
+
+extension AlchemySampleReadback {
+    /// Capture both layers before replacing or editing a reopened pair.
+    /// The dispatcher binds each observation to a single instrument reference.
+    /// Never learn an expected digest from the result of the Load itself.
+    struct ProjectPair {
+        private let originals: [String]
+        private let paths: [String]
+        private let identities: [String: SpectralIdentity]
+        private let digests: [String: String]
+        private let project: URL
+
+        init?(_ observation: Observation, project: URL?) {
+            let sources = observation.patch.layeredCombinedSources
+            guard let project, project.isFileURL, project.pathExtension.lowercased() == "logicx",
+                  sources == Set(observation.packagedInputs.keys),
+                  sources.count == 2, sources == Set(observation.spectralIdentities.keys),
+                  sources == Set(observation.sourceDigests.keys), observation.sampleDigest != nil else { return nil }
+            originals = sources.sorted().flatMap { observation.packagedInputs[$0] ?? [] }
+            self.project = project
+            paths = observation.patch.samplePaths
+            identities = observation.spectralIdentities
+            digests = observation.sourceDigests
+        }
+
+        /// Never feed the rewritten export back into Logic as if it were
+        /// the original analysis. Restore only the four validated paths.
+        func originalPatch(for edited: AlchemyPatch, project: URL?) throws -> AlchemyPatch {
+            guard originals.count == 4, edited.samplePaths == paths else { throw Failure.identity }
+            var patch = edited
+            var index = 0
+            try patch.remapSamples { _ in
+                guard originals.indices.contains(index) else { throw Failure.layout }
+                defer { index += 1 }
+                return originals[index]
+            }
+            guard try projectedSnapshot(patch, project: project) == edited.snapshot else { throw Failure.mismatch }
+            return patch
+        }
+
+        /// Check each source in its original position. Re-read the packaged
+        /// analysis and both WAVs, including silent layers, before Load.
+        func projectedSnapshot(_ requested: AlchemyPatch, project: URL?) throws -> String {
+            let sources = requested.layeredCombinedSources.sorted()
+            guard let project, project.path.utf8.elementsEqual(self.project.path.utf8),
+                  sources == identities.keys.sorted(), paths.count == 4, originals.count == 4,
+                  zip(originals, requested.samplePaths).allSatisfy({ $0.utf8.elementsEqual($1.utf8) }) else { throw Failure.identity }
+            let reader = Decoder()
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            for (i, key) in sources.enumerated() {
+                guard let path = requested.originalSamplePath(for: key), path.hasPrefix("/") else { throw Failure.path }
+                let original = URL(fileURLWithPath: path)
+                let copy = media.appendingPathComponent(original.lastPathComponent)
+                let suffix = key.uppercased() + "0000-" + original.deletingPathExtension().lastPathComponent + "-ASF.aaz"
+                let package = media.appendingPathComponent("#init" + suffix)
+                guard let identity = identities[key],
+                      copy.path.utf8.elementsEqual(paths[2 * i].utf8),
+                      requested.samples[key]?.last == identity.packaged + ".aaz",
+                      (paths[2 * i + 1] as NSString).lastPathComponent == identity.fresh + ".aaz",
+                      try AlchemyLibrary.digest(reader.analysisBytes(package)) == identity.packaged,
+                      try reader.audio(original) == reader.audio(copy) else { throw Failure.identity }
+                var record = pcmRecord(try reader.audio(copy), key: key, role: 0)
+                record.append(analysisRecord(identity.fresh, key: key))
+                guard AlchemyLibrary.digest(record) == digests[key] else { throw Failure.identity }
+            }
+            try reader.renew()
+            var projected = requested
+            var index = 0
+            try projected.remapSamples { _ in
+                guard paths.indices.contains(index) else { throw Failure.layout }
+                defer { index += 1 }
+                return paths[index]
+            }
+            guard index == paths.count else { throw Failure.layout }
+            return projected.snapshot
+        }
+
+        func verify(_ after: Observation, snapshot: String) throws {
+            guard after.patch.snapshot == snapshot, after.spectralIdentities == identities else {
+                throw Failure.mismatch
+            }
+            guard digests == after.sourceDigests else { throw Failure.identity }
+        }
+    }
+}

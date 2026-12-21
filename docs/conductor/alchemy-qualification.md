@@ -175,7 +175,7 @@ The isolated lead measured −17.886 and −17.990 dBFS RMS, with spectral centr
 
 **Smaller shift.** At level 0.6850 and shift 0.5201, the bounces before and after reopening measured −37.114 and −37.115 dBFS RMS, both at 130 Hz. The spectral centroids were 195.453 and 195.460 Hz. All 773 controls, routes and both pairs of analysis hashes matched after reconnecting.
 
-**Open level mismatch after restoring the pair.** We reset B’s two sliders and enabled A again. The original 773 parameters, routing, snapshot and both analysis hash pairs matched. Two renders in that session measured −13.571 dBFS RMS, 4.419 dB above the original −17.990. The repeat included a fresh MIDI note check. Reopening the saved project and reconnecting returned the pair to −17.990 without another patch edit. Only two of six pairwise comparisons passed. The switch-only comparison below isolates the trigger. This workflow remains open in [#75](https://github.com/ion-cascade/conductor/issues/75).
+**Earlier level mismatch after restoring the pair.** We reset B’s two sliders and enabled A again. The original 773 parameters, routing, snapshot and both analysis hash pairs matched. Two renders in that session measured −13.571 dBFS RMS, 4.419 dB above the original −17.990. The repeat included a fresh MIDI note check. Reopening the saved project and reconnecting returned the pair to −17.990 without another patch edit. Only two of six pairwise comparisons passed. The switch-only comparison below isolates the trigger. The [project-backed edit](#editing-a-reopened-pair) below replaces this switch path for the tested A+B project.
 
 **Switch-only comparison.** Without any slider changes, switching A off and back on in the same session returned the reference −17.990 dBFS RMS. We then switched A off, saved and reopened. The muted snapshot matched the earlier isolated B state. Turning A on after this reopen gave −13.571 dBFS RMS. The track headers showed Lead soloed and Control unsoloed. A second off/on cycle stayed at −13.571. Both restored snapshots matched the original. Saving with A enabled and reopening restored −17.990 dBFS RMS at 130 Hz, with a 219.422 Hz centroid against the 219.421 Hz reference. The native parameter result cannot verify live output level.
 
@@ -200,11 +200,39 @@ Each check read only visible rows in Logic’s Controls view and restored the or
 
 ### Paired formant synthesis
 
-**Project reopen passed. Preset rebuild failed.** Starting with the four-slider pair, enabling formant synthesis on B changed only that switch. The preset was saved. A third PCM export lost custody after Save despite the 250 ms delay. We replaced the delay with a read-only check for a complete PCM container matching the requested format. The driver then checks project custody, Save panel closure and the output again. The previous three uncertain exports remain recorded as failures.
+**Project reopen passed. The earlier rebuild failed.** Starting with the four-slider pair, enabling formant synthesis on B changed only that switch. The preset was saved. A third PCM export lost custody after Save despite the 250 ms delay. We replaced the delay with a read-only check for a complete PCM container matching the requested format. The driver then checks project custody, Save panel closure and the output again. The previous three uncertain exports remain recorded as failures.
 
 With that change, two fresh exports verified before and after reopening and reconnecting. The MIDI notes matched both times. All 773 parameters, routes and both pairs of analysis identities matched the expected state. The renders measured −22.887 and −22.923 dBFS RMS at 130 Hz. The centroid moved from 230.161 to 229.031 Hz.
 
-**Release blocker.** We initialized a disposable instance and loaded the saved preset once. Logic Pro 13.0.1 quit during the operation. Conductor reported `combined_view` after 108.555 seconds, with a write attempted and no confirmation of restoration. We stopped the isolated relay and did not repeat the load. The main thread aborted in AttributeGraph while SwiftUI was updating a view. This stack shows neither a specific accessibility request nor evidence that the formant switch caused the crash. Restricting reads to visible rows has not established safe recall. The original project was closed during testing. Its 11 file hashes matched after restoration.
+**Earlier Controls replay failed.** We initialized a disposable instance and loaded the saved preset once. Logic Pro 13.0.1 quit during the operation. Conductor reported `combined_view` after 108.555 seconds, with a write attempted and no confirmation of restoration. We stopped the isolated relay and did not repeat the load. The main thread aborted in AttributeGraph while SwiftUI was updating a view. This stack shows neither a specific accessibility request nor evidence that the formant switch caused the crash. Restricting reads to visible rows has not established safe recall. The original project was closed during testing. Its 11 file hashes matched after restoration.
+
+### Native paired recall
+
+The candidate now loads the saved setting once, without paging through the Controls table. Before initialization it records the two source identities from the reopened project. A fresh export after Load must match the requested patch with only the verified media paths substituted. Original WAVs, packaged copies, managed analyses and the fresh analysis identities are checked separately. Missing prior evidence stops the paired load before any import. This does not establish standalone recall in a different project.
+
+| Saved variation | Load and readback | Recalled RMS | Reopened RMS | Comparisons |
+| --- | ---: | ---: | ---: | ---: |
+| B formant synthesis on | 20.403 s | −22.923 dBFS | −22.923 dBFS | 6/6 |
+| A muted | 20.679 s | −37.114 dBFS | −37.115 dBFS | 10/10 |
+| Both active after A was muted | 20.690 s | −22.541 dBFS | −22.541 dBFS | 6/6 |
+
+All three presets retained 773 parameters, routing, the expected project snapshot and both pairs of analysis hashes. Each test read the MIDI notes before exporting, reopened the project, reconnected and exported again. The comparisons include the earlier verified reference bounces. The B synthesis test used the same saved preset as the failed Controls replay. An independent manual Load and Save A Copy As also reproduced both fresh analysis hashes.
+
+**Lost reference.** We initialized from the reopened pair, then deliberately read the empty instance again. Load refused with `paired_analysis_reference_required` and `write_attempted: false`. A fresh read confirmed the unchanged 755-parameter initialized snapshot. We discarded the blank test state and verified all 773 parameters after reopening the saved project.
+
+### Editing a reopened pair
+
+The same file-based approach now handles a switch or slider edit on a reopened combined pair. Conductor substitutes the two validated originals and their managed analyses into the edited patch. Before loading it checks that substituting the project paths again reproduces the exact requested snapshot. This avoids feeding a rewritten analysis back into Logic. The independent export must match the full projected snapshot and both source digests.
+
+| Edit | Seconds | Reference RMS | Immediate RMS | Reopened RMS |
+| --- | ---: | ---: | ---: | ---: |
+| Mute A on the edited pair | 20.513 | −37.115 | −37.115 | −37.114 |
+| Enable A after reopening | 20.487 | −22.541 | −22.541 | −22.541 |
+| Reset all four sliders | 20.486 | −17.990 | −17.990 | −17.991 |
+| Mute A on the original pair | 20.354 | −23.230 | −23.230 | −23.230 |
+| Enable A after reopening | 20.695 | −17.990 | −17.990 | −17.990 |
+
+Levels are in dBFS. All 15 comparisons passed with the same MIDI. One client exited after receiving the verified edit and before receiving the editor close result. A fresh read confirmed the snapshot without repeating the edit. The final test reproduced the conditions of the earlier 4.419 dB jump. Both renders matched the original level. This does not qualify other projects, other source combinations or the initial Controls import.
 
 ### Single-source checks
 
