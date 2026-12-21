@@ -484,7 +484,7 @@ Choosing SideChain tells the follower to listen to the plug-in’s sidechain. It
 }
 ```
 
-Search by name, category or origin. Use `next_offset` for the next page. Select the `preset_id` for the exact name, origin and category you want. Listing a sound does not guarantee that its installed revision can load.
+Search by name, category or origin. Use `next_offset` for the next page. Select the `preset_id` for the exact name, origin and category you want. Check the [factory preset index](alchemy-factory.md) for native recall and audio results. Listing a sound does not guarantee that its installed revision can load.
 
 - **Factory sounds.** Start from a confirmed initialization. For `verified_revision_after_initialize`, Conductor checks the expected native snapshot. For `check_revision_and_media_after_initialize`, it checks the installed file and source media before loading, then compares the converted controls, sample order and media identities with Logic’s export. A changed revision or missing sample can prevent loading. Check the result before editing.
 - **Before loading.** If Conductor reports `unverified_factory_slices`, it cannot establish the expected sample markers. If it reports `factory_crossfade_not_preserved`, Logic changed a loop crossfade on reopening that revision. Both stop before loading. Choose another preset.

@@ -6,7 +6,7 @@
 
 All native checks use a disposable project in English Logic Pro 13.0.1, build 7801.111.1, on macOS 27.2.1. The project contains two independently named Alchemy tracks. The test client reconnects to a separate Conductor process after the project reopens.
 
-**[Factory library](https://github.com/ion-cascade/conductor/issues/73)** — Preflight found 456 installed files across 13 categories plus two bundled entries. All 458 had distinct control signatures. Only the presets listed below have individual reopen checks in this run.
+**[Factory library](https://github.com/ion-cascade/conductor/issues/73)** — Preflight found 456 installed files across 13 categories plus two bundled entries. All 458 had distinct control signatures. Find a sound in the [factory preset index](alchemy-factory.md) to check its native and audio results.
 
 **[Sound design](https://github.com/ion-cascade/conductor/issues/74)** — Reopened native exports retained edits to morph modes, sources, filters, envelopes, effects, performance and pattern data. The control instance stayed unchanged during an edit to the lead. All 564 listed automation controls now have a matching native slider across the tested patches. The [section inventory](#native-section-inventory) tracks additional fields. Direct automation by numeric ID remains unverified.
 
@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 50 presets opened, saved, reopened and rendered in Logic. For 49 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 52 presets opened, saved, reopened and rendered in Logic. For 51 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -315,9 +315,9 @@ Conductor checks the marker counts, order, offsets, non-loop times and the link 
 
 ### Morph preset markers
 
-Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Five presets have independent Logic exports before and after reopening. Four retained their full sound fingerprints. One lost a crossfade. The other 18 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
+Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Seven presets have independent Logic exports before and after reopening. Six retained their full sound fingerprints. One lost a crossfade. The other 16 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
 
-All five pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
+All seven pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
 
 | Source | How Conductor checks the four slice points |
 | --- | --- |
@@ -333,6 +333,10 @@ A fresh load on the corrected build matched the original sound fingerprint. The 
 
 **Waves of Enlightenment.** Source C’s CAF region ends at frame 590,524. The last slice point is 590,525. The three WAV sources each used the frame after the stored loop end. Both bounces peaked at 200 Hz and passed at −47.848 and −47.011 dBFS RMS. The corrected build loaded the same sound and passed against the reopened bounce at 200 Hz and −46.857 dBFS RMS.
 
+**Oceanic Interference.** The first CAF zone in source A retained a region from frame 135,548 to 273,113 at 44.1 kHz. The first WAV zone in source C had a stored loop end of 382,102 at 48 kHz. Logic placed the slice boundary at 382,103. All 17 zones, 1,236 parameters, 26 routes and both source identities matched after reopening. Both bounces peaked at 130 Hz and passed at −44.218 and −43.839 dBFS RMS. The samples differed.
+
+**Unstoppable Loop.** Both Alchemy analysis files kept their loop times. The two empty zones retained the native defaults. The 1,031 parameters, 25 routes, two source identities and sound fingerprint matched after reopening and reconnecting. The solo bounces had identical samples at −36.703 dBFS RMS and peaked at 30 Hz.
+
 **Sequential Acoustic Morphs.** After reopening, Logic switched `source.a.zone.1.loop_crossfade` from true to false. The other 1,069 parameters, routes and source identities matched. The audio samples were identical at −31.807 dBFS RMS, with a 60 Hz peak. Loop mode was off. The sound fingerprint still changed. The corrected build refused that revision with `write_attempted: false`. A fresh native read confirmed the sound stayed unchanged. This failed case is separate from the table of matching sounds.
 
 **90s Luscious Pad.** The previous comparison expected Logic to move the five points into the slice table. It returned `factory_readback_mismatch` after loading the sound. A fresh read and an independent copy matched the earlier sound fingerprint. The first pair of bounces measured −33.339 and −33.516 dBFS RMS at 130 Hz.
@@ -347,6 +351,8 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | Prismatic Bell | `bellrefusal118.acp` | `bellafter118.acp` |
 | Liquid Chaos | `liquidraw118.acp` | `liquidrawback118.acp` |
 | Waves of Enlightenment | `wavesraw118.acp` | `wavesrawback118.acp` |
+| Oceanic Interference | `oceanicraw118.acp` | `oceanicrawback118.acp` |
+| Unstoppable Loop | `unstoppableraw118.acp` | `unstoppablerawback118.acp` |
 | Sequential Acoustic Morphs | `seqraw118.acp` | `seqrawback118.acp` |
 
 ### Loop endpoints and long marker tables
@@ -389,59 +395,63 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 
 ### Reopened presets
 
+[Browse all 458 factory and bundled presets](alchemy-factory.md), including those awaiting native checks.
+
 <!-- results -->
 | Preset | Reopen check |
 | --- | --- |
-| **Another Time-Lapse** · Arpeggiated, v166 | 785 parameters matched. Mix passed. |
-| **Arp Voyage** · Arpeggiated, v166 | 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. |
-| **Chimes Of Our Life** · Arpeggiated, v166 | 1,028 parameters and 36 routes matched. Both solos peaked at 130 Hz. Levels were −28.426 and −28.569 dBFS RMS. The audio comparison passed with different PCM bytes. |
-| **Coal Scuttler** · Arpeggiated, v166 | 651 parameters matched. Mix passed. |
-| **Dimension Vortex** · Arpeggiated, v166 | 3,367 parameters and 40 routes matched. Both solos had identical PCM at −38.011 dBFS RMS and peaked at 70 Hz. |
-| **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
-| **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
-| **Tools Of Construction** · Arpeggiated, v166 | 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](#tools-of-construction-grain-timing). |
-| **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
-| **Blacksmith** · Bass, v166 | 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. |
-| **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. |
-| **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. |
-| **Power Drone** · Bass, v163 | 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. |
-| **[Steam Reese](#master-pan-and-modulation)** · Bass, v166 | 1,034 parameters and 29 routes matched. Solo passed at −25.155 and −25.769 dBFS RMS. The pan edit failed the peak comparison. |
-| **Water Jug Smack Bass** · Bass, v163 | 934 parameters and 33 routes matched. Solo passed at −34.860 and −35.028 dBFS RMS. |
-| **Water Shredder** · Bass, v166 | 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. |
-| **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
-| **[Dirty Quantum Water Jug](#delay-filter-fat-switches)** · Drums, v166 | 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. |
-| **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
-| **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
-| **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. |
-| **Octave Strums** · Guitars, v166 | 1,174 parameters and 29 routes matched. Both solos had identical PCM at −35.905 dBFS RMS with a 390 Hz peak. |
-| **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
-| **Musical Box** · Keyboard, v166 | 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. |
-| **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. |
-| **Sweet Bell** · Keyboard, v166 | 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. |
-| **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
-| **[Prismatic Bell](#master-pan-and-modulation)** · Mallets, v166 | 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. |
-| **[90s Luscious Pad](#morph-preset-markers)** · Pad, v166 | 1,046 parameters and 37 routes matched. Solo passed at −33.351 and −33.598 dBFS RMS. |
-| **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. |
-| **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. |
-| **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. |
-| **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. |
-| **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. |
-| **Clockwork Guitar** · Rhythmic, v166 | 901 parameters matched. Solo passed at −35.745 and −35.752 dBFS RMS, 120 → 120 Hz. |
-| **Impact Atmosphere** · Rhythmic, v166 | 992 parameters matched. Solo passed at −40.947 and −40.982 dBFS RMS, 20 → 20 Hz. |
-| **[Liquid Chaos](#morph-preset-markers)** · Rhythmic, v162 | 1,132 parameters and 41 routes matched. The peak comparison failed. |
-| **Microscopic Wave Machine** · Rhythmic, v166 | 953 parameters matched. Solo passed at −45.580 and −45.696 dBFS RMS, 30 → 20 Hz. |
-| **Mud Flats** · Rhythmic, v166 | 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. See the [grain controls](#mud-flats-grain-controls). |
-| **Random Phrase** · Rhythmic, v166 | 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. |
-| **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. |
-| **Crypt Crawlers** · Soundscapes, v166 | 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. |
-| **Kaleidoscope Skies** · Soundscapes, v166 | 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](#what-the-audio-checks-measure). |
-| **[Waves of Enlightenment](#morph-preset-markers)** · Soundscapes, v166 | 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. |
-| **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. |
-| **Aquatic Resonator** · Synth, v166 | 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. |
-| **Aqua Mallet** · Synth, v166 | 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. |
-| **Mystic Stringed Pluck** · Synth, v166 | 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. |
-| **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. |
-| **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. |
+| **Another Time-Lapse** · Arpeggiated, v166 | 785 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Arp Voyage** · Arpeggiated, v166 | 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. <!-- audio Retest passed --> |
+| **Chimes Of Our Life** · Arpeggiated, v166 | 1,028 parameters and 36 routes matched. Both solos peaked at 130 Hz. Levels were −28.426 and −28.569 dBFS RMS. The audio comparison passed with different PCM bytes. <!-- audio Solo passed --> |
+| **Coal Scuttler** · Arpeggiated, v166 | 651 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Dimension Vortex** · Arpeggiated, v166 | 3,367 parameters and 40 routes matched. Both solos had identical PCM at −38.011 dBFS RMS and peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Tools Of Construction** · Arpeggiated, v166 | 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](#tools-of-construction-grain-timing). <!-- audio Failed --> |
+| **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Blacksmith** · Bass, v166 | 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
+| **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. <!-- audio Solo passed --> |
+| **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. <!-- audio Solo passed --> |
+| **Power Drone** · Bass, v163 | 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. <!-- audio Solo passed --> |
+| **[Steam Reese](#master-pan-and-modulation)** · Bass, v166 | 1,034 parameters and 29 routes matched. Solo passed at −25.155 and −25.769 dBFS RMS. The pan edit failed the peak comparison. <!-- audio Solo passed --> |
+| **Water Jug Smack Bass** · Bass, v163 | 934 parameters and 33 routes matched. Solo passed at −34.860 and −35.028 dBFS RMS. <!-- audio Solo passed --> |
+| **Water Shredder** · Bass, v166 | 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. <!-- audio Solo passed --> |
+| **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **[Dirty Quantum Water Jug](#delay-filter-fat-switches)** · Drums, v166 | 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. <!-- audio Solo passed --> |
+| **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. <!-- audio Solo passed --> |
+| **Octave Strums** · Guitars, v166 | 1,174 parameters and 29 routes matched. Both solos had identical PCM at −35.905 dBFS RMS with a 390 Hz peak. <!-- audio Solo passed --> |
+| **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **Musical Box** · Keyboard, v166 | 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
+| **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. <!-- audio Solo passed --> |
+| **Sweet Bell** · Keyboard, v166 | 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. <!-- audio Solo passed --> |
+| **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. <!-- audio Mix passed --> |
+| **[Prismatic Bell](#master-pan-and-modulation)** · Mallets, v166 | 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. <!-- audio Solo passed --> |
+| **[90s Luscious Pad](#morph-preset-markers)** · Pad, v166 | 1,046 parameters and 37 routes matched. Solo passed at −33.351 and −33.598 dBFS RMS. <!-- audio Solo passed --> |
+| **Ashes Of Time** · Pad, v166 | 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. <!-- audio Solo passed --> |
+| **Atlantean Bells** · Pad, v166 | 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. <!-- audio Solo passed --> |
+| **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. <!-- audio Solo passed --> |
+| **[Oceanic Interference](#morph-preset-markers)** · Pad, v166 | 1,236 parameters and 26 routes matched. Solo passed at −44.218 and −43.839 dBFS RMS. <!-- audio Solo passed --> |
+| **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. <!-- audio Solo passed --> |
+| **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Clockwork Guitar** · Rhythmic, v166 | 901 parameters matched. Solo passed at −35.745 and −35.752 dBFS RMS, 120 → 120 Hz. <!-- audio Solo passed --> |
+| **Impact Atmosphere** · Rhythmic, v166 | 992 parameters matched. Solo passed at −40.947 and −40.982 dBFS RMS, 20 → 20 Hz. <!-- audio Solo passed --> |
+| **[Liquid Chaos](#morph-preset-markers)** · Rhythmic, v162 | 1,132 parameters and 41 routes matched. The peak comparison failed. <!-- audio Failed --> |
+| **Microscopic Wave Machine** · Rhythmic, v166 | 953 parameters matched. Solo passed at −45.580 and −45.696 dBFS RMS, 30 → 20 Hz. <!-- audio Solo passed --> |
+| **Mud Flats** · Rhythmic, v166 | 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. See the [grain controls](#mud-flats-grain-controls). <!-- audio Failed --> |
+| **Random Phrase** · Rhythmic, v166 | 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. <!-- audio Failed --> |
+| **[Unstoppable Loop](#morph-preset-markers)** · Rhythmic, v166 | 1,031 parameters and 25 routes matched. Both solos had identical PCM at −36.703 dBFS RMS. <!-- audio Solo passed --> |
+| **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Crypt Crawlers** · Soundscapes, v166 | 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. <!-- audio Solo passed --> |
+| **Kaleidoscope Skies** · Soundscapes, v166 | 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](#what-the-audio-checks-measure). <!-- audio Failed --> |
+| **[Waves of Enlightenment](#morph-preset-markers)** · Soundscapes, v166 | 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. <!-- audio Solo passed --> |
+| **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Aquatic Resonator** · Synth, v166 | 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
+| **Aqua Mallet** · Synth, v166 | 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
+| **Mystic Stringed Pluck** · Synth, v166 | 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. <!-- audio Failed --> |
+| **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. <!-- audio Solo passed --> |
+| **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. <!-- audio Solo passed --> |
 
 ## Master pan and modulation
 

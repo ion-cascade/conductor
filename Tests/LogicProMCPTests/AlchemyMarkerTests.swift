@@ -98,7 +98,8 @@ func alchemyInstalledMarkerInventory() throws {
     #expect(fivePointPresets == 395)
     #expect(morphPresets == 23)
     #expect(morphZones == 671)
-    #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad", "Liquid Chaos", "Waves of Enlightenment"])
+    #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad", "Liquid Chaos", "Waves of Enlightenment",
+                               "Unstoppable Loop", "Oceanic Interference"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -209,6 +210,8 @@ func alchemyMorphMarkerCopies() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     for (name, count, files) in [
+        ("Oceanic Interference", 17, ["oceanicraw118", "oceanicrawback118"]),
+        ("Unstoppable Loop", 4, ["unstoppableraw118", "unstoppablerawback118"]),
         ("Liquid Chaos", 4, ["liquidraw118", "liquidrawback118"]),
         ("Sequential Acoustic Morphs", 4, ["seqraw118", "seqrawback118"]),
         ("Waves of Enlightenment", 4, ["wavesraw118", "wavesrawback118"]),
@@ -232,6 +235,18 @@ func alchemyMorphMarkerCopies() throws {
                 #expect(before.warp == after.warp)
                 #expect(before.slices.times.isEmpty)
                 #expect(after.slices.times.count == 4)
+            }
+            if name == "Oceanic Interference" {
+                // Source A uses 44.1 kHz CAF regions. Source C has 48 kHz WAV
+                // loops with inclusive ends. The project rate is not a proxy.
+                for (index, rate, frames) in [(0, 44100.0, [0, 135548, 273113, 286632]),
+                                              (7, 48000.0, [0, 244902, 382103, 382105])] {
+                    let times = native.zones[index].slices.times
+                    #expect(times.count == frames.count)
+                    for (time, frame) in zip(times, frames) {
+                        #expect(abs(time * rate - Double(frame)) < 1e-7)
+                    }
+                }
             }
             #expect(!source.matches(native))
             let accepted = candidate.matches(result)

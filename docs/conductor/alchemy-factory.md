@@ -1,0 +1,541 @@
+# Alchemy factory presets
+
+**52 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 405 await individual checks.
+
+Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
+
+[Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
+
+**Reopen** shows [native state](alchemy-qualification.md#reopened-presets). Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+
+**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Logic changed a [loop crossfade](alchemy-qualification.md#morph-preset-markers) despite identical audio. Conductor refuses that revision.
+
+## Arpeggiated
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Acoustic Cascades` · v166 · M2 | Pending |
+| `Analog Glide Arpeggiation` · v166 · M2 | Pending |
+| `Angle Of Elevation` · v166 · M2 | Pending |
+| `Another Time-Lapse` · v166 · M2 | Match · Mix |
+| `Antique Oriental` · v166 · M2 | Pending |
+| `Arp Psychedelic Chord` · v166 · M2 | Pending |
+| `Arp Voyage` · v166 · M2 | Match · Retest |
+| `Chained Mail` · v166 · M2 | Pending |
+| `Chimes Of Our Life` · v166 · M2 | Match · Solo |
+| `Coal Scuttler` · v166 · M2 | Match · Mix |
+| `Cutie Pie` · v166 · M2 | Pending |
+| `Dancing Horses` · v166 · M2 | Pending |
+| `Deep and Groovy Overdrive` · v166 · M2 | Pending |
+| `Destination` · v166 · M2 | Pending |
+| `Dimension Vortex` · v166 · M2 | Match · Solo |
+| `Distant Reflection` · v166 · M2 | Pending |
+| `Down The Road` · v166 · M2 | Pending |
+| `Dowsing Rod` · v166 · M2 | Pending |
+| `Ehh Ihh Ahh Ohh` · v166 · M2 | Pending |
+| `Fast Bass Patterns` · v166 · M2 | Pending |
+| `Fractal Chimes` · v166 · M2 | Pending |
+| `Gamelan Jam` · v166 · M2 | Pending |
+| `Ha-Ha Vocals` · v166 · M2 | Pending |
+| `Happy Splashes` · v166 · M2 | Pending |
+| `Having A Splashing Time` · v166 · M2 | Pending |
+| `Ice Arps` · v166 · M2 | Pending |
+| `Light Glider` · v162 · M2 | Match · Retest |
+| `Meanwhile Motif` · v166 · M2 | Pending |
+| `Percussion Hit Loops` · v163 · M2 | Match · Mix |
+| `Power Chords` · v166 · M3 | Pending |
+| `Rain In Heaven` · v166 · M2 | Pending |
+| `Rain on Windscreen` · v163 · M2 | Pending |
+| `River Silk` · v166 · M2 | Pending |
+| `Seahorse` · v166 · M2 | Pending |
+| `Secret Light` · v163 · M2 | Pending |
+| `Shifting Pattern Machine` · v166 · M2 | Pending |
+| `Split Personality` · v166 · M2 | Pending |
+| `Spring Splash` · v166 · M2 | Pending |
+| `Square Bell Patterns` · v166 · M2 | Pending |
+| `Staccato Arps` · v163 · M0 | Pending |
+| `Ta Ta Arps` · v163 · M2 | Pending |
+| `The Rhythms` · v166 · M3 | Pending |
+| `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+
+## Bass
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Analog Glide Lead` · v166 · M2 | Snapshot · Retest |
+| `Aquifer Blockage` · v166 · M2 | Pending |
+| `Bamboo Slurp` · v166 · M2 | Pending |
+| `Blacksmith` · v166 · M2 | Match · Solo |
+| `Brawler` · v162 · M2 | Match · Solo |
+| `Crypt Bass` · v166 · M2 | Pending |
+| `Deep Jab` · v166 · M2 | Pending |
+| `Disturbed Drone` · v166 · M2 | Pending |
+| `Echo Back Bass` · v166 · M2 | Match · Solo |
+| `Finders Keepers` · v166 · M2 | Pending |
+| `Hydro Sub` · v166 · M2 | Pending |
+| `Hypnotizing Lead` · v166 · M2 | Pending |
+| `Industrial Fluids` · v166 · M2 | Pending |
+| `Iron Conqueror` · v166 · M2 | Pending |
+| `Jug Bass` · v166 · M2 | Pending |
+| `Liquid Buzz` · v166 · M2 | Pending |
+| `Liquid Glide Bass` · v166 · M2 | Pending |
+| `Old Vinyl Piano Mallet` · v166 · M3 | Pending |
+| `Power Drone` · v163 · M2 | Match · Solo |
+| `Rainy Tape Bass` · v166 · M2 | Pending |
+| `Scrapyard Bass` · v166 · M2 | Pending |
+| `Snapdragon` · v166 · M2 | Pending |
+| `Steam Reese` · v166 · M2 | Match · Solo |
+| `Tinkling Party Dress` · v166 · M2 | Pending |
+| `Water Creature Bass` · v166 · M2 | Pending |
+| `Water Jug Smack Bass` · v163 · M2 | Match · Solo |
+| `Water Shredder` · v166 · M2 | Match · Solo |
+| `Wow Bass` · v166 · M2 | Pending |
+
+## Brass
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Brass Section` · v162 · M2 | Match · Mix |
+| `Byzantium Reeds` · v166 · M2 | Pending |
+| `Jazz Club Trumpet` · v166 · M2 | Pending |
+| `Mountain Reeds` · v166 · M2 | Pending |
+| `Short Vox Brass` · v166 · M2 | Pending |
+| `Trumpet Fusion` · v166 · M2 | Pending |
+
+## Drums
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Age Of Steam Kit` · v166 · M2 | Pending |
+| `Buzz Gong` · v166 · M2 | Pending |
+| `Cymbal FX Kit` · v166 · M2 | Pending |
+| `Deep Hit` · v166 · M2 | Pending |
+| `Delay Percussion` · v166 · M2 | Pending |
+| `Dirty Quantum Water Jug` · v166 · M2 | Match · Solo |
+| `Explore Top Drawer` · v166 · M2 | Pending |
+| `Gesture Drums` · v166 · M2 | Match · Mix |
+| `Ice Fractures Kit` · v166 · M2 | Pending |
+| `Icelandic Choir SFX Kit` · v166 · M2 | Pending |
+| `Knocking Percussion` · v163 · M2 | Pending |
+| `Longevity` · v166 · M2 | Pending |
+| `Low Long Drums` · v166 · M2 | Pending |
+| `Massive Gong` · v166 · M2 | Pending |
+| `Metallic Impact` · v166 · M2 | Pending |
+| `Metallic Percussion` · v162 · M2 | Pending |
+| `Pebble Snare` · v163 · M2 | Pending |
+| `Quicksilver Multi SFX` · v163 · M2 | Pending |
+| `Rock Kicks` · v166 · M2 | Pending |
+| `Rock Percussion` · v166 · M2 | Pending |
+| `Seaweed Glitch Kit` · v163 · M2 | Pending |
+| `Snap Snare` · v166 · M2 | Pending |
+| `Splash Snare` · v166 · M2 | Pending |
+| `Steam Machine Kit` · v166 · M2 | Pending |
+| `Thunder Drum Kit` · v166 · M2 | Pending |
+| `Tin Can Hit` · v166 · M2 | Pending |
+| `Travelling Gong` · v166 · M2 | Pending |
+| `Tremolo Snare` · v166 · M2 | Pending |
+| `Trompong` · v166 · M2 | Pending |
+| `Underground Reservoir Tank FX Kit` · v166 · M2 | Pending |
+| `Warning Bell` · v166 · M2 | Pending |
+| `Water Jug Drums` · v166 · M2 | Pending |
+| `Whip Kit` · v166 · M2 | Pending |
+| `Woosh Snaps` · v166 · M2 | Pending |
+
+## Guitars
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `80s Dream Guitar` · v166 · M2 | Match · Retest |
+| `Ambient Guitar` · v166 · M2 | Pending |
+| `Beyond Overdrive Lead` · v163 · M2 | Match · Solo |
+| `Black Overdrive` · v166 · M2 | Pending |
+| `British Overdrive` · v166 · M2 | Pending |
+| `Chorus Shimmers` · v166 · M2 | Pending |
+| `Chorused Glisters` · v166 · M2 | Pending |
+| `Crystal Steel` · v166 · M2 | Pending |
+| `Distorted Tremolo` · v166 · M2 | Pending |
+| `Dream and Mirage` · v166 · M2 | Pending |
+| `Dreamtime Pluck` · v166 · M2 | Pending |
+| `Freshman Burns` · v166 · M2 | Pending |
+| `Granular Tremolo Chorus` · v166 · M2 | Pending |
+| `Harmonic Heaven` · v166 · M2 | Pending |
+| `Harmonies` · v166 · M2 | Pending |
+| `Hybrid Guitar Piano` · v163 · M2 | Pending |
+| `Mirror Guitar` · v163 · M2 | Pending |
+| `Monet's Garden` · v166 · M2 | Pending |
+| `Multi String Pluck` · v166 · M2 | Pending |
+| `Octave Strums` · v166 · M2 | Match · Solo |
+| `Oriental Nights` · v166 · M2 | Pending |
+| `Plucked Into Echoes` · v166 · M3 | Pending |
+| `Plucked Then Bowed Guitar` · v166 · M5 | Pending |
+| `Reversed Guitar` · v166 · M2 | Pending |
+| `Strange Stringed Thing` · v166 · M3 | Pending |
+| `Struck Metal Drum` · v166 · M2 | Pending |
+| `Transformed Guitar` · v166 · M2 | Pending |
+
+## Keyboard
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Aquatic Mallets` · v166 · M2 | Match · Mix |
+| `Fractal Strum` · v166 · M2 | Pending |
+| `Groundwater` · v166 · M2 | Pending |
+| `Ice Piano` · v166 · M2 | Pending |
+| `Ice Water Keys` · v166 · M2 | Pending |
+| `Magical Box` · v166 · M2 | Pending |
+| `Moon Water Keys` · v166 · M2 | Pending |
+| `Musical Box` · v166 · M2 | Match · Solo |
+| `Old Dreams` · v163 · M2 | Pending |
+| `Pluck Me` · v166 · M2 | Match · Solo |
+| `Raining Electric Piano` · v166 · M2 | Pending |
+| `Reservoir Rhodes` · v166 · M0 | Pending |
+| `River Spray` · v163 · M2 | Pending |
+| `Servo-Assisted` · v166 · M2 | Pending |
+| `Splashy Keys` · v162 · M2 | Pending |
+| `Steampunk Piano` · v166 · M2 | Pending |
+| `Strings Of Distant Lands` · v166 · M2 | Pending |
+| `Sun Setting in Bora Bora` · v166 · M2 | Pending |
+| `Sweet Bell` · v166 · M2 | Match · Solo |
+| `The Wonder` · v166 · M2 | Pending |
+| `Tin Piano` · v166 · M2 | Pending |
+| `Water Jug Clockwork` · v166 · M2 | Pending |
+| `Water Keys` · v166 · M2 | Pending |
+| `Watery Electric Piano` · v166 · M2 | Pending |
+
+## Mallets
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Balinese Dawn` · v166 · M2 | Match · Mix |
+| `Baroque` · v166 · M2 | Pending |
+| `Bellophon` · v166 · M2 | Pending |
+| `Bendy Bowl` · v166 · M2 | Pending |
+| `Caught In A Deep Thought` · v166 · M2 | Pending |
+| `Chiming Bells` · v166 · M2 | Pending |
+| `Chrysalis` · v166 · M1 | Pending |
+| `Clockwork Piano` · v166 · M2 | Pending |
+| `Dreamy Bells` · v166 · M2 | Pending |
+| `Droplet Harp` · v166 · M2 | Pending |
+| `Dulcimer Wash` · v166 · M2 | Pending |
+| `Echo Chimes` · v166 · M2 | Pending |
+| `Filter Synth` · v166 · M2 | Pending |
+| `Gothic Bells` · v166 · M2 | Pending |
+| `Lonely Beacon` · v166 · M2 | Pending |
+| `Magic Lantern` · v166 · M2 | Pending |
+| `Mallet Sticks` · v166 · M2 | Pending |
+| `Metallic Bell Atmosphere` · v166 · M2 | Pending |
+| `Oil Can Keys` · v166 · M2 | Pending |
+| `Pizzicato Wet Cave` · v166 · M2 | Pending |
+| `Prismatic Bell` · v166 · M3 | Match · Solo |
+| `Raufarholshellir Crystals` · v166 · M2 | Pending |
+| `Rusty Water Contraption` · v166 · M2 | Pending |
+| `Scarlett Bell` · v166 · M2 | Pending |
+| `Trembles` · v166 · M2 | Pending |
+| `Tuned Gongs` · v166 · M2 | Pending |
+| `Warm Bell Pad` · v166 · M2 | Pending |
+| `Water Drop Sticks` · v166 · M2 | Pending |
+| `Watery Bells` · v166 · M2 | Pending |
+| `Woodblock Space` · v166 · M2 | Pending |
+
+## Pad
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `90s Luscious Pad` · v166 · M3 | Match · Solo |
+| `Abstracted Possibilities` · v166 · M2 | Pending |
+| `Altruistic Deception` · v166 · M2 | Pending |
+| `Aquaponics` · v166 · M2 | Match · Solo |
+| `Aquatic Symphony` · v166 · M2 | Pending |
+| `Aquatic Undertow` · v166 · M2 | Pending |
+| `Artificial` · v166 · M2 | Pending |
+| `Ashes Of Time` · v166 · M2 | Match · Solo |
+| `At the Beach` · v166 · M2 | Pending |
+| `Atlantean Bells` · v166 · M2 | Match · Solo |
+| `Beneath The Waves` · v166 · M2 | Pending |
+| `Carrier Wave Goodbye` · v162 · M2 | Pending |
+| `Catalyst` · v166 · M2 | Pending |
+| `Cirrus Clouds` · v166 · M2 | Pending |
+| `Cistern Strings` · v166 · M2 | Pending |
+| `Cloud Chamber` · v163 · M2 | Pending |
+| `Darkness Beyond` · v166 · M2 | Pending |
+| `Distant Ocean Pad` · v166 · M2 | Pending |
+| `Ebb and Flow` · v166 · M3 | Pending |
+| `Emerging From Ice` · v166 · M2 | Pending |
+| `False Identity` · v166 · M2 | Pending |
+| `Fathers` · v166 · M2 | Pending |
+| `Flickering Light Waves` · v166 · M2 | Pending |
+| `Fractal Wind` · v166 · M2 | Pending |
+| `Futuristic` · v166 · M2 | Pending |
+| `Glassy Sheen Pad` · v166 · M2 | Pending |
+| `Gliding Through Space` · v163 · M2 | Pending |
+| `Glorious Sunrise` · v166 · M2 | Pending |
+| `Grey Worlds` · v166 · M2 | Pending |
+| `High Tension` · v166 · M2 | Pending |
+| `Icarus` · v166 · M3 | Pending |
+| `Ice Cutter` · v166 · M2 | Pending |
+| `Jupiter Red` · v166 · M2 | Pending |
+| `Klystron` · v166 · M2 | Pending |
+| `Living History` · v166 · M3 | Pending |
+| `Luscious Ambient Patterns` · v166 · M2 | Pending |
+| `Moving Through Clouds` · v166 · M2 | Pending |
+| `Noisy Organic Pad` · v166 · M2 | Pending |
+| `Ocean Dawning` · v166 · M2 | Pending |
+| `Oceanic Gliss Pad` · v163 · M2 | Pending |
+| `Oceanic Interference` · v166 · M3 | Match · Solo |
+| `Oculus Euchronia` · v166 · M2 | Pending |
+| `Open Wormhole` · v166 · M2 | Pending |
+| `Orbital Engines` · v163 · M2 | Pending |
+| `Positronic Consciousness` · v163 · M2 | Pending |
+| `Retrotronics` · v166 · M2 | Pending |
+| `Rippling Chaos` · v166 · M2 | Pending |
+| `Simple Space` · v166 · M2 | Pending |
+| `Siren Ensemble` · v166 · M2 | Pending |
+| `Siren's Call` · v166 · M2 | Pending |
+| `Slow Space Drift` · v166 · M2 | Pending |
+| `Space Sentinel` · v166 · M2 | Pending |
+| `Space Walk` · v166 · M2 | Pending |
+| `Sparse Beauty` · v166 · M2 | Pending |
+| `Steam Choir` · v166 · M2 | Pending |
+| `Sympathetic` · v166 · M2 | Pending |
+| `Tesla Waves` · v166 · M2 | Pending |
+| `The Cave` · v166 · M2 | Pending |
+| `The Retreat` · v166 · M3 | Pending |
+| `Those Insects` · v166 · M2 | Pending |
+| `Through the Void` · v166 · M3 | Pending |
+| `Vortex Distortion` · v166 · M2 | Pending |
+| `Water Comb` · v166 · M2 | Pending |
+| `Whistle Birth` · v166 · M2 | Pending |
+| `Winds Of Change` · v166 · M2 | Pending |
+
+## Rhythmic
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Andromeda Probe` · v166 · M2 | Match · Solo |
+| `Artificial Brain` · v166 · M2 | Pending |
+| `At The Ruins` · v166 · M2 | Match · Solo |
+| `Awaking` · v166 · M2 | Pending |
+| `Beautiful Layered Lead` · v166 · M2 | Pending |
+| `Bizarre Bits` · v166 · M2 | Pending |
+| `Broken Pawnshop Guitar` · v163 · M2 | Pending |
+| `Buss Bar` · v166 · M2 | Pending |
+| `C64 Multiplexer` · v166 · M2 | Pending |
+| `Clock Organ` · v166 · M2 | Pending |
+| `Clockwork Grooves` · v166 · M3 | Pending |
+| `Clockwork Guitar` · v166 · M2 | Match · Solo |
+| `Coming Battle` · v166 · M2 | Pending |
+| `Contrapuntal` · v166 · M2 | Pending |
+| `Corroded Mechanism` · v166 · M2 | Pending |
+| `Daylight Transformation` · v166 · M2 | Pending |
+| `Deep Air Patterns` · v166 · M2 | Pending |
+| `Differential Red` · v166 · M2 | Pending |
+| `Endless Strummer` · v166 · M2 | Pending |
+| `Grunge Rider` · v166 · M2 | Pending |
+| `Guitar Machine Chaos` · v162 · M2 | Pending |
+| `Hammer And Tongs` · v166 · M2 | Pending |
+| `Hawser Grunge` · v166 · M2 | Pending |
+| `Hold Me` · v166 · M2 | Pending |
+| `Impact Atmosphere` · v166 · M2 | Match · Solo |
+| `Impact Suspense` · v166 · M2 | Pending |
+| `Jug Kalimba` · v166 · M2 | Pending |
+| `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Marching Forward` · v166 · M2 | Pending |
+| `Messages From Space` · v166 · M2 | Pending |
+| `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
+| `Molecular Vibration` · v162 · M2 | Pending |
+| `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Robotic Groove` · v166 · M2 | Pending |
+| `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact |
+| `Sequential Acoustics` · v166 · M2 | Pending |
+| `Spring Boing` · v166 · M2 | Pending |
+| `Steam Pressure` · v166 · M2 | Pending |
+| `Strange Geology` · v166 · M2 | Pending |
+| `Streaming Strummer` · v166 · M2 | Pending |
+| `Stutter Mechanoid` · v166 · M2 | Pending |
+| `Suspense` · v166 · M2 | Pending |
+| `Techno Tock` · v166 · M2 | Pending |
+| `Thumping Loop` · v166 · M2 | Pending |
+| `Traveller In Time` · v166 · M2 | Pending |
+| `Tribal House Atmosphere` · v166 · M2 | Pending |
+| `Unstoppable Loop` · v166 · M3 | Match · Solo |
+| `Vocoder Jangle` · v166 · M2 | Pending |
+| `War Of The Drums` · v163 · M2 | Pending |
+| `Water Gear` · v166 · M2 | Pending |
+| `Wishing Well` · v166 · M2 | Pending |
+
+## Soundscapes
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Air and Water` · v166 · M2 | Match · Solo |
+| `Alien Swarm` · v166 · M2 | Pending |
+| `Blow Hole` · v166 · M2 | Pending |
+| `Chantress` · v166 · M2 | Pending |
+| `Cold Sweat` · v166 · M2 | Pending |
+| `Contemporary Villain` · v166 · M2 | Pending |
+| `Crypt Crawlers` · v166 · M2 | Match · Solo |
+| `Crystal Shards` · v166 · M2 | Pending |
+| `Deep Space Drone` · v166 · M2 | Pending |
+| `Demon Flange` · v166 · M2 | Pending |
+| `Dissonant Voices` · v166 · M2 | Pending |
+| `Distant Battle Horn` · v166 · M2 | Pending |
+| `Drifting Embers` · v166 · M2 | Pending |
+| `Dust of Yesteryear` · v166 · M3 | Pending |
+| `Endless Optimism` · v166 · M2 | Pending |
+| `Europa X-12` · v166 · M2 | Pending |
+| `Flying Through Clouds` · v166 · M2 | Pending |
+| `Glass Grumbles` · v166 · M2 | Pending |
+| `Hit Me` · v166 · M2 | Pending |
+| `Hush Voices` · v166 · M2 | Pending |
+| `Kaleidoscope Skies` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Let Her Go` · v166 · M2 | Pending |
+| `Metal Pipes` · v166 · M2 | Pending |
+| `Nitrogen Port` · v166 · M2 | Pending |
+| `Obscured Voices` · v166 · M2 | Pending |
+| `Organic Android` · v163 · M2 | Pending |
+| `Persian Shack` · v166 · M2 | Pending |
+| `Ring Mod Atmosphere` · v166 · M2 | Pending |
+| `Scorch Marks` · v166 · M2 | Pending |
+| `Sleeping In The Hive` · v166 · M2 | Pending |
+| `Song of the Sea` · v166 · M2 | Pending |
+| `Subterranean Dream` · v166 · M2 | Pending |
+| `Uncertain Voices` · v166 · M2 | Pending |
+| `Voice Of Sun` · v166 · M2 | Pending |
+| `Water Reflects Light` · v166 · M2 | Pending |
+| `Waves of Enlightenment` · v166 · M3 | Match · Solo |
+| `Weather Pipes` · v166 · M3 | Pending |
+| `Whispered Dreams` · v166 · M2 | Pending |
+
+## Synth
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Amphibian` · v166 · M2 | Match · Solo |
+| `Aqua Mallet` · v166 · M2 | Match · Solo |
+| `Aqua Zither` · v166 · M2 | Pending |
+| `Aquatic Resonator` · v166 · M2 | Match · Solo |
+| `Breath of Inspiration` · v166 · M2 | Pending |
+| `Chordal Perks` · v166 · M2 | Pending |
+| `Eastern Dream Vox` · v166 · M2 | Pending |
+| `Gliding Synth Lead` · v166 · M2 | Pending |
+| `Glowing Synth Lead` · v166 · M2 | Pending |
+| `Guitar Vox` · v166 · M2 | Pending |
+| `Melodious Vowel Piano-Duo` · v163 · M2 | Pending |
+| `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
+| `Piranha Echo Lead` · v163 · M2 | Pending |
+| `Plastic Pizzicato` · v166 · M2 | Pending |
+| `Rainy Day Requiem` · v163 · M2 | Pending |
+| `Rainy Paradise` · v166 · M2 | Pending |
+| `Restrained Lead` · v166 · M2 | Pending |
+| `Sharp Start Synth` · v166 · M2 | Pending |
+| `Swampy Lead` · v166 · M2 | Pending |
+| `Synth String Section` · v166 · M2 | Pending |
+| `The Wet Wall` · v166 · M2 | Pending |
+| `Thunder Line` · v163 · M2 | Pending |
+| `Water Helicopter` · v163 · M2 | Pending |
+| `Watery Keys Falloff` · v166 · M2 | Pending |
+| `Wet Bar` · v166 · M2 | Pending |
+
+## Vocals
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Ah Breezes` · v162 · M2 | Match · Solo |
+| `Alchemists Choir` · v166 · M2 | Pending |
+| `Amanda Ee-Aa Morph` · v162 · M2 | Pending |
+| `Anastacia Phrase Morphs` · v166 · M3 | Pending |
+| `Angelic Host` · v166 · M2 | Pending |
+| `Arcadia` · v162 · M2 | Pending |
+| `Art Duo` · v166 · M2 | Pending |
+| `Art Shimmer` · v162 · M3 | Pending |
+| `Bell Vox` · v163 · M2 | Pending |
+| `Call To Prayer` · v166 · M2 | Pending |
+| `Celtic Fairy` · v166 · M2 | Pending |
+| `Choir Of Darkness` · v166 · M2 | Pending |
+| `Choir-Female-Ee` · v166 · M2 | Pending |
+| `Choir-Female-Eh` · v166 · M2 | Pending |
+| `Choir-Female-Mm` · v166 · M2 | Pending |
+| `Choir-Female-Mm-Oo-Ah-Eh` · v166 · M2 | Pending |
+| `Choir-Female-Oh` · v166 · M2 | Pending |
+| `Choir-Female-Oo` · v166 · M2 | Pending |
+| `Choir-Male-Ee` · v166 · M2 | Pending |
+| `Choir-Male-Eh` · v166 · M2 | Pending |
+| `Choir-Male-Mm` · v166 · M2 | Pending |
+| `Choir-Male-Oh` · v166 · M2 | Pending |
+| `Choir-Male-Oo` · v166 · M2 | Pending |
+| `Choir-Mixed-Ee` · v166 · M2 | Pending |
+| `Choir-Mixed-Mm` · v166 · M2 | Pending |
+| `Choir-Mixed-Oh` · v166 · M2 | Pending |
+| `Choral Mist` · v166 · M2 | Pending |
+| `Chordal Vox` · v166 · M2 | Pending |
+| `Crow Girls` · v166 · M3 | Pending |
+| `Disjointed` · v166 · M2 | Pending |
+| `Drifting Choir` · v162 · M2 | Pending |
+| `Epilogue` · v166 · M2 | Pending |
+| `Female Choir` · v166 · M2 | Pending |
+| `Female Choir Morph` · v166 · M2 | Pending |
+| `Floating Dreams` · v166 · M2 | Pending |
+| `Ghosted` · v166 · M2 | Pending |
+| `Girls Choir 01` · v166 · M2 | Pending |
+| `Girls Choir 02` · v166 · M2 | Pending |
+| `Girls Choir Phrase Morph` · v166 · M2 | Pending |
+| `Girls Choir-Aa` · v166 · M2 | Pending |
+| `Girls Choir-AyEeAhOh` · v166 · M2 | Pending |
+| `Girls Choir-Ee` · v166 · M2 | Pending |
+| `Girls Choir-Eh` · v166 · M2 | Pending |
+| `Girls Choir-Mm` · v166 · M2 | Pending |
+| `Girls Choir-Morph Cloud` · v166 · M2 | Pending |
+| `Girls Choir-Oh` · v166 · M2 | Pending |
+| `Girls Choir-Oo` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Aa` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Da` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Ee` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-La` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Oh` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Pa` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Ta` · v166 · M2 | Pending |
+| `Intimate Weavers` · v166 · M2 | Pending |
+| `LaLa Chorus` · v166 · M2 | Pending |
+| `Land Of Snow And Ice` · v166 · M2 | Pending |
+| `Lonely Dreams` · v166 · M2 | Pending |
+| `Mournful` · v166 · M2 | Pending |
+| `Only Twilight` · v166 · M2 | Pending |
+| `Pagan Assembly` · v166 · M2 | Pending |
+| `Radiant Cosmos` · v166 · M2 | Pending |
+| `Random Vowels` · v166 · M0 | Pending |
+| `Rotating Vowels` · v166 · M2 | Pending |
+| `Scanners` · v166 · M2 | Pending |
+| `Serpent Singers` · v166 · M2 | Pending |
+| `Slavic Lands` · v166 · M2 | Pending |
+| `Sound Cloud` · v166 · M2 | Pending |
+| `The Sad Choir` · v166 · M2 | Pending |
+| `Vocal Percussion` · v166 · M2 | Pending |
+
+## Woodwinds
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `Calliope Echoes` · v166 · M2 | Match · Solo |
+| `Dream Flutes` · v166 · M2 | Pending |
+| `Emerald River` · v166 · M2 | Pending |
+| `Endless Didgeridoo 01` · v162 · M2 | Pending |
+| `Endless Didgeridoo 02` · v166 · M2 | Pending |
+| `Endless Didgeridoo 03` · v162 · M2 | Pending |
+| `Endless Didgeridoo 04` · v162 · M2 | Pending |
+| `Endless Didgeridoo 05` · v166 · M2 | Pending |
+| `Flute Hold` · v166 · M2 | Pending |
+| `Flute Noise` · v166 · M2 | Pending |
+| `Flute Phonics` · v166 · M2 | Pending |
+| `Nightfall` · v166 · M2 | Pending |
+| `Space Pan Flute` · v163 · M2 | Pending |
+| `Sweet Flute Pad` · v166 · M2 | Pending |
+
+## Bundled
+
+| Preset | Reopen · Audio |
+| --- | --- |
+| `#default` · v166 · M2 | Pending |
+| `#init` · v166 · M2 | Pending |
+
+On the qualification Mac, run `python3 Scripts/check-alchemy-coverage.py --installed` to compare the index with the installed library. Add `--render` to print the updated page.
