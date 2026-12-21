@@ -227,9 +227,13 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 36 presets opened, saved, reopened and rendered in Logic. For 30 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 38 presets opened, saved, reopened and rendered in Logic. For 32 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+
+**Older Bass presets.** The Bass bank has one v162 file and two v163 files. Logic 13.0.1 exported all three as v166. Each retained the loaded sound fingerprint, routing, sample digests and three MIDI notes after reopening and reconnecting. The snapshot hashes changed, so use the fresh binding for edits. The original Brawler check covered 852 parameters. The current build read 964 on the same sound. Each of the three independent exports matched only its own revision among the 28 Bass presets. Conductor rejected all 81 other pairings and all three copies with a changed filter cutoff.
+
+To repeat the comparison, export Brawler, Power Drone and Water Jug Smack Bass from Logic as `brawler118.acp`, `powerdrone118.acp` and `jug118.acp`. Set `CONDUCTOR_ALCHEMY_BASS` to their directory and run `swift test --filter legacyBassExportsMatchOnlyTheirOwnRevision`.
 
 **Legacy curves.** Logic exports multi-stage envelopes and modulation maps with tabs between points. Five Rhythmic presets use double spaces in 21 tables. Conductor converts the separators in those installed rows before comparing all 63 vectors against Logic’s output. It checks the point order, loop bounds, sync, snap and map mode. In the legacy library Logic converts envelope trigger 0 to 1 and 1 to 2. Built-in settings keep their native numbering.
 
@@ -283,8 +287,10 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
 | **Tools Of Construction** · Arpeggiated, v166 | 1,394 parameters and the read-only key matched. Solo peak failed at 8,860 → 7,910 Hz. |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
-| **Brawler** · Bass, v162 | 852 parameters matched. Solo passed at −27.956 and −27.973 dBFS RMS. |
+| **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. |
 | **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. |
+| **Power Drone** · Bass, v163 | 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. |
+| **Water Jug Smack Bass** · Bass, v163 | 934 parameters and 33 routes matched. Solo passed at −34.860 and −35.028 dBFS RMS. |
 | **Water Shredder** · Bass, v166 | 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. |
 | **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
 | **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
