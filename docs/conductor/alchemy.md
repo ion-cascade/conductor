@@ -271,7 +271,7 @@ Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier 
 
 1. Reopen the source project. Read the instrument and confirm that `spectral_analysis_by_source` lists A and B.
 2. Call `save_alchemy_patch` with a new name. Check for `cross_project_pair: true`. Conductor saves the original media references and records what Logic actually exported after reopening.
-3. In the destination project, select an initialized Alchemy instrument with the same MIDI mode. Read its state and list the saved preset again. Load it using the current preset ID, instrument reference and snapshot.
+3. In the destination project, select an initialized Alchemy instrument with the same MIDI mode. Read its state and list the saved preset again. Moving a preset can change its ID even when its contents are unchanged. Load it using the current preset ID, instrument reference and snapshot.
 4. Check for `recall_method: portable_analysis_pair`. Save and reopen the destination project, reconnect and compare a bounce.
 
 Keep the original WAVs and managed analyses in place. The preset stores verification data in a macOS extended attribute. Copying through a service that drops attributes can remove this data. If that happens, return to the source project and save a new preset. The preset alone does not contain the samples.

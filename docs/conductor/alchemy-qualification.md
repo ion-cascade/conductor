@@ -118,7 +118,9 @@ With the same MIDI notes, the eight-second stereo bounces measured −16.986 dBF
 
 Muting B changed only its enable switch. Its bounce matched the reopened A-only reference at −20.028 dBFS RMS and 130 Hz. Enabling B restored the exact reopened snapshot.
 
-We saved the pair as a custom preset, initialized Alchemy and loaded the preset by ID in the same project. After another save, reopen and reconnect, the snapshot, routes and both sets of analysis checksums matched the first reopened pair. The restored, saved, recalled and reopened renders all measured −17.145 dBFS RMS at 130 Hz. Their PCM differed. This test covers both sources with formant analysis off in one project. Mixed settings and transfer to a different project remain unverified for this configuration.
+We saved the pair as a custom preset, initialized Alchemy and loaded the preset by ID in the same project. After another save, reopen and reconnect, the snapshot, routes and both sets of analysis checksums matched the first reopened pair. The restored, saved, recalled and reopened renders all measured −17.145 dBFS RMS at 130 Hz. Their PCM differed. Mixed formant settings remain unverified.
+
+**Transfer to a second project.** We moved the preset with its macOS verification attribute intact. The preset ID changed despite an unchanged file checksum. We listed the preset again and used the current ID to load it into an initialized instrument in a separate project on the same Mac. The snapshot, both pairs of checksums, all 773 settings and routes matched before and after reopening and reconnecting. Both destination bounces measured −17.145 dBFS RMS at 130 Hz with different PCM.
 
 ### Two additive layers without formants
 
