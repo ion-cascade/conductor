@@ -259,6 +259,8 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 ### Two combined sources in the development build
 
+**Known crash in Logic Pro 13.0.1.** Logic quit during recall of an edited pair with formant synthesis enabled on B. Avoid paired preset recall in working projects. The test below describes the development build. Keep a separate saved project.
+
 Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import a second WAV on B with the same mode. Finish both imports before changing settings or reopening the project. Save the Logic project. After reopening, check `spectral_analysis_by_source.a` and `spectral_analysis_by_source.b` separately. Each contains the packaged and freshly exported SHA-256 values. Keep both originals. A similar bounce does not establish that Logic preserved the analysis bytes.
 
 **Save the pair for recall.** With both original imports active, adjust the spectral level and formant shift as needed. Use `save_alchemy_patch` before reopening the project. Keep both original WAVs and their managed analysis files. Save the Logic project separately. To restore the preset, initialize an instance with matching MIDI settings and call `load_alchemy_preset` once with the saved preset ID. The Mac mini took 205 seconds for the original pair and 249 seconds for an edited pair. Conductor verifies the first source before importing the second. If the call ends without verification, read the current state before doing anything else.
@@ -274,7 +276,11 @@ Start from Initialize. Import a WAV on A with `additive_spectral`, then use the 
 }
 ```
 
-Use the Logic project to preserve changes made after reopening. Conductor refuses to save a new paired preset from rewritten project analyses. Recall of a pair with a muted layer or additional formant synthesis switches still needs live checks. If a moved preset returns `unknown_or_changed_preset`, verify the intended file and list the presets again before using its current ID.
+Use the Logic project to preserve changes made after reopening. Conductor refuses to save a new paired preset from rewritten project analyses.
+
+The edited pair with A muted took nearly the full five minutes to recall. If the connection drops, check the current patch before sending another command. The project retained B’s formant synthesis setting after reopening. Rebuilding that preset from scratch failed.
+
+If a moved preset returns `unknown_or_changed_preset`, verify the intended file and list the presets again before using its current ID.
 
 **Isolate a layer.** Send `{"source.a.enabled": false}` as the only change in `edit_alchemy_patch` to hear B. Use the latest reference and snapshot for each edit. Re-enable A before muting B. Conductor refuses to mute the last enabled analysis source or to change a muted source’s spectral sliders.
 
