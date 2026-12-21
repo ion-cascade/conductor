@@ -40,6 +40,14 @@ struct AlchemyFactoryMedia {
         return try decoder.audio(url, factoryWave: true).sampleRate
     }
 
+    func morphSlices(_ path: String, zone: AlchemyFactoryMarkers.Zone) throws -> AlchemyMorphSlices? {
+        guard !path.isEmpty else { return .emptyZone }
+        let url = try file(path)
+        if url.pathExtension.lowercased() == "aaz" { return .analysis(zone) }
+        guard ["wav", "caf"].contains(url.pathExtension.lowercased()) else { return nil }
+        return try decoder.factorySlices(url)
+    }
+
     func verify(paths: [String], revision: String) throws {
         let urls = try paths.filter { !$0.hasPrefix(Self.instrument) }.map(file)
         guard let expected = AlchemyInstalledMedia.byRevision[revision],

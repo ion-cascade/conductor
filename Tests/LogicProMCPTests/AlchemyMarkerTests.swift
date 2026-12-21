@@ -98,7 +98,7 @@ func alchemyInstalledMarkerInventory() throws {
     #expect(fivePointPresets == 395)
     #expect(morphPresets == 23)
     #expect(morphZones == 671)
-    #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad"])
+    #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad", "Liquid Chaos", "Waves of Enlightenment"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -209,6 +209,9 @@ func alchemyMorphMarkerCopies() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     for (name, count, files) in [
+        ("Liquid Chaos", 4, ["liquidraw118", "liquidrawback118"]),
+        ("Sequential Acoustic Morphs", 4, ["seqraw118", "seqrawback118"]),
+        ("Waves of Enlightenment", 4, ["wavesraw118", "wavesrawback118"]),
         ("90s Luscious Pad", 4, ["padmorph118", "padmorphback118"]),
         ("Prismatic Bell", 21, ["bellrefusal118", "bellafter118"])
     ] {
@@ -232,6 +235,13 @@ func alchemyMorphMarkerCopies() throws {
             }
             #expect(!source.matches(native))
             let accepted = candidate.matches(result)
+            #expect(candidate.losesCrossfadeOnReopen == (name == "Sequential Acoustic Morphs"))
+            if leaf == "seqrawback118" {
+                #expect(!accepted)
+                #expect(!candidate.matchesControls(in: patch))
+                #expect(patch.fields["source.a.zone.1.loop_crossfade"]?.text == "0")
+                continue
+            }
             try #require(accepted, "Rejected unchanged native copy of \(name)")
             for header in ["ZnWarpMk = 5 1", "ZnSlceMk = 4 1"] {
                 let start = try #require(patch.lines.lastIndex(of: header))

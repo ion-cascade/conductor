@@ -9,6 +9,7 @@ struct AlchemyInstalledPreset {
     private let controls: [String: [String]]
     private let steps: AlchemyFactorySteps
     private let curves: [String]
+    private let morphSlices: [AlchemyMorphSlices?]?
     private let zoneRates: [Double?]
     private let markers: AlchemyFactoryMarkers
     private let performance: AlchemyFactoryPerformance
@@ -120,6 +121,10 @@ struct AlchemyInstalledPreset {
             "a0518c691db96e5ecb5b4abdd781100b25f8fe9709fddb3e16ddd5f5bb226455",
         "81ba82039573ed1e14c634dd5a7dfad13784531a75edc1cb166137159004429a":
             "83b8440718d425cedbdca14140a1303c9680d486fa17312b51ab4f00608f74a6",
+        "c91c2bc898477f3b77b0a6e4cea446c1da75df847ac01e2626d85852ca2ac126":
+            "1d2966cd337bb7133367fa55f8d5c51f274e4d62a5f9c9b6fbe0bd9e75619290",
+        "71c572d7446f3dd0574dd03f26ad75503109d25602c0aba74665a9ef99a7400f":
+            "8c6215a365f31ea3adbdee99af988ba95bc783d0792b842b11ceda839b176900",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -312,9 +317,22 @@ struct AlchemyInstalledPreset {
         zoneRates = try zones.joined().map { try reader.zoneRate($0) }
         guard zoneRates.count == markers.zones.count else { throw Failure.invalidPreset }
         try reader.verify(paths: paths, revision: hash)
+        morphSlices = legacy && controls["MorAll"] == ["3"]
+            ? try zip(zones.joined(), markers.zones).map { try reader.morphSlices($0, zone: $1) } : nil
         self.decoder = decoder
         self.paths = paths
         media = records
+    }
+
+    // Logic 13.0.1 clears the source A crossfade on reopening this
+    // revision. Keep comparing the flag, even with loop mode disabled.
+    var losesCrossfadeOnReopen: Bool {
+        AlchemyLibrary.digest(preset.data) == "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca"
+    }
+
+    var hasSliceEvidence: Bool {
+        guard let morphSlices else { return true }
+        return morphSlices.count == markers.zones.count && morphSlices.allSatisfy { $0 != nil }
     }
 
     func mediaUnchanged() -> Bool {
@@ -329,17 +347,19 @@ struct AlchemyInstalledPreset {
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
-        // The measured mode-3 sounds retain their five warp points per
-        // zone. Logic creates a separate slice table from the media.
-        // The full revision-specific fingerprint binds every new point.
-        if controls["MorAll"] == ["3"], let expectedSound {
-            guard patch.soundFingerprint == expectedSound,
-                  markers.zones.count == native.zones.count else { return false }
-            return zip(markers.zones, native.zones).allSatisfy { source, result in
-                source.start == result.start && source.end == result.end &&
-                    source.warp.times.count == 5 && source.warp == result.warp &&
-                    source.slices.times.isEmpty && result.slices.times.count == 4
+        if let morphSlices {
+            if let expectedSound, patch.soundFingerprint != expectedSound { return false }
+            guard markers.zones.count == native.zones.count, morphSlices.count == native.zones.count else {
+                return false
             }
+            for (index, source) in markers.zones.enumerated() {
+                let result = native.zones[index]
+                guard source.start == result.start, source.end == result.end,
+                      source.warp.times.count == 5, source.warp == result.warp,
+                      source.slices.times.isEmpty, let slices = morphSlices[index],
+                      slices.matches(result.slices) else { return false }
+            }
+            return true
         }
         return markers.matches(native, rates: zoneRates)
     }

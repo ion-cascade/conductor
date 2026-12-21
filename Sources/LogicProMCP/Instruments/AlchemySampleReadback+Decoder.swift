@@ -70,6 +70,25 @@ extension AlchemySampleReadback {
             return result
         }
 
+        func factorySlices(_ url: URL) throws -> AlchemyMorphSlices? {
+            let pcm = try audio(url, factoryWave: true)
+            let path = AlchemySampleReadback.physicalPath(url)
+            guard let original = files[path] else { throw Failure.identity }
+            return try withFile(url, maxBytes: 40 * 1024 * 1024) { fd, size in
+                var info = stat()
+                guard fstat(fd, &info) == 0, Self.same(original, info) else { throw Failure.identity }
+                let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                return try AlchemyMorphSlices.read(size: Int(size), frames: pcm.frames, rate: pcm.sampleRate) {
+                    offset, count in
+                    try input.seek(toOffset: UInt64(offset))
+                    guard let bytes = try input.read(upToCount: count), bytes.count == count else {
+                        throw Failure.identity
+                    }
+                    return bytes
+                }
+            }
+        }
+
         private func decode(_ held: URL, caf: Bool) throws -> PCM {
             guard let file = try? AVAudioFile(forReading: held) else { throw Failure.audio }
             let format = file.processingFormat

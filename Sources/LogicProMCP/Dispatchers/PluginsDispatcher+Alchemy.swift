@@ -254,7 +254,16 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Select a recognized library revision or a saved patch.",
                                       reason: "unverified_factory_revision")
                     }
-                    installed = try AlchemyInstalledPreset(selected, home: library.home)
+                    let candidate = try AlchemyInstalledPreset(selected, home: library.home)
+                    guard !candidate.losesCrossfadeOnReopen else {
+                        return refuse(.invalidParams, "Logic clears this preset’s source A loop crossfade on reopening. Select another preset.",
+                                      reason: "factory_crossfade_not_preserved")
+                    }
+                    guard candidate.hasSliceEvidence else {
+                        return refuse(.invalidParams, "Conductor cannot verify this preset’s slice markers. Select another preset.",
+                                      reason: "unverified_factory_slices")
+                    }
+                    installed = candidate
                 }
                 preset = selected
             }
