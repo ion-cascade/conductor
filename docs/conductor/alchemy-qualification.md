@@ -341,6 +341,24 @@ A mixed bounce includes another instrument in the opening bar. The separate cont
 
 In a disposable copy, we changed only `source.b.granular.random_time` from 0.275 to 0. All other 985 parameters and the EQ pair stayed unchanged. Two renders before reopening and two afterwards measured −43.946 to −43.947 dBFS RMS. All four peaked at 260 Hz. Restoring 0.275 recovered the original sound fingerprint and produced a −45.088 dBFS RMS bounce peaking at 450 Hz. Random grain timing appears to contribute to the variation. This experiment changes the sound, so the original failure still counts.
 
+## Sample zone loops
+
+**Held note test.** On the Mac mini in Logic Pro 13.0.1, we changed [the first zone’s loop mode](alchemy.md#loop-sample-zones) on the two-zone sampler map below. MIDI note 48 lasted four seconds, well beyond the 1.5-second sample. Notes 52 and 55 started at 4.5 and 6 seconds in the second zone. We read all three notes back before each solo bounce.
+
+**What changed.** With index 0, both channels were silent from 2.5 to 3.5 seconds. Index 1 sustained the tone at about −24.7 dBFS RMS. Index 2 produced identical audio to 1. Indices 3 and 4 each produced a different waveform starting at 1.485 seconds. Indices 5 and 6 matched 4 exactly. These four waveforms are specific to this map.
+
+**After reopening and reconnecting.** All seven indices retained distinct sound fingerprints. Each independent Logic export matched the predicted edit across 878 parameters. Only the first zone’s `ZnLoopMd` differed from the original when the index changed. Both CAF files stayed byte-identical. Every bounce matched its immediate counterpart exactly and the audio from 4.5 seconds onward matched the original in every case.
+
+**Longer release.** Two additional immediate bounces with `envelope.1.release` raised from 0.5 to 0.72 distinguished indices 1 and 2. Their first differing frame came 440 ms after note-off. The tail overlapped the next note, with differences through 6.766 seconds. Restoring index 1 and release 0.5 reproduced the original fingerprint and PCM exactly. We used this envelope for the second-zone isolation check.
+
+**Invalid edit.** A batch combining index 7 on zone 1 with index 0 on zone 2 failed before writing. A fresh read confirmed both zones still held their original values for that batch.
+
+**Repeat the audio check.** Place the original `baseline.wav` and each pair of immediate and reopened bounces (`loop0.wav`, `loop0-back.wav` through `loop6.wav`, `loop6-back.wav`) in one folder. Run the [loop checker](../../Scripts/check-alchemy-loops.py) on eight-second stereo PCM24 files at 48 kHz.
+
+```sh
+python3 Scripts/check-alchemy-loops.py /path/to/bounces
+```
+
 ## Sample zone fades
 
 **Test map.** The [zone fade example](alchemy.md#fade-sample-zones) uses two generated mono WAVs at 48 kHz with source A morphing off. The first tone covers keys 44–51 at velocities 64–127. The second covers keys 52–60 at velocities 1–96. Both have the same input level. Three notes at velocity 80 produced baseline levels within 0.002 dB of each other. We measured stereo RMS from 100 to 800 ms after each note started.
@@ -392,11 +410,11 @@ Two more renders after the separate-axis edit measured 589.547 and 578.363 Hz wi
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,359 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,367 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 375 had a direct parameter for every occurrence, 28 varied by occurrence and 233 had no direct binding. Ten of those 233 are metadata, seven are structural counts and three are file references. **213 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 375 had a direct parameter for every occurrence, 29 varied by occurrence and 232 had no direct binding. Ten of those 232 are metadata, seven are structural counts and three are file references. **212 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include arpeggiator step counts, spectral effect fields and sample loop offsets. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,390 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 7,407 start a parameter binding. Another 210 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 

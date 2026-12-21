@@ -864,6 +864,29 @@ struct AlchemyPatchTests {
         #expect(patch.lines.contains("_XyPad2y = label"))
     }
 
+    @Test func zoneLoopModesKeepMarkersAndOtherZonesIntact() throws {
+        var rows = example().components(separatedBy: "\r\n")
+        let index = try #require(rows.firstIndex(of: "ZnFile = "))
+        rows.replaceSubrange(index...index, with: [
+            "ZnFile = /tmp/sound.wav", "ZnLoKey = 44", "ZnHiKey = 51",
+            "ZnLoVel = 64", "ZnHiVel = 127", "ZnLoopMd = 1", "ZnLoopS = 1", "ZnLoopE = 2",
+            "ZnWarpMk = 4 1", "0 1 1.5 2", "0 0 0 0", "ZnSlceMk = 4 1", "0 1 1.5 2", "0 0 0 0"
+        ])
+        let id = "source.a.zone.1.loop_mode"
+        var patch = try parse(rows.joined(separator: "\r\n"))
+        #expect(patch.fields["source.b.zone.1.loop_mode"] == nil)
+        for mode in [0, 2, 3, 4, 5, 6, 1] {
+            try patch.apply(changes: [id: mode])
+            rows[index + 5] = "ZnLoopMd = \(mode)"
+            #expect(patch.lines == rows)
+            #expect(patch.fields[id]?.decoded as? Int == mode)
+        }
+        for bad: Any in [-1, 7, 128, true, 1.2, "2"] {
+            #expect(throws: Patch.Failure.self) { try patch.apply(changes: [id: bad]) }
+            #expect(patch.lines == rows)
+        }
+    }
+
     @Test func zoneFadeWidthsUseFinalBoundsAndPreserveOtherZones() throws {
         var lines = example().components(separatedBy: "\r\n")
         let first = try #require(lines.firstIndex(of: "ZnFile = "))

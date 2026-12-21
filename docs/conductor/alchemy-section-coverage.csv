@@ -623,7 +623,7 @@ zone,ZnKey,17,19,Varies by occurrence
 zone,ZnLoKey,17,19,Varies by occurrence
 zone,ZnLoVel,17,19,Varies by occurrence
 zone,ZnLoopE,0,36,Review
-zone,ZnLoopMd,0,36,Review
+zone,ZnLoopMd,17,19,Varies by occurrence
 zone,ZnLoopS,0,36,Review
 zone,ZnLoopXE,0,36,Review
 zone,ZnLoopXF,0,36,Review

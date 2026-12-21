@@ -106,6 +106,7 @@ extension AlchemyPatch {
                     try optional(prefix + id, key, .midi)
                 }
                 try optional(prefix + "fade_mode", "ZnFadMod", .index([0, 1]))
+                try optional(prefix + "loop_mode", "ZnLoopMd", .index(Array(0...6)))
                 for (id, key) in [("pan", "ZnPan"), ("volume", "ZnVolume"),
                                   ("tune_coarse", "ZnTunCrs"), ("tune_fine", "ZnTunFin")] {
                     try optional(prefix + id, key, .normalized(3))

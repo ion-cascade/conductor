@@ -362,6 +362,20 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 **After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
 
+### Loop sample zones
+
+To play a sample once, find the populated zone in `get_alchemy_state` and send this `changes` object to `edit_alchemy_patch`.
+
+```json
+{
+  "source.a.zone.1.loop_mode": 0
+}
+```
+
+To keep the sample playing under a held note, try index `1`. Save the original index before editing so you can restore it. Hold the note past the end of the sample, then play a note in the next zone to check that it stayed the same.
+
+The field uses native indices from 0 to 6. Changing the mode leaves the loop markers in place. The [sample loop checks](alchemy-qualification.md#sample-zone-loops) describe which indices sounded alike on the test map.
+
 ### Fade sample zones
 
 Choose a populated sampler zone from `parameters`. Disable morphing for that source before testing the sound. [Apple’s zone inspector guide](https://support.apple.com/en-asia/guide/logicpro/lgsif61cff0d/10.7/mac/11.0) explains how morphing affects zone fades.
