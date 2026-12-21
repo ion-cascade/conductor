@@ -45,7 +45,10 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
         "Metallic Percussion": "metal126",
         "Splashy Keys": "splash126",
         "Carrier Wave Goodbye": "carrier126",
+        "Endless Didgeridoo 04": "didgefour128",
         "Arcadia": "arc127",
+        "Endless Didgeridoo 01": "didgeone128",
+        "Endless Didgeridoo 03": "didgethree128",
         "Amanda Ee-Aa Morph": "amanda128",
         "Drifting Choir": "choir128",
         "Guitar Machine Chaos": "chaos127",
@@ -69,6 +72,13 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
                     try wrong.apply(changes: ["source.a.zone.\(zone).loop_crossfade": false])
                     #expect(!selected.matchesControls(in: wrong))
                 }
+            }
+            if name == "Endless Didgeridoo 04" {
+                var lines = patch.lines
+                let i = try #require(lines.firstIndex(of: "LegAdGai = 0"))
+                lines[i] = "LegAdGai = 1"
+                let wrong = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(!selected.matchesControls(in: wrong))
             }
             if name == "Arcadia" {
                 // Mutate the actual stored rows. This also covers disabled

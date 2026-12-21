@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**79 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 370 await individual checks.
+**82 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 367 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -519,10 +519,10 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Calliope Echoes` · v166 · M2 | Match · Solo |
 | `Dream Flutes` · v166 · M2 | Pending |
 | `Emerald River` · v166 · M2 | Pending |
-| `Endless Didgeridoo 01` · v162 · M2 | Pending |
+| `Endless Didgeridoo 01` · v162 · M2 | Match · Solo |
 | `Endless Didgeridoo 02` · v166 · M2 | Pending |
-| `Endless Didgeridoo 03` · v162 · M2 | Pending |
-| `Endless Didgeridoo 04` · v162 · M2 | Pending |
+| `Endless Didgeridoo 03` · v162 · M2 | Match · Solo |
+| `Endless Didgeridoo 04` · v162 · M2 | Match · Solo |
 | `Endless Didgeridoo 05` · v166 · M2 | Pending |
 | `Flute Hold` · v166 · M2 | Pending |
 | `Flute Noise` · v166 · M2 | Pending |

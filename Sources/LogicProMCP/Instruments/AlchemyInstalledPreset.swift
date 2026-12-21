@@ -23,6 +23,7 @@ struct AlchemyInstalledPreset {
     private let expandsWarpLoops: Bool
     private let mixedWarpLoops: Bool
 
+    private static let didgeridooFour = "20536ee695ba54d1990f113a7c280cf6cc62e7a295bce1d9bbbc27a0ebc9ef15"
     private static let powerDrone = "b9c27cb307215160be4c1bce7acbf7d3faa0df64e64bed6b4c11ac59bddbd8c8"
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
@@ -106,6 +107,8 @@ struct AlchemyInstalledPreset {
             "651c7301c66d8e0d0ae1bfd23f5122af6db3400a8243961296827be0b46b9cf4",
         "b93e274e9fd3e8530aa24d24589305f937ec05801be240b2a1af27dc1dd41a7a":
             "cf2f9c574b8cb768dfbf50c53b2fcffc8645e600832cd710d56e7968b973f290",
+        didgeridooFour:
+            "2bbb9e4247c4ea3257359809c194ea1837673c2a1622b37ab98ceed9d8e9a31c",
         powerDrone:
             "414bd3f31cfb84af8577d047bbfca92d141779ce83413d314b040845f4751ec3",
         "f64029d920ee812420b8a7c48c84b3f6c821c5a35f4853d6644cb348c44c2c32":
@@ -194,6 +197,10 @@ struct AlchemyInstalledPreset {
             "29f78ec301d9ef8376e837d38374c47c84365a7185fecbb71f94257531d1c2e4",
         "a7ea7beda6c1ec8ba053ec4d17718cd61cd221e1227ff06e755e07bfe5772472":
             "9398db334f0ca834f34ea3d9f3c160e94b5209f16ecd817cb843358562d2ba93",
+        "6cef9371270e7241f0242e881773c6345e1d390a6c160b8f0657c8d7004dda93":
+            "c294fcce9d00ac252e427fda62f522654199e00d5a4fa5e67afbeb3ae31b5443",
+        "862c023f24cb5e53096184e66901e0d3b1df900e4174a7b84edd3dbda3182dc5":
+            "a9d77d0936a14b188c08faac0ace35657841e2917d4dc995085c64d328b11f31",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -384,10 +391,10 @@ struct AlchemyInstalledPreset {
         self.playback = playback
         guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
         self.performance = performance
-        // Power Drone's installed additive gain flag is cleared on load.
+        // Logic clears the installed gain flag for these two revisions.
         // Change only the installed expectation, never the observed copy.
         var compatibilityRows = lines
-        if hash == Self.powerDrone {
+        if hash == Self.powerDrone || hash == Self.didgeridooFour {
             let indices = lines.indices.filter { lines[$0].hasPrefix("LegAdGai = ") }
             guard expectedSound != nil, indices.count == 1, let i = indices.first,
                   lines[i] == "LegAdGai = 1" else { throw Failure.invalidPreset }
