@@ -55,6 +55,7 @@ func alchemyKeyboardMarkerExports() throws {
             }
             let altered = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
             let alteredMarkers = try #require(AlchemyFactoryMarkers(altered.lines))
+            #expect(!candidate.matchesControls(in: altered))
             try #require(alteredMarkers.zones.first?.warp.times[2] == 1.8)
             try #require(alteredMarkers.zones.first?.slices.times[305] == 1.8)
             let copy = scratch.appendingPathComponent(leaf + ".acp")

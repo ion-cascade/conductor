@@ -9,6 +9,7 @@ struct AlchemyInstalledPreset {
     private let controls: [String: [String]]
     private let steps: AlchemyFactorySteps
     private let curves: [String]
+    private let zoneRates: [Double?]
     private let markers: AlchemyFactoryMarkers
     private let playback: AlchemyFactoryMap
     private let paths: [String]
@@ -106,6 +107,10 @@ struct AlchemyInstalledPreset {
             "d4c8bdcd14b0581c3174fef572fad1487f8488911a112bedcc30fbf8d2e75787",
         "d56962d883349cd103cf343e39f0098283612c25417f7405112fbaa293e2fb5e":
             "e71323358f1b14ad897966983e68402de896b8df6b5d7e910c27a624f622b436",
+        "9e277fdc1ac6523cc8f0ad803f13f89b88b2ee0b4a852f2437ab207519e8a840":
+            "e15786cd1ed143594cf98b07f8abb3c48cdbe8a50c71c7d430c876d80487a6f0",
+        "457e3154af2ee8d25435026aa4c63e1b405e817eba862e4f76acba14a3a2f843":
+            "f87d76853c209e05f5abddc3d64c6f1d1466874a0f7cd76e5a2da6c2caacba81",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -269,6 +274,8 @@ struct AlchemyInstalledPreset {
                 throw Failure.invalidPreset
             }
         }
+        zoneRates = try zones.joined().map { try reader.zoneRate($0) }
+        guard zoneRates.count == markers.zones.count else { throw Failure.invalidPreset }
         try reader.verify(paths: paths, revision: hash)
         self.decoder = decoder
         self.paths = paths
@@ -287,7 +294,7 @@ struct AlchemyInstalledPreset {
               Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
-        return markers.matches(native)
+        return markers.matches(native, rates: zoneRates)
     }
 
     func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {

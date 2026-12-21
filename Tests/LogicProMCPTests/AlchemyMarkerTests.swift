@@ -85,3 +85,101 @@ func alchemyInstalledMarkerInventory() throws {
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
 }
+
+@Test func alchemyMarkerSnapRequiresZoneRateAndNearbyFrame() throws {
+    let rows = ["ZnFile = test.wav", "ZnLoopE = 2", "ZnLoopS = 1"]
+    func tables(_ start: Double, _ end: Double, legacy: Bool = false) -> [String] {
+        let values = ["0 \(start) \(end) 3", "0 0 0 0"]
+        return rows + ["ZnWarpMk = 4 1"] + values + (legacy ? ["ZnSlceMk = 0 1", "", ""] : ["ZnSlceMk = 4 1"] + values)
+    }
+    let source = tables(1, 2, legacy: true)
+    let installed = try #require(AlchemyFactoryMarkers(source + source))
+    let fixed = tables(1, 2)
+    let rate = 44100.0
+    let snapped = try #require(AlchemyFactoryMarkers(fixed + tables(1 - 1 / rate, 2 + 1 / rate)))
+    #expect(installed.matches(snapped, rates: [48000, rate]))
+    #expect(!installed.matches(snapped, rates: [rate, 48000]))
+    #expect(!installed.matches(snapped, rates: [rate]))
+    #expect(!installed.matches(snapped, rates: [rate, nil]))
+    #expect(!installed.matches(snapped))
+    for (start, end) in [(1.0, 2.25), (1.0, 2 + 0.5 / rate), (1.0, 2 + 3 / rate),
+                         (1.0, 2 - 1 / rate), (1 + 2 / rate, 2.0)] {
+        let altered = try #require(AlchemyFactoryMarkers(fixed + tables(start, end)))
+        #expect(!installed.matches(altered, rates: [rate, rate]))
+    }
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FRAME_EXPORTS"] != nil))
+func alchemyMarkerFrameExports() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FRAME_EXPORTS"])
+    let folder = URL(fileURLWithPath: path, isDirectory: true)
+    let library = AlchemyLibrary()
+    let entries = try library.catalog().filter { $0.origin == "factory" }
+    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: scratch) }
+    for (title, file) in [("Blacksmith", "blacksmith118.acp"), ("Musical Box", "musicalbox118.acp")] {
+        let selection = entries.filter { $0.name == title }
+        try #require(selection.count == 1)
+        let preset = try library.read(selection[0])
+        let candidate = try AlchemyInstalledPreset(preset, home: library.home)
+        let rows = String(decoding: preset.data, as: UTF8.self)
+            .split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
+        let installed = try #require(AlchemyFactoryMarkers(rows))
+        let url = folder.appendingPathComponent(file)
+        let patch = try AlchemyPatch(data: Data(contentsOf: url))
+        let original = try AlchemySampleReadback.observe(patch, exportedAt: url)
+        try #require(candidate.matches(original))
+
+        // Preserve the link between both native tables. Move the start
+        // time earlier by four frames, keeping the rows sorted.
+        let markers = try #require(AlchemyFactoryMarkers(patch.lines))
+        try #require(markers.zones.count == installed.zones.count)
+        var expanded = 0
+        for (old, new) in zip(installed.zones, markers.zones) {
+            let start = old.warp.times[old.start], end = old.warp.times[old.end]
+            if start == new.warp.times[1] && end == new.warp.times[2] { continue }
+            try #require(start == end)
+            let frame = (start * 44100).rounded(.down)
+            #expect(abs(new.warp.times[1] * 44100 - frame) < 1e-7)
+            #expect(abs(new.warp.times[2] * 44100 - (frame + 1)) < 1e-7)
+            expanded += 1
+        }
+        #expect(expanded == (title == "Blacksmith" ? 1 : 10))
+        let files = patch.lines.filter { $0.hasPrefix("ZnFile = ") }
+        let index = try #require(files.firstIndex { $0.contains("LOGIC_CONTENT/") })
+        let zone = markers.zones[index]
+        let adjusted = zone.warp.times[1] - 4.0 / 44100
+        try #require(adjusted > zone.slices.times[zone.start - 1])
+        var lines = patch.lines
+        for (header, column) in [("ZnWarpMk = ", 1), ("ZnSlceMk = ", zone.start)] {
+            let rows = lines.indices.filter { lines[$0].hasPrefix(header) }
+            try #require(rows.count == markers.zones.count)
+            let row = rows[index] + 1
+            var values = lines[row].components(separatedBy: "\t")
+            try #require(values.indices.contains(column))
+            values[column] = String(adjusted)
+            lines[row] = values.joined(separator: "\t")
+        }
+        let moved = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+        let changed = try #require(AlchemyFactoryMarkers(moved.lines))
+        #expect(changed.zones[index].warp.times[1] == adjusted)
+        #expect(changed.zones[index].slices.times[zone.start] == adjusted)
+        #expect(!candidate.matchesControls(in: moved))
+
+        // A changed sound must fail even when the installed map still matches.
+        var control = patch.lines
+        let cutoff = try #require(control.firstIndex { $0.hasPrefix("F1Cut = ") })
+        let cells = control[cutoff].components(separatedBy: " ")
+        let value = try #require(Double(cells[2]))
+        control[cutoff] = (["F1Cut", "=", value < 0.5 ? "0.7500" : "0.2500"] + cells.dropFirst(3)).joined(separator: " ")
+        let changedPatch = try AlchemyPatch(data: Data(control.joined(separator: patch.newline).utf8))
+        try #require(candidate.matchesControls(in: changedPatch))
+        try #require(changedPatch.soundFingerprint != patch.soundFingerprint)
+        let copy = scratch.appendingPathComponent(file)
+        try changedPatch.data.write(to: copy, options: .withoutOverwriting)
+        let changedSound = try AlchemySampleReadback.observe(changedPatch, exportedAt: copy)
+        #expect(changedSound.sourceDigests == original.sourceDigests)
+        #expect(!candidate.matches(changedSound))
+    }
+}

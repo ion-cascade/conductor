@@ -32,6 +32,14 @@ struct AlchemyFactoryMedia {
             .appendingPathComponent(name, isDirectory: false)
     }
 
+    // Reuse the PCM identity already decoded for the factory comparison.
+    func zoneRate(_ path: String) throws -> Double? {
+        guard !path.isEmpty else { return nil }
+        let url = try file(path)
+        guard url.pathExtension.lowercased() != "aaz" else { return nil }
+        return try decoder.audio(url, factoryWave: true).sampleRate
+    }
+
     func verify(paths: [String], revision: String) throws {
         let urls = try paths.filter { !$0.hasPrefix(Self.instrument) }.map(file)
         guard let expected = AlchemyInstalledMedia.byRevision[revision],

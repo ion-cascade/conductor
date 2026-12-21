@@ -235,7 +235,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 42 presets opened, saved, reopened and rendered in Logic. For 41 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 44 presets opened, saved, reopened and rendered in Logic. For 43 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, even though the legacy controls and source digests matched. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -273,7 +273,17 @@ To repeat the comparison, export Brawler, Power Drone and Water Jug Smack Bass f
 
 **Warp and slice markers.** The 456 indexed files contain 9,962 zones. Of these, 1,199 have more than five markers. In six independent native exports, Logic moved the installed marker list to the slice table and selected four positions for the warp table. They mark the start, loop start, loop end and end. Aquaponics used indices 0, 2, 6 and 8. At The Ruins used 0, 26, 38 and 75.
 
-Conductor checks the marker counts, order, offsets, non-loop times and the link between the two tables. Logic can move loop endpoints onto adjacent sample frames. For presets without a measured sound fingerprint, the absolute times of those two points remain unverified. The two bundled settings already contain both tables.
+Conductor checks the marker counts, order, offsets, non-loop times and the link between the two tables. The two bundled settings already contain both tables.
+
+**Loop endpoints.** Logic can move a legacy loop onto sample frames. When a time changes, Conductor checks it against that zone’s decoded sample rate. The start can shift by at most one frame in either direction. The end can move forward by up to two frames. A changed endpoint between frames or without a decoded rate fails verification. Matching the warp and slice tables alone is insufficient.
+
+These bounds come from Logic 13.0.1 exports on the Mac mini. They allow more than one possible conversion. Where available, Conductor also requires the measured sound fingerprint. Other presets still lack proof of the exact converted times.
+
+**Blacksmith.** Logic expanded a repeated time of 0.9708882 seconds in the second zone to frames 42,816 and 42,817 at 44.1 kHz. The other three zones kept their original endpoints. The first Swift test for a change of exactly one frame exposed a rounding error. Subtracting the positions in frames fixed it. The revised test also rejected the wrong rate, a missing rate, half-frame endpoints and a three-frame extension.
+
+**Musical Box.** Logic expanded repeated loop times to adjacent frames in 10 of 12 zones at 44.1 kHz. Both presets retained their complete sound fingerprints, sample identities and routing after reopening and reconnecting. The new fingerprints were added after these live loads.
+
+To test the saved exports, set `CONDUCTOR_ALCHEMY_FRAME_EXPORTS` to the directory holding `blacksmith118.acp` and `musicalbox118.acp`. Run `swift test --filter alchemyMarkerFrameExports`. The test checks the 11 frame conversions and changes both linked tables together. It also checks a separate filter cutoff edit against the recorded fingerprint.
 
 **Longest marker tables.** Sweet Bell and Pluck Me account for all 58 zones with 507 markers. The next longest list has 88. Both presets use the same zone files and key ranges. They expose 1,302 parameters each, with 13 different values and different routing. Each retained its own sound fingerprint, source digests, routes and MIDI notes after reopening and reconnecting.
 
@@ -289,7 +299,7 @@ To check the two presets, export them from Logic as `sweetbell118.acp` and `pluc
 
 **At The Ruins.** The first load reached Logic but returned State B. Source A has two values in the stretch field without a modulation count. Conductor now preserves that pair and excludes it from scalar edits. After reconnecting, a fresh read recovered the loaded setting. All 938 controls and the sound fingerprint matched after reopening. The recovery bounces measured −40.327 and −40.507 dBFS RMS. A separate load from an initialized instrument passed native verification.
 
-**Repeat the checks on a Mac.** Use Logic’s Save A Copy As command to export the three reference presets as `Another.acp`, `Arp.acp` and `Coal.acp` respectively. Keep companion files alongside them. Set `CONDUCTOR_ALCHEMY_FIXTURES` to that folder’s absolute path. Set `CONDUCTOR_ALCHEMY_GUITAR` to the absolute path of a separate Beyond Overdrive Lead export. For the longer lists, export Aquaponics and At The Ruins as `aqua118.acp` and `ruins118.acp`. Set `CONDUCTOR_ALCHEMY_MARKERS` to their folder. From the repository run `swift test --filter 'installedAlchemy|alchemyLongMarkerExports|alchemyInstalledMarkerInventory|alchemyMarkerProjection'`. The export checks run only when their variables are set. The installed-media audit took about five minutes in a debug build.
+**Repeat the checks on a Mac.** Use Logic’s Save A Copy As command to export the three reference presets as `Another.acp`, `Arp.acp` and `Coal.acp` respectively. Keep companion files alongside them. Set `CONDUCTOR_ALCHEMY_FIXTURES` to that folder’s absolute path. Set `CONDUCTOR_ALCHEMY_GUITAR` to the absolute path of a separate Beyond Overdrive Lead export. For the longer lists, export Aquaponics and At The Ruins as `aqua118.acp` and `ruins118.acp`. Set `CONDUCTOR_ALCHEMY_MARKERS` to their folder. From the repository run `swift test --filter 'installedAlchemy|alchemyLongMarkerExports|alchemyInstalledMarkerInventory|alchemyMarkerProjection|alchemyMarkerSnap'`. The export checks run only when their variables are set. The installed-media audit took about five minutes in a debug build.
 
 For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containing the following native exports and run `swift test --filter 'alchemyInstalledPairs|alchemyExportedPairs'`.
 
@@ -315,6 +325,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
 | **Tools Of Construction** · Arpeggiated, v166 | 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](#tools-of-construction-grain-timing). |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
+| **Blacksmith** · Bass, v166 | 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. |
 | **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. |
 | **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. |
 | **Power Drone** · Bass, v163 | 951 parameters and 24 routes matched. Solo passed at −43.583 and −42.785 dBFS RMS. |
@@ -325,6 +336,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. |
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
+| **Musical Box** · Keyboard, v166 | 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. |
 | **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. |
 | **Sweet Bell** · Keyboard, v166 | 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |

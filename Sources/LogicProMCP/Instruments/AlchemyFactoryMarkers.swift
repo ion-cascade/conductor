@@ -69,9 +69,22 @@ struct AlchemyFactoryMarkers {
         self.zones = zones
     }
 
-    func matches(_ native: Self) -> Bool {
+    // Logic 13.0.1 can expand an installed loop while migrating legacy media.
+    // Require an actual frame boundary in the corresponding decoded zone.
+    private static func snapped(_ observed: Double, from installed: Double,
+                                rate: Double?, start: Bool) -> Bool {
+        guard let rate, rate.isFinite, rate > 0 else { return false }
+        let frame = observed * rate
+        guard frame.isFinite, abs(frame - frame.rounded()) <= 1e-7 else { return false }
+        let offset = frame.rounded() - installed * rate
+        return start ? abs(offset) <= 1 : (0...2).contains(offset)
+    }
+
+    func matches(_ native: Self, rates: [Double?]? = nil) -> Bool {
         guard native.zones.count == zones.count else { return false }
-        for (source, observed) in zip(zones, native.zones) {
+        if let rates, rates.count != zones.count { return false }
+        for (index, source) in zones.enumerated() {
+            let observed = native.zones[index]
             guard source.start == observed.start, source.end == observed.end else { return false }
             if !source.slices.times.isEmpty {
                 // Bundled settings already have both native tables.
@@ -86,14 +99,14 @@ struct AlchemyFactoryMarkers {
             let indices = [0, source.start, source.end, last]
             guard indices.map({ list.times[$0] }) == observed.warp.times,
                   indices.map({ list.offsets[$0] }) == observed.warp.offsets else { return false }
-            // Logic can snap the loop endpoints to adjacent sample frames.
-            // The measured sound fingerprint covers their absolute times.
-            for i in list.times.indices where i != source.start && i != source.end {
+            for i in list.times.indices {
                 let time = source.warp.times[i]
-                if time != list.times[i] {
-                    let rendered = String(format: "%.16f", locale: Locale(identifier: "en_US_POSIX"), time)
-                    guard Double(rendered) == list.times[i] else { return false }
-                }
+                if time == list.times[i] { continue }
+                let rendered = String(format: "%.16f", locale: Locale(identifier: "en_US_POSIX"), time)
+                if Double(rendered) == list.times[i] { continue }
+                guard i == source.start || i == source.end,
+                      Self.snapped(list.times[i], from: time, rate: rates?[index],
+                                   start: i == source.start) else { return false }
             }
         }
         return true
