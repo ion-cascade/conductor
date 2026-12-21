@@ -227,9 +227,15 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 31 presets opened, saved, reopened and rendered in Logic. For 27 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 36 presets opened, saved, reopened and rendered in Logic. For 30 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+
+**Legacy curves.** Logic exports multi-stage envelopes and modulation maps with tabs between points. Five Rhythmic presets use double spaces in 21 tables. Conductor converts the separators in those installed rows before comparing all 63 vectors against Logic’s output. It checks the point order, loop bounds, sync, snap and map mode. In the legacy library Logic converts envelope trigger 0 to 1 and 1 to 2. Built-in settings keep their native numbering.
+
+**Impact Atmosphere.** A fresh load initially failed the factory check. Logic kept the master limit of four voices and all four source limits of eight. It reduced three device limits from 5, 5 and 8 to 4 each. This conversion requires the exact installed revision and the complete measured sound fingerprint. Restoring any old limit or lowering it to three fails the comparison.
+
+**Reproduce the curve check.** Set `CONDUCTOR_ALCHEMY_CURVES` to a folder with Logic exports from Random Phrase (`phrase118.acp`), Clockwork Guitar (`clock118.acp`), Mud Flats (`mud118.acp`), Microscopic Wave Machine (`microscopic118.acp`) and Impact Atmosphere (`impact118.acp`). Run the Swift tests matching `factoryCurves`. They compare each native export and change one point per vector and one trigger per preset to check that Conductor refuses mismatches.
 
 **Native zone keys.** Independent Logic exports kept all 97 zone mappings across three presets. Water Shredder D9 and Echo Back Bass B9 store 139 as the upper key for Analog Wow Bass C4. Tools Of Construction A61 stores −1 as the root key for Dark Strike Crash 1. Only these exact sample paths and field values qualify for read-only treatment. The factory check still rejects a changed key. Run `factoryZoneBounds` with `CONDUCTOR_ALCHEMY_ZONES` pointing to the directory containing `water118.acp`, `echo118.acp` and `tools118.acp` exported from those presets in order.
 
@@ -292,6 +298,11 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Aquaponics** · Pad, v166 | 916 parameters matched. Solo passed at −19.119 and −18.690 dBFS RMS. |
 | **At The Ruins** · Rhythmic, v166 | 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. |
 | **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. |
+| **Clockwork Guitar** · Rhythmic, v166 | 901 parameters matched. Solo passed at −35.745 and −35.752 dBFS RMS, 120 → 120 Hz. |
+| **Impact Atmosphere** · Rhythmic, v166 | 992 parameters matched. Solo passed at −40.947 and −40.982 dBFS RMS, 20 → 20 Hz. |
+| **Microscopic Wave Machine** · Rhythmic, v166 | 953 parameters matched. Solo passed at −45.580 and −45.696 dBFS RMS, 30 → 20 Hz. |
+| **Mud Flats** · Rhythmic, v166 | 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. |
+| **Random Phrase** · Rhythmic, v166 | 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. |
 | **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. |
 | **Crypt Crawlers** · Soundscapes, v166 | 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. |
 | **Kaleidoscope Skies** · Soundscapes, v166 | 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](#what-the-audio-checks-measure). |
@@ -307,6 +318,8 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Both channels must contain audio and remain below clipping. The 1.17 comparison also checks a level difference under 1 dB, a dominant frequency difference of at most 10 Hz and a spectral centroid ratio within 15% of unity over the first four seconds.
 
 A mixed bounce includes another instrument in the opening bar. The separate control bounce was silent from two seconds onwards. A lead-only interval helps diagnose a mixed comparison but does not override a failed check. Changes in generated audio require investigation even when every exported control matches.
+
+**Random Phrase remains open.** The 70 Hz and 130 Hz bands appeared in all four renders. In the first render 70 Hz led by 1.25 dB. After reopening, 130 Hz led by 1.48 dB. Two unchanged controls also peaked at 130 Hz. The change in the dominant peak fails the comparison.
 
 **Kaleidoscope Skies remains open.** The first solo bounce peaked at 130 Hz. After reopening, three consecutive renders peaked at 260, 390 and 530 Hz without another project change. After a second reopen they peaked at 130 and 400 Hz. MIDI, source identities, routing, the sound fingerprint and the two values for source A pan matched. The level ranged from −39.257 to −30.554 dBFS RMS. Variation also occurred within one session. Its cause remains unconfirmed.
 

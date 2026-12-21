@@ -7,12 +7,14 @@ import Foundation
 struct AlchemyInstalledPreset {
     private typealias Failure = AlchemyLibrary.Failure
     private let controls: [String: [String]]
+    private let curves: [String]
     private let markers: AlchemyFactoryMarkers
     private let playback: AlchemyFactoryMap
     private let paths: [String]
     private let media: [String: Data]
     private let expectedSound: String?
 
+    private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
@@ -54,6 +56,8 @@ struct AlchemyInstalledPreset {
             "cd57344b93586b840a59448e8293cfda1dd263f4750f55792db366d374d2ef1c",
         "9666f7795e502238bf2f74fbcfffebb1d7b48e1048414f321b245de00f99530e":
             "485aa086c7cf0b1d3a6ff38aaaa1782bc1f95036be611d76b7e3284ec9080363",
+        impactAtmosphere:
+            "cb4eda60f462637487fcdef276984d14e6ac0a34effa59008b1e891eb924bc15",
         waterShredder:
             "e4a04d86116ab903732bb5bb5a4f7c2061fe9656b9c00da3a4a5938e6605c87b",
         overdriveLead:
@@ -74,6 +78,10 @@ struct AlchemyInstalledPreset {
             "2c6f921a412f135b5daba5d50b9d4afc13fb1afb24bf99f69ae26773d7b90988",
         "7da3d9b830f9a1fd7fd02e660efcbf0ec67331b155b2693398a0fa51e9cd3f85":
             "155a1c05dccffc242dbcc9b4d1b88caf16a3fd96d7c89920a1430c0900a9fe20",
+        "4991d7ad4e5a049986a7ff49578202323ac310150f909cf1ce48814493e08f3f":
+            "651c7301c66d8e0d0ae1bfd23f5122af6db3400a8243961296827be0b46b9cf4",
+        "b93e274e9fd3e8530aa24d24589305f937ec05801be240b2a1af27dc1dd41a7a":
+            "cf2f9c574b8cb768dfbf50c53b2fcffc8645e600832cd710d56e7968b973f290",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -132,6 +140,37 @@ struct AlchemyInstalledPreset {
         return result
     }
 
+    /// Five v166 browser files use double spaces between points. Logic
+    /// exports tab-terminated rows. Translate only the trusted installed
+    /// vector rows, retaining every digit, header, loop and map mode.
+    static func curveRows(_ lines: [String], legacy: Bool) -> [String]? {
+        var rows = [String]()
+        for (index, line) in lines.enumerated() {
+            if legacy && line.hasPrefix("MsgTrig = ") {
+                // Only z_Legacy uses the old trigger indices. Built-in
+                // settings and independent exports use native indices.
+                switch line {
+                case "MsgTrig = 0": rows.append("MsgTrig = 1")
+                case "MsgTrig = 1": rows.append("MsgTrig = 2")
+                default: return nil
+                }
+            } else if line == "<mseg>" || line == "<modmap>" || line.hasPrefix("MsgTrig = ")
+                || line.hasPrefix("MsgSync = ") || line.hasPrefix("MsgSnap = ")
+                || line.hasPrefix("MsgLoop = ") || line.hasPrefix("MsgLoopS = ")
+                || line.hasPrefix("MsgLoopE = ") || line.hasPrefix("MmpMode = ")
+                || line.hasPrefix("MmpSnapX = ") || line.hasPrefix("MmpSnapY = ") {
+                rows.append(line)
+            } else if line.hasPrefix("MsegEnv = ") || line.hasPrefix("MmpMap = ") {
+                guard lines.indices.contains(index + 3) else { return nil }
+                rows.append(line)
+                for row in lines[(index + 1)...(index + 3)] {
+                    rows.append(legacy ? row.replacingOccurrences(of: "  ", with: "\t") : row)
+                }
+            }
+        }
+        return rows
+    }
+
     init(_ preset: AlchemyLibrary.Preset, home: URL) throws {
         guard let hash = AlchemyInstalledRevisions.digest(origin: preset.origin, category: preset.category,
                                                          name: preset.name),
@@ -140,6 +179,9 @@ struct AlchemyInstalledPreset {
         self.preset = preset
         expectedSound = Self.measuredSounds[hash]
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
+        let legacy = preset.origin == "factory" && preset.category.hasPrefix("z_Legacy/")
+        guard let curves = Self.curveRows(lines, legacy: legacy) else { throw Failure.invalidPreset }
+        self.curves = curves
         guard let markers = AlchemyFactoryMarkers(lines) else { throw Failure.invalidPreset }
         self.markers = markers
         guard let playback = AlchemyFactoryMap(lines, installed: true) else { throw Failure.invalidPreset }
@@ -152,6 +194,15 @@ struct AlchemyInstalledPreset {
             guard expectedSound != nil, expected["F2Type"] == ["36"],
                   expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
             expected["F2Res"] = ["1.0000"]
+        }
+        // Only this revision exceeds the master limit in the stored
+        // device voice counts. Logic preserves the four source counts.
+        if hash == Self.impactAtmosphere {
+            guard expectedSound != nil, expected["NmVoices"] == ["4"],
+                  expected["NmViPho3"] == ["4"], expected["NmViPho4"] == ["5"],
+                  expected["NmViPad1"] == ["5"], expected["NmViPad2"] == ["8"]
+            else { throw Failure.invalidPreset }
+            for key in ["NmViPho4", "NmViPad1", "NmViPad2"] { expected[key] = ["4"] }
         }
         // Water Shredder migrates only source C's third filter resonance.
         // Keep every other occurrence and require the full measured sound.
@@ -199,7 +250,8 @@ struct AlchemyInstalledPreset {
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         var observed = Self.collect(patch.lines)
         if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
-        guard observed == controls, AlchemyFactoryMap(patch.lines, installed: false) == playback,
+        guard observed == controls, Self.curveRows(patch.lines, legacy: false) == curves,
+              AlchemyFactoryMap(patch.lines, installed: false) == playback,
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
         return markers.matches(native)
     }
