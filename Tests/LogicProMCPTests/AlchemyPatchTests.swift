@@ -864,6 +864,43 @@ struct AlchemyPatchTests {
         #expect(patch.lines.contains("_XyPad2y = label"))
     }
 
+    @Test func performanceLabelsAreSeparateFromPositionsAndSnapshots() throws {
+        let rows = ["<perform>", "Cont1Lbl = Bright", "Pad1Lbl = Intro", "PAhdLbl4 = Tail",
+                    "Lbl1Ato = 1", "Lbl12Ato = 1", "Ctl1Lock = 0", "RelLock = 0", "Xy2yLock = 0"]
+        let input = example().replacingOccurrences(of: "<perform>", with: rows.joined(separator: "\r\n"))
+        var patch = try parse(input)
+        let before = try parameters(patch)
+        let edits: [String: Any] = [
+            "performance.macro.1.label": "Low & High", "performance.macro.1.automatic_label": false,
+            "performance.macro.1.locked": true, "performance.snapshot.1.label": "Verse 1",
+            "performance.pad.2.y.label": "LFO 1/4", "performance.pad.2.y.locked": true,
+            "performance.pad.2.y.automatic_label": false, "performance.release.label": "Fade",
+            "performance.release.locked": true,
+        ]
+        try patch.apply(changes: edits)
+        #expect(patch.lines.contains("Lbl12Ato = 0"))
+        #expect(patch.lines.contains("Xy2yLock = 1"))
+        #expect(patch.lines.contains("_XyPad2y = LFO 1/4"))
+        #expect(patch.lines.contains("Pad1Lbl = Verse 1"))
+        let expected = before.merging(edits) { _, value in value }
+        let actual = try parameters(patch)
+        let same = NSDictionary(dictionary: actual).isEqual(to: expected)
+        #expect(same)
+        try patch.apply(changes: ["performance.pad.2.y.label": ""])
+        #expect(patch.fields["performance.pad.2.y.label"]?.text == "")
+        let saved = patch.data
+        for value: Any in [false, 7, "", " Name", "Name ", "A\nSOn = 1", "A\rB", "A\tB",
+                           "<master>", "a=b", "A\0B", String(repeating: "X", count: 27)] as [Any] {
+            #expect(throws: Patch.Failure.self) {
+                try patch.apply(changes: ["performance.macro.1.label": value, "performance.release.locked": false])
+            }
+            #expect(patch.data == saved)
+        }
+        #expect(throws: Patch.Failure.self) { try patch.apply(changes: ["performance.pad.2.y.locked": 1]) }
+        #expect(throws: Patch.Failure.self) { try parse(input.replacingOccurrences(of: "Ctl1Lock = 0",
+                                                                                   with: "Ctl1Lock = 0\r\nCtl1Lock = 1")) }
+    }
+
     @Test func addEditAndRemoveRoutesWithoutRetargetingNestedDepth() throws {
         var patch = try parse()
         let original = patch.data

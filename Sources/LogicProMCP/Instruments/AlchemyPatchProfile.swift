@@ -273,6 +273,27 @@ extension AlchemyPatch {
                 try optional("performance.remix_rate", "RemxRate", .normalized(3))
                 try add("performance.x", "_RemixX", .normalized(3))
                 try add("performance.y", "_RemixY", .normalized(3))
+                for n in 1...8 {
+                    let macro = "performance.macro.\(n)."
+                    try optional(macro + "label", "Cont\(n)Lbl", .label(allowEmpty: false))
+                    try optional(macro + "automatic_label", "Lbl\(n)Ato", .toggle)
+                    try optional(macro + "locked", "Ctl\(n)Lock", .toggle)
+                    try optional("performance.snapshot.\(n).label", "Pad\(n)Lbl", .label(allowEmpty: false))
+                }
+                for pad in 1...2 {
+                    for (offset, axis) in ["x", "y"].enumerated() {
+                        let prefix = "performance.pad.\(pad).\(axis)."
+                        try add(prefix + "label", "_XyPad\(pad)\(axis)", .label(allowEmpty: true), count: 10)
+                        let number = 9 + (pad - 1) * 2 + offset
+                        try optional(prefix + "automatic_label", "Lbl\(number)Ato", .toggle)
+                        try optional(prefix + "locked", "Xy\(pad)\(axis)Lock", .toggle)
+                    }
+                }
+                for (i, pair) in [("attack", "Atk"), ("decay", "Dcy"), ("sustain", "Sus"), ("release", "Rel")].enumerated() {
+                    let prefix = "performance." + pair.0 + "."
+                    try optional(prefix + "label", "PAhdLbl\(i + 1)", .label(allowEmpty: false))
+                    try optional(prefix + "locked", pair.1 + "Lock", .toggle)
+                }
                 // The first bank is the current performance. The following
                 // eight are transform snapshots. XY values have a label first.
                 for bank in 0...8 {

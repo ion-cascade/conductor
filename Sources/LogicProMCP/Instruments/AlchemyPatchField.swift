@@ -6,6 +6,7 @@ extension AlchemyPatch {
         case curve(count: Int, horizontal: Bool, time: Bool)
         case steps(count: Int, ties: Bool)
         case toggle
+        case label(allowEmpty: Bool)
         case tracking
         case midi
         case normalized(Int)
@@ -19,6 +20,7 @@ extension AlchemyPatch {
             case .steps(_, let ties): return ties ? "boolean_steps" : "normalized_steps_3dp"
             case .midi: return "midi_0_127"
             case .tracking: return "key_tracking"
+            case .label: return "label"
             case .toggle: return "bool"
             case .normalized: return "normalized"
             case .asset(let type): return type == .oscillator ? "waveform" : type.rawValue
@@ -65,6 +67,16 @@ extension AlchemyPatch {
                     let kind = ties ? Kind.toggle : .normalized(3)
                     return try kind.encode(value, id: id) + (ties ? "     " : " ")
                 }.joined()
+            case .label(let allowEmpty):
+                // ACP is line based. Accept single-line labels from the
+                // installed repertoire, including blank XY captions.
+                guard let text = input as? String, allowEmpty || !text.isEmpty,
+                      text.utf8.count <= 26, text.first != " ", text.last != " ",
+                      text.unicodeScalars.allSatisfy({ scalar in
+                          scalar.isASCII && (CharacterSet.alphanumerics.contains(scalar)
+                              || " #&'+-./".unicodeScalars.contains(scalar))
+                      }) else { throw Failure.invalidValue(id) }
+                return text
             case .asset(let type): return try type.encode(input, id: id)
             case .mode(let allowed):
                 // Keep the 1.17 string representation so values can round-trip unchanged.
@@ -130,7 +142,7 @@ extension AlchemyPatch {
             case .normalized: if let number = Double(text) { return number }
             case .index, .midi: if let number = Int(text) { return number }
             case .asset(let type): return type.decode(text)
-            case .mode: return text
+            case .mode, .label: return text
             }
             return NSNull()
         }
@@ -179,6 +191,9 @@ extension AlchemyPatch {
                 guard value == "0" || value == "1" else { throw Failure.unsupportedLayout(key) }
             case .index:
                 guard Int(value) != nil else { throw Failure.unsupportedLayout(key) }
+            case .label:
+                // Preserve existing project labels verbatim on unrelated edits.
+                break
             case .asset:
                 guard !value.isEmpty else { throw Failure.unsupportedLayout(key) }
             case .normalized:

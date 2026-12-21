@@ -82,6 +82,30 @@ For example, this `changes` object edits four existing steps. First check that t
 }
 ```
 
+### Name and lock performance controls
+
+Use `edit_alchemy_patch` with the following `changes` to name a macro, label one axis of an XY pad and rename a transform snapshot. Set `automatic_label` to `false` for a custom macro or axis name. The label and the current knob or pad position are separate fields.
+
+```json
+{
+  "performance.macro.1.automatic_label": false,
+  "performance.macro.1.label": "Weight",
+  "performance.macro.1.locked": true,
+  "performance.pad.2.y.automatic_label": false,
+  "performance.pad.2.y.label": "Drive",
+  "performance.snapshot.1.label": "Opening"
+}
+```
+
+Append the field name to the control ID, as shown above.
+
+- **Macros 1–8** use `performance.macro.1` through `performance.macro.8`. Each accepts `label`, `automatic_label` and `locked`.
+- **XY pads 1 and 2** use the same fields on each axis. For example, use `performance.pad.1.x.label` for the first horizontal caption.
+- **Performance envelope** controls accept `label` and `locked`. Replace `attack` in `performance.attack.label` with `decay`, `sustain` or `release` to address another stage.
+- **Transform snapshots 1–8** use `performance.snapshot.1.label` through `performance.snapshot.8.label`.
+
+Conductor accepts up to 26 ASCII letters, digits, internal spaces and the punctuation `# & ' + - . /`. Only XY labels accept an empty string. Use JSON booleans for the switches. Read the patch again after switching to automatic naming. See the [performance control checks](alchemy-qualification.md#performance-labels-and-locks) for the tested behavior.
+
 ### Choose which notes survive a chord
 
 The development build lets you set polyphony, note priority, trigger mode and glide for the whole patch or separately for A–D. These settings determine what happens when notes overlap.
