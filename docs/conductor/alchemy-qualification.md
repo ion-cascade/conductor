@@ -227,9 +227,17 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**What a match proves.** The table below covers 28 presets opened, saved, reopened and rendered in Logic. For 25 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 31 presets opened, saved, reopened and rendered in Logic. For 27 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 175 named fields when present, plus scalar master pan. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+
+**Native zone keys.** Independent Logic exports kept all 97 zone mappings across three presets. Water Shredder D9 and Echo Back Bass B9 store 139 as the upper key for Analog Wow Bass C4. Tools Of Construction A61 stores −1 as the root key for Dark Strike Crash 1. Only these exact sample paths and field values qualify for read-only treatment. The factory check still rejects a changed key. Run `factoryZoneBounds` with `CONDUCTOR_ALCHEMY_ZONES` pointing to the directory containing `water118.acp`, `echo118.acp` and `tools118.acp` exported from those presets in order.
+
+**Water Shredder.** Logic converted source C’s third filter resonance from 1 to 0.5. Only the measured revision accepts this conversion. The comparison rejects both 1 and 0.5001 in the exported patch.
+
+**Tools Of Construction remains open.** All 1,394 parameters, the root key, routing, media and MIDI matched. The dominant peak moved from 8,860 to 7,910 Hz after reopening. Two more renders without changing the patch or reopening peaked at 12,270 and 7,730 Hz and differed by 1.167 dB. This shows variation within the session. Its cause remains unresolved.
+
+**Reconnect limitation.** After reopening Water Shredder and Echo Back Bass, the first track inspection returned `fresh_track_read_unavailable`. We verified the project window, restarted the test relay and acquired fresh references before reading the sound. Neither load was replayed. First-connection reliability remains open in [#80](https://github.com/ion-cascade/conductor/issues/80).
 
 **Sample mapping.** Conductor also compares each source’s groups and zones in order, including empty slots. It checks key and velocity ranges, fades, loops, tuning, pan, level and sample boundaries. Older installed files can omit both sample boundaries. The native export must contain them, with zeroes for those older files. Across three native exports, changing 26 group and zone settings one at a time produced 78 mismatches with identical sample paths.
 
@@ -267,8 +275,11 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Coal Scuttler** · Arpeggiated, v166 | 651 parameters matched. Mix passed. |
 | **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
+| **Tools Of Construction** · Arpeggiated, v166 | 1,394 parameters and the read-only key matched. Solo peak failed at 8,860 → 7,910 Hz. |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Brawler** · Bass, v162 | 852 parameters matched. Solo passed at −27.956 and −27.973 dBFS RMS. |
+| **Echo Back Bass** · Bass, v166 | 1048 parameters and the read-only key matched. Solo passed at −35.182 and −35.182 dBFS RMS. |
+| **Water Shredder** · Bass, v166 | 987 parameters and the read-only key matched. Solo passed at −25.593 and −25.585 dBFS RMS. |
 | **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
 | **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |

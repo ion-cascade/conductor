@@ -25,6 +25,8 @@ Send the following requests to `logic_plugins`. Replace each placeholder with th
 
 This opens the editor if needed and leaves it visible. Conductor uses Logic’s **Save A Copy As** to read a fresh patch. Let the file panels finish. Check `preset`, `initialized`, `parameters`, `units` and `choices` before editing.
 
+**Read-only zone keys.** Check `read_only_zone_values` before changing a sample map. Water Shredder and Echo Back Bass use an upper key of 139. Tools Of Construction has a root key of −1. Leave these values out of edits. You can still change the zone’s pan without moving the key. Imported samples require keys from 0 to 127.
+
 **Check for paired values.** If `read_only_pairs` contains a control, keep both numbers together. For example, Crypt Crawlers stores `source.c.pan` as `[0.5, 0.01]`. Conductor preserves these values when you edit other controls. You cannot set them individually or use them as modulation destinations. See the [factory checks](alchemy-qualification.md#factory-readback).
 
 **Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). They cannot identify Alchemy’s internal Browse, Simple or Advanced tab.

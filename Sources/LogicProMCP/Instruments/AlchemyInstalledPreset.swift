@@ -13,6 +13,7 @@ struct AlchemyInstalledPreset {
     private let media: [String: Data]
     private let expectedSound: String?
 
+    private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
@@ -53,6 +54,8 @@ struct AlchemyInstalledPreset {
             "cd57344b93586b840a59448e8293cfda1dd263f4750f55792db366d374d2ef1c",
         "9666f7795e502238bf2f74fbcfffebb1d7b48e1048414f321b245de00f99530e":
             "485aa086c7cf0b1d3a6ff38aaaa1782bc1f95036be611d76b7e3284ec9080363",
+        waterShredder:
+            "e4a04d86116ab903732bb5bb5a4f7c2061fe9656b9c00da3a4a5938e6605c87b",
         overdriveLead:
             "91a4187ea093e7a0a0b80082dd21940696055d66c439b58ce2874ed94d6ad4f7",
         "a2356eda8d1c5139d42ff58fdbed4973b41dd7fbbfb5753b353ab37154f54c50":
@@ -69,6 +72,8 @@ struct AlchemyInstalledPreset {
             "6ff906320dd9a133f2d55f5886ac5e7a6c6a4e1c7de247659e06e75221e16042",
         "593b1e9cdb64e6038f2b65f17c1b672be6912de07e4d2f1c346868feba7536bc":
             "2c6f921a412f135b5daba5d50b9d4afc13fb1afb24bf99f69ae26773d7b90988",
+        "7da3d9b830f9a1fd7fd02e660efcbf0ec67331b155b2693398a0fa51e9cd3f85":
+            "155a1c05dccffc242dbcc9b4d1b88caf16a3fd96d7c89920a1430c0900a9fe20",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -147,6 +152,15 @@ struct AlchemyInstalledPreset {
             guard expectedSound != nil, expected["F2Type"] == ["36"],
                   expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
             expected["F2Res"] = ["1.0000"]
+        }
+        // Water Shredder migrates only source C's third filter resonance.
+        // Keep every other occurrence and require the full measured sound.
+        if hash == Self.waterShredder {
+            guard expectedSound != nil, expected["SF3Type"] == ["4", "21", "36", "21"],
+                  var resonance = expected["SF3Res"], resonance == ["0.0000", "0.0000", "1.0000", "0.2850"]
+            else { throw Failure.invalidPreset }
+            resonance[2] = "0.5000"
+            expected["SF3Res"] = resonance
         }
         controls = expected
         guard controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }

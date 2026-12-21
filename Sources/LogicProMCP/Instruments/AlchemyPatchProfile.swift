@@ -8,7 +8,7 @@ extension AlchemyPatch {
 
     /// Map only native Version 166 fields. Normalized ACP values are not the
     /// physical units on the editor (seconds, Hz, semitones or decibels).
-    static func bind(_ lines: [String], _ sections: [Section]) throws -> [String: Field] {
+    static func bind(_ lines: [String], _ sections: [Section], nativeKeys: inout [String: Int]) throws -> [String: Field] {
         var result: [String: Field] = [:]
         var sourceID: String?
         let sequencerCount = activeSequencers(lines, sections)
@@ -86,7 +86,11 @@ extension AlchemyPatch {
                 let prefix = "source." + sourceID + ".zone.\(zone)."
                 for (id, key) in [("key", "ZnKey"), ("low_key", "ZnLoKey"), ("high_key", "ZnHiKey"),
                                   ("low_velocity", "ZnLoVel"), ("high_velocity", "ZnHiVel")] {
-                    try optional(prefix + id, key, .midi)
+                    if let raw = preservedZoneValue(lines, section, key: key) {
+                        nativeKeys[prefix + id] = raw
+                    } else {
+                        try optional(prefix + id, key, .midi)
+                    }
                 }
                 for (id, key) in [("pan", "ZnPan"), ("volume", "ZnVolume"),
                                   ("tune_coarse", "ZnTunCrs"), ("tune_fine", "ZnTunFin")] {
@@ -397,7 +401,8 @@ extension AlchemyPatch {
                     let base = prefix + "zone." + parts[3] + "."
                     for range in ["key", "velocity"] {
                         guard let low = Int(fields[base + "low_" + range]?.text ?? ""),
-                              let high = Int(fields[base + "high_" + range]?.text ?? ""), low <= high else {
+                              let high = Int(fields[base + "high_" + range]?.text ?? "")
+                                ?? readOnlyZoneValues[base + "high_" + range], low <= high else {
                             throw Failure.invalidValue(id)
                         }
                     }

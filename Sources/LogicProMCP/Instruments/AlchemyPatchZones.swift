@@ -1,6 +1,25 @@
 import Foundation
 
 extension AlchemyPatch {
+    /// Some installed maps carry native bounds outside the MIDI range.
+    /// Keep these rows in the fingerprint, never in the editable MIDI fields.
+    static func preservedZoneValue(_ lines: [String], _ zone: Section, key: String) -> Int? {
+        func matches(_ name: String, _ value: String) -> Bool {
+            guard let rows = zone.fields[name], rows.count == 1, let index = rows.first,
+                  lines[index] == name + " = " + value else { return false }
+            return !lines.indices.contains(index + 1) || !lines[index + 1].hasPrefix("  ")
+        }
+        if key == "ZnHiKey", matches(key, "139"),
+           matches("ZnFile", AlchemyFactoryMedia.token + "Bass/Analog Bass/Analog Wow Bass/Analog Wow Bass C4.wav") {
+            return 139
+        }
+        if key == "ZnKey", matches(key, "-1"),
+           matches("ZnFile", AlchemyFactoryMedia.token + "Drums/Unusual Drums/Dark Strike/Dark Strike Crash 1.caf") {
+            return -1
+        }
+        return nil
+    }
+
     struct ZoneInput: Decodable, Sendable {
         let path: String
         let key: Int

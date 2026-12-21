@@ -23,6 +23,7 @@ struct AlchemyPatch: Sendable {
     let newline: String
     let sections: [Section]
     let fields: [String: Field]
+    let readOnlyZoneValues: [String: Int]
     let readOnlyPairs: [String: [Double]]
     let snapshot: String
     var data: Data { Data(lines.joined(separator: newline).utf8) }
@@ -53,7 +54,9 @@ struct AlchemyPatch: Sendable {
         self.newline = eol
         self.lines = entries
         self.sections = sections
-        let bindings = try Self.bind(entries, sections)
+        var nativeKeys = [String: Int]()
+        let bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys)
+        self.readOnlyZoneValues = nativeKeys
         self.readOnlyPairs = bindings.compactMapValues(\.nativePair)
         self.fields = readOnlyPairs.isEmpty ? bindings : bindings.filter { $0.value.nativePair == nil }
         self.snapshot = Self.fingerprint(entries, header)
@@ -158,6 +161,7 @@ struct AlchemyPatch: Sendable {
             "effect_presets": Part.effects,
             "envelope_follower_inputs": Self.followerInputs,
             "pattern_presets": Part.patterns,
+            "read_only_zone_values": readOnlyZoneValues,
             "read_only_pairs": readOnlyPairs,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },
