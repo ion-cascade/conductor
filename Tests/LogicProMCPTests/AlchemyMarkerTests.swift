@@ -100,7 +100,10 @@ func alchemyInstalledMarkerInventory() throws {
     #expect(morphZones == 671)
     #expect(measuredMorphs == ["Prismatic Bell", "90s Luscious Pad", "Liquid Chaos", "Waves of Enlightenment",
                                "Unstoppable Loop", "Oceanic Interference", "Icarus", "Living History",
-                               "The Retreat", "Weather Pipes", "Ebb and Flow"])
+                               "The Retreat", "Weather Pipes", "Ebb and Flow",
+                               "Through the Void",
+                               "Dust of Yesteryear",
+                               "Art Shimmer", "Crow Girls"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -211,6 +214,10 @@ func alchemyMorphMarkerCopies() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     for (name, count, files) in [
+        ("Through the Void", 17, ["voidraw118", "voidrawback118"]),
+        ("Dust of Yesteryear", 4, ["dustraw118", "dustrawback118"]),
+        ("Art Shimmer", 4, ["artshimmerraw118", "artshimmerrawback118"]),
+        ("Crow Girls", 22, ["crowraw118", "crowrawback118"]),
         ("The Retreat", 4, ["retreatraw118", "retreatrawback118"]),
         ("Weather Pipes", 4, ["weatherraw118", "weatherrawback118"]),
         ("Ebb and Flow", 36, ["ebbraw118", "ebbrawback118"]),
@@ -239,8 +246,18 @@ func alchemyMorphMarkerCopies() throws {
             try #require(native.zones.count == count)
             for (index, pair) in zip(source.zones, native.zones).enumerated() {
                 let (before, after) = pair
-                if name == "Icarus" {
-                    let frames = [(179712, 516098), (169728, 371714), (198144, 575235), (172800, 518081)]
+                if name == "Icarus" || name == "Crow Girls" {
+                    let frames: [(Int, Int)] = name == "Icarus" ? [
+                        (179712, 516098), (169728, 371714), (198144, 575235), (172800, 518081)
+                    ] : [
+                        (54086, 206013), (41387, 211412), (45917, 183517), (57797, 184919),
+                        (48988, 156223), (75674, 188912), (68252, 202204), (58467, 211459),
+                        (56111, 149782), (64615, 171599), (57491, 165935), (68332, 188868),
+                        (153273, 204217), (67758, 157484), (81769, 190122), (58102, 177546),
+                        (55104, 184783), (82680, 182642), (63044, 154140), (83284, 204497),
+                        (64774, 361153), (318006, 1736788)
+                    ]
+                    try #require(frames.count == count && before.warp.times.count == 5)
                     var expected = before.warp.times
                     expected[2] = Double(frames[index].0) / 44100
                     expected[3] = Double(frames[index].1) / 44100
@@ -293,6 +310,15 @@ func alchemyMorphMarkerCopies() throws {
                 continue
             }
             try #require(accepted, "Rejected unchanged native copy of \(name)")
+            let map = try #require(AlchemyFactoryMap(patch.lines, installed: false))
+            for key in ["ZnSmpOff", "ZnSmpEnd", "ZnLoopS", "ZnLoopE"] {
+                var rows = patch.lines
+                let prefix = key + " = "
+                let index = try #require(rows.lastIndex { $0.hasPrefix(prefix) })
+                rows[index] = prefix + (rows[index] == prefix + "0" ? "1" : "0")
+                let changed = try #require(AlchemyFactoryMap(rows, installed: false))
+                #expect(changed != map)
+            }
             for header in ["ZnWarpMk = 5 1", "ZnSlceMk = 4 1"] {
                 let start = try #require(patch.lines.lastIndex(of: header))
                 var lines = patch.lines

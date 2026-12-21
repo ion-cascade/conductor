@@ -6,6 +6,7 @@ import Foundation
 /// of its name, file, tags, search index and sample paths.
 struct AlchemyInstalledPreset {
     private typealias Failure = AlchemyLibrary.Failure
+    private let legacySlots: [Int]
     private let controls: [String: [String]]
     private let steps: AlchemyFactorySteps
     private let curves: [String]
@@ -19,9 +20,11 @@ struct AlchemyInstalledPreset {
     private let media: [String: Data]
     private let expectedSound: String?
     private let expandsWarpLoops: Bool
+    private let mixedWarpLoops: Bool
 
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
+    private static let crowGirls = "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159"
     private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
@@ -141,6 +144,14 @@ struct AlchemyInstalledPreset {
             "6c65d9f4f48fc320ee525a4a7b5304c6ad712b7ca5cfee7af9959128cc7097da",
         "1f9ea46e139f73517183d596799501bb23b4504cb34d10919c3cfd9f1c914590":
             "e11a59cdef8cab205693847565e0ef621a43e5eec11b6097e474cd453bd023f3",
+        "fce1b34a1e8ca5ba4fa173857d9c911dbeda330af0ff0641014b77cd3634781e":
+            "361f7228c46e600eddb23d08fb9edf5e3f60779b06845a150cc402417dae6144",
+        "6ad5803c594ab7ed9bbd6c16294ac5cfa6eba22323587333f84e3efa81eb674a":
+            "61117093ea39f0f530167aa7933ddd90516ea0ca79902bdf83d8f71e6b6166c4",
+        "d218434687effa83a98d6f6f0198bc033bee745e13d4c5cb3b7fe7489a6f8155":
+            "01eb95e58fdaafa749847e0a9834476e787e591ad405efa8e071302d228731c7",
+        "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159":
+            "119e1a355a60da9ff66178eaea28d51f4240cae3f912572f62c0c29fb5a4dfe1",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -195,6 +206,32 @@ struct AlchemyInstalledPreset {
         guard rows.count == 1, let index = rows.first else { return nil }
         let routes = master[(index + 1)...].prefix { $0.hasPrefix("  ") }
         return [lines[index]] + routes
+    }
+
+    // LegacyMapN points into the first rack. N does not reliably identify
+    // the current effect type. Require the exact ordered mapping, including
+    // unused entries, and never re-create it from the effects in the rack.
+    static func legacyEffectSlots(_ lines: [String]) -> [Int]? {
+        let sections = lines.indices.filter { lines[$0] == "<effects>" }
+        guard sections.count == 1, let start = sections.first else { return nil }
+        let effects = lines[(start + 1)...].prefix { !$0.hasPrefix("<") }
+        let keys = lines.indices.filter { lines[$0].hasPrefix("LegacyMap") }
+        guard keys.count == 22, let first = keys.first else { return nil }
+        var occupied = Set<Int>()
+        for index in effects.indices where lines[index] == "EffectRack = 0" {
+            guard effects.indices.contains(index + 1), lines[index + 1].hasPrefix("EffectSlot = "),
+                  let slot = Int(lines[index + 1].dropFirst("EffectSlot = ".count)),
+                  (0..<16).contains(slot), occupied.insert(slot).inserted else { return nil }
+        }
+        var slots = [Int]()
+        for (offset, index) in keys.enumerated() {
+            let prefix = "LegacyMap" + String(offset + 1) + " = "
+            guard index == first + offset, effects.indices.contains(index),
+                  let slot = Int(lines[index].dropFirst(prefix.count)), lines[index] == prefix + String(slot),
+                  slot == -1 || occupied.contains(slot) else { return nil }
+            slots.append(slot)
+        }
+        return slots
     }
 
     // Compare repeated rows in file order. The nth EffectRack, EffectSlot
@@ -263,8 +300,11 @@ struct AlchemyInstalledPreset {
         self.preset = preset
         expectedSound = Self.measuredSounds[hash]
         expandsWarpLoops = hash == Self.icarus
+        mixedWarpLoops = hash == Self.crowGirls
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
         let legacy = preset.origin == "factory" && preset.category.hasPrefix("z_Legacy/")
+        guard let legacySlots = Self.legacyEffectSlots(lines) else { throw Failure.invalidPreset }
+        self.legacySlots = legacySlots
         guard let curves = Self.curveRows(lines, legacy: legacy) else { throw Failure.invalidPreset }
         self.curves = curves
         guard let steps = AlchemyFactorySteps(lines) else { throw Failure.invalidPreset }
@@ -364,24 +404,37 @@ struct AlchemyInstalledPreset {
         catch { return false }
     }
 
-    // Only this measured revision expands warp loops to whole sample
+    // Only these measured revisions expand warp loops to whole sample
     // frames. Slice times are a separate projection of the original media.
     private func matchesWarp(_ source: AlchemyFactoryMarkers.Zone, _ result: AlchemyFactoryMarkers.Zone,
                              index: Int) -> Bool {
-        guard expandsWarpLoops else {
+        guard expandsWarpLoops || mixedWarpLoops else {
             return source.warp == result.warp
         }
-        guard let rate = zoneRates[index], rate == 44100, source.start == 2, source.end == 3,
+        guard expectedSound != nil, let rate = zoneRates[index], rate == 44100, source.start == 2, source.end == 3,
               source.warp.offsets == result.warp.offsets else { return false }
         var times = source.warp.times
-        times[source.start] = floor(times[source.start] * rate) / rate
-        times[source.end] = ceil(times[source.end] * rate) / rate
+        if mixedWarpLoops && index >= 10 {
+            // Crow Girls has ten CAF zones followed by twelve WAV zones.
+            // The WAV warp starts match their independently decoded loop
+            // starts. End positions differ from the slices by these exact
+            // frame counts in both native exports. No tolerance on either.
+            let endOffsets = [-1, 1, 1, -1, -1, -1, 1, 1, 1, 1, -1, 0]
+            guard endOffsets.indices.contains(index - 10),
+                  let slices = morphSlices?[index], slices.times.count == 4 else { return false }
+            times[source.start] = slices.times[1]
+            times[source.end] = ((slices.times[2] * rate).rounded() + Double(endOffsets[index - 10])) / rate
+        } else {
+            times[source.start] = floor(times[source.start] * rate) / rate
+            times[source.end] = ceil(times[source.end] * rate) / rate
+        }
         return times == result.warp.times
     }
 
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         let observed = Self.collect(patch.lines)
-        guard observed == controls, AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
+        guard observed == controls, Self.legacyEffectSlots(patch.lines) == legacySlots,
+              AlchemyFactorySteps(patch.lines, sections: patch.sections) == steps,
               Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryMap(patch.lines, installed: false) == playback,

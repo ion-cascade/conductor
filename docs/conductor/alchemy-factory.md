@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**57 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 400 await individual checks.
+**61 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 396 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -301,7 +301,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `The Cave` · v166 · M2 | Pending |
 | `The Retreat` · v166 · M3 | Match · Solo |
 | `Those Insects` · v166 · M2 | Pending |
-| `Through the Void` · v166 · M3 | Pending |
+| `Through the Void` · v166 · M3 | Match · Solo |
 | `Vortex Distortion` · v166 · M2 | Pending |
 | `Water Comb` · v166 · M2 | Pending |
 | `Whistle Birth` · v166 · M2 | Pending |
@@ -381,7 +381,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Dissonant Voices` · v166 · M2 | Pending |
 | `Distant Battle Horn` · v166 · M2 | Pending |
 | `Drifting Embers` · v166 · M2 | Pending |
-| `Dust of Yesteryear` · v166 · M3 | Pending |
+| `Dust of Yesteryear` · v166 · M3 | Match · Solo |
 | `Endless Optimism` · v166 · M2 | Pending |
 | `Europa X-12` · v166 · M2 | Pending |
 | `Flying Through Clouds` · v166 · M2 | Pending |
@@ -448,7 +448,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Angelic Host` · v166 · M2 | Pending |
 | `Arcadia` · v162 · M2 | Pending |
 | `Art Duo` · v166 · M2 | Pending |
-| `Art Shimmer` · v162 · M3 | Pending |
+| `Art Shimmer` · v162 · M3 | Match · Solo |
 | `Bell Vox` · v163 · M2 | Pending |
 | `Call To Prayer` · v166 · M2 | Pending |
 | `Celtic Fairy` · v166 · M2 | Pending |
@@ -469,7 +469,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Choir-Mixed-Oh` · v166 · M2 | Pending |
 | `Choral Mist` · v166 · M2 | Pending |
 | `Chordal Vox` · v166 · M2 | Pending |
-| `Crow Girls` · v166 · M3 | Pending |
+| `Crow Girls` · v166 · M3 | Match · Solo |
 | `Disjointed` · v166 · M2 | Pending |
 | `Drifting Choir` · v162 · M2 | Pending |
 | `Epilogue` · v166 · M2 | Pending |

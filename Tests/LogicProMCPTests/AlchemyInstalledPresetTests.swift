@@ -5,10 +5,32 @@ import Testing
 
 @Test func installedAlchemySoundPinsBelongToKnownRevisions() {
     let pins = AlchemyInstalledPreset.measuredSounds
-    #expect(pins.count == 56)
+    #expect(pins.count == 60)
     #expect(Set(pins.keys).isSubset(of: Set(AlchemyInstalledRevisions.byLocation.values)))
     #expect(Set(pins.values).count == pins.count)
     #expect(pins.values.allSatisfy { $0.count == 64 && $0.allSatisfy(\.isHexDigit) })
+}
+
+@Test func alchemyLegacySlotsRequireOneOrderedMapInTheFirstRack() throws {
+    let header = ["<effects>", "EffectRack = 0", "EffectSlot = 3", "EffectType = 12",
+                  "EffectRack = 1", "EffectSlot = 1", "EffectType = 18"]
+    var rows = (1...22).map { "LegacyMap" + String($0) + " = -1" }
+    rows[18] = "LegacyMap19 = 3"
+    let parse = AlchemyInstalledPreset.legacyEffectSlots
+    let slots = try #require(parse(header + rows))
+    #expect(slots.count == 22)
+    #expect(slots[18] == 3)
+    #expect(parse(header + rows.dropLast()) == nil)
+    #expect(parse(header + rows + [rows[0]]) == nil)
+    #expect(parse(header + ["<source>"] + rows) == nil)
+    #expect(parse(header + rows + ["<effects>"]) == nil)
+    for replacement in ["LegacyMap19 = 1", "LegacyMap19 = -2", "LegacyMap19 = 03", "LegacyMap18 = 3"] {
+        var changed = rows
+        changed[18] = replacement
+        #expect(parse(header + changed) == nil)
+    }
+    rows.swapAt(0, 1)
+    #expect(parse(header + rows) == nil)
 }
 
 private let references = ["Arp Voyage": "Arp", "Another Time-Lapse": "Another", "Coal Scuttler": "Coal"]
@@ -114,6 +136,8 @@ func installedAlchemyPlaybackMap() throws {
     let library = AlchemyLibrary()
     let installed = try library.catalog().filter { $0.origin == "factory" }
     var alteredMaps = 0
+    var assigned = 0
+    var differentType = 0
     for (name, leaf) in references {
         let entries = installed.filter { $0.name == name }
         try #require(entries.count == 1)
@@ -144,6 +168,8 @@ func installedAlchemyPlaybackMap() throws {
             alteredMaps += 1
         }
     }
+    #expect(assigned == 1469)
+    #expect(differentType == 40)
     #expect(alteredMaps == 26 * references.count)
     print("Alchemy altered playback settings", alteredMaps)
 }
@@ -172,6 +198,9 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     var matched = Set<String>()
     var refused = 0
     var alteredControls = 0
+    var alteredMaps = 0
+    var assigned = 0
+    var differentType = 0
     let masterKeys = ["PerSrcVc", "PlayMode", "NmVoices", "Priority", "PortMode", "Porto",
                       "PbUp", "PbDown", "PbDownLk", "NmViPho3", "NmViPho4", "NmViPad1", "NmViPad2"]
     let sourceKeys = (1...4).flatMap { n in
@@ -182,6 +211,16 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     for entry in installed.sorted(by: { (refs[$0.name] == nil ? 1 : 0) < (refs[$1.name] == nil ? 1 : 0) }) {
         let selected = try library.read(entry)
         let candidate = try AlchemyInstalledPreset(selected, home: library.home)
+        let lines = String(decoding: selected.data, as: UTF8.self)
+            .split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
+        let map = try #require(AlchemyInstalledPreset.legacyEffectSlots(lines))
+        for (type, slot) in map.enumerated() where slot >= 0 {
+            assigned += 1
+            let record = ["EffectRack = 0", "EffectSlot = " + String(slot), "EffectType = " + String(type)]
+            if !lines.indices.contains(where: { lines[$0] == record[0] && lines[$0...].starts(with: record) }) {
+                differentType += 1
+            }
+        }
         try #require(seen.insert(candidate.identity).inserted)
         for key in ["F1Cut", "F2Cut", "SF1Cut", "SF2Cut", "SF3Cut"] {
             try #require(candidate.identity[key]?.count == (key.hasPrefix("S") ? 4 : 1))
@@ -196,6 +235,15 @@ func installedAlchemySelectionAndIndependentReadback() throws {
                 // and only one source or rack is modified per test.
                 let original = observed.patch
                 try #require(candidate.matchesControls(in: original))
+                for number in 1...22 {
+                    let prefix = "LegacyMap" + String(number) + " = "
+                    var changed = original.lines
+                    let index = try #require(changed.firstIndex { $0.hasPrefix(prefix) })
+                    changed[index] = prefix + (changed[index] == prefix + "-1" ? "0" : "-1")
+                    let patch = try AlchemyPatch(data: Data(changed.joined(separator: original.newline).utf8))
+                    try #require(!candidate.matchesControls(in: patch), "Accepted altered legacy effect map")
+                    alteredMaps += 1
+                }
                 for key in ["Pan", "F1On", "SF1On", "Slt1On", "SGrMode", "ArpSync",
                             "MorLock", "AhdSync", "LfoBiPol", "TuneFine"] + voiceKeys {
                     var lines = original.lines
@@ -232,6 +280,9 @@ func installedAlchemySelectionAndIndependentReadback() throws {
             }
         }
     }
+    #expect(assigned == 1469)
+    #expect(differentType == 40)
+    #expect(alteredMaps == 22 * refs.count)
     #expect(alteredControls == 55 * refs.count)
     #expect(matched == Set(refs.keys))
     #expect(refused == (installed.count - 1) * refs.count)

@@ -133,28 +133,28 @@ effects,Eq3MiBw,1,0,Direct
 effects,Eq3MiFrq,1,0,Direct
 effects,Eq3MiGai,1,0,Direct
 effects,ExtraData,0,10,Review
-effects,LegacyMap1,0,8,Review
-effects,LegacyMap10,0,8,Review
-effects,LegacyMap11,0,8,Review
-effects,LegacyMap12,0,8,Review
-effects,LegacyMap13,0,8,Review
-effects,LegacyMap14,0,8,Review
-effects,LegacyMap15,0,8,Review
-effects,LegacyMap16,0,8,Review
-effects,LegacyMap17,0,8,Review
-effects,LegacyMap18,0,8,Review
-effects,LegacyMap19,0,8,Review
-effects,LegacyMap2,0,8,Review
-effects,LegacyMap20,0,8,Review
-effects,LegacyMap21,0,8,Review
-effects,LegacyMap22,0,8,Review
-effects,LegacyMap3,0,8,Review
-effects,LegacyMap4,0,8,Review
-effects,LegacyMap5,0,8,Review
-effects,LegacyMap6,0,8,Review
-effects,LegacyMap7,0,8,Review
-effects,LegacyMap8,0,8,Review
-effects,LegacyMap9,0,8,Review
+effects,LegacyMap1,0,8,Legacy effect slot
+effects,LegacyMap10,0,8,Legacy effect slot
+effects,LegacyMap11,0,8,Legacy effect slot
+effects,LegacyMap12,0,8,Legacy effect slot
+effects,LegacyMap13,0,8,Legacy effect slot
+effects,LegacyMap14,0,8,Legacy effect slot
+effects,LegacyMap15,0,8,Legacy effect slot
+effects,LegacyMap16,0,8,Legacy effect slot
+effects,LegacyMap17,0,8,Legacy effect slot
+effects,LegacyMap18,0,8,Legacy effect slot
+effects,LegacyMap19,0,8,Legacy effect slot
+effects,LegacyMap2,0,8,Legacy effect slot
+effects,LegacyMap20,0,8,Legacy effect slot
+effects,LegacyMap21,0,8,Legacy effect slot
+effects,LegacyMap22,0,8,Legacy effect slot
+effects,LegacyMap3,0,8,Legacy effect slot
+effects,LegacyMap4,0,8,Legacy effect slot
+effects,LegacyMap5,0,8,Legacy effect slot
+effects,LegacyMap6,0,8,Legacy effect slot
+effects,LegacyMap7,0,8,Legacy effect slot
+effects,LegacyMap8,0,8,Legacy effect slot
+effects,LegacyMap9,0,8,Legacy effect slot
 effects,ModDelay,2,0,Direct
 effects,ModDepth,2,0,Direct
 effects,ModFback,2,0,Direct
@@ -622,16 +622,16 @@ zone,ZnHiVel,17,19,Varies by occurrence
 zone,ZnKey,17,19,Varies by occurrence
 zone,ZnLoKey,17,19,Varies by occurrence
 zone,ZnLoVel,17,19,Varies by occurrence
-zone,ZnLoopE,0,36,Review
+zone,ZnLoopE,0,36,Zone boundary
 zone,ZnLoopMd,17,19,Varies by occurrence
-zone,ZnLoopS,0,36,Review
+zone,ZnLoopS,0,36,Zone boundary
 zone,ZnLoopXE,17,19,Varies by occurrence
 zone,ZnLoopXF,17,19,Varies by occurrence
 zone,ZnPan,17,19,Varies by occurrence
-zone,ZnSlceMk,0,36,Review
-zone,ZnSmpEnd,0,36,Review
-zone,ZnSmpOff,0,36,Review
+zone,ZnSlceMk,0,36,Marker header
+zone,ZnSmpEnd,0,36,Zone boundary
+zone,ZnSmpOff,0,36,Zone boundary
 zone,ZnTunCrs,17,19,Varies by occurrence
 zone,ZnTunFin,17,19,Varies by occurrence
 zone,ZnVolume,17,19,Varies by occurrence
-zone,ZnWarpMk,0,36,Review
+zone,ZnWarpMk,0,36,Marker header
