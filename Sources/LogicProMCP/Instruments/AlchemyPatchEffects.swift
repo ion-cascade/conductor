@@ -44,6 +44,23 @@ extension AlchemyPatch {
                       fields[id] == nil else { throw Failure.unsupportedLayout("effect_key") }
                 fields[id] = try Field(lines, index: row, key: name, kind: .normalized(4), modulatable: true)
             }
+            if type == 7 || type == 8 {
+                let names = type == 7 ? ["ComAmnt", "ComRelse", "ComPhat"] : ["BEnhAmnt", "BEnhTune", "BEnhPhat"]
+                let block = rows[(start + 6)..<end]
+                guard controls == 2, lines[rows[start + 3]] == "ExtraData = n/a",
+                      lines[rows[start + 5]] == "NonAutomatableParams = 1", block.count >= 3,
+                      zip(block, names).allSatisfy({ lines[$0].hasPrefix($1 + " = ") }),
+                      !block.dropFirst(3).contains(where: { row in
+                          names.contains(where: { lines[row].hasPrefix($0 + " = ") })
+                      }) else { throw Failure.unsupportedLayout("phat_setup") }
+                let row = rows[start + 8]
+                guard !lines.indices.contains(row + 1) || !lines[row + 1].hasPrefix(" ") else {
+                    throw Failure.unsupportedLayout(names[2])
+                }
+                fields[prefix + "type_\(type)." + names[2]] = try Field(
+                    lines, index: row, key: names[2], kind: .decimalToggle, modulatable: false
+                )
+            }
             if type == 11, controls == 17, lines[rows[start + 5]] == "NonAutomatableParams = 3" {
                 let block = rows[(start + 6)..<end]
                 try bindAcousticSetup(lines, rows: block, prefix: prefix + "type_11.", into: &fields)

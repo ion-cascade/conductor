@@ -285,6 +285,19 @@ Choose an ID from `effect_presets` or `pattern_presets`. This example fills an e
 }
 ```
 
+### Change Phat on an existing effect
+
+Look for `BEnhPhat` (Bass Enhancer) or `ComPhat` (legacy compressor) in `get_alchemy_state`. Copy the full key from the effect you want to change and check that its slot is enabled. On Thunder Line, these are the two settings in the `changes` object of `edit_alchemy_patch`. Send only the entries you want to change.
+
+```json
+{
+  "effects.1.1.type_8.BEnhPhat": true,
+  "effects.1.3.type_7.ComPhat": true
+}
+```
+
+Use `false` to turn a switch off. These switches take Boolean values and cannot be modulation targets. The type 22 compressor uses a different layout. Logic retained both switches after reopening. Compressor Phat changed the audio. Bass Enhancer Phat produced identical samples in two controlled tests. See the [Phat switch checks](alchemy-qualification.md#phat-switches) for the measured results.
+
 ### Edit Acoustic Reverb
 
 Choose a patch that already uses [Acoustic Reverb](https://support.apple.com/en-ca/guide/logicpro/lgsi01e3bbbf/mac). In `get_alchemy_state`, look for `AcoMix` and copy its rack and slot prefix. Check that the effect is enabled and its mix is audible. The example below uses rack 1, slot 1.

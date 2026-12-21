@@ -132,7 +132,7 @@ effects,Eq3LoGai,1,0,Direct
 effects,Eq3MiBw,1,0,Direct
 effects,Eq3MiFrq,1,0,Direct
 effects,Eq3MiGai,1,0,Direct
-effects,ExtraData,0,10,Review
+effects,ExtraData,0,10,Effect payload
 effects,LegacyMap1,0,8,Legacy effect slot
 effects,LegacyMap10,0,8,Legacy effect slot
 effects,LegacyMap11,0,8,Legacy effect slot

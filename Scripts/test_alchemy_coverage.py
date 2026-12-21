@@ -41,6 +41,9 @@ class FactoryIndex(unittest.TestCase):
         def result(name):
             return next(line for line in self.page.splitlines() if line.startswith(f'| `{name}` ·'))
         self.assertIn('Match · [Failed]', result('Liquid Chaos'))
+        self.assertIn('Match · [Failed]', result('The Rhythms'))
+        self.assertIn('Changed', result('Old Vinyl Piano Mallet'))
+        self.assertIn('Exact', result('Old Vinyl Piano Mallet'))
         self.assertIn('Changed', result('Sequential Acoustic Morphs'))
         self.assertIn('Exact', result('Sequential Acoustic Morphs'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))

@@ -19,6 +19,17 @@ struct AlchemyFactoryPerformanceTests {
         for i in 10...17 { rows[i].removeLast() }
         rows[19].removeLast()
         #expect(AlchemyFactoryPerformance(rows, installed: false) == expected)
+        var bundled = rows
+        bundled[2] = "PerNum = 7"
+        let other = try #require(AlchemyFactoryPerformance(bundled, installed: false))
+        #expect(other != expected)
+        #expect(AlchemyFactoryPerformance(bundled, installed: true) == other)
+        for (index, value) in [(2, "PerNum = 6"), (2, "PerNum = 08"), (22, "PerNum = 8")] {
+            var changed = rows
+            changed[index] = value
+            #expect(AlchemyFactoryPerformance(changed, installed: true) == nil)
+            #expect(AlchemyFactoryPerformance(changed, installed: false) == nil)
+        }
         rows[22] += " "
         #expect(AlchemyFactoryPerformance(rows, installed: true) != expected)
         rows.remove(at: 22)

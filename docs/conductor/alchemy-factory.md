@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**61 of 458 presets matched after reopening.** 6 of those failed the audio comparison. Another preset lost a crossfade. 396 await individual checks.
+**68 of 458 presets matched after reopening.** 7 of those failed the audio comparison. 2 other presets lost a crossfade. 388 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -8,7 +8,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 **Reopen** shows [native state](alchemy-qualification.md#reopened-presets). Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
 
-**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Logic changed a [loop crossfade](alchemy-qualification.md#morph-preset-markers) despite identical audio. Conductor refuses that revision.
+**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Conductor refuses revisions where Logic changed a [loop crossfade](alchemy-qualification.md#morph-preset-markers) despite identical audio.
 
 ## Arpeggiated
 
@@ -43,7 +43,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Light Glider` · v162 · M2 | Match · Retest |
 | `Meanwhile Motif` · v166 · M2 | Pending |
 | `Percussion Hit Loops` · v163 · M2 | Match · Mix |
-| `Power Chords` · v166 · M3 | Pending |
+| `Power Chords` · v166 · M3 | Match · Solo |
 | `Rain In Heaven` · v166 · M2 | Pending |
 | `Rain on Windscreen` · v163 · M2 | Pending |
 | `River Silk` · v166 · M2 | Pending |
@@ -55,7 +55,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Square Bell Patterns` · v166 · M2 | Pending |
 | `Staccato Arps` · v163 · M0 | Pending |
 | `Ta Ta Arps` · v163 · M2 | Pending |
-| `The Rhythms` · v166 · M3 | Pending |
+| `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
 | `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-qualification.md#reopened-presets) |
 
 ## Bass
@@ -79,7 +79,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Jug Bass` · v166 · M2 | Pending |
 | `Liquid Buzz` · v166 · M2 | Pending |
 | `Liquid Glide Bass` · v166 · M2 | Pending |
-| `Old Vinyl Piano Mallet` · v166 · M3 | Pending |
+| `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact |
 | `Power Drone` · v163 · M2 | Match · Solo |
 | `Rainy Tape Bass` · v166 · M2 | Pending |
 | `Scrapyard Bass` · v166 · M2 | Pending |
@@ -166,10 +166,10 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Multi String Pluck` · v166 · M2 | Pending |
 | `Octave Strums` · v166 · M2 | Match · Solo |
 | `Oriental Nights` · v166 · M2 | Pending |
-| `Plucked Into Echoes` · v166 · M3 | Pending |
+| `Plucked Into Echoes` · v166 · M3 | Match · Solo |
 | `Plucked Then Bowed Guitar` · v166 · M5 | Pending |
 | `Reversed Guitar` · v166 · M2 | Pending |
-| `Strange Stringed Thing` · v166 · M3 | Pending |
+| `Strange Stringed Thing` · v166 · M3 | Match · Solo |
 | `Struck Metal Drum` · v166 · M2 | Pending |
 | `Transformed Guitar` · v166 · M2 | Pending |
 
@@ -321,7 +321,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Buss Bar` · v166 · M2 | Pending |
 | `C64 Multiplexer` · v166 · M2 | Pending |
 | `Clock Organ` · v166 · M2 | Pending |
-| `Clockwork Grooves` · v166 · M3 | Pending |
+| `Clockwork Grooves` · v166 · M3 | Match · Solo |
 | `Clockwork Guitar` · v166 · M2 | Match · Solo |
 | `Coming Battle` · v166 · M2 | Pending |
 | `Contrapuntal` · v166 · M2 | Pending |
@@ -432,7 +432,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Swampy Lead` · v166 · M2 | Pending |
 | `Synth String Section` · v166 · M2 | Pending |
 | `The Wet Wall` · v166 · M2 | Pending |
-| `Thunder Line` · v163 · M2 | Pending |
+| `Thunder Line` · v163 · M2 | Match · Solo |
 | `Water Helicopter` · v163 · M2 | Pending |
 | `Watery Keys Falloff` · v166 · M2 | Pending |
 | `Wet Bar` · v166 · M2 | Pending |
@@ -444,7 +444,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Ah Breezes` · v162 · M2 | Match · Solo |
 | `Alchemists Choir` · v166 · M2 | Pending |
 | `Amanda Ee-Aa Morph` · v162 · M2 | Pending |
-| `Anastacia Phrase Morphs` · v166 · M3 | Pending |
+| `Anastacia Phrase Morphs` · v166 · M3 | Match · Solo |
 | `Angelic Host` · v166 · M2 | Pending |
 | `Arcadia` · v162 · M2 | Pending |
 | `Art Duo` · v166 · M2 | Pending |

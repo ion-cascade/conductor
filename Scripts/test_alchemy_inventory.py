@@ -93,7 +93,7 @@ class AlchemyInventory(unittest.TestCase):
                 self.assertIn(kind, {'Metadata', 'Structure', 'File reference', 'Review', 'Empty slot',
                                      'Step count', 'Curve header', 'Filter version', 'Voice limit dependency',
                                      'Browser metadata', 'Effect layout', 'Group start rule', 'Snapshot update',
-                                     'Legacy effect slot', 'Zone boundary', 'Marker header'})
+                                     'Legacy effect slot', 'Zone boundary', 'Marker header', 'Effect payload'})
                 if kind == 'Empty slot':
                     self.assertEqual(row['Section'], 'effects')
                     self.assertRegex(row['Native key'], r'^Slt([5-9]|1[0-6])On$')
@@ -102,6 +102,7 @@ class AlchemyInventory(unittest.TestCase):
             direct += bound
             other += rest
         for kind, expected in [
+            ('Effect payload', {'ExtraData'}),
             ('Legacy effect slot', {f'LegacyMap{i}' for i in range(1, 23)}),
             ('Zone boundary', {'ZnSmpOff', 'ZnSmpEnd', 'ZnLoopS', 'ZnLoopE'}),
             ('Marker header', {'ZnSlceMk', 'ZnWarpMk'}),

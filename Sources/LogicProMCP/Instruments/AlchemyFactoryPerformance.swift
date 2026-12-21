@@ -10,7 +10,11 @@ struct AlchemyFactoryPerformance: Equatable {
               let end = lines[(start + 1)...].firstIndex(where: { $0.hasPrefix("<") }),
               lines[end] == "<filters>", !lines[end...].contains("<perform>") else { return nil }
         var bank = lines[(start + 1)..<end].filter { !$0.isEmpty }
-        guard bank.count == 214, bank[2] == "SnapUpd = 1" || (installed && bank[2] == "SnapUpd = 0"),
+        // Both headers occur with 214 rows. Keep the actual value in
+        // the comparison so a change from one to the other still fails.
+        guard bank.count == 214, bank[0] == "PerNum = 7" || bank[0] == "PerNum = 8",
+              !bank.dropFirst().contains(where: { $0.hasPrefix("PerNum = ") }),
+              bank[2] == "SnapUpd = 1" || (installed && bank[2] == "SnapUpd = 0"),
               lines[..<start].filter({ $0.hasPrefix("SnapUpd = ") }) == [bank[2]] else { return nil }
 
         // Both copies are enabled in Logic 13.0.1 exports. Convert only

@@ -26,6 +26,8 @@ struct AlchemyInstalledPreset {
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let crowGirls = "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159"
     private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
+    private static let powerChords = "c519109343041567f5999cf75d3d79e59fc759828b3686c45a4138284b4b3c2e"
+    private static let rhythms = "77a0a9545b41f54a710d8379631b2a367e40812cafedf6a7043c9e5c9d98e6e2"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
@@ -152,6 +154,20 @@ struct AlchemyInstalledPreset {
             "01eb95e58fdaafa749847e0a9834476e787e591ad405efa8e071302d228731c7",
         "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159":
             "119e1a355a60da9ff66178eaea28d51f4240cae3f912572f62c0c29fb5a4dfe1",
+        powerChords:
+            "06b7830e60bd069dd04950af357dc6a76426d613513becb27a4b97fa0316b047",
+        rhythms:
+            "8d8f7811f508e79ddb70898b2cef7a6df5b5221100d20eb2ed6df084e055d60d",
+        "6b1146a0e2e29ab4e7a275f07218b168be52ba5e22ae4a8385c408fd522d31a5":
+            "38bcf923152e95fc76794e9a2b592b8daa33cf35d2ad29f9317e8f23ab3365e1",
+        "2b5b397d96225862ae98e64032176fcb7a7e367d379f2a1213ac91cac9edfb84":
+            "6dc7bed261d4b8a935ea18209dc21de282f9f7fa079e35470136f14befa0a970",
+        "8ffe9a9efb5687691b72a93c248215f742b7b922143e3f9daecf764832f4ac85":
+            "f8dd3973afd7ad6c85d55d39a74ae684579cd9bd97e6eab694c5fad61d3f2314",
+        "e3d6c35889987f68e55e135856accc2247c3fbb92c836862d1de93e0099ae976":
+            "35950cdae2cf4055d173da49c5e1c4f2f795207594e0e91c3de13872856d1aa2",
+        "7754a5d00fa7e8c71c709d78d4667b6e37667bb542ff1e3ccc4d07667a58ca7d":
+            "6d3c3b1c28cda2a970c16f91da48e4a679616c34bb3cca6d27eb8d0b09f9ad8d",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -161,7 +177,7 @@ struct AlchemyInstalledPreset {
     SAdVol SAdSym SAdPVar SAdNOsc SAdPtch SAdAmp SAdPan SVAVol SVASym SVAPhas SVAUnis SVANOsc SVASync
     SNsVol SNsHp SNsLp SSpVol SGrVol SGrSize SGrDens F1Type F2Type F1Res F2Res F1Drive F2Drive FSerMix
     MorAll MorLinMd EPXfade MorAllX MorAllY AhdAttck AhdHold AhdDecay AhdSustn AhdRelse LfoRate LfoPhase
-    ArpRate ArpMode Amp Volume
+    ArpRate ArpMode Amp Volume ComPhat BEnhPhat ExtraData
     PerSrcVc PlayMode S1PlayMd S2PlayMd S3PlayMd S4PlayMd
     NmVoices S1NmVoc S2NmVoc S3NmVoc S4NmVoc NmViPho3 NmViPho4 NmViPad1 NmViPad2
     Priority S1Priori S2Priori S3Priori S4Priori PortMode S1PortMd S2PortMd S3PortMd S4PortMd
@@ -316,11 +332,11 @@ struct AlchemyInstalledPreset {
         guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
         self.performance = performance
         var expected = Self.collect(lines)
-        // Logic 13.0.1 converts the second filter resonance in this v163
-        // revision of Beyond Overdrive Lead. Require both the observed
+        // Logic 13.0.1 converts the second filter resonance for these
+        // exact installed revisions. Require both the observed
         // conversion and the full migrated sound, never a range or wildcard.
-        if hash == Self.overdriveLead {
-            guard expectedSound != nil, expected["F2Type"] == ["36"],
+        if [Self.overdriveLead, Self.powerChords, Self.rhythms].contains(hash) {
+            guard expectedSound != nil, expected["F2Type"] == ["36"], expected["F2Ver"] == ["0"],
                   expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
             expected["F2Res"] = ["1.0000"]
         }
@@ -388,10 +404,12 @@ struct AlchemyInstalledPreset {
         media = records
     }
 
-    // Logic 13.0.1 clears the source A crossfade on reopening this
-    // revision. Keep comparing the flag, even with loop mode disabled.
+    // Logic 13.0.1 clears the source A crossfade on reopening these
+    // revisions. Keep comparing the flag, even with loop mode disabled.
     var losesCrossfadeOnReopen: Bool {
-        AlchemyLibrary.digest(preset.data) == "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca"
+        let hash = AlchemyLibrary.digest(preset.data)
+        return hash == "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354" ||
+            hash == "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca"
     }
 
     var hasSliceEvidence: Bool {

@@ -269,13 +269,13 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The table below covers 61 presets opened, saved, reopened and rendered in Logic. For 60 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The table below covers 68 presets opened, saved, reopened and rendered in Logic. For 67 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
 To repeat the fingerprint test, save independent Logic copies in the order above as `phrase118.acp`, `wetmud118.acp`, `toolsok118.acp`, `skies118.acp` and `stringed118.acp`. Set `CONDUCTOR_ALCHEMY_VARIABLE` to their directory and run `swift test --filter installedAlchemyVariableSoundsRejectChangedCutoff` on the Mac with the matching factory library.
 
-For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 211 named fields when present, plus [master pan and its modulation](#master-pan-and-modulation) and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
+For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 214 named fields when present, plus [master pan and its modulation](#master-pan-and-modulation) and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
@@ -315,9 +315,9 @@ Conductor checks the marker counts, order, offsets, non-loop times and the link 
 
 ### Morph preset markers
 
-Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. Sixteen presets have independent Logic exports before and after reopening. Fifteen retained their full sound fingerprints. One lost a crossfade. The other 7 still need live checks under [#73](https://github.com/ion-cascade/conductor/issues/73).
+Of 456 indexed factory sounds, 395 have five warp points in every zone. Just 23 use morph mode 3. Conductor could calculate expected slice times for all 671 zones in those 23 revisions on the Mac mini. All 23 presets have independent Logic exports before and after reopening. Twenty-one retained their full sound fingerprints. Two lost a crossfade and remain open under [#73](https://github.com/ion-cascade/conductor/issues/73).
 
-All sixteen pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
+All 23 pairs kept the five warp points and added a separate four-point slice table. Conductor compares warp times, offsets and loop indices with the installed file. It checks the slices independently using the verified factory media. Changing an offset in either table fails verification.
 
 | Source | How Conductor checks the four slice points |
 | --- | --- |
@@ -330,6 +330,12 @@ All sixteen pairs kept the five warp points and added a separate four-point slic
 **Living History.** In 13 of its 33 zones, the WAV loop end already equalled the file length. Conductor expected an extra frame and refused the first load after reading it back. Both native exports placed the first loop end at frame 282,310 and the last slice at 282,311. The corrected reader rejects a loop starting at the file length or ending beyond it.
 
 The Retreat, Weather Pipes and Ebb and Flow used the same boundary in 2, 1 and 21 zones respectively. All three loaded directly on the corrected build. The Mac mini verified the native state, MIDI and solo audio again after reopening and reconnecting. The largest level difference was 0.923 dB for The Retreat.
+
+**Power Chords and The Rhythms.** The first loads returned `factory_readback_mismatch`. Native copies showed that Logic converted filter 2 resonance from 0 to 1 for both v166 presets. Conductor requires the exact installed revision, filter type 36, filter version 0, an unmodulated zero and the full migrated fingerprint. An unrelated preset with the same filter gets no exception.
+
+The corrected build loaded both sounds directly. Power Chords passed both comparisons at 390 Hz. Its first pair measured −20.818 and −20.749 dBFS RMS. The Rhythms initially passed at −35.753 and −34.930 dBFS RMS. After the correction, The Rhythms measured −34.937 before reopening and −36.539 dBFS RMS after reopening. The 1.602 dB difference failed the level check. Both peaks stayed at 660 Hz.
+
+Two further solos in the same reopened session measured −37.184 and −35.118 dBFS RMS, with peaks at 330 and 660 Hz. There was no intervening edit or reopen. This reproduces the variation without another reload. The audio issue remains open under [#78](https://github.com/ion-cascade/conductor/issues/78).
 
 **Crow Girls.** The first load returned `factory_readback_mismatch`. A fresh read and independent exports showed how Logic converted the 22 warp loops at 44.1 kHz. For the first ten CAF zones, it rounded starts down and ends up to whole frames. The next twelve WAV zones started at their media loop points. Five warp ends fell one frame before the slice end, six fell one frame after and the last matched it. Only this installed revision uses those exact offsets. Both native copies retained the same sound fingerprint. The solo recordings were sample-identical.
 
@@ -347,6 +353,8 @@ A fresh load on the corrected build matched the original sound fingerprint. The 
 
 **Unstoppable Loop.** Both Alchemy analysis files kept their loop times. The two empty zones retained the native defaults. The 1,031 parameters, 25 routes, two source identities and sound fingerprint matched after reopening and reconnecting. The solo bounces had identical samples at −36.703 dBFS RMS and peaked at 30 Hz.
 
+**Old Vinyl Piano Mallet.** The initial load failed verification. Logic expanded 13 warp loops to whole frames and left the final two unchanged. Independent native copies before and after reopening also showed that Logic cleared `source.a.zone.1.loop_crossfade`. The other 1,231 parameters, routes and source identities matched. The two solos had identical PCM at −23.003 dBFS RMS and peaked at 60 Hz. The corrected build refused this revision with `write_attempted: false`. A fresh read confirmed that the previous sound, Anastacia Phrase Morphs, stayed unchanged.
+
 **Sequential Acoustic Morphs.** After reopening, Logic switched `source.a.zone.1.loop_crossfade` from true to false. The other 1,069 parameters, routes and source identities matched. The audio samples were identical at −31.807 dBFS RMS, with a 60 Hz peak. Loop mode was off. The sound fingerprint still changed. The corrected build refused that revision with `write_attempted: false`. A fresh native read confirmed the sound stayed unchanged. This failed case is separate from the table of matching sounds.
 
 **90s Luscious Pad.** The previous comparison expected Logic to move the five points into the slice table. It returned `factory_readback_mismatch` after loading the sound. A fresh read and an independent copy matched the earlier sound fingerprint. The first pair of bounces measured −33.339 and −33.516 dBFS RMS at 130 Hz.
@@ -363,6 +371,12 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | Dust of Yesteryear | `dustraw118.acp` | `dustrawback118.acp` |
 | Art Shimmer | `artshimmerraw118.acp` | `artshimmerrawback118.acp` |
 | Crow Girls | `crowraw118.acp` | `crowrawback118.acp` |
+| Plucked Into Echoes | `pechoesraw118.acp` | `pechoesrawback118.acp` |
+| Power Chords | `chordsraw118.acp` | `chordsrawback118.acp` |
+| The Rhythms | `rhythmsraw118.acp` | `rhythmsrawback118.acp` |
+| Strange Stringed Thing | `stringthingraw118.acp` | `stringthingrawback118.acp` |
+| Clockwork Grooves | `clockgroovesraw118.acp` | `clockgroovesrawback118.acp` |
+| Anastacia Phrase Morphs | `anastaciaraw118.acp` | `anastaciarawback118.acp` |
 | The Retreat | `retreatraw118.acp` | `retreatrawback118.acp` |
 | Weather Pipes | `weatherraw118.acp` | `weatherrawback118.acp` |
 | Ebb and Flow | `ebbraw118.acp` | `ebbrawback118.acp` |
@@ -372,6 +386,7 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | Waves of Enlightenment | `wavesraw118.acp` | `wavesrawback118.acp` |
 | Oceanic Interference | `oceanicraw118.acp` | `oceanicrawback118.acp` |
 | Unstoppable Loop | `unstoppableraw118.acp` | `unstoppablerawback118.acp` |
+| Old Vinyl Piano Mallet | `vinylmalletraw118.acp` | `vinylmalletrawback118.acp` |
 | Sequential Acoustic Morphs | `seqraw118.acp` | `seqrawback118.acp` |
 
 ### Loop endpoints and long marker tables
@@ -427,6 +442,8 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **Tools Of Construction** · Arpeggiated, v166 | 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](#tools-of-construction-grain-timing). <!-- audio Failed --> |
+| **[Power Chords](#morph-preset-markers)** · Arpeggiated, v166 | 4,041 parameters and 29 routes matched. Direct load and solo passed at −20.886 and −20.957 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **[The Rhythms](#morph-preset-markers)** · Arpeggiated, v166 | 2,466 parameters and 29 routes matched. Solo level comparison failed by 1.602 dB at 660 Hz. <!-- audio Failed --> |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
 | **Blacksmith** · Bass, v166 | 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
 | **Brawler** · Bass, v162 | 964 parameters matched on retest. Solo passed at −27.931 and −27.962 dBFS RMS. <!-- audio Solo passed --> |
@@ -441,6 +458,8 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
 | **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. <!-- audio Solo passed --> |
 | **Octave Strums** · Guitars, v166 | 1,174 parameters and 29 routes matched. Both solos had identical PCM at −35.905 dBFS RMS with a 390 Hz peak. <!-- audio Solo passed --> |
+| **[Plucked Into Echoes](#morph-preset-markers)** · Guitars, v166 | 1,244 parameters and 25 routes matched. Both solos had identical PCM at −37.650 dBFS RMS. <!-- audio Solo passed --> |
+| **[Strange Stringed Thing](#morph-preset-markers)** · Guitars, v166 | 2,153 parameters and 35 routes matched. Solo passed at −37.913 and −38.139 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **Musical Box** · Keyboard, v166 | 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
 | **Pluck Me** · Keyboard, v166 | 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. <!-- audio Solo passed --> |
@@ -466,6 +485,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Mud Flats** · Rhythmic, v166 | 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. See the [grain controls](#mud-flats-grain-controls). <!-- audio Failed --> |
 | **Random Phrase** · Rhythmic, v166 | 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. <!-- audio Failed --> |
 | **[Unstoppable Loop](#morph-preset-markers)** · Rhythmic, v166 | 1,031 parameters and 25 routes matched. Both solos had identical PCM at −36.703 dBFS RMS. <!-- audio Solo passed --> |
+| **[Clockwork Grooves](#morph-preset-markers)** · Rhythmic, v166 | 1,446 parameters and 27 routes matched. Solo passed at −48.294 and −48.060 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Crypt Crawlers** · Soundscapes, v166 | 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. <!-- audio Solo passed --> |
 | **Kaleidoscope Skies** · Soundscapes, v166 | 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](#what-the-audio-checks-measure). <!-- audio Failed --> |
@@ -476,9 +496,11 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | **Aquatic Resonator** · Synth, v166 | 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
 | **Aqua Mallet** · Synth, v166 | 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
 | **Mystic Stringed Pluck** · Synth, v166 | 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. <!-- audio Failed --> |
+| **[Thunder Line](#phat-switches)** · Synth, v163 | 1,048 parameters and 49 routes matched. Solo passed at −30.120 and −30.265 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **[Crow Girls](#morph-preset-markers)** · Vocals, v166 | 1,455 parameters and 42 routes matched. Both solos had identical PCM at −50.027 dBFS RMS. <!-- audio Solo passed --> |
 | **[Art Shimmer](#morph-preset-markers)** · Vocals, v162 | 1,088 parameters and 31 routes matched. Solo passed at −60.071 and −59.811 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **[Anastacia Phrase Morphs](#morph-preset-markers)** · Vocals, v166 | 2,993 parameters and 28 routes matched. Both solos had identical PCM at −29.353 dBFS RMS. <!-- audio Solo passed --> |
 | **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. <!-- audio Solo passed --> |
 
 ## Master pan and modulation
@@ -731,6 +753,36 @@ The left channel was 7.2 dB louder than the right between 0.5 and 0.6 seconds in
 
 **Validation.** Swift tests changed the last of 80 pattern records while preserving the first and all unused patterns. They rejected missing rows, unequal lengths, invalid values and attempts to resize the hidden seven-step record. Tests covered one and 128 steps in memory. The live tests covered 16 to four and 16 to three.
 
+## Phat switches
+
+Across 458 installed presets, Conductor found 98 legacy compressors (type 7) and 23 Bass Enhancers (type 8). Seven instances of each had Phat enabled. Both layouts have two automatable parameters and a separate Boolean switch. They differ from the type 22 compressor.
+
+Thunder Line loaded directly on the Mac mini with both switches off. The two independent Logic exports retained all 1,048 parameters, 49 modulation routes and the full sound fingerprint across reopening and reconnecting. The baseline solo bounces passed at 130 Hz.
+
+Enabling Bass Enhancer Phat in slot 1 changed only that switch. The solo levels before and after reopening were −30.117 and −30.239 dBFS RMS. With that switch still on, enabling compressor Phat in slot 3 changed only the compressor switch. The solos measured −30.719 and −30.912 dBFS RMS. All four peaked at 130 Hz. Each pair passed. The samples varied between plays.
+
+Turning both switches off recovered the original fingerprint. The reset solos passed at −30.164 and −30.334 dBFS RMS, both at 130 Hz. The independent native copies matched the predicted edits and reset. To repeat the check, set `CONDUCTOR_ALCHEMY_PHAT` to the folder containing the five exports and run `swift test --filter reopenedSwitchesMatchIndependentLogicCopies`.
+
+| Thunder Line state | Native copy |
+| --- | --- |
+| Original and reopened | `thunderraw118.acp` and `thunderrawback118.acp` |
+| Bass Enhancer Phat on | `thunderbassback118.acp` |
+| Both on | `thundercompback118.acp` |
+| Both off again | `thunderresetback118.acp` |
+
+**Isolating each switch.** A separate fixed-phase saw patch used the two effect blocks from Thunder Line in slots 1 and 2. We left Bass Enhancer amount at 0.295 and tune at 0.77, and compressor amount at 0.41 and release at 0.31. Each eight-second, 48 kHz, 24-bit stereo bounce used eight repetitions of MIDI note 48 at velocity 80, spaced 960 ticks apart and lasting 480 ticks each.
+
+| State | Stereo RMS | Sample comparison |
+| --- | --- | --- |
+| Both off | −26.153 dBFS | Baseline |
+| Bass Enhancer Phat only | −26.153 dBFS | Identical to baseline |
+| Both on | −26.388 dBFS | Difference from preceding bounce measured −57.622 dBFS RMS in each channel |
+| Both on after reopen and reconnect | −26.388 dBFS | Identical to both on. All 935 parameters and four routes matched |
+| Compressor Phat only | −26.388 dBFS | Identical to both on |
+| Both off again | −26.153 dBFS | Identical to baseline |
+
+**Bass Enhancer control test.** We lowered source A by an octave and set its level to 1, master volume to 0.4, Bass Enhancer amount to 1 and tune to 0.45. The compressor was bypassed. Phat off and on gave identical samples at −35.661 dBFS RMS. Bypassing the Bass Enhancer itself changed the level to −39.831 dBFS RMS. Reset restored the original audio exactly. This confirms the effect was active. The audible effect of its Phat switch remains unverified under [#74](https://github.com/ion-cascade/conductor/issues/74).
+
 ## Acoustic Reverb
 
 Of the 456 installed factory presets, 351 contained an Acoustic Reverb. Each used effect type 11 with 17 automatable parameters followed by three fixed settings. All 1,053 fixed values decoded and re-encoded to their original text. The factory comparison now includes all three in file order.
@@ -919,10 +971,11 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,506 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 408 had a direct parameter for every occurrence, 36 varied by occurrence and 192 had no direct binding. **97 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 408 had a direct parameter for every occurrence, 36 varied by occurrence and 192 had no direct binding. **96 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The other 95 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 68 have specific roles.
+The other 96 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 69 have specific roles.
 
+- `ExtraData` records an effect payload. All 1,483 effect instances in the 458 installed files stored `n/a`. Conductor compares these rows on recall.
 - The 22 `LegacyMap` rows record [legacy effect slots](#legacy-effect-slots). Conductor checks these references on factory recall.
 - Four zone rows store the sample offset and end, plus the two loop indices. The [marker tables](#morph-preset-markers) have two headers for warp and slice points. The six rows are checked on factory recall. Only [eligible simple loops](alchemy.md#move-a-sample-loop) expose an edit to the interior points. Other sample boundaries remain read-only.
 - Two copies of `SnapUpd` must agree. The [factory performance check](#factory-performance-snapshots) verifies the value in both sections. Neither copy is a direct editing control.

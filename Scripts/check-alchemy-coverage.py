@@ -12,7 +12,7 @@ PAGE = DOCS / 'alchemy-factory.md'
 QUAL = 'alchemy-qualification.md'
 ISSUE = 'https://github.com/ion-cascade/conductor/issues/'
 MORPH = QUAL + '#morph-preset-markers'
-REFUSED = {'Sequential Acoustic Morphs': 'Changed'}
+REFUSED = {'Old Vinyl Piano Mallet': 'Changed', 'Sequential Acoustic Morphs': 'Changed'}
 
 
 def installed():
@@ -123,7 +123,7 @@ def render(rows, qualification):
         '# Alchemy factory presets', '',
         f'**{len(matches)} of {len(seen)} presets matched after reopening.** '
         f'{failures} of those failed the audio comparison. '
-        f'Another preset lost a crossfade. {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
+        f'{len(REFUSED)} other presets lost a crossfade. {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
         'Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. '
         'The labels v and M give the installed file version and morph mode.', '', links, '',
         f'**Reopen** shows [native state]({QUAL}#reopened-presets). '
@@ -134,7 +134,7 @@ def render(rows, qualification):
         f'A mix can include other tracks. Exact means identical samples. '
         f'See the [comparison rules]({QUAL}#what-the-audio-checks-measure), '
         f'[edit failures]({QUAL}#master-pan-and-modulation) and [open release checks]({ISSUE}78). '
-        f'Logic changed a [loop crossfade]({MORPH}) despite identical audio. Conductor refuses that revision.', ''
+        f'Conductor refuses revisions where Logic changed a [loop crossfade]({MORPH}) despite identical audio.', ''
     ]
     for group in order:
         lines.extend(['## ' + group, '', '| Preset | Reopen · Audio |',

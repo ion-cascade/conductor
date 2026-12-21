@@ -103,7 +103,13 @@ func alchemyInstalledMarkerInventory() throws {
                                "The Retreat", "Weather Pipes", "Ebb and Flow",
                                "Through the Void",
                                "Dust of Yesteryear",
-                               "Art Shimmer", "Crow Girls"])
+                               "Art Shimmer", "Crow Girls",
+                               "Plucked Into Echoes",
+                               "Power Chords",
+                               "The Rhythms",
+                               "Strange Stringed Thing",
+                               "Clockwork Grooves",
+                               "Anastacia Phrase Morphs"])
     #expect(total == 9962)
     #expect(extended == 1199)
     #expect(longest == ["Sweet Bell": 29, "Pluck Me": 29])
@@ -218,6 +224,12 @@ func alchemyMorphMarkerCopies() throws {
         ("Dust of Yesteryear", 4, ["dustraw118", "dustrawback118"]),
         ("Art Shimmer", 4, ["artshimmerraw118", "artshimmerrawback118"]),
         ("Crow Girls", 22, ["crowraw118", "crowrawback118"]),
+        ("Plucked Into Echoes", 16, ["pechoesraw118", "pechoesrawback118"]),
+        ("Power Chords", 170, ["chordsraw118", "chordsrawback118"]),
+        ("The Rhythms", 85, ["rhythmsraw118", "rhythmsrawback118"]),
+        ("Strange Stringed Thing", 63, ["stringthingraw118", "stringthingrawback118"]),
+        ("Clockwork Grooves", 25, ["clockgroovesraw118", "clockgroovesrawback118"]),
+        ("Anastacia Phrase Morphs", 111, ["anastaciaraw118", "anastaciarawback118"]),
         ("The Retreat", 4, ["retreatraw118", "retreatrawback118"]),
         ("Weather Pipes", 4, ["weatherraw118", "weatherrawback118"]),
         ("Ebb and Flow", 36, ["ebbraw118", "ebbrawback118"]),
@@ -226,6 +238,7 @@ func alchemyMorphMarkerCopies() throws {
         ("Oceanic Interference", 17, ["oceanicraw118", "oceanicrawback118"]),
         ("Unstoppable Loop", 4, ["unstoppableraw118", "unstoppablerawback118"]),
         ("Liquid Chaos", 4, ["liquidraw118", "liquidrawback118"]),
+        ("Old Vinyl Piano Mallet", 15, ["vinylmalletraw118", "vinylmalletrawback118"]),
         ("Sequential Acoustic Morphs", 4, ["seqraw118", "seqrawback118"]),
         ("Waves of Enlightenment", 4, ["wavesraw118", "wavesrawback118"]),
         ("90s Luscious Pad", 4, ["padmorph118", "padmorphback118"]),
@@ -246,7 +259,13 @@ func alchemyMorphMarkerCopies() throws {
             try #require(native.zones.count == count)
             for (index, pair) in zip(source.zones, native.zones).enumerated() {
                 let (before, after) = pair
-                if name == "Icarus" || name == "Crow Girls" {
+                if name == "Old Vinyl Piano Mallet" && index < 13 {
+                    var expected = before.warp.times
+                    expected[2] = floor(expected[2] * 44100) / 44100
+                    expected[3] = ceil(expected[3] * 44100) / 44100
+                    #expect(after.warp.times == expected)
+                    #expect(before.warp.offsets == after.warp.offsets)
+                } else if name == "Icarus" || name == "Crow Girls" {
                     let frames: [(Int, Int)] = name == "Icarus" ? [
                         (179712, 516098), (169728, 371714), (198144, 575235), (172800, 518081)
                     ] : [
@@ -268,6 +287,13 @@ func alchemyMorphMarkerCopies() throws {
                 }
                 #expect(before.slices.times.isEmpty)
                 #expect(after.slices.times.count == 4)
+            }
+            if name == "Power Chords" || name == "The Rhythms" {
+                let index = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000"))
+                var lines = patch.lines
+                lines[index] = "F2Res = 0.0000"
+                let changed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(!candidate.matchesControls(in: changed))
             }
             if name == "Icarus" {
                 // The v166 migration changes both the resonance and its
@@ -302,7 +328,14 @@ func alchemyMorphMarkerCopies() throws {
             }
             #expect(!source.matches(native))
             let accepted = candidate.matches(result)
-            #expect(candidate.losesCrossfadeOnReopen == (name == "Sequential Acoustic Morphs"))
+            let lost = ["Sequential Acoustic Morphs", "Old Vinyl Piano Mallet"].contains(name)
+            #expect(candidate.losesCrossfadeOnReopen == lost)
+            if name == "Old Vinyl Piano Mallet" {
+                #expect(!accepted)
+                let flag = leaf == "vinylmalletraw118" ? "1" : "0"
+                #expect(patch.fields["source.a.zone.1.loop_crossfade"]?.text == flag)
+                continue
+            }
             if leaf == "seqrawback118" {
                 #expect(!accepted)
                 #expect(!candidate.matchesControls(in: patch))
