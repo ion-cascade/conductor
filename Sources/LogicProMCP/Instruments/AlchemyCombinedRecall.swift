@@ -1,10 +1,17 @@
 import Foundation
 
 extension AlchemyPatch {
-    /// Loading an ACP directly re-quantizes both analyses. Reconstruct only a
-    /// single-source import whose *entire* predecessor matches Initialize Setting.
+    /// Direct ACP loads re-quantize analyses. Reverse each native import
+    /// independently until the entire predecessor matches Initialize Setting.
     /// Existing edits, other zones and unrecognized fields are never discarded.
+    struct FirstImport {
+        let source: String
+        let sample: AlchemyLibrary.Sample
+        let patch: AlchemyPatch
+    }
+
     struct CombinedRecipe {
+        let first: FirstImport?
         let source: String
         let sample: AlchemyLibrary.Sample
         let importedSnapshot: String
@@ -87,10 +94,8 @@ extension AlchemyPatch {
     }
 
     func synthesisSwitch(_ changes: [String: Any]) -> String? {
-        guard let source = combinedSource, samplePaths.count == 2,
-              fields["source.\(source).enabled"]?.text == "1", changes.count == 1,
-              changes["source.\(source).formant.synthesis.enabled"] != nil else { return nil }
-        return source
+        guard changes.count == 1 else { return nil }
+        return combinedControlSources.first { changes["source.\($0).formant.synthesis.enabled"] != nil }
     }
 
     func canEditLayerA(_ changes: [String: Any]) -> Bool {
@@ -104,6 +109,23 @@ extension AlchemyPatch {
     }
 
     func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
+        if hasLayeredSpectralAnalysis {
+            let owners = layeredCombinedSources.sorted()
+            guard owners.count == 2, combinedControlSources.count == 2,
+                  let path = originalSamplePath(for: owners[1])
+            else { throw Failure.unsupportedLayout("combined_pair") }
+            let second = try library.sample(path: path)
+            let previous = try analysisPredecessor(source: owners[1])
+            guard verifiesAdditiveImport(from: previous, source: owners[1], sample: second,
+                                         project: project, combined: true),
+                  previous.combinedSource == owners[0],
+                  let first = try previous.combinedRecipe(library: library, project: project),
+                  first.steps.isEmpty, first.importedSnapshot == previous.snapshot,
+                  first.sample.data.count <= AlchemyLibrary.maximumSampleBytes - second.data.count
+            else { throw Failure.unsupportedLayout("combined_pair_predecessor") }
+            return CombinedRecipe(first: .init(source: first.source, sample: first.sample, patch: previous),
+                                  source: owners[1], sample: second, importedSnapshot: snapshot, steps: [])
+        }
         guard let source = combinedSource, let path = samplePaths.first, !path.isEmpty else { return nil }
         let sample = try library.sample(path: path)
         let (imported, steps) = try combinedLayers(source: source)
@@ -111,7 +133,7 @@ extension AlchemyPatch {
         guard baseline.isInitialized,
               imported.verifiesAdditiveImport(from: baseline, source: source, sample: sample, project: project, combined: true)
         else { throw Failure.unsupportedLayout("combined_recipe") }
-        return CombinedRecipe(source: source, sample: sample, importedSnapshot: imported.snapshot, steps: steps)
+        return CombinedRecipe(first: nil, source: source, sample: sample, importedSnapshot: imported.snapshot, steps: steps)
     }
 
     func combinedPredecessor(source: String) throws -> Self {

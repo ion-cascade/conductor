@@ -2,10 +2,24 @@ import Foundation
 
 extension AlchemyPatch {
     /// Layered spectral files may be rewritten independently during reload.
-    /// Refuse mutations until all layers can be reconstructed and verified.
+    /// Whole-patch loads cannot safely substitute for native control edits.
     var hasLayeredSpectralAnalysis: Bool {
         let owners = managedAnalysisSources
         return owners.count > 1 && owners.contains { fields["source.\($0).spectral.enabled"]?.text == "1" }
+    }
+
+    /// An unchanged patch export does not prove an unchanged render. Logic
+    /// can restore the switch but not the audible level of a dormant layer.
+    func layeredRenderEvidence(afterEnabling source: String?) -> [String: Any] {
+        guard hasLayeredSpectralAnalysis else { return [:] }
+        var result: [String: Any] = ["verification_scope": "native_patch_and_media",
+                                     "audio_verified": false]
+        if let source, managedAnalysisSources.contains(source),
+           fields["source.\(source).enabled"]?.text == "1" {
+            result["render_check"] = "reopen_after_layer_enable"
+            result["hint"] = "If the project opened with this layer off, save and reopen it before comparing a bounce. The live level can differ."
+        }
+        return result
     }
 
     /// Additional analyses can only fill a vacant slot in a patch made
@@ -34,15 +48,31 @@ extension AlchemyPatch {
         return baseline.isInitialized
     }
 
-    /// A toggle on an existing additive layer must not reanalyze its
+    /// Exactly one analysis zone per source and no unrelated sample maps.
+    /// A source may be muted, but both engines must retain their import modes.
+    var layeredCombinedSources: Set<String> {
+        let owners = managedAnalysisSources
+        guard owners.count > 1, owners == Set(samples.keys), samplePaths.count == owners.count * 2,
+              owners.allSatisfy({ source in
+                  let base = "source.\(source)."
+                  return samples[source]?.count == 2 &&
+                      ["additive.enabled", "additive.mode", "spectral.enabled", "spectral.mode"].allSatisfy {
+                          fields[base + $0]?.text == "1"
+                      }
+              }) else { return [] }
+        return owners
+    }
+
+    /// A toggle on an existing analysis layer must not reanalyze its
     /// neighbours. Permit one source at a time and keep a peer audible.
-    func additiveLayerSwitch(_ changes: [String: Any]) -> String? {
+    func analysisLayerSwitch(_ changes: [String: Any]) -> String? {
         let owners = managedAnalysisSources
         guard owners.count > 1, changes.count == 1, owners == Set(samples.keys),
               samplePaths.count == owners.count * 2,
               let source = owners.first(where: { changes["source.\($0).enabled"] != nil }),
               owners.contains(where: { $0 != source && fields["source.\($0).enabled"]?.text == "1" })
         else { return nil }
+        if !layeredCombinedSources.isEmpty { return source }
         for owner in owners {
             let base = "source.\(owner)."
             guard fields[base + "additive.enabled"]?.text == "1",

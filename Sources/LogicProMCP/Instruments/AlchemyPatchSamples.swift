@@ -25,6 +25,11 @@ extension AlchemyPatch {
         return result
     }
 
+    func originalSamplePath(for source: String) -> String? {
+        let matches = sampleReferences.filter { $0.source == source && $0.key == "SFile" }
+        return matches.count == 1 ? matches.first?.path : nil
+    }
+
     var samplePaths: [String] { sampleReferences.map(\.path) }
 
     // A missing unique owner can also mean multiple analyses.

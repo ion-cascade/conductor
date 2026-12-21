@@ -11,8 +11,21 @@ extension AlchemyPatch {
     /// Only the analysis owner's controls may use this path. Names are
     /// selected by the server and never taken from client-supplied UI text.
     var analysisControls: [String: (label: String, initial: Int)] {
-        guard let source = combinedSource, samplePaths.count == 2,
-              fields["source.\(source).enabled"]?.text == "1" else { return [:] }
+        var controls = [String: (label: String, initial: Int)]()
+        for source in combinedControlSources {
+            controls.merge(analysisControls(for: source)) { existing, _ in existing }
+        }
+        return controls
+    }
+
+    var combinedControlSources: Set<String> {
+        let sources: Set<String>
+        if let source = combinedSource, samplePaths.count == 2 { sources = [source] }
+        else { sources = layeredCombinedSources }
+        return sources.filter { fields["source.\($0).enabled"]?.text == "1" }
+    }
+
+    private func analysisControls(for source: String) -> [String: (label: String, initial: Int)] {
         var descriptors = [
             ("spectral.level", "Spectral Volume", 7943),
             ("spectral.high_pass", "Spectral Low Cut", 0),

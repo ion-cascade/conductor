@@ -259,7 +259,24 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 
 **Two combined sources in the development build.** Start from Initialize. Import a WAV on A with `additive_spectral`, then use the returned reference and snapshot to import a second WAV on B with the same mode. Finish both imports before changing settings or reopening the project. Save the Logic project. After reopening, check `spectral_analysis_by_source.a` and `spectral_analysis_by_source.b` separately. Each contains the packaged and freshly exported SHA-256 values. Keep both originals. A similar bounce does not establish that Logic preserved the analysis bytes.
 
-With both sources loaded you can read the patch and render the project. Edits, additional imports and custom preset saves are blocked. A confirmed initialization will replace the patch. Save your project first. The single-source edit and recall instructions below apply only to one combined source.
+**Save the pair for recall.** With both original imports active, use `save_alchemy_patch` before editing or reopening. Keep both original WAVs and their managed analysis files. Save the Logic project separately. To restore the preset, initialize an instance with matching MIDI settings and call `load_alchemy_preset` once with the saved preset ID. The Mac mini took 205 seconds to reconstruct both sources. Conductor verifies the first source before importing the second. If the call ends without verification, read the current state before doing anything else.
+
+Custom recall has been checked on the unedited A+B pair. Use the Logic project to keep later edits. Conductor refuses to save a new paired preset from rewritten project analyses.
+
+**Isolate a layer.** Send `{"source.a.enabled": false}` as the only change in `edit_alchemy_patch` to hear B. Use the latest reference and snapshot for each edit. Re-enable A before muting B. Conductor refuses to mute the last enabled analysis source or to change a muted source’s spectral sliders.
+
+**Check the level after restoring both layers.** If Logic opened with A muted, enabling A made the pair play 4.419 dB louder on the test project. Switching it off and on again did not help. Save with both layers enabled, reopen and compare a bounce before relying on the mix. The response uses `verification_scope: native_patch_and_media` and `audio_verified: false`. A changed switch that enables a layer also returns `render_check: reopen_after_layer_enable` because the current setting cannot establish whether that layer was muted when Logic opened.
+
+**Shape B while A is muted.** Start near the current shift value. On the test WAV, even a shift from 0.5000 to 0.5201 with a modest spectral level change lowered RMS by about 14 dB. These are normalized values. Listen at a consistent monitoring level and check the bounce before adjusting gain.
+
+```json
+{
+  "source.b.spectral.level": 0.6850,
+  "source.b.formant.analysis.shift": 0.5201
+}
+```
+
+Check both entries in `spectral_analysis_by_source` after every edit of a reopened pair. The packaged and fresh hashes for each source should stay unchanged across the edit. Save your project before any confirmed initialization, which replaces the patch.
 
 All three modes use the named source’s file picker. For B–D Conductor first enables the requested source. If you start with B–D, the initialized oscillator on A stays active. If the request returns `write_attempted: true` without verification, read the instrument again. The source may have turned on or the file may already have loaded.
 

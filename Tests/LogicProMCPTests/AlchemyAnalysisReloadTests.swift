@@ -109,13 +109,14 @@ struct AlchemyAnalysisReloadTests {
             let expected = try pair(a, b)
             try checker.validateCandidate(expected, project: nil)
             #expect(checker.matches(expected: expected, observed: expected, project: nil))
-            #expect(expected.additiveLayerSwitch(["source.b.enabled": false]) == "b")
-            #expect(expected.additiveLayerSwitch(["source.c.enabled": false]) == nil)
-            #expect(expected.additiveLayerSwitch(["source.a.enabled": false, "source.b.enabled": false]) == nil)
+            #expect(expected.analysisLayerSwitch(["source.b.enabled": false]) == "b")
+            #expect(expected.analysisLayerSwitch(["source.c.enabled": false]) == nil)
+            #expect(expected.analysisLayerSwitch(["source.a.enabled": false, "source.b.enabled": false]) == nil)
             var solo = expected
             try solo.apply(changes: ["source.b.enabled": false])
-            #expect(solo.additiveLayerSwitch(["source.a.enabled": false]) == nil)
-            #expect(solo.additiveLayerSwitch(["source.b.enabled": true]) == "b")
+            #expect(solo.analysisLayerSwitch(["source.a.enabled": false]) == nil)
+            #expect(solo.analysisLayerSwitch(["source.b.enabled": true]) == "b")
+            try checkCombinedLayerControls(expected, file: file, home: home)
             let swapped = try pair(b, a)
             #expect(!checker.matches(expected: expected, observed: swapped, project: nil))
             let duplicate = try pair(a, a)
@@ -141,6 +142,48 @@ struct AlchemyAnalysisReloadTests {
             try FileManager.default.removeItem(at: b)
             #expect(throws: AlchemySampleReadback.Failure.self) { try checker.validateCandidate(expected, project: nil) }
             #expect(!checker.matches(expected: expected, observed: expected, project: nil))
+        }
+    }
+
+    private func checkCombinedLayerControls(_ expected: AlchemyPatch, file: URL, home: URL) throws {
+        var combined = try AlchemyPatch(data: Data(expected.lines.map { row in
+            row == "SSpOn = 0" ? "SSpOn = 1" + expected.newline + "SSpMode = 1" + expected.newline +
+                "SSpVol = 0.7943" + expected.newline + "SFmtSOn = 0" : row
+        }.joined(separator: expected.newline).utf8))
+        #expect(expected.layeredRenderEvidence(afterEnabling: "a").isEmpty)
+        let evidence = combined.layeredRenderEvidence(afterEnabling: "a")
+        #expect(evidence["verification_scope"] as? String == "native_patch_and_media")
+        #expect(evidence["audio_verified"] as? Bool == false)
+        #expect(evidence["render_check"] as? String == "reopen_after_layer_enable")
+        #expect(combined.layeredRenderEvidence(afterEnabling: nil)["render_check"] == nil)
+        #expect(combined.originalSamplePath(for: "b") == file.path)
+        #expect(combined.originalSamplePath(for: "c") == nil)
+        #expect(combined.layeredCombinedSources == ["a", "b"])
+        #expect(combined.analysisLayerSwitch(["source.b.enabled": false]) == "b")
+        #expect(combined.analysisControls["source.a.spectral.level"]?.label == "Spectral Volume A:")
+        #expect(combined.analysisControls["source.b.spectral.level"]?.label == "Spectral Volume B:")
+        #expect(combined.synthesisSwitch(["source.b.formant.synthesis.enabled": true]) == "b")
+        try combined.apply(changes: ["source.b.enabled": false])
+        #expect(combined.layeredRenderEvidence(afterEnabling: "b")["render_check"] == nil)
+        #expect(combined.analysisControls["source.b.spectral.level"] == nil)
+        #expect(combined.synthesisSwitch(["source.b.formant.synthesis.enabled": true]) == nil)
+        #expect(combined.analysisLayerSwitch(["source.a.enabled": false]) == nil)
+        #expect(combined.analysisLayerSwitch(["source.b.enabled": true]) == "b")
+        let library = AlchemyLibrary(home: home, resources: home)
+        #expect(throws: AlchemyPatch.Failure.unsupportedLayout("combined_pair")) {
+            try combined.combinedRecipe(library: library, project: nil)
+        }
+        let second = try #require(combined.sections.first { $0.kind == "source" && $0.ordinal == 2 })
+        let spectral = try #require(second.fields["SSpOn"]?.first)
+        var rows = combined.lines
+        rows[spectral] = "SSpOn = 0"
+        let mixed = try AlchemyPatch(data: Data(rows.joined(separator: combined.newline).utf8))
+        #expect(mixed.hasLayeredSpectralAnalysis)
+        #expect(mixed.layeredCombinedSources.isEmpty)
+        #expect(mixed.analysisLayerSwitch(["source.b.enabled": true]) == nil)
+        #expect(mixed.analysisControls.isEmpty)
+        #expect(throws: AlchemyPatch.Failure.unsupportedLayout("combined_pair")) {
+            try mixed.combinedRecipe(library: library, project: nil)
         }
     }
 

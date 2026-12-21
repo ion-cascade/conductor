@@ -224,11 +224,14 @@ extension PluginsDispatcher {
             let sliderEdit = command == "edit_alchemy_patch" && !request.changes.isEmpty &&
                 Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
             let synthesis = command == "edit_alchemy_patch" ? before.synthesisSwitch(request.changes) : nil
-            let additiveLayer = command == "edit_alchemy_patch" ? before.additiveLayerSwitch(request.changes) : nil
-            let layerEdit = sliderEdit || synthesis != nil || additiveLayer != nil ||
+            let analysisLayer = command == "edit_alchemy_patch" ? before.analysisLayerSwitch(request.changes) : nil
+            let layerEdit = sliderEdit || synthesis != nil || analysisLayer != nil ||
                 (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
-            if request.writing && command != "initialize_alchemy" && before.hasLayeredSpectralAnalysis {
-                return refuse(.invalidParams, "Keep the layered spectral patch intact or initialize to start again.",
+            let paired = initial.spectralIdentities.isEmpty || Set(initial.spectralIdentities.keys) == before.managedAnalysisSources
+            let originalSave = command == "save_alchemy_patch" && initial.spectralIdentities.isEmpty
+            if request.writing && command != "initialize_alchemy" && !originalSave && before.hasLayeredSpectralAnalysis &&
+                (!layerEdit || !paired) {
+                return refuse(.invalidParams, "Use a source switch or active analysis controls. Keep the original layered project.",
                               reason: "multiple_spectral_exports", restored: native.panelRestored)
             }
             if !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
@@ -250,6 +253,7 @@ extension PluginsDispatcher {
             var factory: AlchemyFactoryProfile?
             var analyzing: String?
             var combinedRecall: AlchemyPatch.CombinedRecipe?
+            var importBase = initial
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
@@ -303,6 +307,28 @@ extension PluginsDispatcher {
                         let input = try AlchemySampleReadback.AdditiveInput(recipe.sample, project: projectURL, library: library)
                         guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
                         try expectedSamples.verifyOriginals(expected, project: projectURL)
+                        if let first = recipe.first {
+                            // Prove the first complete source before asking Logic to import
+                            // the second. Never retry either file picker on an uncertain result.
+                            let firstInput = try AlchemySampleReadback.AdditiveInput(first.sample, project: projectURL, library: library)
+                            let prefix = try AlchemySampleReadback.observe(first.patch, exportedAt: nil, project: projectURL)
+                            try await native.importAnalysis(firstInput, source: first.source, mode: .combined)
+                            await recordClaimedWriteBoundary(traceID)
+                            recorded = true
+                            try await Task.sleep(for: .seconds(3))
+                            try AlchemySampleExpectation.withVerifiedInput(first.sample) {}
+                            let one = try await native.readback(publishingAnalysisFor: [first.source])
+                            guard one.patch.snapshot == first.patch.snapshot,
+                                  one.patch.verifiesAdditiveImport(from: before, source: first.source,
+                                      sample: first.sample, project: projectURL, combined: true),
+                                  one.spectralIdentities.isEmpty, try library.load(id: preset.id).data == preset.data,
+                                  await targetRegistry.resolve(reference) != nil,
+                                  await targetRegistry.resolveCurrentProject(.init(rawValue: project)) != nil,
+                                  native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("first_analysis_mismatch") }
+                            try AlchemySampleExpectation(prefix).verify(AlchemySampleExpectation(one))
+                            try expectedSamples.verifyOriginals(expected, project: projectURL)
+                            importBase = one
+                        }
                         combinedRecall = recipe
                         analyzing = recipe.source
                         sample = recipe.sample
@@ -359,9 +385,9 @@ extension PluginsDispatcher {
                     } else if sliderEdit {
                         let changes = try before.analysisSliders(to: expected, keys: Set(request.changes.keys))
                         try await native.editAnalysisLayer(.sliders(changes))
-                    } else if let additiveLayer,
-                              let enabled = expected.fields["source.\(additiveLayer).enabled"]?.decoded as? Bool {
-                        try await native.editAnalysisLayer(.enabled(additiveLayer, enabled))
+                    } else if let analysisLayer,
+                              let enabled = expected.fields["source.\(analysisLayer).enabled"]?.decoded as? Bool {
+                        try await native.editAnalysisLayer(.enabled(analysisLayer, enabled))
                     } else if request.changes[phase] != nil,
                        let prior = before.fields[phase]?.decoded as? Double,
                        let target = expected.fields[phase]?.decoded as? Double {
@@ -378,7 +404,7 @@ extension PluginsDispatcher {
                 if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
             default: break
             }
-            if native.submitted || saved {
+            if !recorded && (native.submitted || saved) {
                 await recordClaimedWriteBoundary(traceID)
                 recorded = true
             }
@@ -411,9 +437,9 @@ extension PluginsDispatcher {
                 } else if let analyzing, let sample {
                     // Pin all prior source identities independently of the
                     // parameter comparison, including otherwise silent peers.
-                    _ = try AlchemySampleExpectation(initial).adding(analyzing, observed: AlchemySampleExpectation(after))
+                    _ = try AlchemySampleExpectation(importBase).adding(analyzing, observed: AlchemySampleExpectation(after))
                     guard after.sampleDigest != nil,
-                          observation.verifiesAdditiveImport(from: before, source: analyzing, sample: sample,
+                          observation.verifiesAdditiveImport(from: importBase.patch, source: analyzing, sample: sample,
                                                             project: projectURL, spectral: args["mode"] == "spectral",
                                                             combined: combinedRecall != nil || args["mode"] == "additive_spectral")
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
@@ -514,6 +540,8 @@ extension PluginsDispatcher {
                                                spectralIdentities: observedIdentities)
             }
             var result = observation.report()
+            let switched = before.snapshot == observation.snapshot ? nil : analysisLayer
+            result.merge(observation.layeredRenderEvidence(afterEnabling: switched)) { _, current in current }
             if !observedIdentities.isEmpty {
                 result["spectral_analysis_by_source"] = observedIdentities.mapValues(\.report)
                 if observedIdentities.count == 1, let identity = observedIdentities.values.first {
