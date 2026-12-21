@@ -305,6 +305,10 @@ To repeat the comparison, export Brawler, Power Drone and Water Jug Smack Bass f
 
 **Sample mapping.** Conductor also compares each source’s groups and zones in order, including empty slots. It checks key and velocity ranges, fades, loops, tuning, pan, level and sample boundaries. Older installed files can omit both sample boundaries. The native export must contain them, with zeroes for those older files. Across three native exports, changing 26 group and zone settings one at a time produced 78 mismatches with identical sample paths.
 
+**Group start rules.** The factory comparison now checks the start rule for each group and the playback order for round robin groups. All 458 installed and bundled maps parsed on the Mac mini. Across the 456 installed files, 1,604 groups started unconditionally and 486 had a round robin position. The native Dimension Vortex export matched. Changing any one of its ten positions or swapping the first two failed the control comparison before the full fingerprint check.
+
+For the library and substitution checks, set `CONDUCTOR_ALCHEMY_VORTEX` to the native Dimension Vortex export and run `swift test --filter AlchemyFactoryMapTests`. The map comparison does not establish audible recall for every preset or enable edits to conditional start rules.
+
 **Warp and slice markers.** The 456 indexed files contain 9,962 zones. Of these, 1,199 have more than five markers. In six independent native exports, Logic moved the installed marker list to the slice table and selected four positions for the warp table. They mark the start, loop start, loop end and end. Aquaponics used indices 0, 2, 6 and 8. At The Ruins used 0, 26, 38 and 75.
 
 Conductor checks the marker counts, order, offsets, non-loop times and the link between the two tables. The two bundled settings already contain both tables.
@@ -727,10 +731,11 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,501 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 36 varied by occurrence and 195 had no direct binding. **133 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and the conditions that start a group. A missing direct binding does not establish that Logic offers an editable control for that key.
+Of 636 distinct section and key pairs, 405 had a direct parameter for every occurrence, 36 varied by occurrence and 195 had no direct binding. **130 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include sample boundaries and performance controls. A missing direct binding does not establish that Logic offers an editable control for that key.
 
-The other 62 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 35 have specific roles.
+The other 65 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 38 have specific roles.
 
+- Three group fields describe the count, type and logic of the start rules. Conductor compares them during factory verification and preserves conditional groups during sample edits.
 - Six browser fields record tags, search and column selections. Edits preserve all six. The sound comparison ignores the five search and column fields. For `Attribs`, it recognizes specific tag changes observed on reopen and keeps other tag differences significant.
 - Two layout flags distinguish effect formats. Conductor binds the two spectral slots only with a single `LegacySpectralFX = 0` and reports modern additive slots only with a single `NewAdditiveEffects = 1`. Neither flag is an effect selector.
 - Seven keys identify the filter version. Five select the main and source filter type lists for Fat. Two distinguish the delay filters in the factory comparison. Conductor preserves all seven.

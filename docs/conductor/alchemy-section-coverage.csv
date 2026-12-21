@@ -604,9 +604,9 @@ source,SVASync,32,0,Direct
 source,SVAUnis,32,0,Direct
 source,SVAVol,32,0,Direct
 source,SWait,32,0,Direct
-source,StLgcOp,0,32,Review
-source,StNum,0,32,Review
-source,StType,0,32,Review
+source,StLgcOp,0,32,Group start rule
+source,StNum,0,32,Group start rule
+source,StType,0,32,Group start rule
 source,ZnNum,0,32,Structure
 tagging,Category,0,4,Metadata
 tagging,Name,0,4,Metadata

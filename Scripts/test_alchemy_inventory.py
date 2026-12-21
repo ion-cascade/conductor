@@ -92,7 +92,7 @@ class AlchemyInventory(unittest.TestCase):
             else:
                 self.assertIn(kind, {'Metadata', 'Structure', 'File reference', 'Review', 'Empty slot',
                                      'Step count', 'Curve header', 'Filter version', 'Voice limit dependency',
-                                     'Browser metadata', 'Effect layout'})
+                                     'Browser metadata', 'Effect layout', 'Group start rule'})
                 if kind == 'Empty slot':
                     self.assertEqual(row['Section'], 'effects')
                     self.assertRegex(row['Native key'], r'^Slt([5-9]|1[0-6])On$')
@@ -103,6 +103,7 @@ class AlchemyInventory(unittest.TestCase):
         for kind, expected in [
             ('Filter version', {'F1Ver', 'F2Ver', 'SF1Ver', 'SF2Ver', 'SF3Ver', 'DelF1Ver', 'DelF2Ver'}),
             ('Browser metadata', {'Attribs', 'Browse1', 'Browse2', 'SrchAttr', 'SrchCols', 'SrchText'}),
+            ('Group start rule', {'StNum', 'StType', 'StLgcOp'}),
             ('Effect layout', {'LegacySpectralFX', 'NewAdditiveEffects'}),
             ('Step count', {'arpNumSteps', 'SeqNStep'}),
             ('Curve header', {'MsegEnv', 'MmpMap'}),
