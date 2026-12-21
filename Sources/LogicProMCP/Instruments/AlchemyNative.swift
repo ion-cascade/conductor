@@ -16,28 +16,29 @@ final class AlchemyNative {
     }
     let slot: AlchemySlot
     let runtime: AXLogicProElements.Runtime
-    let pid: pid_t
+    private let identity: LogicHostIdentity
+    var pid: pid_t { identity.pid }
     let app: AXUIElement
     private(set) var editor: AXUIElement
     let openedEditor: Bool
     let peers: [AlchemyPeer]
 
-    private init(slot: AlchemySlot, pid: pid_t, app: AXUIElement,
+    private init(slot: AlchemySlot, identity: LogicHostIdentity, app: AXUIElement,
                  editor: AXUIElement, opened: Bool, peers: [AlchemyPeer]) {
         self.peers = peers
         self.slot = slot
         runtime = slot.physical.runtime
-        self.pid = pid
+        self.identity = identity
         self.app = app
         self.editor = editor
         openedEditor = opened
     }
 
-    static func acquire(slot: AlchemySlot, openEditor: Bool = false) async throws -> AlchemyNative {
+    static func acquire(slot: AlchemySlot, identity: LogicHostIdentity, openEditor: Bool = false) async throws -> AlchemyNative {
         let runtime = slot.physical.runtime
         guard slot.name != "Alchemy" else { throw Failure.unavailable("instrument_name_ambiguous") }
         guard AXIsProcessTrusted() else { throw Failure.unavailable("instrument_accessibility") }
-        guard let pid = runtime.logicProPID(), let identity = LogicHostIdentity.read(pid), let host = runtime.observeHost(pid),
+        guard let pid = runtime.logicProPID(), identity.matches(pid), let host = runtime.observeHost(pid),
               host.logicVersion == "13.0.1", host.logicBuild == "7801.111.1"
         else { throw Failure.unavailable("instrument_host") }
         guard ProjectScore.foreground(pid, runtime: runtime) else { throw Failure.unavailable("instrument_foreground") }
@@ -70,7 +71,7 @@ final class AlchemyNative {
         var pressedOpen = false
         do {
             if opened {
-                guard slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
+                guard identity.matches(runtime.logicProPID()), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
                       OperationTraceContext.claimDeadlineEffect("alchemy_open_editor", rejectTaskCancellationWithoutContext: true) else {
                     throw Failure.unavailable("open_editor_authority")
                 }
@@ -79,7 +80,7 @@ final class AlchemyNative {
                 var declinedPreference = false
                 for _ in 0..<30 {
                     try Task.checkCancellation()
-                    guard slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
+                    guard identity.matches(runtime.logicProPID()), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
                           let current: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax) else {
                         throw Failure.unavailable("editor_acquisition_changed")
                     }
@@ -124,7 +125,7 @@ final class AlchemyNative {
             guard views.count == 1, let view = AXHelpers.getTitle(views[0], runtime: runtime.ax), !view.isEmpty else {
                 throw Failure.unavailable("editor_view_unknown")
             }
-            let source = AlchemyNative(slot: slot, pid: pid, app: app, editor: editor, opened: opened, peers: peers)
+            let source = AlchemyNative(slot: slot, identity: identity, app: app, editor: editor, opened: opened, peers: peers)
             if let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: runtime.ax),
                !CFEqual(focused, editor), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
                OperationTraceContext.claimDeadlineEffect("alchemy_focus_editor", rejectTaskCancellationWithoutContext: true) {
@@ -147,7 +148,7 @@ final class AlchemyNative {
                 if let current: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax) {
                     let owned = current.filter(candidate)
                     if owned.count == 1, let editor = owned.first {
-                        let cleanup = AlchemyNative(slot: slot, pid: pid, app: app,
+                        let cleanup = AlchemyNative(slot: slot, identity: identity, app: app,
                             editor: editor, opened: true, peers: peers)
                         restored = await cleanup.close()
                     }
@@ -159,14 +160,14 @@ final class AlchemyNative {
     }
 
     func holdsTarget(panel: Bool = false) -> Bool {
-        guard !Task.isCancelled, runtime.logicProPID() == pid, slot.isCurrent() else { return false }
+        guard !Task.isCancelled, identity.matches(runtime.logicProPID()), slot.isCurrent() else { return false }
         return holdsEditor(panel: panel)
     }
 
     /// Only for passive reads between full slot checks. No UI effect may
     /// rely on the editor and document alone, including a scroll reveal.
     func canInspectVisiblePage() -> Bool {
-        guard !Task.isCancelled, runtime.logicProPID() == pid,
+        guard !Task.isCancelled, identity.matches(runtime.logicProPID()),
               slot.physical.currentWindowAndDocumentMatch() else { return false }
         return holdsEditor(panel: false)
     }
@@ -352,6 +353,7 @@ final class AlchemyNative {
         closeUnconfirmed = true
         _ = AXHelpers.performAction(buttons[0], kAXPressAction, runtime: runtime.ax)
         for _ in 0..<20 {
+            guard identity.matches(runtime.logicProPID()) else { return false }
             if let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax),
                let remaining = try? AlchemyPeer.withoutPeers(peers, in: windows, target: slot.name, ax: runtime.ax),
                remaining.filter({ AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }).count == 1,

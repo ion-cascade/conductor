@@ -475,6 +475,14 @@ python3 Scripts/check-alchemy-voices.py oldest source.wav source-recovered.wav
 
 The saved fixture reopened unmodified after relaunch. The first QA relay reported an unobserved project. After a relay restart, both tracks were identified. Without repeating the edit, all 33 MIDI notes, 792 parameters, routing and the patch fingerprint matched. The recovered bounce reproduced the original 32 pitches in both channels. Recovery leaves the initial failure open.
 
+### Detecting a host exit
+
+**Process lifetime.** On the Mac mini, a disposable child exited while its process ID was still present. The previous detector reported it as running. The updated detector recognized the exit before the parent collected the child. Both builds recognized the live Logic process. This test isolated a recovery defect without crashing Logic. The cause of the Alchemy abort remains open.
+
+Conductor checks the process ID and start time before acting on the editor. If Logic exits during cleanup, the result reports `logic_host_exited` and `ui_restored: false`. An attempted write remains unverified. Reopen the saved project and read fresh project, track and instrument state before deciding whether to edit again.
+
+To repeat the process check on macOS, run `swift test --filter AlchemyHostTests`. The child exits when its input closes. The test collects it before returning.
+
 ### Window access after reconnecting
 
 We reproduced the missing project on the third start of a detached test bridge with the same saved window still open. The startup trust check passed. Six consecutive reads of `AXWindows` across two client connections returned macOS error −25211. The [reconnect guide](remote-bridge.md#check-or-reconnect) explains the new `accessibility_disabled` reason. A missing window or a transient read failure alone does not produce that reason.

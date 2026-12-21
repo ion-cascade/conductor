@@ -7,8 +7,49 @@ struct AlchemyHostTests {
     @Test func processBirthIsStable() throws {
         let host = try #require(LogicHostIdentity.read(getpid()))
         #expect(!host.exited)
+        #expect(host.matches(getpid()))
+        #expect(!host.matches(nil))
+        #expect(!host.matches(0))
+        #expect(!LogicHostIdentity(pid: host.pid, seconds: host.seconds + 1, microseconds: host.microseconds).matches(host.pid))
         #expect(LogicHostIdentity.read(0) == nil)
         #expect(LogicHostIdentity(pid: host.pid, seconds: host.seconds + 1, microseconds: host.microseconds).exited)
+    }
+
+    @Test func exitedChildIsRetiredBeforeCollection() throws {
+        // Keep a child alive until its identity has been captured. Closing
+        // stdin then lets it exit normally without touching the user's DAW.
+        var fds: [Int32] = [-1, -1]
+        try #require(pipe(&fds) == 0)
+        defer {
+            close(fds[0])
+            if fds[1] >= 0 { close(fds[1]) }
+        }
+        var actions: posix_spawn_file_actions_t?
+        try #require(posix_spawn_file_actions_init(&actions) == 0)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        try #require(posix_spawn_file_actions_adddup2(&actions, fds[0], STDIN_FILENO) == 0)
+        try #require(posix_spawn_file_actions_addclose(&actions, fds[1]) == 0)
+        var pid: pid_t = 0
+        let result = "/bin/cat".withCString { path in
+            var args = [UnsafeMutablePointer(mutating: path), nil]
+            return posix_spawn(&pid, path, &actions, nil, &args, environ)
+        }
+        try #require(result == 0)
+        defer {
+            if fds[1] >= 0 { close(fds[1]); fds[1] = -1 }
+            var status: Int32 = 0
+            while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
+        }
+        let host = try #require(LogicHostIdentity.read(pid))
+        #expect(!host.exited)
+        close(fds[1])
+        fds[1] = -1
+        var event = siginfo_t()
+        try #require(waitid(P_PID, id_t(pid), &event, WEXITED | WNOWAIT) == 0)
+        #expect(kill(pid, 0) == 0)
+        #expect(LogicHostIdentity.read(pid) == nil)
+        #expect(host.exited)
+        #expect(!host.matches(pid))
     }
 
     @Test func samePIDNewLifetimeRetiresOnce() async {

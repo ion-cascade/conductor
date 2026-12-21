@@ -247,10 +247,11 @@ extension PluginsDispatcher {
                 remaining -= selected.data.count
                 mapped.append(selected)
             }
-            let native = try await AlchemyNative.acquire(slot: slot, openEditor: request.open)
+            let native = try await AlchemyNative.acquire(slot: slot, identity: host, openEditor: request.open)
             source = native
             let originalLayout = native.editorLayout()
             let initial = try await native.readback()
+            guard host.matches(physical.runtime.logicProPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
             let before = initial.patch
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
                 issuedIdentities != initial.spectralIdentities || issuedAdditive != initial.additiveExports) {
@@ -604,7 +605,7 @@ extension PluginsDispatcher {
             if request.close {
                 guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }
             }
-            guard !host.exited else { throw AlchemyNative.Failure.unavailable("logic_host_exited") }
+            guard host.matches(physical.runtime.logicProPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
             let id = "alc_" + UUID().uuidString.lowercased()
             if !request.close {
                 AlchemySession.current = .init(project: project, track: track, host: host, instrument: id, slot: slot.group,
@@ -647,6 +648,12 @@ extension PluginsDispatcher {
             }
             var restored = (error as? AlchemyNative.AcquisitionFailure)?.uiRestored ?? source?.panelRestored ?? true
             if let source, source.openedEditor, restored { restored = await source.close() }
+            // Closing can suspend while Logic exits. A successful close of
+            // the old window cannot establish restoration in a new host.
+            if host.exited {
+                AlchemySession.current = nil
+                return alchemyHostExit(operation: operation, attempted: attempted)
+            }
             let reason: String
             if case AlchemyNative.Failure.unavailable(let key) = error { reason = key }
             else if let failure = error as? AlchemySampleReadback.Failure { reason = failure.rawValue }
