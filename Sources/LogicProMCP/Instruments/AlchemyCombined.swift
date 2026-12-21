@@ -126,7 +126,18 @@ extension AlchemyNative {
         }
 
         func table() throws -> (AXUIElement, AXUIElement) {
-            guard native.holdsTarget(), try native.viewTitle() == "Controls" else {
+            guard native.holdsTarget() else { throw Failure.unavailable("combined_view") }
+            return try editorTable()
+        }
+
+        func inspectVisibleTable(_ retained: AXUIElement) throws {
+            guard native.canInspectVisiblePage(), CFEqual(try editorTable().0, retained) else {
+                throw Failure.unavailable("controls_table_changed")
+            }
+        }
+
+        private func editorTable() throws -> (AXUIElement, AXUIElement) {
+            guard try native.viewTitle() == "Controls" else {
                 throw Failure.unavailable("combined_view")
             }
             let areas = try native.children(native.editor).filter { AXHelpers.getRole($0, runtime: ax) == kAXScrollAreaRole }
@@ -150,16 +161,29 @@ extension AlchemyNative {
             return last
         }
 
-        func control(_ name: String, role: String = kAXPopUpButtonRole) async throws -> AXUIElement {
+        static func importRows(mode: [Int], formant: [Int]) throws -> (mode: Int, formant: Int) {
+            guard mode.count == 1, formant.count == 1, mode[0] != formant[0] else {
+                throw Failure.unavailable("combined_control")
+            }
+            return (mode[0], formant[0])
+        }
+
+        func control(_ name: String, role: String = kAXPopUpButtonRole,
+                     requireFormant: Bool = false) async throws -> AXUIElement {
             let (table, _) = try table()
             guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
                   (1...2048).contains(rows.count) else { throw Failure.unavailable("combined_rows") }
             // Initialized patches expose source switches and VA sliders before the import
             // menus. Always resolve a unique live label and role before use.
             var hits = [Int]()
+            var formants = [Int]()
+            let formantLabel = "Import Mode Formant:"
             let candidates = AlchemyNative.analysisRows(rows.indices, label: name)
             try await visitVisible(table, rows, candidates) { index, row in
                 if try self.match(row, name: name, role: role) != nil { hits.append(index) }
+                if requireFormant, try self.match(row, name: formantLabel, role: kAXCheckBoxRole) != nil {
+                    formants.append(index)
+                }
             }
             guard hits.count == 1, let index = hits.first else { throw Failure.unavailable("combined_control") }
             // Center the row using the actual viewport. A fixed offset
@@ -168,13 +192,24 @@ extension AlchemyNative {
                   !shown.isEmpty, shown.count <= rows.count else { throw Failure.unavailable("combined_viewport") }
             let span = Double(max(1, rows.count - shown.count))
             let center = (Double(index) - Double(shown.count - 1) / 2) / span
-            try await position(min(1, max(0, center)))
-            guard native.holdsTarget(), let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
+            try await position(min(1, max(0, center)), revealing: rows[index])
+            guard CFEqual(try self.table().0, table),
+                  let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   visible.contains(where: { CFEqual($0, rows[index]) }),
                   let node = try match(rows[index], name: name, role: role),
                   let current = try match(rows[index], name: name, role: role), CFEqual(current, node),
                   (AXHelpers.getAttribute(node, kAXEnabledAttribute, runtime: ax) as Bool?) == true
             else { throw Failure.unavailable("combined_visibility") }
+            if requireFormant {
+                // Both controls live in the same import section. Never retain
+                // their cell children across a scroll or a change of view.
+                let pair = try Self.importRows(mode: hits, formant: formants)
+                guard visible.contains(where: { CFEqual($0, rows[pair.formant]) }),
+                      let check = try match(rows[pair.formant], name: formantLabel, role: kAXCheckBoxRole),
+                      (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
+                      case .success(.some(true)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
+                else { throw Failure.unavailable("combined_requires_formant") }
+            }
             return node
         }
 
@@ -234,10 +269,7 @@ extension AlchemyNative {
 
         func prepare(_ requested: AnalysisMode) async throws {
             try rememberScroll()
-            let formant = try await control("Import Mode Formant:", role: kAXCheckBoxRole)
-            guard case .success(.some(true)) = AXValueExtractors.extractButtonStateResult(formant, runtime: ax)
-            else { throw Failure.unavailable("combined_requires_formant") }
-            let mode = try await control("Import Mode:")
+            let mode = try await control("Import Mode:", requireFormant: true)
             guard let prior: String = AXHelpers.getAttribute(mode, kAXValueAttribute, runtime: ax),
                   ["Additive", "Spectral", "Granular", "Sampler", "Add+Spec"].contains(prior)
             else { throw Failure.unavailable("combined_mode") }

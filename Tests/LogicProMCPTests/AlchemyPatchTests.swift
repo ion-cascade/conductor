@@ -78,6 +78,23 @@ struct AlchemyPatchTests {
         #expect(AlchemyNative.analysisSourceRows(0..<110) == 0..<110)
     }
 
+    @MainActor @Test func unacknowledgedScrollRequiresIndependentPositionAndValue() {
+        let area = CGRect(x: 100, y: 200, width: 420, height: 720)
+        let table = CGRect(x: 99, y: 199, width: 450, height: 20720)
+        let reached = table.offsetBy(dx: 0, dy: -10000)
+        func matches(_ frame: CGRect, _ value: Double) -> Bool {
+            AlchemyNative.CombinedControls.observedReveal(view: area, original: table, current: frame,
+                                                         requested: 0.5, observed: value)
+        }
+        #expect(matches(reached, 0.5))
+        #expect(!matches(table, 0.5))
+        #expect(!matches(reached, 0.51))
+        #expect(!matches(reached, .nan))
+        #expect(!matches(reached.offsetBy(dx: 1, dy: 0), 0.5))
+        #expect(!matches(reached.offsetBy(dx: 0, dy: 5), 0.5))
+        #expect(!matches(reached.insetBy(dx: 0, dy: 1), 0.5))
+    }
+
     @MainActor @Test func controlsScrollPagesIncludeTheNextUnreadRow() {
         for total in [1, 42, 320, 846, 1055, 2048] {
             for page in [1, 4, 18, 42] where page <= total {
@@ -86,6 +103,17 @@ struct AlchemyPatchTests {
                     let first = Int((position * Double(total - page)).rounded())
                     #expect((first..<(first + page)).contains(next))
                 }
+            }
+        }
+    }
+
+    @MainActor @Test func importModeAndFormantRequireSeparateUniqueRows() throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        let observed = try Controls.importRows(mode: [301], formant: [302])
+        #expect(observed.mode == 301 && observed.formant == 302)
+        for (mode, formant) in [([1], [1]), ([], [2]), ([1], []), ([1, 2], [3]), ([1], [2, 3])] {
+            #expect(throws: AlchemyNative.Failure.self) {
+                try Controls.importRows(mode: mode, formant: formant)
             }
         }
     }

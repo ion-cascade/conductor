@@ -16,8 +16,24 @@ extension AlchemyNative.CombinedControls {
         return CGRect(x: view.midX, y: y, width: 1, height: view.height)
     }
 
-    func position(_ value: Double) async throws {
-        let (retained, bar) = try table()
+    /// AXMakeScreenRectVisible can report failure after AppKit has moved
+    /// the requested strip into place. Require independent geometric and
+    /// scroll value agreement, allowing only screen-pixel rounding.
+    static func observedReveal(view: CGRect, original: CGRect, current: CGRect,
+                               requested: Double, observed: Double) -> Bool {
+        guard (0...1).contains(observed), current.size == original.size,
+              current.minX == original.minX,
+              let strip = revealStrip(view: view, table: current, fraction: requested) else { return false }
+        let span = current.height - view.height
+        return abs(strip.minY - view.minY) <= 2 && abs(observed - requested) * span <= 2
+    }
+
+    func position(_ value: Double, revealing row: AXUIElement? = nil) async throws {
+        try await position(value, revealing: row, using: table())
+    }
+
+    private func position(_ value: Double, revealing row: AXUIElement?, using context: (AXUIElement, AXUIElement)) async throws {
+        let (retained, bar) = context
         let key = "AXMakeScreenRectVisible"
         func frame(_ node: AXUIElement) -> CGRect? {
             guard let point = AXHelpers.getPosition(node, runtime: ax),
@@ -33,12 +49,38 @@ extension AlchemyNative.CombinedControls {
               AXHelpers.isAttributeSettable(area, key, runtime: ax) == true,
               let view = frame(area), let content = frame(retained),
               var strip = Self.revealStrip(view: view, table: content, fraction: value),
-              let request = AXValueCreate(.cgRect, &strip),
-              CFEqual(try table().0, retained), frame(area) == view, frame(retained) == content,
-              OperationTraceContext.claimDeadlineEffect("alchemy_controls_reveal", rejectTaskCancellationWithoutContext: true),
-              AXHelpers.setAttribute(area, key, request, runtime: ax)
-        else { throw AlchemyNative.Failure.unavailable("combined_reveal") }
+              let request = AXValueCreate(.cgRect, &strip)
+        else { throw AlchemyNative.Failure.unavailable("combined_reveal_geometry") }
+        guard try matchesContext(context), frame(area) == view, frame(retained) == content,
+              OperationTraceContext.claimDeadlineEffect("alchemy_controls_reveal", rejectTaskCancellationWithoutContext: true)
+        else { throw AlchemyNative.Failure.unavailable("combined_reveal_scope") }
+        let acknowledged = AXHelpers.setAttribute(area, key, request, runtime: ax)
         try await Task.sleep(for: .milliseconds(160))
+        if !acknowledged {
+            // AppKit can clamp a page to row boundaries. A unique live
+            // row proves a reveal directly. Restoration has no target
+            // row and requires the original scroll value and geometry.
+            // Allow the view to settle without submitting a second scroll.
+            for attempt in 0..<3 {
+                if attempt > 0 { try await Task.sleep(for: .milliseconds(240)) }
+                guard try matchesContext(context), frame(area) == view, let moved = frame(retained),
+                      moved.size == content.size, moved.minX == content.minX else {
+                    throw AlchemyNative.Failure.unavailable("combined_reveal_scope")
+                }
+                if let row {
+                    if let page: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
+                       page.filter({ CFEqual($0, row) }).count == 1 { return }
+                } else if let observed: Double = AXHelpers.getAttribute(bar, kAXValueAttribute, runtime: ax),
+                          Self.observedReveal(view: view, original: content, current: moved,
+                                              requested: value, observed: observed) { return }
+            }
+            throw AlchemyNative.Failure.unavailable(row == nil ? "combined_restore_unconfirmed" : "combined_row_unconfirmed")
+        }
+    }
+
+    private func matchesContext(_ expected: (AXUIElement, AXUIElement)) throws -> Bool {
+        let current = try table()
+        return CFEqual(current.0, expected.0) && CFEqual(current.1, expected.1)
     }
 
     /// Requesting AXChildren of an offscreen cell can force AppKit to
@@ -56,16 +98,18 @@ extension AlchemyNative.CombinedControls {
             }
             return page
         }
+        let context = try table()
+        guard CFEqual(context.0, retained) else { throw AlchemyNative.Failure.unavailable("controls_table_changed") }
         var next = range.lowerBound
         var count = try visible().count
         while next < range.upperBound {
             try Task.checkCancellation()
             let position = Self.scrollPosition(next: next, count: count, total: rows.count)
-            try await self.position(position)
-            // table() checks target, transport and view on every reacquisition.
-            guard CFEqual(try table().0, retained) else {
-                throw AlchemyNative.Failure.unavailable("controls_table_changed")
-            }
+            // position verifies the full slot and both retained identities
+            // before each reveal. Only read labels and values until the next
+            // slot check. A changed target invalidates the entire census.
+            try await self.position(position, revealing: rows[next], using: context)
+            try inspectVisibleTable(retained)
             let page = try visible()
             count = page.count
             guard let offset = page.firstIndex(where: { CFEqual($0, rows[next]) }) else {

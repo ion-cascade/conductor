@@ -158,8 +158,20 @@ final class AlchemyNative {
     }
 
     func holdsTarget(panel: Bool = false) -> Bool {
+        guard !Task.isCancelled, runtime.logicProPID() == pid, slot.isCurrent() else { return false }
+        return holdsEditor(panel: panel)
+    }
+
+    /// Only for passive reads between full slot checks. No UI effect may
+    /// rely on the editor and document alone, including a scroll reveal.
+    func canInspectVisiblePage() -> Bool {
         guard !Task.isCancelled, runtime.logicProPID() == pid,
-              slot.isCurrent(), (AXHelpers.getAttribute(app, kAXFrontmostAttribute, runtime: runtime.ax) as Bool?) == true,
+              slot.physical.currentWindowAndDocumentMatch() else { return false }
+        return holdsEditor(panel: false)
+    }
+
+    private func holdsEditor(panel: Bool) -> Bool {
+        guard (AXHelpers.getAttribute(app, kAXFrontmostAttribute, runtime: runtime.ax) as Bool?) == true,
               panel || ProjectScore.foreground(pid, runtime: runtime),
               let activity = try? AXLogicProElements.observedTransportActivity(in: slot.physical.window, runtime: runtime, checking: {}),
               !activity.isPlaying, !activity.isRecording,

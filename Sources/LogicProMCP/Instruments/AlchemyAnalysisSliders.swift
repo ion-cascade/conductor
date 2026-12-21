@@ -106,7 +106,7 @@ extension AlchemyNative.CombinedControls {
                   !page.isEmpty else { throw AlchemyNative.Failure.unavailable("analysis_viewport") }
             let span = Double(max(1, rows.count - page.count))
             if !page.dropFirst().dropLast().contains(where: { CFEqual($0, rows[index]) }) {
-                try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)))
+                try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)), revealing: rows[index])
             }
             guard CFEqual(try table().0, retained),
                   let visible: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
