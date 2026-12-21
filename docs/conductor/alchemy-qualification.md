@@ -73,7 +73,11 @@ At each zoom, the MCP read 22 visible rows of 719 in Controls and returned to th
 
 **Edits at both extremes.** At 200% we switched D off. Only its enable flag changed and RMS dropped by 0.665 dB. At 50% we switched D on again. Both edits preserved the starting frame, zoom, routes and analysis identities. The restored snapshot and PCM matched the original four-source state.
 
-**Export interruption remains open.** After reopening and reconnecting, all 791 parameters and source digests matched. The next bounce stopped at Go to Folder with `project_custody_lost`. The export reported no write and no bounce. The output directory was empty, but the sheet and save panel remained open. We closed the two owned panels, independently verified the project, track and MIDI notes, then exported to a new empty folder. That bounce matched the pre-mute PCM byte for byte. The original interruption and incomplete panel cleanup still need investigation.
+**Interrupted export.** After reopening and reconnecting, all 791 parameters and source digests matched. The next bounce stopped at Go to Folder with `project_custody_lost`. The export reported no write and no bounce. The output directory was empty, but the sheet and save panel remained open. We closed the two owned panels, independently verified the project, track and MIDI notes, then exported to a new empty folder. That bounce matched the pre-mute PCM byte for byte. The cause of the original custody failure remains unknown.
+
+**Cleanup after a failed project check.** The candidate records the first Go to Folder sheet attached to its empty Save panel before checking project ownership again. A failed check stops the export. Cleanup requires fresh proof of the same project, panel, sheet and keyboard focus. In a separate Mac build we injected one failed check as soon as the sheet appeared. Logic returned to Tracks with both dialogs closed, no bounce and an empty destination. Tests with persistent loss of custody, a replacement sheet or changed focus sent neither Escape nor Cancel. A sheet that cannot be identified remains untouched.
+
+With the injection removed, we reopened the project and reconnected, verified the lead MIDI notes and ran a separate bounce. The eight-second PCM matched the pre-mute recording exactly (SHA-256 `66ba183a8962913dd039c6067a99fcde2351e6135c7cae676e92f7f0c75bbf99`).
 
 These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence.
 

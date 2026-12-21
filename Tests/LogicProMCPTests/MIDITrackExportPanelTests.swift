@@ -161,7 +161,10 @@ private struct MIDIExportPanelFixture {
         })
         keyboard = .init(post: { key, _ in
             let extras = fault == "unreadable_identifier" ? [b.element(18)] : []
-            if key == 5 { b.setChildren(panel, [name, save, cancel, browser, go] + extras) }
+            if key == 5 {
+                b.setChildren(panel, [name, save, cancel, browser, go] + extras)
+                b.setAttribute(app, "goPosted", true)
+            }
             if key == 53 {
                 b.setAttribute(app, "escapes", (b.attributeValue(app, "escapes") as? Int ?? 0) + 1)
                 let footer = b.element(32)
@@ -191,9 +194,9 @@ private struct MIDIExportPanelFixture {
         })
     }
 
-    func driver() -> MIDITrackExportPanel {
+    func driver(permittingAction: @escaping @MainActor () -> Bool = { true }) -> MIDITrackExportPanel {
         .init(window: window, document: "file:///fixture.logicx/", runtime: runtime,
-              keyboard: keyboard, permittingAction: { true }, sleep: { _ in })
+              keyboard: keyboard, permittingAction: permittingAction, sleep: { _ in })
     }
 
     var savePresses: Int { builder.attributeValue(builder.element(10), "presses") as? Int ?? 0 }
@@ -334,4 +337,40 @@ func midiExportMenuPathDoesNotReadUnrelatedLazyBranches(fault: String) async thr
     #expect(f.savePresses == 1 && f.cancelPresses == 0)
     #expect(f.builder.attributeValue(f.app, "stale_column_reads") == nil)
     #expect(f.builder.attributeValue(f.app, "returns") as? Int == 1)
+}
+
+@MainActor @Test(arguments: ["transient", "persistent", "replacement", "focus_changed"])
+func midiExportPanelChecksCustodyBeforeCleaningUpGoToFolder(fault: String) async throws {
+    let temporary = try ExportTemporaryFiles.temporaryExportFile()
+    defer { ExportTemporaryFiles.cleanupTemporaryExportFile(temporary) }
+    let fixture = MIDIExportPanelFixture(destination: temporary.fileURL)
+    let b = fixture.builder
+    var interrupted = false
+    let driver = fixture.driver {
+        if interrupted { return fault != "persistent" }
+        guard b.attributeValue(fixture.app, "goPosted") as? Bool == true else { return true }
+        interrupted = true
+        if fault == "replacement" {
+            let other = b.element(26)
+            b.setRole(other, "AXSheet")
+            b.setAttribute(other, kAXIdentifierAttribute as String, "GoToWindow")
+            b.setChildren(fixture.panel, [b.element(9), b.element(10), b.element(11), b.element(12), other])
+        } else if fault == "focus_changed" {
+            b.setAttribute(fixture.app, kAXFocusedWindowAttribute as String, fixture.window)
+        }
+        return false
+    }
+    do {
+        try await driver.exportAll(to: temporary.fileURL)
+        Issue.record("Export continued after project custody failed")
+    } catch {
+        #expect(error as? MIDITrackExportPanel.Failure == .unavailable("go_to_folder:project_custody_lost"))
+    }
+    #expect(interrupted)
+    #expect(fixture.savePresses == 0)
+    #expect(b.attributeValue(fixture.app, "returns") == nil)
+    let expected = fault == "transient" ? 1 : 0
+    #expect(fixture.cancelPresses == expected)
+    #expect((b.attributeValue(fixture.app, "escapes") as? Int ?? 0) == expected)
+    #expect(!FileManager.default.fileExists(atPath: temporary.fileURL.path))
 }

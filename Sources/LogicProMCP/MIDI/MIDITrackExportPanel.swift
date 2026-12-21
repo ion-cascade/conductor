@@ -157,14 +157,17 @@ final class MIDITrackExportPanel {
         try assertKeyboardFocus(panel, app: app)
         guard keyboard.post(5, [.maskCommand, .maskShift]) else { throw Failure.unavailable("go_to_folder_key_refused") }
         stage = "go_to_folder"
-        let go = try await wait("go_to_folder") {
+        ownedGoToSheet = nil
+        let go = try await wait("go_to_folder", observeBeforeCustodyCheck: true) {
             guard let sheet = try self.attachedSheet(on: panel) else { return nil }
             guard try self.string(kAXIdentifierAttribute as String, of: sheet) == "GoToWindow" else {
                 throw Failure.unavailable("unexpected_sheet")
             }
+            // Capture the first attached sheet on the previously empty panel before
+            // checking custody. Cleanup must still prove focus and this exact identity.
+            self.ownedGoToSheet = sheet
             return sheet
         }
-        ownedGoToSheet = go
         try assertOwned(panel, app: app)
         let path = try required(identifier: "PathTextField", role: kAXTextFieldRole as String, in: go)
         let directory = destination.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
@@ -541,12 +544,16 @@ final class MIDITrackExportPanel {
     }
 
     private func wait(_ stage: String, allowingRetiringElement: Bool = false,
+                      observeBeforeCustodyCheck: Bool = false,
                       _ read: @MainActor () throws -> AXUIElement?) async throws -> AXUIElement {
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         for attempt in 0..<100 {
-            try Task.checkCancellation(); _ = try currentApp()
+            try Task.checkCancellation()
+            if !observeBeforeCustodyCheck { _ = try currentApp() }
             do {
-                if let found = try read() { return found }
+                let found = try read()
+                if observeBeforeCustodyCheck { _ = try currentApp() }
+                if let found { return found }
             } catch let error as AttributeReadError where allowingRetiringElement && error.status == AXError.invalidUIElement.rawValue {
                 // The GoTo sheet can remain in one children snapshot while
                 // AppKit retires it. Reacquire read-only under the same custody;
