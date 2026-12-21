@@ -158,6 +158,32 @@ struct AlchemyPatchTests {
         #expect(AlchemyNative.analysisRows(rows, label: "Formant Synth On B:").contains(207))
     }
 
+    @Test func additiveLevelUsesOnlyTheActiveImportedSource() throws {
+        for (ordinal, source) in Patch.sourceIDs.enumerated() {
+            var rows = example().components(separatedBy: "\r\n")
+            let owner = rows.indices.filter { rows[$0] == "<source>" }[ordinal]
+            let zone = rows.indices.filter { rows[$0] == "<zone>" }[ordinal]
+            let replacements = ["SFile = ": "SFile = /tmp/sample.wav", "SOn = 0": "SOn = 1",
+                                "SAdOn = 0": "SAdOn = 1", "SAdMode = 0": "SAdMode = 1"]
+            for i in owner...zone { rows[i] = replacements[rows[i]] ?? rows[i] }
+            rows[zone + 1] = "ZnFile = /tmp/sample.aaz"
+            let before = try parse(rows.joined(separator: "\r\n"))
+            let id = "source.\(source).additive.level"
+            #expect(Set(before.analysisControls.keys) == [id])
+            var after = before
+            try after.apply(changes: [id: 0.5143])
+            let moves = try before.analysisSliders(to: after, keys: [id])
+            #expect(moves == [.init(label: "Additive Volume \(source.uppercased()):", prior: 4050, target: 5143)])
+            for flag in ["SOn = 1", "SAdOn = 1", "SAdMode = 1", "SGrOn = 0"] {
+                var inactive = rows
+                let index = try #require((owner...zone).first { rows[$0] == flag })
+                inactive[index] = String(flag.dropLast()) + (flag.hasSuffix("1") ? "0" : "1")
+                let excluded = try parse(inactive.joined(separator: "\r\n"))
+                #expect(excluded.analysisControls[id] == nil)
+            }
+        }
+    }
+
     @Test func liveLayerEditsRequireAnIndependentActiveAnalysis() throws {
         let change = ["source.a.enabled": false]
         for (ordinal, source) in Patch.sourceIDs.enumerated() {

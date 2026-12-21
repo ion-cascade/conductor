@@ -15,6 +15,20 @@ extension AlchemyPatch {
         for source in combinedControlSources {
             controls.merge(analysisControls(for: source)) { existing, _ in existing }
         }
+        // A full settings reload can round the terminal coefficients in
+        // an additive analysis. Edit a single active import in place.
+        if let source = analysisSource, samples.count == 1, samplePaths.count == 2 {
+            let base = "source.\(source)."
+            let id = base + "additive.level"
+            if fields[base + "enabled"]?.text == "1",
+               fields[base + "additive.enabled"]?.text == "1",
+               fields[base + "additive.mode"]?.text == "1",
+               fields[base + "spectral.enabled"]?.text == "0",
+               fields[base + "granular.enabled"]?.text == "0",
+               fields[id]?.routes.isEmpty == true {
+                controls[id] = ("Additive Volume " + source.uppercased() + ":", 7943)
+            }
+        }
         return controls
     }
 

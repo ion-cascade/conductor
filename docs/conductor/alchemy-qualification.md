@@ -101,7 +101,15 @@ At 50% zoom, the 579 × 514 editor sat six points from the right and bottom edge
 
 **Oversized editor.** Logic declined a request to move the window to (100, 40). At the existing position, 200% zoom produced a 2304 × 1624 window spanning both displays and extending below them. Conductor read 22 visible rows out of 477 and returned to that exact frame. Setting the level back to 0.7943 preserved the frame and restored all original parameter values and routing. With the same MIDI, the bounce rose by 11.326 dB to −19.898 dBFS RMS at 130 Hz. We restored 100% zoom before closing. After reopening and reconnecting, the second edited snapshot, media digests and bounce PCM matched exactly.
 
-**Repeated edits.** Each level edit reduced the bytes at offsets 9061 and 17560 by one in the 24,856-byte analysis. All other bytes matched. Returning the control to its starting value did not restore the initial analysis. Keep the original patch and media for exact recovery.
+**Earlier reload path.** Each level edit reduced the bytes at offsets 9061 and 17560 by one in the 24,856-byte analysis. All other bytes matched. Returning the control to its starting value did not restore the initial analysis. Keep the original patch and media for exact recovery.
+
+### Additive level without a reload
+
+On the same Mac mini, we reopened the patch from the oversized editor test. This time Conductor used the native **Additive Volume A** slider for the isolated level edit. The 100% editor returned to the original frame. Changing 0.7943 to 0.5143 preserved the entire analysis file, including the two bytes affected by a reload. The other 763 parameter values and routing were unchanged.
+
+After a project reopen and relay restart, all 764 parameters, the snapshot and media digests matched the edited state. Both bounces matched the earlier −31.224 dBFS RMS recording sample for sample.
+
+Reversing the edit to 0.7943 recovered the starting snapshot and −19.898 dBFS RMS audio exactly. The direct edits took 32.1 and 32.4 seconds including native readback. Swift tests covered source selection on A–D. The live slider check covers A with formant analysis off. Other sources, edits to several parameters at once and multi-layer patches need separate evidence.
 
 ### Interrupted audio imports
 
