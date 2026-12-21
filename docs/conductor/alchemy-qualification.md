@@ -166,13 +166,15 @@ Both eight-second solo bounces used the same verified MIDI. RMS levels were −2
 
 The [read-only browser check](../../Scripts/check-alchemy-browser.py) matched all 456 indexed entries to installed files and pinned revisions. It found 17 version 162 files, 31 version 163 files and 408 version 166 files. No title or path was duplicated. Two additional bundled entries sit outside this index. To compare another installation, run `python3 Scripts/check-alchemy-browser.py` from the repository root on the Mac.
 
-**Preset substitution.** The Mac mini audit compared all 458 installed and bundled revisions with independent native exports of Another Time-Lapse, Arp Voyage and Coal Scuttler. Each export matched one preset. All 1,371 other pairings were rejected. For each reference the audit also rejected two altered copies, one with changed master pan and one with the first filter switched off. The source media stayed identical. This checks identification against three references. The table lists the 17 sounds individually opened and tested.
+**What a match proves.** The table below covers 20 presets opened, saved, reopened and rendered in Logic. For 19 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
-To repeat this read-only check, export those three references from Logic into a separate folder as `Another.acp`, `Arp.acp` and `Coal.acp`. Keep any companion media beside the files. Set `CONDUCTOR_ALCHEMY_FIXTURES` to the folder’s absolute path and run `swift test --filter installedAlchemySelectionAndIndependentReadback` from the repository on the Mac. The audit decoded the installed media and took 289 seconds in a debug build. It runs only when the folder is specified.
+For other indexed revisions, Conductor checks the installed file, the sample paths and the decoded media. It compares 130 named fields when present, plus scalar master pan. The 73 added fields include filter switches, effect rack positions, effect types and bypasses, synthesis modes, arpeggiator settings and modulation switches. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
-**What a match proves.** For 16 additional factory revisions, Conductor compares the full sound fingerprint from Logic with the value observed both on load and after reopening. The comparison covers routing, effects and inactive sources. It ignores known browser indexing changes. The four original measured profiles still use their existing snapshot checks.
+**Preset substitution.** The Mac mini compared all 458 revisions with three independent native exports. Another Time-Lapse, Arp Voyage and Coal Scuttler each matched once. All 1,371 other pairings failed. Changing one control at a time produced 30 more refusals without changing the source media. The control comparison alone caught all 30. A separate test changed filter cutoff, which Logic can convert on load. The three sound fingerprints caught those changes.
 
-Other indexed revisions use a narrower check. Conductor verifies the installed file, compares selected controls including master pan when present, and checks the source paths and decoded media. A unique match identifies the preset but cannot rule out every change to its routing or effects. The full snapshot is still required before editing.
+**Beyond Overdrive Lead.** The first load stopped at `factory_readback_mismatch`. Logic 13.0.1 converted filter 2 resonance from 0 to 1. The independent export and reopened patch agreed on 1. Conductor expects that conversion only for this exact v163 revision with filter type 36 and the measured sound fingerprint. Values of 0 and 0.5 failed the corrected check. All 458 control signatures remained distinct after the correction.
+
+**Repeat the checks on a Mac.** Use Logic’s Save A Copy As command to export the three reference presets as `Another.acp`, `Arp.acp` and `Coal.acp` respectively. Keep companion files alongside them. Set `CONDUCTOR_ALCHEMY_FIXTURES` to that folder’s absolute path. Set `CONDUCTOR_ALCHEMY_GUITAR` to the absolute path of a separate Beyond Overdrive Lead export. From the repository run `swift test --filter installedAlchemy`. The export checks run only when their variables are set. The installed-media audit took 300 seconds in a debug build.
 
 <!-- results -->
 | Preset | Reopen check |
@@ -183,15 +185,18 @@ Other indexed revisions use a narrower check. Conductor verifies the installed f
 | **Light Glider** · Arpeggiated, v162 | 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
 | **Percussion Hit Loops** · Arpeggiated, v163 | 709 parameters matched. Mix passed. |
 | **Analog Glide Lead** · Bass, v166 | 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
+| **Brawler** · Bass, v162 | 852 parameters matched. Solo passed at −27.956 and −27.973 dBFS RMS. |
 | **Brass Section** · Brass, v162 | 729 parameters matched. Mix passed. |
 | **Gesture Drums** · Drums, v166 | 699 parameters matched. Mix passed. |
 | **80s Dream Guitar** · Guitars, v166 | 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. |
+| **Beyond Overdrive Lead** · Guitars, v163 | 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. |
 | **Aquatic Mallets** · Keyboard, v166 | 773 parameters matched. Mix passed. |
 | **Balinese Dawn** · Mallets, v166 | 934 parameters matched. Mix passed. |
 | **90s Luscious Pad** · Pad, v166 | 727 parameters matched. Solo passed. |
 | **Andromeda Probe** · Rhythmic, v166 | 783 parameters matched. Solo passed. |
 | **Air and Water** · Soundscapes, v166 | 1230 parameters matched. Solo passed. |
 | **Amphibian** · Synth, v166 | 793 parameters matched. Solo passed. |
+| **Aqua Mallet** · Synth, v166 | 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. |
 | **Ah Breezes** · Vocals, v162 | 1071 parameters matched. Solo passed. |
 | **Calliope Echoes** · Woodwinds, v166 | 763 parameters matched. Solo passed. |
 

@@ -11,6 +11,8 @@ struct AlchemyInstalledPreset {
     private let media: [String: Data]
     private let expectedSound: String?
 
+    private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
+
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
     // Keys are the installed file digests. Keep the source/media checks even
     // when the complete migrated sound is known.
@@ -47,6 +49,12 @@ struct AlchemyInstalledPreset {
             "919bd920cc97ac5145f08334be4162cb65a70885b511e48ba240f7926d0b84f5",
         "f4d15adc664e7d62fbd21dcd862aad415b8387cce79597179b5c54ec75f7f192":
             "cd57344b93586b840a59448e8293cfda1dd263f4750f55792db366d374d2ef1c",
+        "9666f7795e502238bf2f74fbcfffebb1d7b48e1048414f321b245de00f99530e":
+            "485aa086c7cf0b1d3a6ff38aaaa1782bc1f95036be611d76b7e3284ec9080363",
+        overdriveLead:
+            "91a4187ea093e7a0a0b80082dd21940696055d66c439b58ce2874ed94d6ad4f7",
+        "a2356eda8d1c5139d42ff58fdbed4973b41dd7fbbfb5753b353ab37154f54c50":
+            "d307e7cb73d77be80230f5266905fa7dc244ee9ad57389651bebd59d5b4360cc",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -57,8 +65,20 @@ struct AlchemyInstalledPreset {
     SNsVol SNsHp SNsLp SSpVol SGrVol SGrSize SGrDens F1Type F2Type F1Res F2Res F1Drive F2Drive FSerMix
     MorAll MorLinMd MorAllX MorAllY AhdAttck AhdHold AhdDecay AhdSustn AhdRelse LfoRate LfoPhase
     ArpRate ArpMode Amp Volume
+    F1On F2On F1FxMix F2FxMix TuneCrs TuneFine MorLock MorTimeX MorTimeY MorPtchX MorPtchY
+    MorAddX MorAddY MorSpecX MorSpecY MorFiltX MorFiltY S1MorOn S2MorOn S3MorOn S4MorOn
+    SGrMode SAdMode SSpMode SGrRTim SGrRPan SGrTaps SGrSpac SF1On SF2On SF3On SF1Type SF2Type
+    SF3Type SF1Res SF2Res SF3Res SF1Drv SF2Drv SF3Drv AhdSync LfoBiPol LfoSync
+    ArpShuff ArpSustn ArpOct ArpKVel ArpSplit ArpLatch ArpCur ArpSync ArpTrig ArpQuant
+    NumEffects EffectRack EffectSlot EffectType
+    Slt1On Slt2On Slt3On Slt4On Slt5On Slt6On Slt7On Slt8On
+    Slt9On Slt10On Slt11On Slt12On Slt13On Slt14On Slt15On Slt16On
     """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
 
+    // Compare repeated rows in file order. The nth EffectRack, EffectSlot
+    // and EffectType identify one effect, and each slot has five bypasses.
+    // Logic migrates cutoff, LFO attack/delay and some effect values.
+    // Those require an independent migrated fingerprint.
     private static func collect(_ lines: [String]) -> [String: [String]] {
         var result: [String: [String]] = [:]
         for row in lines {
@@ -85,7 +105,16 @@ struct AlchemyInstalledPreset {
         self.preset = preset
         expectedSound = Self.measuredSounds[hash]
         let lines = text.split(whereSeparator: { $0.isNewline }).map(String.init)
-        controls = Self.collect(lines)
+        var expected = Self.collect(lines)
+        // Logic 13.0.1 converts the second filter resonance in this v163
+        // revision of Beyond Overdrive Lead. Require both the observed
+        // conversion and the full migrated sound, never a range or wildcard.
+        if hash == Self.overdriveLead {
+            guard expectedSound != nil, expected["F2Type"] == ["36"],
+                  expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
+            expected["F2Res"] = ["1.0000"]
+        }
+        controls = expected
         guard controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }
         let decoder = AlchemySampleReadback.Decoder()
         let reader = AlchemyFactoryMedia(home: home, decoder: decoder)
@@ -119,11 +148,15 @@ struct AlchemyInstalledPreset {
         media = records
     }
 
-    func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {
-        let patch = observation.patch
+    func matchesControls(in patch: AlchemyPatch) -> Bool {
         var observed = Self.collect(patch.lines)
         if controls["Pan"] == nil { observed.removeValue(forKey: "Pan") }
-        guard observed == controls, patch.samplePaths == paths else { return false }
+        return observed == controls
+    }
+
+    func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {
+        let patch = observation.patch
+        guard patch.samplePaths == paths, matchesControls(in: patch) else { return false }
         if let expectedSound, patch.soundFingerprint != expectedSound { return false }
         return observation.sourceDigests == media.mapValues(AlchemyLibrary.digest)
     }

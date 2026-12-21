@@ -5,10 +5,66 @@ import Testing
 
 @Test func installedAlchemySoundPinsBelongToKnownRevisions() {
     let pins = AlchemyInstalledPreset.measuredSounds
-    #expect(pins.count == 16)
+    #expect(pins.count == 19)
     #expect(Set(pins.keys).isSubset(of: Set(AlchemyInstalledRevisions.byLocation.values)))
     #expect(Set(pins.values).count == pins.count)
     #expect(pins.values.allSatisfy { $0.count == 64 && $0.allSatisfy(\.isHexDigit) })
+}
+
+private let references = ["Arp Voyage": "Arp", "Another Time-Lapse": "Another", "Coal Scuttler": "Coal"]
+
+/// Cutoff is migrated by Logic. The legacy comparison alone cannot
+/// distinguish this edit, but a measured sound must still reject it.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"] != nil))
+func installedAlchemyFingerprintRejectsChangedCutoff() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"])
+    let directory = URL(fileURLWithPath: path, isDirectory: true)
+    let library = AlchemyLibrary()
+    let installed = try library.catalog().filter { $0.origin == "factory" }
+    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: scratch) }
+    for (name, leaf) in references {
+        let entries = installed.filter { $0.name == name }
+        try #require(entries.count == 1)
+        let candidate = try AlchemyInstalledPreset(library.read(entries[0]), home: library.home)
+        let url = directory.appendingPathComponent(leaf + ".acp")
+        var patch = try AlchemyPatch(data: Data(contentsOf: url))
+        let original = try AlchemySampleReadback.observe(patch, exportedAt: url)
+        try #require(candidate.matches(original))
+        let cutoff = try #require(patch.fields["filter.1.cutoff"]?.decoded as? Double)
+        try patch.apply(changes: ["filter.1.cutoff": cutoff < 0.5 ? 0.75 : 0.25])
+        let copy = scratch.appendingPathComponent(leaf + ".acp")
+        try patch.data.write(to: copy, options: .withoutOverwriting)
+        let changed = try AlchemySampleReadback.observe(patch, exportedAt: copy)
+        try #require(candidate.matchesControls(in: changed.patch))
+        try #require(original.sourceDigests == changed.sourceDigests)
+        try #require(original.patch.samplePaths == changed.patch.samplePaths)
+        try #require(!candidate.matches(changed))
+    }
+}
+
+/// An independently exported v163 preset. The raw value must not be
+/// accepted as a second valid result once Logic has migrated it.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_GUITAR"] != nil))
+func installedAlchemyGuitarMigration() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_GUITAR"])
+    let url = URL(fileURLWithPath: path)
+    let library = AlchemyLibrary()
+    let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == "Beyond Overdrive Lead" }
+    try #require(entries.count == 1)
+    let selected = try library.read(entries[0])
+    let candidate = try AlchemyInstalledPreset(selected, home: library.home)
+    try #require(candidate.identity["F2Res"] == ["1.0000"])
+    var patch = try AlchemyPatch(data: Data(contentsOf: url))
+    let native = try AlchemySampleReadback.observe(patch, exportedAt: url)
+    try #require(candidate.matches(native))
+    for value in [0.0, 0.5] {
+        try patch.apply(changes: ["filter.2.resonance": value])
+        try #require(!candidate.matchesControls(in: patch))
+        let altered = try AlchemySampleReadback.observe(patch, exportedAt: nil)
+        try #require(!candidate.matches(altered))
+    }
 }
 
 /// Opt-in host audit. Save each reference through Logic's Save A Copy As in
@@ -19,7 +75,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"])
     let directory = URL(fileURLWithPath: path, isDirectory: true)
     let library = AlchemyLibrary()
-    let refs = ["Arp Voyage": "Arp", "Another Time-Lapse": "Another", "Coal Scuttler": "Coal"]
+    let refs = references
     var exports = [String: AlchemySampleReadback.Observation]()
     for (name, leaf) in refs {
         let url = directory.appendingPathComponent(leaf + ".acp")
@@ -34,6 +90,7 @@ func installedAlchemySelectionAndIndependentReadback() throws {
     var seen = Set<[String: [String]]>()
     var matched = Set<String>()
     var refused = 0
+    var alteredControls = 0
     for entry in installed.sorted(by: { (refs[$0.name] == nil ? 1 : 0) < (refs[$1.name] == nil ? 1 : 0) }) {
         let selected = try library.read(entry)
         let candidate = try AlchemyInstalledPreset(selected, home: library.home)
@@ -42,14 +99,26 @@ func installedAlchemySelectionAndIndependentReadback() throws {
             if candidate.matches(observed) {
                 try #require(name == selected.name)
                 try #require(matched.insert(name).inserted)
-                let url = directory.appendingPathComponent(try #require(refs[name]) + ".acp")
-                let text = try String(contentsOf: url, encoding: .utf8)
-                // Neither mutation changes the preset name, sources or media.
-                // The filter bypass lies outside the legacy identity fields.
-                for (from, to) in [("Pan = 0.5000", "Pan = 0.4000"), ("F1On = 1", "F1On = 0")] {
-                    let altered = text.replacingOccurrences(of: from, with: to)
-                    try #require(altered != text)
-                    let patch = try AlchemyPatch(data: Data(altered.utf8))
+                // Check controls independently of the pinned fingerprints.
+                // Change exactly one complete row so F1On cannot hit SF1On
+                // and only one source or rack is modified per test.
+                let original = observed.patch
+                try #require(candidate.matchesControls(in: original))
+                for key in ["Pan", "F1On", "SF1On", "Slt1On", "SGrMode", "ArpSync",
+                            "MorLock", "AhdSync", "LfoBiPol", "TuneFine"] {
+                    var lines = original.lines
+                    let row = try #require(lines.firstIndex { $0.hasPrefix(key + " = ") })
+                    let value = String(lines[row].dropFirst(key.count + 3))
+                    if key == "Pan" || key == "TuneFine" {
+                        try #require(value == "0.5000")
+                        lines[row] = key + " = 0.4000"
+                    } else {
+                        try #require(value == "1" || value == "0")
+                        lines[row] = key + " = " + (value == "1" ? "0" : "1")
+                    }
+                    let patch = try AlchemyPatch(data: Data(lines.joined(separator: original.newline).utf8))
+                    try #require(!candidate.matchesControls(in: patch))
+                    alteredControls += 1
                     let copy = scratch.appendingPathComponent(UUID().uuidString + ".acp")
                     try patch.data.write(to: copy, options: .withoutOverwriting)
                     let changed = try AlchemySampleReadback.observe(patch, exportedAt: copy)
@@ -62,9 +131,10 @@ func installedAlchemySelectionAndIndependentReadback() throws {
             }
         }
     }
+    #expect(alteredControls == 10 * refs.count)
     #expect(matched == Set(refs.keys))
     #expect(refused == (installed.count - 1) * refs.count)
     print("Alchemy installed revisions", seen.count, "matched native references", matched.count,
-          "rejected substitutions", refused)
+          "rejected substitutions", refused, "altered controls", alteredControls)
 }
 #endif
