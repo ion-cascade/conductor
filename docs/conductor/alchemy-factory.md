@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**241 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**242 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **230** passed both checks in Editor.
+- **231** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **30** kept the saved patch in Editor but failed the audio comparison.
+- **31** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **184** still need individual tests.
+- **182** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -57,8 +57,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Secret Light` · v163 · M2 | Match · Solo |
 | `Shifting Pattern Machine` · v166 · M2 | Match · Solo |
 | `Split Personality` · v166 · M2 | Match · Solo |
-| `Spring Splash` · v166 · M2 | Pending |
-| `Square Bell Patterns` · v166 · M2 | Pending |
+| `Spring Splash` · v166 · M2 | Match · Solo |
+| `Square Bell Patterns` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 | `Staccato Arps` · v163 · M0 | Match · Solo |
 | `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |

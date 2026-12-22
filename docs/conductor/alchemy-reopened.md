@@ -10,6 +10,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Square Bell Patterns** · Arpeggiated, v166 — 1,063 parameters and 32 routes matched. Solos measured −35.427 and −35.323 dBFS RMS. The dominant band moved from 60 to 130 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Spring Splash** · Arpeggiated, v166 — 1,055 parameters and 42 routes matched. Solos measured −28.185 and −28.307 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Split Personality** · Arpeggiated, v166 — 1,067 parameters and 28 routes matched. Solos measured −26.550 and −26.592 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Shifting Pattern Machine** · Arpeggiated, v166 — 1,307 parameters and 33 routes matched. Solos measured −38.595 and −38.439 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Seahorse** · Arpeggiated, v166 — 1,077 parameters and 40 routes matched. Solos measured −36.772 and −36.803 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
