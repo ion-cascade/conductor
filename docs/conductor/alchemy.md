@@ -417,7 +417,9 @@ Send these values in the `changes` object of `edit_alchemy_patch`.
 
 ### Change a rack filter
 
-Load **Swampy Lead** and call `get_alchemy_state`. Its filter sits in rack 1, slot 2. On another patch, copy the prefix from the returned `FilType` parameter. If it’s missing, this patch doesn’t support a type change.
+Load **Swampy Lead** and call `get_alchemy_state`. Its filter sits in rack 1, slot 2. Find the slot in `rack_filter_settings` to read its saved type, version and Fat setting. To change the type, look for the same slot’s `FilType` key in `parameters`. Only keys listed there are editable.
+
+For example, **Girls Choir 02** reports type 16 in rack 1, slot 3. This version 1 filter has no editable `FilType` key. On the Mac mini, Conductor refused the change before writing and the next read returned the same sound.
 
 For a comparison, start with type 4. Send these values in the `changes` object of `edit_alchemy_patch` and play a few notes.
 
