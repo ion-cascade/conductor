@@ -5,26 +5,42 @@ import Testing
 struct AlchemyCrossfadeRecallTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"]
 
-    @Test(.enabled(if: directory != nil), arguments: ["strum138", "acfix138", "morph138"])
-    func controlsViewKeepsTheFactoryLoop(stem: String) throws {
+    @Test(.enabled(if: directory != nil), arguments: [
+        ("Streaming Strummer", "fade1217raw", "strum138", 1),
+        ("Sequential Acoustics", "fade1216raw", "acfix138", 1),
+        ("Sequential Acoustic Morphs", "seqraw", "morph138", 1),
+        ("Old Vinyl Piano Mallet", "vinylmalletraw", "mallet139", 1),
+        ("Ta Ta Arps", "tata132", "arp139", 17),
+        ("Pebble Snare", "fade1212raw", "snare139", 1),
+        ("Rock Kicks", "fade1213raw", "rock139", 1),
+        ("Those Insects", "fade1215raw", "insects139", 1),
+        ("Space Pan Flute", "flute133", "flute139", 1),
+        ("Organic Android", "fade1211raw", "organic139", 1),
+        ("Vocal Percussion", "fade1214raw", "vocal139", 1)
+    ])
+    func controlsViewKeepsTheFactoryLoop(title: String, baseline: String, stem: String, zone: Int) throws {
         let root = URL(fileURLWithPath: try #require(Self.directory), isDirectory: true)
-        let cases = [
-            "strum138": ("Streaming Strummer", "fade1217raw"),
-            "acfix138": ("Sequential Acoustics", "fade1216raw"),
-            "morph138": ("Sequential Acoustic Morphs", "seqraw"),
-        ]
-        let (title, baseline) = try #require(cases[stem])
         let library = AlchemyLibrary()
         let entry = try #require(try library.catalog().first { $0.origin == "factory" && $0.name == title })
         let preset = try AlchemyInstalledPreset(library.read(entry), home: library.home)
-        let expected = try #require(preset.controlsRecallSound)
         #expect(preset.losesCrossfadeOnReopen)
-        for key in [baseline, stem, stem + "back"] {
-            let url = root.appendingPathComponent(key + "118.acp")
+        let key = "source.a.zone.\(zone).loop_crossfade"
+        for leaf in [baseline, stem, stem + "back"] {
+            let url = root.appendingPathComponent(leaf + "118.acp")
             let patch = try AlchemyPatch(data: Data(contentsOf: url))
-            #expect(patch.soundFingerprint == expected)
-            #expect(patch.fields["source.a.zone.1.loop_crossfade"]?.decoded as? Bool == true)
+            let result = try AlchemySampleReadback.observe(patch, exportedAt: url)
+            let accepted = preset.matches(result)
+            #expect(accepted, "Unmatched native copy of \(title)")
             #expect(AlchemyInstalledPreset.losesCrossfadeOnReopen(patch))
+            if title == "Space Pan Flute" {
+                #expect(patch.fields[key] == nil)
+                let start = try #require(patch.lines.firstIndex(of: "<zone>"))
+                let section = patch.lines[(start + 1)...].prefix { !$0.hasPrefix("<") }
+                #expect(section.contains("ZnFile = "))
+                #expect(section.contains("ZnLoopXE = 1"))
+            } else {
+                #expect(patch.fields[key]?.decoded as? Bool == true)
+            }
         }
     }
 

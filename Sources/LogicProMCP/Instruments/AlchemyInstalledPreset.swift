@@ -24,6 +24,7 @@ struct AlchemyInstalledPreset {
     private let expectedSound: String?
     private let expandsWarpLoops: Bool
     private let mixedWarpLoops: Bool
+    private let vinylWarpLoops: Bool
 
     private static let didgeridooFour = "20536ee695ba54d1990f113a7c280cf6cc62e7a295bce1d9bbbc27a0ebc9ef15"
     private static let cloudChamber = "1c11d648164053860ad63e3d1dd9158226782a798f4503febe9ecefd8778fb05"
@@ -416,7 +417,11 @@ struct AlchemyInstalledPreset {
     // SHA-256 of the ordered installed ZnLoopXE rows joined by LF. Only
     // measured revisions with identical input rows and a native sound pin
     // qualify. The native export is always compared without conversion.
+    private static let pebbleSnare = "305265a3935e0c133208686e836a79e890112995193fbdc410ee7453baee4d91"
+    private static let taTaArps = "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e"
     private static let legacyCrossfadeRows: [String: String] = [
+        pebbleSnare: "b8f73606501496b10144e8339c761cfd1180e25254f24bdf86c52db6dad1567e",
+        taTaArps: "fba7ff066cb74b12348b353809c4480e33038de663032626b486d63359d69fc6",
         knockingPercussion: "35797e520a79e6b3b606e9731363ab440128f7a829904400879d2b9ccd73e112",
         positronicConsciousness: "3e691a88c16c34380777250c5118a891a04d50690550ddccdc52cb6ce4b9920c",
         carrierWave: "7d43b5764d697755692f10a7d832ade0edb3e56f5806759f32ca67ec45f6c054",
@@ -435,7 +440,8 @@ struct AlchemyInstalledPreset {
         let prefix = "ZnLoopXE = "
         let indices = lines.indices.filter { lines[$0].hasPrefix(prefix) }
         let rows = indices.map { lines[$0] }.joined(separator: "\n")
-        guard measuredSounds[revision] != nil, AlchemyLibrary.digest(Data(rows.utf8)) == expected else {
+        guard measuredSounds[revision] != nil || controlsRecallSound(revision: revision) != nil,
+              AlchemyLibrary.digest(Data(rows.utf8)) == expected else {
             throw Failure.invalidPreset
         }
         var result = lines
@@ -452,7 +458,8 @@ struct AlchemyInstalledPreset {
               AlchemyLibrary.digest(preset.data) == hash,
               let text = String(data: preset.data, encoding: .utf8) else { throw Failure.invalidPreset }
         self.preset = preset
-        expectedSound = Self.measuredSounds[hash]
+        expectedSound = Self.measuredSounds[hash] ?? Self.crossfadeLoss[hash]
+        vinylWarpLoops = hash == "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354"
         expandsWarpLoops = hash == Self.icarus
         mixedWarpLoops = hash == Self.crowGirls
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }).map(String.init)
@@ -557,6 +564,15 @@ struct AlchemyInstalledPreset {
             positions[0] = "0.0667"
             expected["ArpCur"] = positions
         }
+        // Vocal Percussion migrates the master pan source from ID 8 to
+        // ID 11. Require the complete original route and the exact export.
+        if hash == "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2" {
+            guard expectedSound != nil, var pan = expected["Pan"],
+                  pan == ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 8", "  ModMap = 0", "  Depth = 1.0000"]
+            else { throw Failure.invalidPreset }
+            pan[2] = "  Id = 11"
+            expected["Pan"] = pan
+        }
         controls = expected
         guard controls["Pan"] != nil, controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }
         let decoder = AlchemySampleReadback.Decoder()
@@ -633,9 +649,16 @@ struct AlchemyInstalledPreset {
     // factory revisions have a separate Controls-view recall path.
     static func controlsRecallSound(revision: String) -> String? {
         switch revision {
-        case "e73db286f2f6f94efe637ade3b47e6acd5c1f8072cf8833c7b1e5f9bd3bec787",
+        case "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354",
+             "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e",
+             "305265a3935e0c133208686e836a79e890112995193fbdc410ee7453baee4d91",
+             "70e8929208ee23801f7b906fdb6d9faec838f6b78aa1efda015d49eaa36e3dbc",
+             "de05727aef9370d984081d8ba3cd8341793dbfda609e31883f612c6f0892f1d6",
+             "4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b",
+             "17de0eabfa7048a562b6344cac5b59348c27a3c9f85f7a9f259d2b66dd2a9ec1",
+             "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca",
              "66ccf5418dd17fa0d52032c6bcf28eec6daadc587fa3e1a0f068cb04dcfc5f2f",
-             "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca":
+             "e73db286f2f6f94efe637ade3b47e6acd5c1f8072cf8833c7b1e5f9bd3bec787":
             return crossfadeLoss[revision]
         default:
             return nil
@@ -672,7 +695,9 @@ struct AlchemyInstalledPreset {
     // frames. Slice times are a separate projection of the original media.
     private func matchesWarp(_ source: AlchemyFactoryMarkers.Zone, _ result: AlchemyFactoryMarkers.Zone,
                              index: Int) -> Bool {
-        guard expandsWarpLoops || mixedWarpLoops else {
+        // Old Vinyl Piano Mallet expands the first 13 loops. Preserve
+        // both final zones exactly, including their fractional times.
+        guard expandsWarpLoops || mixedWarpLoops || (vinylWarpLoops && index < 13) else {
             return source.warp == result.warp
         }
         guard expectedSound != nil, let rate = zoneRates[index], rate == 44100, source.start == 2, source.end == 3,

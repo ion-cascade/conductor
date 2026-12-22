@@ -11,14 +11,29 @@ The default load still refuses affected revisions. This option does not repair a
 
 ## Mac mini checks
 
-Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Each row compares two native exports and two solo bounces with the same MIDI. Exact means identical audio samples. The table abbreviates the sound fingerprint. Conductor compares the full value.
+Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Each row compares two native exports and two solo bounces with the same MIDI. Exact means identical audio samples. Within limits means both renders passed the [level and frequency checks](alchemy-qualification.md#what-the-audio-checks-measure). The table abbreviates the sound fingerprint. Conductor compares the full value.
 
 | Factory sound | Parameters | Sound fingerprint | Audio |
 | --- | ---: | --- | --- |
+| `Old Vinyl Piano Mallet` | 1243 | `6736709552e7bfc9` | Exact |
+| `Organic Android` | 1136 | `7150881519d7ed05` | Within limits |
+| `Pebble Snare` | 1132 | `f52642cb816ced74` | Within limits |
+| `Rock Kicks` | 1557 | `f7a2b162cde55738` | Within limits |
 | `Sequential Acoustic Morphs` | 1081 | `9c23b4d46ec492c8` | Exact |
 | `Sequential Acoustics` | 1094 | `371137402b54050b` | Exact |
+| `Space Pan Flute` | 1029 | `87aff37290349fd8` | Within limits |
 | `Streaming Strummer` | 1045 | `19981770fb3e6247` | Exact |
+| `Ta Ta Arps` | 1914 | `74070c748694db95` | Exact |
+| `Those Insects` | 1077 | `5ed74d697d6ad1fb` | Within limits |
+
+**Vocal Percussion remains blocked.** All 1,103 parameters matched and the flag stayed enabled. The dominant frequency moved from 1,030 to 1,050 Hz, exceeding the 10 Hz limit. The original Editor run showed the same change. The Controls renders measured −36.767 and −36.371 dBFS RMS.
+
+Organic Android passed in Controls after an earlier failure in Editor. Both new renders peaked at 390 Hz. This pair does not establish why the earlier renders differed.
+
+**Which zone changed in Editor?** Ta Ta Arps lost the flag on source A, zone 17. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other nine presets lost the first source A flag.
+
+**Factory conversions.** Old Vinyl Piano Mallet rounds the first 13 warp loops outwards to 44.1 kHz frames and leaves the last two unchanged. Logic maps 35 legacy values in Ta Ta Arps and two in Pebble Snare to an enabled crossfade. Vocal Percussion changes the master pan modulation source from ID 8 to ID 11. Each check requires the original file revision and the complete converted sound.
 
 **Why the view matters.** On a separate copy of Streaming Strummer, reopening in Controls preserved all 1,045 parameters. Changing only the view to Editor at 100% turned off `source.a.zone.1.loop_crossfade`. No other exposed parameter changed. Matching audio alone would have missed the fault.
 
-To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-pair.py) with `--controls-recall` and `--session-logs`. It requires explicit consent in the load request, distinct references after reconnecting, two native reads in Controls with the flag enabled, matching sound and media, verified solo transitions and two separate renders.
+To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-pair.py) with `--controls-recall --controls-exports first.acp reopened.acp` and the [six session logs](alchemy-qualification.md#what-the-audio-checks-measure). It requires explicit consent in the load request, distinct references after reconnecting, two distinctly named, independent exports in Controls with the affected flag enabled, matching sound and media, verified solo transitions and two separate renders.

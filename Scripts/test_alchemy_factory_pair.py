@@ -44,6 +44,30 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(changed, second, *self.references, controls_recall=True)
 
+    def test_independent_controls_exports_check_the_affected_zone(self):
+        from tempfile import TemporaryDirectory
+        header = "<alchemypreset>\nVersion = 166\nProduct = Alchemy\nAttribs = 4015,5116\n<source>\n"
+        with TemporaryDirectory() as directory:
+            paths = [Path(directory) / name for name in ('before.acp', 'after.acp')]
+            for revision, number, file in [(pair['ARP_REVISION'], 17, 'tone.wav'),
+                                           (pair['FLUTE_REVISION'], 1, '')]:
+                prefix = header + '<zone>\nZnLoopXE = 0\n' * (number - 1)
+                data = prefix + f'<zone>\nZnFile = {file}\nZnLoopXE = 1\n<extensions>'
+                before = data.replace('Version = ', 'Name = First\nVersion = ')
+                after = data.replace('Version = ', 'Name = Second\nVersion = ').replace('4015,5116', '1,4015,5116,30000,30026')
+                paths[0].write_text(before)
+                paths[1].write_text(after)
+                state = dict(loaded_preset=dict(sha256=revision), sound_fingerprint=hashlib.sha256(data.encode()).hexdigest())
+                check = pair['check_controls_copies']
+                check(state, state, paths)
+                with self.assertRaises(ValueError):
+                    check(state, state, [paths[0], paths[0]])
+                for changed in [before, after.replace('ZnLoopXE = 1', 'ZnLoopXE = 0'),
+                                after + '\nOpaque = 1', 'unexpected\n' + after]:
+                    paths[1].write_text(changed)
+                    with self.assertRaises(ValueError):
+                        check(state, state, paths)
+
     def test_stale_or_unverified_reads(self):
         compare = pair['compare_state']
         compare(self.first, self.second, *self.references)

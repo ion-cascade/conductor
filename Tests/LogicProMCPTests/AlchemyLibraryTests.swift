@@ -88,9 +88,19 @@ struct AlchemyLibraryTests {
             try #require(next > offset)
             offset = next
         } while true
-        #expect(controls == ["Sequential Acoustics", "Streaming Strummer", "Sequential Acoustic Morphs"])
-        #expect(blocked == ["Organic Android", "Pebble Snare", "Rock Kicks", "Vocal Percussion",
-                            "Those Insects", "Old Vinyl Piano Mallet", "Space Pan Flute", "Ta Ta Arps"])
+        #expect(controls == [
+            "Old Vinyl Piano Mallet",
+            "Organic Android",
+            "Pebble Snare",
+            "Rock Kicks",
+            "Sequential Acoustic Morphs",
+            "Sequential Acoustics",
+            "Space Pan Flute",
+            "Streaming Strummer",
+            "Ta Ta Arps",
+            "Those Insects"
+        ])
+        #expect(blocked == ["Vocal Percussion"])
     }
 
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**109 of 458 presets matched after reopening.** 12 of those failed the audio comparison. 11 other presets lost a crossfade in Editor. [Controls view](alchemy-controls-recall.md) preserved it for 3 of them. 338 await individual checks.
+**109 of 458 presets matched after reopening in Editor.** 12 of those failed the audio comparison. 11 other presets lost a crossfade in Editor. 10 of those passed both native and audio checks in [Controls view](alchemy-controls-recall.md). 338 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
 [Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
-**Reopen** shows [native state](alchemy-reopened.md). Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. Controls passed marks a separate successful run with the instance kept in Controls. Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
 
 **Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). Conductor refuses revisions where Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, even when the audio matched.
 
@@ -54,7 +54,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Spring Splash` · v166 · M2 | Pending |
 | `Square Bell Patterns` · v166 · M2 | Pending |
 | `Staccato Arps` · v163 · M0 | Match · Solo |
-| `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
+| `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 | `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 
@@ -79,7 +79,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Jug Bass` · v166 · M2 | Pending |
 | `Liquid Buzz` · v166 · M2 | Pending |
 | `Liquid Glide Bass` · v166 · M2 | Pending |
-| `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact |
+| `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Power Drone` · v163 · M2 | Match · Solo |
 | `Rainy Tape Bass` · v166 · M2 | Pending |
 | `Scrapyard Bass` · v166 · M2 | Pending |
@@ -122,9 +122,9 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Massive Gong` · v166 · M2 | Pending |
 | `Metallic Impact` · v166 · M2 | Pending |
 | `Metallic Percussion` · v162 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
-| `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
+| `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Quicksilver Multi SFX` · v163 · M2 | Match · Solo |
-| `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
+| `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Rock Percussion` · v166 · M2 | Pending |
 | `Seaweed Glitch Kit` · v163 · M2 | Match · Solo |
 | `Snap Snare` · v166 · M2 | Pending |
@@ -300,7 +300,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Tesla Waves` · v166 · M2 | Pending |
 | `The Cave` · v166 · M2 | Pending |
 | `The Retreat` · v166 · M3 | Match · Solo |
-| `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
+| `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Through the Void` · v166 · M3 | Match · Solo |
 | `Vortex Distortion` · v166 · M2 | Pending |
 | `Water Comb` · v166 · M2 | Pending |
@@ -393,7 +393,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Metal Pipes` · v166 · M2 | Pending |
 | `Nitrogen Port` · v166 · M2 | Pending |
 | `Obscured Voices` · v166 · M2 | Pending |
-| `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) |
+| `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Persian Shack` · v166 · M2 | Pending |
 | `Ring Mod Atmosphere` · v166 · M2 | Pending |
 | `Scorch Marks` · v166 · M2 | Pending |
@@ -528,7 +528,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Flute Noise` · v166 · M2 | Pending |
 | `Flute Phonics` · v166 · M2 | Pending |
 | `Nightfall` · v166 · M2 | Pending |
-| `Space Pan Flute` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
+| `Space Pan Flute` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Sweet Flute Pad` · v166 · M2 | Pending |
 
 ## Bundled

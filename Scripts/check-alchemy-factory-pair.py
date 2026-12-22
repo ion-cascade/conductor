@@ -23,12 +23,70 @@ def same_json(left, right):
     return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
 
 
+# The original Editor failure affected zone 17 on Ta Ta Arps and an
+# unpopulated zone on Space Pan Flute. Use file identity, never a title.
+ARP_REVISION = '1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e'
+FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
+
+
+def controls_copy(path, zone):
+    """Read the independent Logic 13 factory export, including empty zones."""
+    rows = path.read_text(encoding='utf-8').splitlines()
+    markers = [i for i, row in enumerate(rows) if row.startswith('<') and row.endswith('>')]
+    require(len(markers) > 2 and rows[markers[0]] == '<alchemypreset>', 'Missing native header')
+    require(not any(rows[:markers[0]]), 'Unexpected data before native header')
+    header = rows[markers[0]+1:markers[1]]
+    copy_names = [s[7:] for s in header if s.startswith('Name = ')]
+    require(len(copy_names) == 1 and copy_names[0].strip(), 'Missing unique copy name')
+    require('Product = Alchemy' in header and 'Version = 166' in header, 'Wrong copy type')
+    names = {'Name', 'Author', 'PresetId', 'SrchAttr', 'SrchText', 'SrchCols', 'Browse1', 'Browse2'}
+    content = [rows[markers[0]]]
+    for row in header:
+        key, _, value = row.partition(' = ')
+        if key in names:
+            continue
+        if key == 'Attribs':
+            codes = value.split(',')
+            if codes[-2:] == ['30000', '30026']:
+                codes = codes[:-2]
+            if codes and codes[0] == '1':
+                codes = codes[1:]
+            elif codes and codes[-1] == '1':
+                codes = codes[:-1]
+            require(len(codes) >= 2 and all(re.fullmatch('[1-9][0-9]{3}|[12][0-9]{4}', c) for c in codes),
+                    'Unrecognized browser tags')
+            row = 'Attribs = ' + ','.join(codes)
+        content.append(row)
+    content.extend(rows[markers[1]:])
+    zones = [m for m in markers if rows[m] == '<zone>']
+    require(0 < zone <= len(zones), 'Missing zone')
+    start = zones[zone-1]
+    require(start < markers[-1], 'Truncated zone')
+    section = rows[start+1:next(m for m in markers if m > start)]
+    require([s for s in section if s.startswith('ZnLoopXE = ')] == ['ZnLoopXE = 1'], 'Missing native crossfade')
+    return hashlib.sha256('\n'.join(content).strip().encode()).hexdigest(), 'ZnFile = ' in section, copy_names[0]
+
+
+def check_controls_copies(first, second, copies):
+    require(copies and len(copies) == 2 and not copies[0].samefile(copies[1]), 'Need two independent exports')
+    revision = first['loaded_preset']['sha256']
+    names = set()
+    for path, state in zip(copies, (first, second)):
+        sound, empty, name = controls_copy(path, 17 if revision == ARP_REVISION else 1)
+        require(name not in names, 'Reused copy name')
+        names.add(name)
+        require(empty == (revision == FLUTE_REVISION) and sound == state['sound_fingerprint'],
+                'Independent copy does not match the native read')
+
+
 def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
     if controls_recall:
+        revision = first['loaded_preset']['sha256']
+        flag = 'source.a.zone.17.loop_crossfade' if revision == ARP_REVISION else 'source.a.zone.1.loop_crossfade'
         require(not crossfade_loss and first.get('recall_method') == 'factory_controls_view'
                 and first.get('required_reopen_view') == 'controls'
                 and all(s.get('editor_layout', {}).get('view') == 'controls'
-                        and s['parameters'].get('source.a.zone.1.loop_crossfade') is True
+                        and (flag not in s['parameters'] if revision == FLUTE_REVISION else s['parameters'].get(flag) is True)
                         for s in (first, second)), 'Unverified Controls recall')
     else:
         require(first.get('recall_method') != 'factory_controls_view', 'Use --controls-recall')
@@ -291,7 +349,10 @@ def main():
                         help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
     parser.add_argument('--near-silent', action='store_true',
                         help='Audit two near-silent export failures. Always returns 1 for a confirmed pair.')
+    parser.add_argument('--controls-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
+                        help='Two independent native ACP files required for Controls recall')
     args = parser.parse_args()
+    require(args.controls_recall == bool(args.controls_exports), 'Supply --controls-exports with --controls-recall')
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
     pairs = [args.first, args.reopened]
@@ -300,9 +361,13 @@ def main():
         pins = coverage['crossfade_losses']()
     if args.controls_recall:
         require(args.session_logs, 'Controls recall requires the complete session logs')
-        pins = coverage['controls_recall_sounds']()
+        # A disabled revision can still have an auditable negative pair.
+        # Never report a passing Controls result for one.
+        pins = coverage['crossfade_losses']()
     compare_state(first, second, revisions, pins, crossfade_loss=args.crossfade_loss,
                   controls_recall=args.controls_recall)
+    if args.controls_recall:
+        check_controls_copies(first, second, args.controls_exports)
     (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav,
                                                       near_silent=args.near_silent)
                           for state, (_, log, wav) in zip(states, pairs)]
@@ -316,6 +381,8 @@ def main():
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     failures = differences(a, b)
+    if args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']():
+        require(failures, 'Blocked Controls revision requires a documented audio failure')
     if args.near_silent:
         failures.append("near_silent_output")
     print(json.dumps(dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,

@@ -333,7 +333,7 @@ func alchemyMorphMarkerCopies() throws {
             let lost = ["Sequential Acoustic Morphs", "Old Vinyl Piano Mallet"].contains(name)
             #expect(candidate.losesCrossfadeOnReopen == lost)
             if name == "Old Vinyl Piano Mallet" {
-                #expect(!accepted)
+                #expect(accepted == (leaf == "vinylmalletraw118"))
                 let flag = leaf == "vinylmalletraw118" ? "1" : "0"
                 #expect(patch.fields["source.a.zone.1.loop_crossfade"]?.text == flag)
                 continue

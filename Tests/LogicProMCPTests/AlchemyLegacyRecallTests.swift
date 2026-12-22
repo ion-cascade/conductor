@@ -4,6 +4,11 @@ import Testing
 @testable import LogicProMCP
 
 @Test func legacyCrossfadesRequireExactRevisionAndOrderedValues() throws {
+    try checkMigration("Drums", "Pebble Snare", [1, 164, 243, 0, 0, 0, 0, 0, 0], enabled: [0, 1, 2])
+    try checkMigration("Arpeggiated", "Ta Ta Arps", [
+        0, 122, 233, 97, 0, 0, 93, 0, 218, 136, 227, 179, 70, 164, 153, 0, 26, 201, 143, 253,
+        0, 249, 0, 0, 0, 0, 0, 1, 242, 106, 3, 0, 145, 48, 32, 255, 2, 156, 7, 3, 3, 3, 3, 3, 147, 3, 225, 3, 0, 0
+    ], enabled: Set(0..<50).subtracting([0, 4, 5, 7, 15, 20, 22, 23, 24, 25, 26, 31, 48, 49]))
     var staccato = Array(repeating: 0, count: 120)
     let overrides = [1: 128, 2: 64, 34: 122, 35: 54, 38: 249, 45: 218, 65: 59, 66: 98,
                      67: 3, 69: 39, 70: 216, 71: 7, 72: 3, 73: 3, 74: 3, 76: 181, 91: 230, 93: 209, 94: 76]

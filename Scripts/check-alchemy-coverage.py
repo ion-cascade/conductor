@@ -168,11 +168,11 @@ def render(rows, results):
     losses = set(crossfade_losses())
     controls = controls_recall_sounds()
     guide = (DOCS / 'alchemy-controls-recall.md').read_text()
-    recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| Exact \|$', guide, re.M)
+    recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| (?:Exact|Within limits) \|$', guide, re.M)
     evidence_by_name = {name: sound for name, count, sound in recorded if int(count) > 0}
     if len(evidence_by_name) != len(recorded) or len(recorded) != len(controls):
         raise ValueError('Missing or duplicate Controls evidence')
-    if not conversion_rows().keys() <= pins - losses:
+    if not conversion_rows().keys() <= (pins - losses) | controls.keys():
         raise ValueError('Crossfade conversion without a verified sound')
     matches = evidence(results)
     groups, seen, names, measured = {}, set(), set(), set()
@@ -208,12 +208,12 @@ def render(rows, results):
             losses.remove(revisions[key])
             link, audio = REFUSED[name]
             state = f'[Changed]({link})'
+            if audio == 'Failed':
+                audio = f'[Failed]({link})'
             if revisions[key] in controls:
                 if evidence_by_name.pop(name, None) != controls[revisions[key]][:16]:
                     raise ValueError('Wrong Controls evidence for ' + name)
                 audio += ' · [Controls passed](alchemy-controls-recall.md)'
-            if audio == 'Failed':
-                audio = f'[Failed]({link})'
         audio = audio.removesuffix(' passed')
         result = 'Pending' if state == 'Pending' else f'{state} · {audio}'
         groups.setdefault(group, []).append((name, f'| `{name}` · v{version} · M{mode} | {result} |'))
@@ -223,13 +223,14 @@ def render(rows, results):
     links = ' · '.join(f'[{g}](#{g.lower()})' for g in order)
     lines = [
         '# Alchemy factory presets', '',
-        f'**{len(matches)} of {len(seen)} presets matched after reopening.** '
+        f'**{len(matches)} of {len(seen)} presets matched after reopening in Editor.** '
         f'{failures} of those failed the audio comparison. '
         f'{len(REFUSED)} other presets lost a crossfade in Editor. '
-        f'[Controls view](alchemy-controls-recall.md) preserved it for {len(controls)} of them. {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
+        f'{len(controls)} of those passed both native and audio checks in [Controls view](alchemy-controls-recall.md). {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
         'Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. '
         'The labels v and M give the installed file version and morph mode.', '', links, '',
-        f'**Reopen** shows [native state]({RESULTS}). '
+        f'**Reopen** shows [native state]({RESULTS}). Changed and its audio result refer to the original Editor test. '
+        f'Controls passed marks a separate successful run with the instance kept in Controls. '
         f'Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. '
         f'Pending means only the [library checks]({QUAL}#factory-readback) are recorded here. '
         f'[Factory coverage]({ISSUE}73) remains open.', '',
