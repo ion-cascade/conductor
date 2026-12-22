@@ -10,6 +10,7 @@ struct AlchemySlot {
     let strip: AXUIElement
     let group: AXUIElement
     let openButton: AXUIElement
+    private let rail: AXUIElement?
 
     func matches(_ observed: String?) -> Bool {
         observed?.utf8.elementsEqual(name.utf8) == true
@@ -35,10 +36,19 @@ struct AlchemySlot {
     }
 
     static func acquire(physical: AXTrackBinding.Binding, index: Int, name: String) -> Self? {
+        // Keep only the rail identity. The initial binding still comes from
+        // the ordinary verified reader. Never reuse a previous list of rows.
+        let rail = physical.exposure == nil && ProcessInfo.processInfo.environment["LOGIC_MCP_LOGIC13_TRACKS"] == "1"
+            ? AXLogicProElements.logic13PrimaryTrackRail(in: physical.window, runtime: physical.runtime.ax) : nil
+        return acquire(physical: physical, index: index, name: name, rail: rail)
+    }
+
+    private static func acquire(physical: AXTrackBinding.Binding, index: Int, name: String,
+                                rail: AXUIElement?) -> Self? {
         let runtime = physical.runtime.ax
-        guard physical.currentIndex() == index,
+        guard physical.currentIndex(retaining: rail) == index,
               case .read(let headers) = AXLogicProElements.allTrackHeadersVerifiedRead(
-                in: physical.window, runtime: physical.runtime),
+                in: physical.window, runtime: physical.runtime, retaining: rail),
               headers.indices.contains(index), CFEqual(headers[index], physical.header),
               verifiedHeaders(headers, index: index, name: name, runtime: runtime),
               case .success(let rootChildren) = AXHelpers.childrenResult(physical.window, runtime: runtime) else { return nil }
@@ -69,12 +79,12 @@ struct AlchemySlot {
             AXHelpers.getRole($0, runtime: runtime) == kAXButtonRole
                 && AXHelpers.getDescription($0, runtime: runtime) == "open"
         }
-        guard open.count == 1, physical.currentIndex() == index else { return nil }
-        return Self(physical: physical, index: index, name: name, strip: strips[0], group: groups[0], openButton: open[0])
+        guard open.count == 1, physical.currentIndex(retaining: rail) == index else { return nil }
+        return Self(physical: physical, index: index, name: name, strip: strips[0], group: groups[0], openButton: open[0], rail: rail)
     }
 
     func isCurrent() -> Bool {
-        guard let renewed = Self.acquire(physical: physical, index: index, name: name) else { return false }
+        guard let renewed = Self.acquire(physical: physical, index: index, name: name, rail: rail) else { return false }
         return CFEqual(strip, renewed.strip) && CFEqual(group, renewed.group) && CFEqual(openButton, renewed.openButton)
     }
 

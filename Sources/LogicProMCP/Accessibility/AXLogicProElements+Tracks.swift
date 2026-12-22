@@ -213,19 +213,30 @@ enum AXTrackBinding {
             currentIndex(using: nil)
         }
 
+        /// For repeated checks inside a single editor operation. Re-resolve
+        /// the complete path on each side of the stack and document proof.
+        func currentIndex(retaining rail: AXUIElement?) -> Int? {
+            guard rail == nil || exposure == nil else { return nil }
+            return currentIndex(using: nil, retainedRail: rail)
+        }
+
         private func currentIndex(using observation: AccessibilityChannel.HeldSelectionAssociation?,
-                                  requiringPassiveRead: Bool = false, ownedPopup: AXUIElement? = nil) -> Int? {
-            guard let index = currentScopeIndex(using: observation, ownedPopup: ownedPopup), ExactTrackNameAdapter.operationPermitted(),
+                                  requiringPassiveRead: Bool = false, ownedPopup: AXUIElement? = nil,
+                                  retainedRail: AXUIElement? = nil) -> Int? {
+            guard let index = currentScopeIndex(using: observation, ownedPopup: ownedPopup, retainedRail: retainedRail),
+                  ExactTrackNameAdapter.operationPermitted(),
                   shape.observe(AXValueExtractors.extractTrackStackState(
                     from: header, runtime: runtime.ax).isStackHeader),
                   // The deciding child-role reads may outlive the first scope
                   // proof. Renew the same window/document/unique membership.
-                  currentScopeIndex(using: observation, requiringPassiveRead: requiringPassiveRead, ownedPopup: ownedPopup) == index else { return nil }
+                  currentScopeIndex(using: observation, requiringPassiveRead: requiringPassiveRead,
+                                    ownedPopup: ownedPopup, retainedRail: retainedRail) == index else { return nil }
             return index
         }
 
         private func currentScopeIndex(using observation: AccessibilityChannel.HeldSelectionAssociation?,
-                                       requiringPassiveRead: Bool = false, ownedPopup: AXUIElement? = nil) -> Int? {
+                                       requiringPassiveRead: Bool = false, ownedPopup: AXUIElement? = nil,
+                                       retainedRail: AXUIElement? = nil) -> Int? {
             let scopeClosesInsideObservation = observation != nil && requiringPassiveRead
             guard ExactTrackNameAdapter.operationPermitted(), shape.isCurrent, exposure?.isCurrent ?? true,
                   projectPath != nil, currentWindowAndDocumentMatch() else { exposure?.end(); return nil }
@@ -235,7 +246,8 @@ enum AXTrackBinding {
                     requiringPassiveRead: scopeClosesInsideObservation, ownedPopup: ownedPopup, observingPopulation: {
                     _ = shape.observePopulation($0)
                 })
-            } else if case .read(let headers) = AXLogicProElements.allTrackHeadersVerifiedRead(in: window, runtime: runtime) {
+            } else if case .read(let headers) = AXLogicProElements.allTrackHeadersVerifiedRead(
+                in: window, runtime: runtime, retaining: retainedRail) {
                 observed = headers
             } else { observed = nil }
             guard let headers = observed, ExactTrackNameAdapter.operationPermitted(),
@@ -748,8 +760,19 @@ extension AXLogicProElements {
     static func allTrackHeadersVerifiedRead(
         in window: AXUIElement,
         runtime: Runtime = .production,
-        observingExposure: AXTrackBinding.Exposure? = nil
+        observingExposure: AXTrackBinding.Exposure? = nil,
+        retaining rail: AXUIElement? = nil
     ) -> VerifiedTrackHeaderRead {
+        if let rail {
+            guard observingExposure == nil, !projectPickerPreventsTrackRead(window, runtime: runtime),
+                  let current = logic13PrimaryTrackRail(in: window, runtime: runtime.ax),
+                  CFEqual(current, rail) else { return .unavailable }
+            switch enumerateTrackHeaderRows(in: current, runtime: runtime.ax) {
+            case .read(let rows): return .read(rows)
+            case .unavailable: return .unavailable
+            case .unreadable: return .unreadable(stage: "retained_track_rail", status: "unreadable")
+            }
+        }
         // The exact, role-checked Arrange rail is sufficient for exposed membership.
         // An unrelated editor failing AXChildren must not invalidate this held rail.
         if ProcessInfo.processInfo.environment["LOGIC_MCP_LOGIC13_TRACKS"] == "1",

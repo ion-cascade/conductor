@@ -80,6 +80,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Sun Setting in Bora Bora** · Keyboard, v166 — 1,140 parameters and 30 routes matched. Both solos had identical PCM at −33.896 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Strings Of Distant Lands** · Keyboard, v166 — 1,110 parameters and 33 routes matched. Solos measured −26.584 and −26.747 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Steampunk Piano** · Keyboard, v166 — 1,107 parameters and 50 routes matched. Solos measured −30.299 and −30.238 dBFS RMS. Both peaked at 160 Hz. <!-- audio Solo passed --> |
 | **Servo-Assisted** · Keyboard, v166 — 1,057 parameters and 38 routes matched. Solos measured −33.012 and −33.011 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1,142.6 and 1,500.3 Hz. Four consecutive standard exports with unchanged MIDI and native state had spectral centroids of 1,414.2, 1,244.4, 1,654.7 and 1,336.3 Hz. Each export requested a project open. Two of six pairs failed the spectral centroid check. <!-- audio Failed --> |
 | **Raining Electric Piano** · Keyboard, v166 — 1,079 parameters and 47 routes matched. Solos measured −35.520 and −35.140 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Magical Box** · Keyboard, v166 — 1,293 parameters and 35 routes matched. Solos measured −45.671 and −45.624 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**137 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**140 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **126** passed both checks in Editor.
+- **129** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **17** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
-- **303** still need individual tests.
+- **300** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -198,9 +198,9 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `River Spray` · v163 · M2 | Match · Solo |
 | `Servo-Assisted` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
 | `Splashy Keys` · v162 · M2 | Match · Solo |
-| `Steampunk Piano` · v166 · M2 | Pending |
-| `Strings Of Distant Lands` · v166 · M2 | Pending |
-| `Sun Setting in Bora Bora` · v166 · M2 | Pending |
+| `Steampunk Piano` · v166 · M2 | Match · Solo |
+| `Strings Of Distant Lands` · v166 · M2 | Match · Solo |
+| `Sun Setting in Bora Bora` · v166 · M2 | Match · Solo |
 | `Sweet Bell` · v166 · M2 | Match · Solo |
 | `The Wonder` · v166 · M2 | Pending |
 | `Tin Piano` · v166 · M2 | Pending |
