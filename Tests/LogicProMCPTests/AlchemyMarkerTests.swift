@@ -220,6 +220,8 @@ func alchemyMorphMarkerCopies() throws {
     let library = AlchemyLibrary()
     let entries = try library.catalog().filter { $0.origin == "factory" }
     for (name, count, files) in [
+        ("Chrysalis", 43, ["chrys136118", "chrys136back118"]),
+        ("Plucked Then Bowed Guitar", 32, ["pluck136118", "pluck136back118"]),
         ("Through the Void", 17, ["voidraw118", "voidrawback118"]),
         ("Dust of Yesteryear", 4, ["dustraw118", "dustrawback118"]),
         ("Art Shimmer", 4, ["artshimmerraw118", "artshimmerrawback118"]),
@@ -288,7 +290,7 @@ func alchemyMorphMarkerCopies() throws {
                 #expect(before.slices.times.isEmpty)
                 #expect(after.slices.times.count == 4)
             }
-            if name == "Power Chords" || name == "The Rhythms" {
+            if ["Power Chords", "The Rhythms", "Plucked Then Bowed Guitar", "Chrysalis"].contains(name) {
                 let index = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000"))
                 var lines = patch.lines
                 lines[index] = "F2Res = 0.0000"

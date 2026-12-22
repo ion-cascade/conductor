@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**105 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 11 other presets lost a crossfade. 342 await individual checks.
+**109 of 458 presets matched after reopening.** 12 of those failed the audio comparison. 11 other presets lost a crossfade. 338 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -167,7 +167,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Octave Strums` · v166 · M2 | Match · Solo |
 | `Oriental Nights` · v166 · M2 | Pending |
 | `Plucked Into Echoes` · v166 · M3 | Match · Solo |
-| `Plucked Then Bowed Guitar` · v166 · M5 | Pending |
+| `Plucked Then Bowed Guitar` · v166 · M5 | Match · Solo |
 | `Reversed Guitar` · v166 · M2 | Pending |
 | `Strange Stringed Thing` · v166 · M3 | Match · Solo |
 | `Struck Metal Drum` · v166 · M2 | Pending |
@@ -188,7 +188,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Old Dreams` · v163 · M2 | Match · Solo |
 | `Pluck Me` · v166 · M2 | Match · Solo |
 | `Raining Electric Piano` · v166 · M2 | Pending |
-| `Reservoir Rhodes` · v166 · M0 | Pending |
+| `Reservoir Rhodes` · v166 · M0 | Match · Solo |
 | `River Spray` · v163 · M2 | Match · Solo |
 | `Servo-Assisted` · v166 · M2 | Pending |
 | `Splashy Keys` · v162 · M2 | Match · Solo |
@@ -212,7 +212,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Bendy Bowl` · v166 · M2 | Pending |
 | `Caught In A Deep Thought` · v166 · M2 | Pending |
 | `Chiming Bells` · v166 · M2 | Match · Solo |
-| `Chrysalis` · v166 · M1 | Pending |
+| `Chrysalis` · v166 · M1 | Match · [Failed](alchemy-reopened.md#mallets) |
 | `Clockwork Piano` · v166 · M2 | Pending |
 | `Dreamy Bells` · v166 · M2 | Pending |
 | `Droplet Harp` · v166 · M2 | Pending |
@@ -503,7 +503,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Only Twilight` · v166 · M2 | Pending |
 | `Pagan Assembly` · v166 · M2 | Pending |
 | `Radiant Cosmos` · v166 · M2 | Pending |
-| `Random Vowels` · v166 · M0 | Pending |
+| `Random Vowels` · v166 · M0 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Rotating Vowels` · v166 · M2 | Pending |
 | `Scanners` · v166 · M2 | Pending |
 | `Serpent Singers` · v166 · M2 | Pending |

@@ -46,6 +46,9 @@ struct AlchemyInstalledPreset {
     private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
     private static let powerChords = "c519109343041567f5999cf75d3d79e59fc759828b3686c45a4138284b4b3c2e"
     private static let rhythms = "77a0a9545b41f54a710d8379631b2a367e40812cafedf6a7043c9e5c9d98e6e2"
+    private static let chrysalis = "32a533b79b22e7834182fac6a881040075ba07173fdca6040d6e546cd0e9c322"
+    private static let reservoirRhodes = "5bb0c3ffb2cb89aa5324f147a37a0ed5df020fb593c3dab31c1fd2ec73475634"
+    private static let pluckedThenBowed = "ed03926d6e9ffec03871c0502f69f7a94cb212935329d4a0595ea670a0359f3e"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
@@ -116,6 +119,12 @@ struct AlchemyInstalledPreset {
             "cb4eda60f462637487fcdef276984d14e6ac0a34effa59008b1e891eb924bc15",
         waterShredder:
             "e4a04d86116ab903732bb5bb5a4f7c2061fe9656b9c00da3a4a5938e6605c87b",
+        chrysalis:
+            "6f1eeb89177e5887e9e622c865cb4a80d4c32b9d741caaecff7937857ea25701",
+        reservoirRhodes:
+            "62a6fc703b53aa8845cf5a45485ecf3b77638667cab4bd7032c4f5b0896622d4",
+        pluckedThenBowed:
+            "07ca4ed55670a954c5944606463db766dc9dc2adb073b16d9e4eb36ffc4df3fb",
         overdriveLead:
             "91a4187ea093e7a0a0b80082dd21940696055d66c439b58ce2874ed94d6ad4f7",
         "a2356eda8d1c5139d42ff58fdbed4973b41dd7fbbfb5753b353ab37154f54c50":
@@ -260,6 +269,8 @@ struct AlchemyInstalledPreset {
             "5edf6ce031592cedf60597bc3104cd353f7798d55507aad4e7e0b3f6729e0bcd",
         "62369e2e665f8284cad1ae356b8654c997684a30d5a1a61a4ff030652bd4494e":
             "6b50857b9a93f845ee115efe99be776ce1d31f6eeb01cc7a92f4acab9a11341a",
+        "9ccd510d8b5931acddd09874500987d62f9b4d80dc885450272fa6279cd450d3":
+            "3e45f6ef3597265f9b101ba92ea6a4d2e46be3efa27455c5449c1bb19e04d0d1",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -499,10 +510,17 @@ struct AlchemyInstalledPreset {
         // Logic 13.0.1 converts the second filter resonance for these
         // exact installed revisions. Require both the observed
         // conversion and the full migrated sound, never a range or wildcard.
-        if [Self.overdriveLead, Self.powerChords, Self.rhythms].contains(hash) {
+        if [Self.overdriveLead, Self.powerChords, Self.rhythms, Self.pluckedThenBowed, Self.chrysalis].contains(hash) {
             guard expectedSound != nil, expected["F2Type"] == ["36"], expected["F2Ver"] == ["0"],
                   expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
             expected["F2Res"] = ["1.0000"]
+        }
+        // Reservoir Rhodes migrates filter 1. The full sound fingerprint
+        // also binds the new modulation depth and filter 2 cutoff route.
+        if hash == Self.reservoirRhodes {
+            guard expectedSound != nil, expected["F1Type"] == ["36"], expected["F1Ver"] == ["0"],
+                  expected["F1Res"] == ["0.0000 0.0000 1"] else { throw Failure.invalidPreset }
+            expected["F1Res"] = ["1.0000 0.0000 1"]
         }
         // Icarus also uses filter type 36, with a modulated resonance.
         // The migrated depth and added cutoff route are in the sound pin.
@@ -571,7 +589,12 @@ struct AlchemyInstalledPreset {
         zoneRates = try zones.joined().map { try reader.zoneRate($0) }
         guard zoneRates.count == markers.zones.count else { throw Failure.invalidPreset }
         try reader.verify(paths: paths, revision: hash)
-        morphSlices = legacy && controls["MorAll"] == ["3"]
+        // Two other morph modes retain all five warp points only on
+        // these verified revisions. Use each zone’s own media for slices.
+        let migratedMorph = controls["MorAll"] == ["3"]
+            || (hash == Self.chrysalis && controls["MorAll"] == ["1"])
+            || (hash == Self.pluckedThenBowed && controls["MorAll"] == ["5"])
+        morphSlices = legacy && migratedMorph
             ? try zip(zones.joined(), markers.zones).map { try reader.morphSlices($0, zone: $1) } : nil
         self.decoder = decoder
         self.paths = paths

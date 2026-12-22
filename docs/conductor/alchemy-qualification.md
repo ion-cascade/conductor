@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 105 presets opened, saved, reopened and rendered in Logic. For 104 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 109 presets opened, saved, reopened and rendered in Logic. For 108 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -326,6 +326,12 @@ All 23 pairs kept the five warp points and added a separate four-point slice tab
 | Audio without a loop | Repeat zero and the final point. |
 | Alchemy analysis | Use the first, loop start, loop end and final warp times. Keep fractional times and repeated points. |
 | Empty zone | Check the four native defaults at 0, 1, 1.49230766 and 1.5 seconds. |
+
+**Other morph modes.** Plucked Then Bowed Guitar (mode 5, 32 zones) and Chrysalis (mode 1, 43 zones) kept all five warp points. Logic added four slices per zone and changed filter 2 resonance from 0 to 1. Conductor accepts that conversion only for the two measured revisions. It checks each slice against the zone’s media and requires the full sound fingerprint.
+
+**Reservoir Rhodes.** Mode 0 uses a different conversion. All four zones moved 11 warp points into the slice table and retained four points in the warp table. Logic changed filter 1 resonance from 0 to 1 and the modulation depth from 1 to 0.25. Tests rejected each change in isolation.
+
+Set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the native copy folder. Run `alchemyMorphMarkerCopies` with the existing fixtures and the `pluck136` and `chrys136` pairs. Run `reservoirRhodesRequiresBothMigratedResonanceAndDepth` with the `rhodes136` pair. Each pair uses the prefix followed by `118.acp` for the first copy and `back118.acp` for the reopened copy.
 
 **Living History.** In 13 of its 33 zones, the WAV loop end already equalled the file length. Conductor expected an extra frame and refused the first load after reading it back. Both native exports placed the first loop end at frame 282,310 and the last slice at 282,311. The corrected reader rejects a loop starting at the file length or ending beyond it.
 

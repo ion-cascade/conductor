@@ -61,6 +61,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Plucked Then Bowed Guitar** · Guitars, v166 — 1,527 parameters and 26 routes matched. Both solos had identical PCM at −40.353 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Mirror Guitar](alchemy-legacy-recall.md#version-163)** · Guitars, v163 — 2,335 parameters and 32 routes matched. Solos measured −36.747 and −36.518 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Hybrid Guitar Piano](alchemy-legacy-recall.md#version-163)** · Guitars, v163 — 1,445 parameters and 41 routes matched. Solos measured −33.060 and −33.017 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **80s Dream Guitar** · Guitars, v166 — 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
@@ -73,6 +74,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Reservoir Rhodes** · Keyboard, v166 — 1,162 parameters and 44 routes matched. Solos measured −39.382 and −38.863 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[River Spray](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,044 parameters and 38 routes matched. Solos measured −38.339 and −38.268 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Old Dreams](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,111 parameters and 37 routes matched. Solos measured −31.810 and −31.815 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Splashy Keys** · Keyboard, v162 — 1,095 parameters and 57 routes matched. Solos measured −35.105 and −35.050 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
@@ -85,6 +87,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Chrysalis** · Mallets, v166 — 1,869 parameters and 49 routes matched. Solos measured −40.200 and −39.684 dBFS RMS. Peaks moved from 840 to 130 Hz. The comparison failed for dominant frequency. <!-- audio Failed --> |
 | **Chiming Bells** · Mallets, v166 — 1,034 parameters and 28 routes matched. Solos measured −33.173 and −33.137 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Balinese Dawn** · Mallets, v166 — 934 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **[Prismatic Bell](alchemy-qualification.md#master-pan-and-modulation)** · Mallets, v166 — 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. <!-- audio Solo passed --> |
@@ -158,6 +161,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Random Vowels** · Vocals, v166 — 2,348 parameters and 29 routes matched. Solos measured −31.534 and −30.590 dBFS RMS. Both peaked at 70 Hz. The comparison failed for spectral centroid. It fell from 1,267 to 1,066 Hz, outside the 15% limit. <!-- audio Failed --> |
 | **[Bell Vox](alchemy-legacy-recall.md#version-163)** · Vocals, v163 — 1,679 parameters and 30 routes matched. Both solos had identical PCM at −42.430 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Drifting Choir** · Vocals, v162 — 1,723 parameters and 35 routes matched. Both solos had identical PCM at −80.930 dBFS RMS. Both peaked at 520 Hz. The comparison failed for near-silent output (both peaks −67.865 dBFS). <!-- audio Failed --> |
 | **Amanda Ee-Aa Morph** · Vocals, v162 — 2,002 parameters and 28 routes matched. Both solos had identical PCM at −36.495 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
