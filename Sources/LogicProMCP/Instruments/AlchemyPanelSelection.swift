@@ -25,7 +25,7 @@ struct AlchemyPanelFile {
             source = nil
         } else {
             guard url.path.withCString({ lstat($0, &file) }) == 0,
-                  file.st_mode & S_IFMT == S_IFREG, file.st_size > 0,
+                  file.st_mode & S_IFMT == S_IFREG, file.st_nlink == 1, file.st_size > 0,
                   FileManager.default.isReadableFile(atPath: url.path) else {
                 throw AlchemyPanel.Refusal("acp_source_unavailable")
             }
@@ -40,17 +40,40 @@ struct AlchemyPanelFile {
         saving ? url.deletingLastPathComponent().path + "/" : url.path
     }
 
+    func sameFolder() -> Bool {
+        var directory = stat()
+        return url.deletingLastPathComponent().path.withCString({ lstat($0, &directory) }) == 0 &&
+            directory.st_mode & S_IFMT == S_IFDIR && directory.st_dev == folder.st_dev &&
+            directory.st_ino == folder.st_ino
+    }
+
     func unchanged() -> Bool {
-        var directory = stat(), file = stat()
-        guard url.deletingLastPathComponent().path.withCString({ lstat($0, &directory) }) == 0,
-              directory.st_mode & S_IFMT == S_IFDIR, directory.st_dev == folder.st_dev,
-              directory.st_ino == folder.st_ino else { return false }
+        guard sameFolder() else { return false }
         guard let source else { return Self.vacant(url) }
+        var file = stat()
         return url.path.withCString({ lstat($0, &file) }) == 0 &&
-            file.st_mode & S_IFMT == S_IFREG && file.st_dev == source.st_dev && file.st_ino == source.st_ino &&
-            file.st_size == source.st_size && file.st_mtimespec.tv_sec == source.st_mtimespec.tv_sec &&
-            file.st_mtimespec.tv_nsec == source.st_mtimespec.tv_nsec &&
-            file.st_ctimespec.tv_sec == source.st_ctimespec.tv_sec && file.st_ctimespec.tv_nsec == source.st_ctimespec.tv_nsec
+            file.st_mode & S_IFMT == S_IFREG && file.st_nlink == 1 &&
+            AlchemyLibrary.revision(file) == AlchemyLibrary.revision(source)
+    }
+
+    var validPresetSize: Bool {
+        guard let source else { return false }
+        return source.st_size > 0 && source.st_size <= Int64(AlchemyLibrary.maximumPresetBytes)
+    }
+
+    // Use the revision captured before the panel opened for staged inputs.
+    // Exports get their own revision after Save A Copy As has retired.
+    func presetBytes() throws -> Data {
+        guard let source, url.pathExtension.lowercased() == "acp", unchanged() else {
+            throw AlchemyLibrary.Failure.stalePreset
+        }
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { throw AlchemyLibrary.Failure.stalePreset }
+        defer { close(fd) }
+        let data = try AlchemyLibrary.bytes(fd, maximum: AlchemyLibrary.maximumPresetBytes,
+                                            version: AlchemyLibrary.revision(source), failure: .stalePreset)
+        guard unchanged() else { throw AlchemyLibrary.Failure.stalePreset }
+        return data
     }
 
     func matches(_ selection: [URL]) -> Bool {

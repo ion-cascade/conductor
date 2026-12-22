@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**216 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**224 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **205** passed both checks in Editor.
+- **213** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **29** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **210** still need individual tests.
+- **202** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -20,19 +20,19 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 | Preset | Reopen · Audio |
 | --- | --- |
-| `Acoustic Cascades` · v166 · M2 | Pending |
-| `Analog Glide Arpeggiation` · v166 · M2 | Pending |
-| `Angle Of Elevation` · v166 · M2 | Pending |
+| `Acoustic Cascades` · v166 · M2 | Match · Solo |
+| `Analog Glide Arpeggiation` · v166 · M2 | Match · Solo |
+| `Angle Of Elevation` · v166 · M2 | Match · Solo |
 | `Another Time-Lapse` · v166 · M2 | Match · Mix |
-| `Antique Oriental` · v166 · M2 | Pending |
+| `Antique Oriental` · v166 · M2 | Match · Solo |
 | `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered |
 | `Arp Voyage` · v166 · M2 | Match · Retest |
-| `Chained Mail` · v166 · M2 | Pending |
+| `Chained Mail` · v166 · M2 | Match · Solo |
 | `Chimes Of Our Life` · v166 · M2 | Match · Solo |
 | `Coal Scuttler` · v166 · M2 | Match · Mix |
-| `Cutie Pie` · v166 · M2 | Pending |
-| `Dancing Horses` · v166 · M2 | Pending |
-| `Deep and Groovy Overdrive` · v166 · M2 | Pending |
+| `Cutie Pie` · v166 · M2 | Match · Solo |
+| `Dancing Horses` · v166 · M2 | Match · Solo |
+| `Deep and Groovy Overdrive` · v166 · M2 | Match · Solo |
 | `Destination` · v166 · M2 | Pending |
 | `Dimension Vortex` · v166 · M2 | Match · Solo |
 | `Distant Reflection` · v166 · M2 | Pending |

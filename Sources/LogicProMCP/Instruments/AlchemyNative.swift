@@ -342,12 +342,13 @@ final class AlchemyNative {
         return true
     }
 
-    func transfer(_ url: URL, saving: Bool, installed: AlchemyInstalledPreset? = nil) async throws {
+    func transfer(_ file: AlchemyPanelFile, installed: AlchemyInstalledPreset? = nil) async throws {
+        let saving = file.saving
         let previousName = try presetName()
         try await performSetting(saving ? "Save A Copy As…" : "Load…") {
             filePanelRestored = false
             do {
-                try await AlchemyPanel.complete(app: app, editor: editor, host: identity, url: url,
+                try await AlchemyPanel.complete(app: app, editor: editor, host: identity, url: file.url,
                     saving: saving, runtime: runtime, peers: peers, target: slot.name, rebind: { candidate in
                         let previous = self.editor
                         self.editor = candidate
@@ -357,7 +358,7 @@ final class AlchemyNative {
                             return false
                         }
                         return true
-                    }, mediaUnchanged: { installed?.mediaUnchanged() ?? true },
+                    }, prepared: file, mediaUnchanged: { installed?.mediaUnchanged() ?? true },
                     permitted: { self.holdsTarget(panel: true) })
                 filePanelRestored = true
                 if !saving { submitted = true }

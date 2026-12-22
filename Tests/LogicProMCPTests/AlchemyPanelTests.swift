@@ -564,3 +564,58 @@ func alchemyPeerRequiresUnambiguousControls(fault: String) throws {
     b.setRole(children[9], kAXSheetRole)
     #expect(!matches(true))
 }
+
+@MainActor @Test(arguments: ["identical", "changed", "linked", "directory", "collision"])
+func alchemyPanelKeepsThePreparedRevisionAcrossAcquisition(fault: String) async throws {
+    let saving = fault == "directory" || fault == "collision"
+    let f = try AlchemyPanelFixture(saving: saving)
+    defer { f.cleanup() }
+    let fm = FileManager.default
+    let prepared = try AlchemyPanelFile(url: f.file, saving: saving)
+    let original = f.folder.appendingPathExtension("original")
+    defer { if fault == "directory" { try? fm.removeItem(at: original) } }
+    switch fault {
+    case "directory":
+        try fm.moveItem(at: f.folder, to: original)
+        try fm.createDirectory(at: f.folder, withIntermediateDirectories: false)
+        #expect(!prepared.sameFolder())
+    case "linked":
+        try fm.linkItem(at: f.file, to: f.folder.appendingPathComponent("second.acp"))
+        #expect(throws: AlchemyPanel.Refusal.self) { try AlchemyPanelFile(url: f.file, saving: false) }
+    case "identical":
+        try Data([1, 2, 3]).write(to: f.file, options: .atomic)
+    default:
+        try Data([3, 2, 1]).write(to: f.file, options: .atomic)
+    }
+    #expect(!prepared.unchanged())
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: saving, runtime: f.runtime, keyboard: f.keyboard, prepared: prepared,
+            pause: {}, permitted: { true })
+        Issue.record("Accepted changed prepared setting for \(fault)")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(failure.reason == "panel_prepared_file_changed")
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(f.returns == 0 && f.submissions == 0 && f.cancellations == 1)
+}
+
+@Test func alchemyPanelReadsOnlyTheBoundedOriginalSetting() throws {
+    let fm = FileManager.default
+    let root = try #require(realpath(fm.temporaryDirectory.path, nil))
+    defer { free(root) }
+    let folder = URL(fileURLWithPath: String(cString: root)).appendingPathComponent(UUID().uuidString)
+    try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? fm.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("Test.acp")
+    let bytes = Data([1, 2, 3])
+    try bytes.write(to: url)
+    let file = try AlchemyPanelFile(url: url, saving: false)
+    #expect(try file.presetBytes() == bytes)
+    try bytes.write(to: url, options: .atomic)
+    #expect(throws: AlchemyLibrary.Failure.self) { try file.presetBytes() }
+    try Data(repeating: 1, count: AlchemyLibrary.maximumPresetBytes + 1).write(to: url)
+    let large = try AlchemyPanelFile(url: url, saving: false)
+    #expect(!large.validPresetSize)
+    #expect(throws: AlchemyLibrary.Failure.self) { try large.presetBytes() }
+}

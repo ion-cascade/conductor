@@ -60,6 +60,7 @@ final class AlchemyPanel {
         runtime: AXLogicProElements.Runtime, keyboard: MIDITrackExportPanel.Keyboard? = nil,
         peers: [AlchemyPeer] = [], target: String = "", audio: Bool = false,
         rebind: (@MainActor (AXUIElement) -> Bool)? = nil,
+        prepared: AlchemyPanelFile? = nil,
         mediaUnchanged: @MainActor () -> Bool = { true },
         pause: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) },
         permitted: @escaping @MainActor () -> Bool
@@ -71,7 +72,7 @@ final class AlchemyPanel {
             session.peers = peers
             session.target = target
             session.rebind = rebind
-            try await session.run(url: url, mediaUnchanged: mediaUnchanged)
+            try await session.run(url: url, prepared: prepared, mediaUnchanged: mediaUnchanged)
             guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_host_changed") }
         } catch {
             let reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
@@ -83,7 +84,7 @@ final class AlchemyPanel {
         }
     }
 
-    private func run(url: URL, mediaUnchanged: @MainActor () -> Bool) async throws {
+    private func run(url: URL, prepared: AlchemyPanelFile?, mediaUnchanged: @MainActor () -> Bool) async throws {
         guard permitted() else { throw Refusal("panel_target_lost") }
         try await wait("acquisition") {
             guard let candidate = try self.presentPanel() else { return false }
@@ -92,7 +93,15 @@ final class AlchemyPanel {
             return true
         }
         guard let panel = owned else { throw Refusal("panel_unavailable") }
-        let file = try AlchemyPanelFile(url: url, saving: saving, audio: audio)
+        let file: AlchemyPanelFile
+        if let prepared {
+            guard !audio, prepared.url == url, prepared.saving == saving, prepared.unchanged() else {
+                throw Refusal("panel_prepared_file_changed")
+            }
+            file = prepared
+        } else {
+            file = try AlchemyPanelFile(url: url, saving: saving, audio: audio)
+        }
         try await navigate(panel, file: file)
         try await wait("selection", retiring: true) {
             try self.check(panel)

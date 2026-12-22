@@ -10,6 +10,14 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Deep and Groovy Overdrive** · Arpeggiated, v166 — 2,211 parameters and 53 routes matched. Solos measured −24.612 and −24.716 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Dancing Horses** · Arpeggiated, v166 — 2,251 parameters and 38 routes matched. Solos measured −30.733 and −30.968 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Cutie Pie** · Arpeggiated, v166 — 1,088 parameters and 30 routes matched. Both solos had identical PCM at −30.273 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Chained Mail** · Arpeggiated, v166 — 1,504 parameters and 34 routes matched. Solos measured −30.964 and −31.059 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Antique Oriental** · Arpeggiated, v166 — 3,010 parameters and 35 routes matched. Solos measured −37.130 and −37.770 dBFS RMS. Both peaked at 240 Hz. <!-- audio Solo passed --> |
+| **Angle Of Elevation** · Arpeggiated, v166 — 2,879 parameters and 35 routes matched. Both solos had identical PCM at −37.982 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Analog Glide Arpeggiation** · Arpeggiated, v166 — 1,202 parameters and 29 routes matched. Both solos had identical PCM at −25.694 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Acoustic Cascades** · Arpeggiated, v166 — 1,702 parameters and 35 routes matched. Solos measured −32.737 and −32.745 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Staccato Arps](alchemy-legacy-recall.md#version-163)** · Arpeggiated, v163 — 3,214 parameters and 20 routes matched. Both solos had identical PCM at −31.306 dBFS RMS. Both peaked at 140 Hz. <!-- audio Solo passed --> |
 | **[Secret Light](alchemy-qualification.md#detecting-a-host-exit)** · Arpeggiated, v163 — 1,192 parameters and 42 routes matched. Both solos measured −28.491 dBFS RMS and peaked at 260 Hz on the uninterrupted run. Logic crashed during an earlier read. <!-- audio Solo passed --> |
 | **[Rain on Windscreen](alchemy-legacy-recall.md#version-163)** · Arpeggiated, v163 — 1,134 parameters and 35 routes matched. Both solos had identical PCM at −24.939 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
