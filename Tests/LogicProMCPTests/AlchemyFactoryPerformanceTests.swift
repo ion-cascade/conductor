@@ -110,3 +110,28 @@ struct AlchemyFactoryPerformanceTests {
         }
     }
 }
+
+extension AlchemyFactoryPerformanceTests {
+    private static let corner = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CORNER"]
+
+    @Test(.enabled(if: corner != nil))
+    func transformCornerRequiresMatchingSelectionAndEveryOtherRow() throws {
+        let directory = URL(fileURLWithPath: try #require(Self.corner))
+        func read(_ name: String) throws -> AlchemyPatch {
+            try AlchemyPatch(data: Data(contentsOf: directory.appendingPathComponent(name + "118.acp")))
+        }
+        let start = try read("ps171back")
+        let native = try read("pobs171back")
+        let keys: Set<String> = ["performance.x", "performance.y"]
+        var submitted = start
+        try submitted.apply(changes: ["performance.x": 1.0, "performance.y": 0.0])
+        let expected = try submitted.expectedTransformSelection(from: start, keys: keys)
+        #expect(expected.soundFingerprint == native.soundFingerprint)
+        #expect(submitted.soundFingerprint != native.soundFingerprint)
+        #expect(try submitted.expectedTransformSelection(from: native, keys: keys).snapshot == submitted.snapshot)
+        #expect(try submitted.expectedTransformSelection(from: start, keys: keys.union(["performance.attack"])).snapshot == submitted.snapshot)
+        var other = submitted
+        try other.apply(changes: ["performance.attack": 0.132])
+        #expect(try other.expectedTransformSelection(from: start, keys: keys).soundFingerprint != native.soundFingerprint)
+    }
+}

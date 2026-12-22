@@ -648,7 +648,10 @@ extension PluginsDispatcher {
                     }
                     try expectedSamples.verifyOriginals(expected, project: projectURL)
                 } else {
-                    guard AlchemySampleReadback.matches(after, expected: expected,
+                    let predicted = command == "edit_alchemy_patch"
+                        ? try expected.expectedTransformSelection(from: before, keys: Set(request.changes.keys))
+                        : expected
+                    guard AlchemySampleReadback.matches(after, expected: predicted,
                                                         digest: expectedSamples.aggregate, project: projectURL) else {
                         throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
                     }

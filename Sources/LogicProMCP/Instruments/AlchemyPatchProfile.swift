@@ -381,10 +381,10 @@ extension AlchemyPatch {
                     try optional(prefix + "label", "PAhdLbl\(i + 1)", .label(allowEmpty: false))
                     try optional(prefix + "locked", pair.1 + "Lock", .toggle)
                 }
-                // The first bank is the current performance. The following
+                // Logic exposes the final bank in Controls. The preceding
                 // eight are transform snapshots. XY values have a label first.
                 for bank in 0...8 {
-                    let prefix = bank == 0 ? "performance." : "performance.snapshot.\(bank)."
+                    let prefix = bank == 8 ? "performance." : "performance.snapshot.\(bank + 1)."
                     for n in 1...8 {
                         try add(prefix + "macro.\(n)", "_Contrl\(n)", .normalized(3), index: bank, count: 9)
                     }

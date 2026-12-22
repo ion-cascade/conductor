@@ -1,6 +1,6 @@
 import Foundation
 
-/// Compare the current performance followed by all eight snapshots. Repeated
+/// Compare all eight snapshots followed by the current performance. Repeated
 /// keys also carry XY captions, so retain row order and the original spelling.
 struct AlchemyFactoryPerformance: Equatable {
     private let rows: [String]
@@ -46,5 +46,25 @@ struct AlchemyFactoryPerformance: Equatable {
             }
         }
         rows = bank
+    }
+}
+
+extension AlchemyPatch {
+    /// Logic 13.0.1 updates the selection on this corner move. Predict it
+    /// only for readback. Never submit the read-only selector to Logic.
+    func expectedTransformSelection(from prior: Self, keys: Set<String>) throws -> Self {
+        guard keys == ["performance.x", "performance.y"],
+              prior.fields["performance.x"]?.text == "0.000",
+              prior.fields["performance.y"]?.text == "1.000",
+              fields["performance.x"]?.text == "1.000",
+              fields["performance.y"]?.text == "0.000",
+              let bank = AlchemyFactoryPerformance(lines, installed: false),
+              bank.header["PerNum"] == "7", bank.header["PerCur"] == "0",
+              let rows = sections.first(where: { $0.kind == "perform" })?.fields["PerCur"],
+              rows.count == 1, let index = rows.first, lines[index] == "PerCur = 0"
+        else { return self }
+        var predicted = lines
+        predicted[index] = "PerCur = 7"
+        return try Self(data: Data(predicted.joined(separator: newline).utf8))
     }
 }

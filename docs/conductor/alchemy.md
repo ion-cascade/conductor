@@ -45,7 +45,7 @@ An empty object means the export lacked a complete, unambiguous set of eight num
 
 These 49 entries are read-only. An empty object means at least one required row was missing, duplicated or malformed. See the [native field inventory](alchemy-qualification.md#native-section-inventory) for the full list.
 
-**Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits.
+**Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits. On the initialized patch, moving `performance.x` and `performance.y` together from (0, 1) to (1, 0) changes `PerCur` from 0 to 7. Other moves still require exact readback. If verification fails, read the current state before making another edit.
 
 **Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, use its zero-based index. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
 
@@ -107,7 +107,7 @@ Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` a
 
 - **Oscillator.** `source.a.waveform` accepts a returned waveform ID such as `saw`, `sine` or `Complex/Harmonic Edge` when the source and oscillator are enabled.
 - **Filter, envelope and LFO.** `filter.1.cutoff`, `envelope.1.release` and `lfo.1.rate` use normalized values from 0 to 1. For example, a cutoff of 0.42 represents a position on the control.
-- **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot.
+- **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot. Read a fresh state before reusing values from earlier 1.18 development builds. Those builds treated the first saved snapshot as live.
 - **Sample controls.** Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine.
 - **Effects.** Use the returned ID for an occupied slot. The bank, slot and effect type are part of the ID. Read again if the effect changes.
 - **Arpeggiator and sequencer.** Edit the complete array returned for a pattern or step row. Keep the same length unless you [resize the pattern](#change-the-number-of-steps). Use booleans for ties and numbers from 0 to 1 with up to three decimal places for the other rows.

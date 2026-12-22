@@ -1,22 +1,22 @@
 Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed slider
-0,1,performance.macro.1,Value only,automation,0
-1,2,performance.macro.2,Value only,automation,0
-2,3,performance.macro.3,Value only,automation,0
-3,4,performance.macro.4,Value only,automation,0
-4,5,performance.macro.5,Value only,automation,0
-5,6,performance.macro.6,Value only,automation,0
-6,7,performance.macro.7,Value only,automation,0
-7,8,performance.macro.8,Value only,automation,0
-8,XY Pad 1 X,performance.pad.1.x,Value only,automation,0
-9,XY Pad 1 Y,performance.pad.1.y,Value only,automation,0
-10,XY Pad 2 X,performance.pad.2.x,Value only,automation,0
-11,XY Pad 2 Y,performance.pad.2.y,Value only,automation,0
-12,Attack,performance.attack,Value only,automation,0
-13,Decay,performance.decay,Value only,automation,0
-14,Sustain,performance.sustain,Value only,automation,0
-15,Release,performance.release,Value only,automation,0
-16,Transform Pad X,performance.x,Value only,automation,0
-17,Transform Pad Y,performance.y,Value only,automation,10000
+0,1,performance.macro.1,Edited,performance,1170
+1,2,performance.macro.2,Edited,performance,1640
+2,3,performance.macro.3,Edited,performance,2110
+3,4,performance.macro.4,Edited,performance,2580
+4,5,performance.macro.5,Edited,performance,3050
+5,6,performance.macro.6,Edited,performance,3520
+6,7,performance.macro.7,Edited,performance,3990
+7,8,performance.macro.8,Edited,performance,4460
+8,XY Pad 1 X,performance.pad.1.x,Edited,performance,4930
+9,XY Pad 1 Y,performance.pad.1.y,Edited,performance,5400
+10,XY Pad 2 X,performance.pad.2.x,Edited,performance,5870
+11,XY Pad 2 Y,performance.pad.2.y,Edited,performance,6340
+12,Attack,performance.attack,Edited,performance,6810
+13,Decay,performance.decay,Edited,performance,7280
+14,Sustain,performance.sustain,Edited,performance,7750
+15,Release,performance.release,Edited,performance,8220
+16,Transform Pad X,performance.x,Edited,performance,10000
+17,Transform Pad Y,performance.y,Edited,performance,0
 130,Vol A,source.a.level,Edited,source,5451
 131,Vol B,source.b.level,Edited,source,5651
 132,Vol C,source.c.level,Edited,source,5851
