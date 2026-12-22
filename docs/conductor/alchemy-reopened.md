@@ -55,6 +55,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Water Jug Drums** · Drums, v166 — 3,451 parameters and 30 routes matched. Both solos had identical PCM at −42.714 dBFS RMS. Both peaked at 90 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 1 resonance from 0 to 1. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **[Seaweed Glitch Kit](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 3,319 parameters and 39 routes matched. Both solos had identical PCM at −42.153 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **[Quicksilver Multi SFX](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 2,582 parameters and 25 routes matched. Solos measured −32.435 and −32.452 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **[Knocking Percussion](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 1,346 parameters and 39 routes matched. Solos measured −30.868 and −30.865 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
@@ -99,6 +100,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Baroque** · Mallets, v166 — 1,683 parameters and 33 routes matched. Solos measured −46.009 and −46.085 dBFS RMS. Both peaked at 530 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **Chrysalis** · Mallets, v166 — 1,869 parameters and 49 routes matched. Solos measured −40.200 and −39.684 dBFS RMS. Peaks moved from 840 to 130 Hz. The comparison failed for dominant frequency. <!-- audio Failed --> |
 | **Chiming Bells** · Mallets, v166 — 1,034 parameters and 28 routes matched. Solos measured −33.173 and −33.137 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Balinese Dawn** · Mallets, v166 — 934 parameters matched. Mix passed. <!-- audio Mix passed --> |
@@ -129,6 +131,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Hold Me** · Rhythmic, v166 — 1,310 parameters and 46 routes matched. Solos measured −27.012 and −27.064 dBFS RMS. Both peaked at 80 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1 and reduced the modulation depth from 1 to 0.25. A copy with only the depth restored to 1 failed verification. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **[War Of The Drums](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,193 parameters and 43 routes matched. Solos measured −37.500 and −37.360 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **[Broken Pawnshop Guitar](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,059 parameters and 54 routes matched. Solos measured −31.323 and −31.200 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **Molecular Vibration** · Rhythmic, v162 — 1,134 parameters and 68 routes matched. Solos measured −27.660 and −27.634 dBFS RMS. Both peaked at 800 Hz. <!-- audio Solo passed --> |

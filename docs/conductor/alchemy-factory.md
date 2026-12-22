@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**123 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**126 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **113** passed both checks in Editor.
+- **116** passed both checks in Editor.
 - **10** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **15** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
-- **319** still need individual tests.
+- **316** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -143,7 +143,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Trompong` · v166 · M2 | Pending |
 | `Underground Reservoir Tank FX Kit` · v166 · M2 | Pending |
 | `Warning Bell` · v166 · M2 | Pending |
-| `Water Jug Drums` · v166 · M2 | Pending |
+| `Water Jug Drums` · v166 · M2 | Match · Solo |
 | `Whip Kit` · v166 · M2 | Pending |
 | `Woosh Snaps` · v166 · M2 | Pending |
 
@@ -213,7 +213,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `Balinese Dawn` · v166 · M2 | Match · Mix |
-| `Baroque` · v166 · M2 | Pending |
+| `Baroque` · v166 · M2 | Match · Solo |
 | `Bellophon` · v166 · M2 | Pending |
 | `Bendy Bowl` · v166 · M2 | Pending |
 | `Caught In A Deep Thought` · v166 · M2 | Pending |
@@ -340,7 +340,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Guitar Machine Chaos` · v162 · M2 | Match · Solo |
 | `Hammer And Tongs` · v166 · M2 | Pending |
 | `Hawser Grunge` · v166 · M2 | Pending |
-| `Hold Me` · v166 · M2 | Pending |
+| `Hold Me` · v166 · M2 | Match · Solo |
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
 | `Impact Suspense` · v166 · M2 | Pending |
 | `Jug Kalimba` · v166 · M2 | Pending |

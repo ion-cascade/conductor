@@ -45,6 +45,9 @@ struct AlchemyInstalledPreset {
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let crowGirls = "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159"
+    private static let waterJugDrums = "4454acd149bb765f230431f84018535d752ab7ce6797407800021edcf2df0ee3"
+    private static let baroque = "caa80d2bdedb2ad57d5ca901a629bca7f656f6dc2b408e6605f1295b494e228c"
+    private static let holdMe = "c7d5f4234cd19e53d3d7c263ba4434fe41c4fc53b10cafe449cf0f74a4741ab3"
     private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
     private static let powerChords = "c519109343041567f5999cf75d3d79e59fc759828b3686c45a4138284b4b3c2e"
     private static let rhythms = "77a0a9545b41f54a710d8379631b2a367e40812cafedf6a7043c9e5c9d98e6e2"
@@ -63,6 +66,9 @@ struct AlchemyInstalledPreset {
         pluckedThenBowed: ("F2", false),
         chrysalis: ("F2", false),
         reservoirRhodes: ("F1", true),
+        waterJugDrums: ("F1", false),
+        baroque: ("F2", false),
+        holdMe: ("F2", true),
         icarus: ("F2", true)
     ]
 
@@ -334,6 +340,12 @@ struct AlchemyInstalledPreset {
             "104a7f0ac1267caa612cbc1455951276788090fbfa2fe7bb61471824d1c8d5fe",
         "4236901ccee58e7026063dfa7310457778f82c4ca425fb286beee82a18fd85b4":
             "7aa80e641b3c935db2eb23cb9c8509a310845e2c2eb00d40f497c2bad02770f5",
+        "4454acd149bb765f230431f84018535d752ab7ce6797407800021edcf2df0ee3":
+            "9813ea745e0c048c2b74097481db95cc81c445f85c1a79ee107115948c11c54f",
+        "caa80d2bdedb2ad57d5ca901a629bca7f656f6dc2b408e6605f1295b494e228c":
+            "f1307c626da12daf3043e3d38daffaf6b3c0dab7870bcf14b9296d39a14e49da",
+        "c7d5f4234cd19e53d3d7c263ba4434fe41c4fc53b10cafe449cf0f74a4741ab3":
+            "15bd71c7bcb03f874b45cc8f20aa608ab31aa5908350975691df12588d7c277b",
     ]
 
     let preset: AlchemyLibrary.Preset

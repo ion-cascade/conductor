@@ -58,6 +58,18 @@ struct AlchemyFactoryCopyTests {
             try #require(patch.soundFingerprint == sound)
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: url)
             try #require(candidate.matches(observed))
+            if name == "Hold Me" {
+                let row = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000 0.0000 1"))
+                try #require(row + 4 < patch.lines.count)
+                try #require(patch.lines[row + 4] == "  Depth = 0.2500")
+                var lines = patch.lines
+                lines[row + 4] = "  Depth = 1.0000"
+                let undo = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(candidate.matchesControls(in: undo))
+                let restoredDepth = try AlchemySampleReadback.observe(undo, exportedAt: nil)
+                #expect(restoredDepth.sourceDigests == observed.sourceDigests)
+                #expect(!candidate.matches(restoredDepth))
+            }
             var altered = patch
             let level = try #require(altered.fields["arp.level"]?.decoded as? Double)
             try altered.apply(changes: ["arp.level": level < 0.5 ? 0.75 : 0.25])
