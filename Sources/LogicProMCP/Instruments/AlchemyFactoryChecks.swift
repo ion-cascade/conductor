@@ -24,6 +24,7 @@ enum AlchemyFactoryChecks {
         "12907af2d6b1ae0e389bf5c32a760efbef48e3059b3186b752efc69062a16808": ("matched", "solo_passed"),
         "13128b91dd5c2a4b4ace8fdfd8115946388f0e38b48d01add2ff32f84e3c2251": ("matched", "solo_passed"),
         "13ff00a4c04fbac9d63f3d0e2262069400f56d1df0593cda2d91cce89b15d325": ("matched", "solo_passed"),
+        "14b764ef8e5da2d95c391e6880d2f2c39bf5b820dc0a2296f855b343e1a53ef0": ("matched", "failed"),
         "14ea73c5da37f2d02f85f70e06c51ca37ee4fc42701a18ec06ffb5a4e802f18b": ("matched", "solo_passed"),
         "17de0eabfa7048a562b6344cac5b59348c27a3c9f85f7a9f259d2b66dd2a9ec1": ("changed", "controls_passed"),
         "18a0a9f53d6d98e3c33b5e737f1ed0fc85b7f9963295b1a7fb412c2e2fce206d": ("matched", "solo_passed"),
@@ -221,6 +222,7 @@ enum AlchemyFactoryChecks {
         "b10901f98aac339b5c525433a7a369f61a37d42f778c50bf6211d5b3bdb9dc17": ("matched", "solo_passed"),
         "b12cee5612498186e8090627399b791621032afd7a5165430f0ea38effd11948": ("matched", "retest_passed"),
         "b20864b4bcf2340b4370e6896fe61e106a80245fff5abd0df65be51d5e45f86e": ("matched", "solo_passed"),
+        "b3b08f8847351082039c9fdf946d23e04bd3cbd9e5bf1760b654ce373a8f632a": ("matched", "solo_passed"),
         "b3b4c98222a98246888acf9a52462f777a7c3f147719eca0242a6641c274ea90": ("matched", "solo_passed"),
         "b461f5452269995ba23d316242b61f749e4da9a00e1a663f587e953f4cd71f14": ("matched", "solo_passed"),
         "b795389899c1ec0b383cb08030bbb3444e016430489cf5d54843ecdde63b2ec7": ("matched", "solo_passed"),
@@ -315,6 +317,7 @@ enum AlchemyFactoryChecks {
 
     static let failedAudioChecks: [String: String] = [
         "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2": "peak",
+        "14b764ef8e5da2d95c391e6880d2f2c39bf5b820dc0a2296f855b343e1a53ef0": "rms",
         "1daefb96c9147d05b4955b4a69365d57686e2fbd848c98424f15b02390137bcc": "rms",
         "1f88712ac1d0526c7980ae600595f793ce54d4546c8b2c8a4ab48122b6ccb33a": "centroid",
         "22dc88e78698dc3713e7903dbc9045c56d468222a4b49f655bfc9f0dbaaba19a": "peak",

@@ -299,6 +299,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Endless Optimism** · Soundscapes, v166 — 1,199 parameters and 45 routes matched. Solos measured −40.839 and −41.668 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Drifting Embers** · Soundscapes, v166 — 1,092 parameters and 34 routes matched. Solos measured −35.997 and −34.885 dBFS RMS. Both peaked at 30 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Dissonant Voices** · Soundscapes, v166 — 1,108 parameters and 51 routes matched. Solos measured −48.752 and −48.484 dBFS RMS. The dominant band moved from 140 to 410 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Demon Flange** · Soundscapes, v166 — 1,118 parameters and 39 routes matched. Solos measured −55.623 and −55.900 dBFS RMS. The dominant band moved from 50 to 60 Hz. <!-- audio Solo passed --> |
 | **Crystal Shards** · Soundscapes, v166 — 1,101 parameters and 33 routes matched. Solos measured −34.940 and −35.851 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
