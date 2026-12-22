@@ -28,6 +28,8 @@ struct AlchemyInstalledPreset {
     private static let rainOnWindscreen = "03ab0a3b7b7f70b28833200d17f013b778ba492104b4344f85d2c6e46f79149c"
     private static let powerDrone = "b9c27cb307215160be4c1bce7acbf7d3faa0df64e64bed6b4c11ac59bddbd8c8"
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
+    private static let knockingPercussion = "fc195cfaa42545ebf6391c170ea46a1e26abfeab9ca066c77b53465d56858a87"
+    private static let positronicConsciousness = "488ad7abf666254b287227e8763561376603830bc17508d78e583f7dce39ea29"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
@@ -43,6 +45,10 @@ struct AlchemyInstalledPreset {
     static let measuredSounds: [String: String] = [
         arcadia:
             "840ec8bf82bf6eba9e66f745484745315cad83d77c1276237f09d6619eb454d8",
+        knockingPercussion:
+            "7bd5aa7ca89abdbf14c8d12b22a647d8e3e343d968e27d47dfa2918ddf442758",
+        positronicConsciousness:
+            "028d0765df64d9588496847bc5dbba59fcc15007e624128b778d8d1e82905214",
         carrierWave:
             "496d520aa8f71d7303e3246e44b9b0ef690c72add212ef6e28f988e8a8bd904e",
         "2ca6c12db2b3fb5a88c44ee8f08094693cf8c0eefdbe9f7a8c59bfb3cfb5b54d":
@@ -357,6 +363,10 @@ struct AlchemyInstalledPreset {
     static func migratedCrossfades(_ lines: [String], revision: String) throws -> [String] {
         let installed: [Int]
         switch revision {
+        case knockingPercussion:
+            installed = [0, 0, 0, 110, 0, 232, 115, 41, 0, 154, 0, 0, 0, 0, 0, 2, 2]
+        case positronicConsciousness:
+            installed = [0, 0, 0, 26, 0, 3, 2, 235, 46, 0]
         case carrierWave:
             installed = [0, 0, 0, 1, 66, 213, 0, 0, 0]
         case arcadia:

@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 85 presets opened, saved, reopened and rendered in Logic. For 84 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 87 presets opened, saved, reopened and rendered in Logic. For 86 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -472,40 +472,7 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 
 [See the recall and audio results by category](alchemy-reopened.md). Each entry identifies the installed version and the result of the bounce comparison.
 
-**Metallic Percussion failed the level check.** Source A used granular playback. The two independent patch exports differed only in the copy name, a browser indexing flag and trailing whitespace. The same eight pitch-48 notes peaked at 680 Hz in both bounces. Overall RMS rose by 1.401 dB. Comparing corresponding one-second windows, the changes ranged from −1.36 to +3.90 dB. This rules out a uniform gain change. The cause is unresolved.
-
-**Carrier Wave Goodbye.** The original load returned `factory_readback_mismatch`. A fresh read and a separate copy after reopening showed that Logic converted the legacy loop-crossfade values 66 and 213 in source A zones 5 and 6 to 1. All other flags retained their values. Conductor requires this exact installed revision, all nine expected flags and the complete migrated sound fingerprint. It never treats arbitrary nonzero flags as enabled. A fresh load on the corrected build passed native verification. The sound retained all 1,189 parameters and 38 routes after reopening. Both solo bounces matched the diagnostic PCM exactly.
-
-**Arcadia.** The first load returned `factory_readback_mismatch`. Independent exports before and after reopening showed that Logic converted 13 legacy crossfade flags to 1 across sources B and D. Conductor checks all 26 installed flags in order, the exact revision and the complete sound fingerprint. A fresh load passed after the fix. Both bounces peaked at 520 Hz and differed by 0.101 dB RMS.
-
-**Version 162 results.** All 17 presets retained their native state on reopening. Fourteen passed the audio comparison. Metallic Percussion, Liquid Chaos and Drifting Choir failed. See the [individual results](alchemy-reopened.md) for the solo, mixed and retested recordings.
-
-**Check the version 162 copies.** Set `CONDUCTOR_ALCHEMY_162` to the directory containing the following independent exports and run `swift test --filter legacy162RecallMatchesOnlySelectedRevision`. Each copy matched only its own revision among the 17 installed version 162 sounds. The checker rejected 352 substitutions and 22 changes to the output limiter. Switching off any one of Carrier Wave Goodbye’s three enabled crossfades also failed verification. Changing any single Arcadia flag failed on both copies (52 checks).
-
-| Preset | Initial copy | Reopened copy |
-| --- | --- | --- |
-| Metallic Percussion | `metal126118.acp` | `metal126back118.acp` |
-| Splashy Keys | `splash126118.acp` | `splash126back118.acp` |
-| Carrier Wave Goodbye | `carrier126118.acp` | `carrier126back118.acp` |
-| Arcadia | `arc127118.acp` | `arc127back118.acp` |
-| Endless Didgeridoo 01 | `didgeone128118.acp` | `didgeone128back118.acp` |
-| Endless Didgeridoo 03 | `didgethree128118.acp` | `didgethree128back118.acp` |
-| Amanda Ee-Aa Morph | `amanda128118.acp` | `amanda128back118.acp` |
-| Drifting Choir | `choir128118.acp` | `choir128back118.acp` |
-| Guitar Machine Chaos | `chaos127118.acp` | `chaos127back118.acp` |
-| Molecular Vibration | `molecule127118.acp` | `molecule127back118.acp` |
-| Endless Didgeridoo 04 | `didgefour128118.acp` | `didgefour128back118.acp` |
-
-**Rain on Windscreen.** Only this factory file had a pattern position between the 16 supported steps. Logic changed the global position from 0.0450 to 0.0667 and retained all four source positions at 0. The initial load failed verification. The test process exited during the reopened read. A new connection recovered the sound before any further edit. Both independent copies matched. The verifier now requires the original five positions, the exact revision and the measured sound fingerprint. It compares native values without rounding. A separate fresh load on the corrected build retained 1,134 parameters and 35 routes across reopening and reconnecting. The eight-note solos had identical PCM at −24.939 dBFS RMS.
-
-**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 240 substitutions, eight altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
-
-| Preset | Initial copy | Reopened copy |
-| --- | --- | --- |
-| Cloud Chamber | `cloud129118.acp` | `cloud129back118.acp` |
-| Rain on Windscreen | `rain129118.acp` | `rain129back118.acp` |
-| Secret Light | `uninterrupted129118.acp` | `uninterrupted129back118.acp` |
-| Thunder Line | `thunderraw118.acp` | `thunderrawback118.acp` |
+[Legacy preset checks](alchemy-legacy-recall.md) explain the conversions found in [version 162](alchemy-legacy-recall.md#version-162) and [version 163](alchemy-legacy-recall.md#version-163), with the independent exports and commands for testing each version.
 
 **Update the index.** After recording the [native results](alchemy-reopened.md) and checking their fingerprints against independent exports, run `python3 Scripts/check-alchemy-coverage.py --installed --update` on the qualification Mac. This refreshes the index and the summaries here and in the compatibility guide. Omit `--update` to check for drift without writing.
 

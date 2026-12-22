@@ -4,14 +4,24 @@ import Testing
 @testable import LogicProMCP
 
 @Test func legacyCrossfadesRequireExactRevisionAndOrderedValues() throws {
+    try checkMigration("Vocals", "Arcadia", [0, 0, 1, 255, 8, 24, 216, 51, 255, 0, 41, 35, 0,
+                                            0, 38, 1, 0, 0, 255, 4, 0, 0, 0, 0, 236, 42],
+                       enabled: [2, 3, 4, 5, 6, 7, 8, 10, 11, 14, 15, 18, 19, 24, 25])
+    try checkMigration("Pad", "Carrier Wave Goodbye", [0, 0, 0, 1, 66, 213, 0, 0, 0], enabled: [3, 4, 5])
+    try checkMigration("Drums", "Knocking Percussion", [0, 0, 0, 110, 0, 232, 115, 41, 0, 154, 0, 0, 0, 0, 0, 2, 2],
+                       enabled: [3, 5, 6, 7, 9, 15, 16])
+    try checkMigration("Pad", "Positronic Consciousness", [0, 0, 0, 26, 0, 3, 2, 235, 46, 0],
+                       enabled: [3, 5, 6, 7, 8])
+}
+
+private func checkMigration(_ bank: String, _ name: String, _ values: [Int], enabled: Set<Int>) throws {
     let revision = try #require(AlchemyInstalledRevisions.digest(
-        origin: "factory", category: "z_Legacy/Vocals", name: "Arcadia"))
-    let values = [0, 0, 1, 255, 8, 24, 216, 51, 255, 0, 41, 35, 0, 0, 38, 1, 0, 0, 255, 4, 0, 0, 0, 0, 236, 42]
+        origin: "factory", category: "z_Legacy/" + bank, name: name))
     let input = values.map { "ZnLoopXE = \($0)" } + ["ZnLoopXF = 0.100"]
     let migrate = AlchemyInstalledPreset.migratedCrossfades
     let output = try migrate(input, revision)
-    #expect(output.last == input.last)
-    #expect(output.dropLast().filter { $0 == "ZnLoopXE = 1" }.count == 15)
+    let expected = values.indices.map { enabled.contains($0) ? "ZnLoopXE = 1" : "ZnLoopXE = 0" }
+    #expect(output == expected + ["ZnLoopXF = 0.100"])
     #expect(try migrate(input, "unknown") == input)
     var moved = input
     moved.swapAt(3, 4)
@@ -44,6 +54,8 @@ func legacy163RecallMatchesOnlySelectedRevision() throws {
         "Secret Light": "uninterrupted129",
         "Thunder Line": "thunderraw",
         "Rain on Windscreen": "rain129",
+        "Positronic Consciousness": "posit130",
+        "Knocking Percussion": "knock130",
         "Cloud Chamber": "cloud129"
     ])
 }
@@ -106,11 +118,12 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
                     #expect(!selected.matchesControls(in: wrong))
                 }
             }
-            if name == "Arcadia" {
+            if let count = ["Arcadia": 26, "Knocking Percussion": 17,
+                            "Positronic Consciousness": 10][name] {
                 // Mutate the actual stored rows. This also covers disabled
                 // sources without passing through the user edit gate.
                 let rows = patch.lines.indices.filter { patch.lines[$0].hasPrefix("ZnLoopXE = ") }
-                try #require(rows.count == 26)
+                try #require(rows.count == count)
                 for row in rows {
                     var edited = patch.lines
                     let original = edited[row]

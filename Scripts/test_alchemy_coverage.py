@@ -1,5 +1,6 @@
 """Keep the factory index, native evidence and Swift revision tables in sync."""
 from pathlib import Path
+import re
 import runpy
 import unittest
 
@@ -22,6 +23,33 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(sum(row[0] == 'Bundled' for row in self.rows), 2)
         self.assertEqual(sum(row[3] == '3' for row in self.rows), 23)
         self.assertIn('](alchemy-factory.md)', self.report)
+
+    def test_legacy_links_match_installed_version(self):
+        for name, version, wrong in [('Arcadia', 162, 163), ('Rain on Windscreen', 163, 162)]:
+            link = f'[{name}](alchemy-legacy-recall.md#version-{version})'
+            self.assertIn(link, self.report)
+            with self.assertRaisesRegex(ValueError, 'Wrong legacy version link'):
+                render(self.rows, self.report.replace(link, link.replace(str(version), str(wrong))))
+
+    def test_legacy_exports_track_swift_fixtures_and_native_results(self):
+        guide = (coverage['DOCS'] / 'alchemy-legacy-recall.md').read_text()
+        tests = (coverage['ROOT'] / 'Tests/LogicProMCPTests/AlchemyLegacyRecallTests.swift').read_text()
+        matches = coverage['evidence'](self.report)
+        for version in ('162', '163'):
+            section = guide.split('## Version ' + version + '\n', 1)[1].split('\n## ', 1)[0]
+            command = f'legacy{version}RecallMatchesOnlySelectedRevision'
+            self.assertIn('swift test --filter ' + command, section)
+            body = tests.split(f'func {command}() throws {{', 1)[1].split('\n}', 1)[0]
+            fixtures = re.findall(r'^\s*"([^"]+)": "([^"]+)"', body, re.M)
+            self.assertTrue(fixtures)
+            self.assertEqual(len(fixtures), len(dict(fixtures)))
+            copies = re.findall(r'^\| (.+?) \| `([^`]+)` \| `([^`]+)` \|$', section, re.M)
+            self.assertCountEqual(copies, [(name, stem+'118.acp', stem+'back118.acp') for name, stem in fixtures])
+            for name, _ in fixtures:
+                self.assertEqual(matches[name][1], version)
+            candidates = sum(row[2] == version and row[0] != 'Bundled' for row in self.rows)
+            self.assertIn(f'checkLegacyCopies(version: {version}, count: {candidates},', body)
+            self.assertIn(f'{len(copies) * 2 * (candidates - 1)} substitutions', section)
 
     def test_rejects_missing_duplicate_moved_or_changed_revision(self):
         first = self.rows[0]

@@ -11,7 +11,7 @@ These presets retained their native state after saving, reopening and reconnecti
 | Preset recall |
 | --- |
 | **[Secret Light](alchemy-qualification.md#detecting-a-host-exit)** · Arpeggiated, v163 — 1,192 parameters and 42 routes matched. Both solos measured −28.491 dBFS RMS and peaked at 260 Hz on the uninterrupted run. Logic crashed during an earlier read. <!-- audio Solo passed --> |
-| **Rain on Windscreen** · Arpeggiated, v163 — 1,134 parameters and 35 routes matched. Both solos had identical PCM at −24.939 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **[Rain on Windscreen](alchemy-legacy-recall.md#version-163)** · Arpeggiated, v163 — 1,134 parameters and 35 routes matched. Both solos had identical PCM at −24.939 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Another Time-Lapse** · Arpeggiated, v166 — 785 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **Arp Voyage** · Arpeggiated, v166 — 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. <!-- audio Retest passed --> |
 | **Chimes Of Our Life** · Arpeggiated, v166 — 1,028 parameters and 36 routes matched. Both solos peaked at 130 Hz. Levels were −28.426 and −28.569 dBFS RMS. The audio comparison passed with different PCM bytes. <!-- audio Solo passed --> |
@@ -49,7 +49,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
-| **[Metallic Percussion](alchemy-qualification.md#reopened-presets)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. <!-- audio Failed --> |
+| **[Knocking Percussion](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 1,346 parameters and 39 routes matched. Solos measured −30.868 and −30.865 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+| **[Metallic Percussion](alchemy-legacy-recall.md#version-162)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. <!-- audio Failed --> |
 | **[Dirty Quantum Water Jug](alchemy-qualification.md#delay-filter-fat-switches)** · Drums, v166 — 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. <!-- audio Solo passed --> |
 | **Gesture Drums** · Drums, v166 — 699 parameters matched. Mix passed. <!-- audio Mix passed --> |
 
@@ -84,8 +85,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Positronic Consciousness](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,214 parameters and 38 routes matched. Solos measured −53.614 and −53.587 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Cloud Chamber** · Pad, v163 — 1,093 parameters and 29 routes matched. Solos measured −49.718 and −49.522 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
-| **[Carrier Wave Goodbye](alchemy-qualification.md#reopened-presets)** · Pad, v162 — 1,189 parameters and 38 routes matched. Both solos had identical PCM at −49.617 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[Carrier Wave Goodbye](alchemy-legacy-recall.md#version-162)** · Pad, v162 — 1,189 parameters and 38 routes matched. Both solos had identical PCM at −49.617 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[90s Luscious Pad](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,046 parameters and 37 routes matched. Solo passed at −33.351 and −33.598 dBFS RMS. <!-- audio Solo passed --> |
 | **Ashes Of Time** · Pad, v166 — 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. <!-- audio Solo passed --> |
 | **Atlantean Bells** · Pad, v166 — 861 parameters and one read-only pair matched. Solo passed at −33.739 and −33.861 dBFS RMS. <!-- audio Solo passed --> |
@@ -141,7 +143,7 @@ These presets retained their native state after saving, reopening and reconnecti
 | --- |
 | **Drifting Choir** · Vocals, v162 — 1,723 parameters and 35 routes matched. Both solos had identical PCM at −80.930 dBFS RMS. Both peaked at 520 Hz. The comparison failed for near-silent output (both peaks −67.865 dBFS). <!-- audio Failed --> |
 | **Amanda Ee-Aa Morph** · Vocals, v162 — 2,002 parameters and 28 routes matched. Both solos had identical PCM at −36.495 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
-| **[Arcadia](alchemy-qualification.md#reopened-presets)** · Vocals, v162 — 1,566 parameters and 38 routes matched. Solos measured −32.485 and −32.384 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **[Arcadia](alchemy-legacy-recall.md#version-162)** · Vocals, v162 — 1,566 parameters and 38 routes matched. Solos measured −32.485 and −32.384 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Ah Breezes** · Vocals, v162 — 1071 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **[Crow Girls](alchemy-qualification.md#morph-preset-markers)** · Vocals, v166 — 1,455 parameters and 42 routes matched. Both solos had identical PCM at −50.027 dBFS RMS. <!-- audio Solo passed --> |
 | **[Art Shimmer](alchemy-qualification.md#morph-preset-markers)** · Vocals, v162 — 1,088 parameters and 31 routes matched. Solo passed at −60.071 and −59.811 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |

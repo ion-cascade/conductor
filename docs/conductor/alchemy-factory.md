@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**85 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 364 await individual checks.
+**87 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 362 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -116,7 +116,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Gesture Drums` · v166 · M2 | Match · Mix |
 | `Ice Fractures Kit` · v166 · M2 | Pending |
 | `Icelandic Choir SFX Kit` · v166 · M2 | Pending |
-| `Knocking Percussion` · v163 · M2 | Pending |
+| `Knocking Percussion` · v163 · M2 | Match · Solo |
 | `Longevity` · v166 · M2 | Pending |
 | `Low Long Drums` · v166 · M2 | Pending |
 | `Massive Gong` · v166 · M2 | Pending |
@@ -285,7 +285,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Oculus Euchronia` · v166 · M2 | Pending |
 | `Open Wormhole` · v166 · M2 | Pending |
 | `Orbital Engines` · v163 · M2 | Pending |
-| `Positronic Consciousness` · v163 · M2 | Pending |
+| `Positronic Consciousness` · v163 · M2 | Match · Solo |
 | `Retrotronics` · v166 · M2 | Pending |
 | `Rippling Chaos` · v166 · M2 | Pending |
 | `Simple Space` · v166 · M2 | Pending |

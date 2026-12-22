@@ -83,6 +83,11 @@ def evidence(text):
         if bank != current:
             raise ValueError('Wrong result section: ' + bank)
         name = re.sub(r'^\[(.+)\]\(alchemy-qualification\.md#[^)]+\)$', r'\1', label)
+        legacy = re.fullmatch(r'\[(.+)\]\(alchemy-legacy-recall\.md#version-(162|163)\)', label)
+        if legacy:
+            name, linked_version = legacy.groups()
+            if linked_version != version:
+                raise ValueError('Wrong legacy version link: ' + name)
         if name in matches or name in REFUSED:
             raise ValueError('Duplicate or refused match: ' + name)
         if audio not in {'Solo passed', 'Mix passed', 'Retest passed', 'Failed'}:
