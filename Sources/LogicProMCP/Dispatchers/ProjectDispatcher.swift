@@ -275,7 +275,7 @@ struct ProjectDispatcher: OperationTraceDispatching {
             // the data was current. clearProjectState() is idempotent and
             // mutation-free on actor state — safe to call on every success
             // even if the poller would have caught up eventually.
-            await invalidateOnSuccess(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
+            await invalidateAfterLifecycle(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
             return await finalizeTrace(toolTextResult(result), traceID: traceID)
 
         case "open":
@@ -317,8 +317,7 @@ struct ProjectDispatcher: OperationTraceDispatching {
                     params: ["path": path]
                 )
             }
-            // v3.1.2 (P0-3) — same cache stale-after-lifecycle bug as `new`.
-            await invalidateOnSuccess(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
+            await invalidateAfterLifecycle(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
             return await finalizeTrace(toolTextResult(result), traceID: traceID)
 
         case "save":
@@ -380,7 +379,7 @@ struct ProjectDispatcher: OperationTraceDispatching {
                 )
             }
             if FeatureFlags.adr002TargetRef {
-                await invalidateOnSuccess(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
+                await invalidateAfterLifecycle(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
             }
             return await finalizeTrace(toolTextResult(result), traceID: traceID)
 
@@ -420,7 +419,7 @@ struct ProjectDispatcher: OperationTraceDispatching {
             // v3.1.2 (P0-3) — closing the project leaves the cache stuffed
             // with the just-closed tracks/regions/markers. Clear so resource
             // reads honestly reflect "no project" until the next open.
-            await invalidateOnSuccess(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
+            await invalidateAfterLifecycle(command: command, result: result, cache: cache, targetRegistry: targetRegistry)
             return await finalizeTrace(toolTextResult(result), traceID: traceID)
 
         case "bounce":
@@ -942,34 +941,45 @@ struct ProjectDispatcher: OperationTraceDispatching {
     }
 
     /// v3.1.2 (P0-3) — invalidate cache on successful project lifecycle
-    /// transition. Defensive: only fires when the underlying channel reports
-    /// success, so a failed AppleScript leaves the cache untouched (preserves
-    /// whatever truth the poller had).
+    /// transition. Launch Services may have changed the document even if
+    /// verification lost the host. A rejected open has no such effect.
     ///
     /// ADR-003: WHICH commands dirty the cache comes from the registry's
     /// `dirtySections` (currently `new` / `open` / `save_as` / `close` declare
     /// the full section set) — a call site cannot invalidate unless the
     /// registry entry declares impact, so no dispatcher-local list can drift.
-    private static func invalidateOnSuccess(
+    static func invalidateAfterLifecycle(
         command: String,
         result: ChannelResult,
         cache: StateCache,
         targetRegistry: TargetRegistry?
     ) async {
-        guard result.isSuccess,
-              let spec = OperationRegistry.spec(
+        var hostExited = false
+        if !result.isSuccess {
+            guard command == "open",
+                  let receipt = try? JSONSerialization.jsonObject(with: Data(result.message.utf8)) as? [String: Any],
+                  receipt["operation"] as? String == "project.open",
+                  receipt["open_request_attempted"] as? Bool == true else { return }
+            hostExited = receipt["reason"] as? String == "logic_host_exited"
+        }
+        guard let spec = OperationRegistry.spec(
                   tool: ToolID.logicProject.rawValue,
                   command: command
               ),
               !spec.dirtySections.isEmpty else { return }
-        await invalidateProjectState(cache: cache, targetRegistry: targetRegistry)
+        await invalidateProjectState(cache: cache, targetRegistry: targetRegistry, hostExited: hostExited)
     }
 
     private static func invalidateProjectState(
         cache: StateCache,
-        targetRegistry: TargetRegistry?
+        targetRegistry: TargetRegistry?,
+        hostExited: Bool = false
     ) async {
-        await cache.clearProjectState()
+        if hostExited {
+            await cache.retireLogicHost()
+        } else {
+            await cache.clearProjectState()
+        }
         // ADR-006 coupling fix: the versioned-cache envelope publishes
         // `project_epoch` as ITS cross-project discriminator, so the epoch
         // must advance on lifecycle transitions whenever EITHER consumer is
