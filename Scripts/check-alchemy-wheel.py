@@ -1,4 +1,4 @@
-"""Verify the eight paired Wheel Probe runs from the Mac mini, without publishing the recordings."""
+"""Verify paired Wheel Probe runs from the Mac mini, without publishing the recordings."""
 import argparse
 import hashlib
 import json
@@ -16,11 +16,12 @@ PAN = '1613a16d3f89f8709b20c10d83a0d7af4e0cbc0177f8ab94a2a356931c624abf'
 CENTER = 'd3bf19e7967600fc1c3c69e326c52eb42250049066fca6682fd5b45220518500'
 
 
-def target(state, index):
+def target(state, index, size=8):
     params = state['parameters']
-    require(type(params.get(TARGET)) is int and params[TARGET] == index
+    require(size in (8, 16) and type(index) is int and index in range(size)
+            and type(params.get(TARGET)) is int and params[TARGET] == index
             and state['read_only_performance']['PerModWl'] == str(index)
-            and same(state['choices'][TARGET], list(range(8))) and state['units'][TARGET] == 'native_index',
+            and same(state['choices'][TARGET], list(range(size))) and state['units'][TARGET] == 'native_index',
             'Wrong wheel assignment or menu')
     require(all(params['performance.macro.' + str(i)] == 0 for i in range(1, 9)),
             'A macro was already raised')
@@ -73,8 +74,19 @@ def render(root, stem, patch, expected):
     return run['run_id']
 
 
-def verify(root, index):
-    stem = f'macro{index + 1}x135'
+# Private probe labels identify historical logs only. They do not establish
+# which visible panel widget controls the native modulation source.
+PROBE_LABELS = ('pad.1.x', 'pad.1.y', 'pad.2.x', 'pad.2.y', 'attack', 'decay', 'sustain', 'release')
+
+
+def verify(root, index, *, raw=False):
+    require(type(index) is int and 0 <= index < 16 and (not raw or index >= 8), 'Unverified wheel index')
+    if index < 8:
+        stem, source, size = f'macro{index + 1}x135', f'macro.{index + 1}', 8
+    elif raw:
+        stem, source, size = f'raw{index}x137', f'native.6.{index}', 16
+    else:
+        stem, source, size = f'cc{index}x137', 'performance.' + PROBE_LABELS[index - 8], 16
     states, runs = [], []
     for suffix in ['', 'back']:
         label = stem + suffix
@@ -88,9 +100,17 @@ def verify(root, index):
                 and closed['verified'] is True and closed['editor_closed'] is True
                 and closed['snapshot_hash'] == patch['snapshot_hash'] and saved['success'] is True,
                 'Unverified native read, close or save')
-        target(patch, index)
+        target(patch, index, size)
+        require(source in patch['route_sources'], 'Unlisted wheel source')
+        if raw:
+            require(all(f'native.6.{i}' in patch['route_sources'] for i in range(8, 16))
+                    and all('performance.' + key not in patch['route_sources'] for key in PROBE_LABELS),
+                    'Missing native source or unproved panel mapping')
+            probe = session(root, f'cc{index}x137{suffix}', commands)[-3]
+            require(probe['sound_fingerprint'] == patch['sound_fingerprint']
+                    and same(probe['parameters'], patch['parameters']), 'Native route changed the sound')
         routes = [v for v in patch['routes'] if v['destination'] == 'source.a.pan']
-        require(routes == [dict(source=f'macro.{index + 1}', destination='source.a.pan',
+        require(routes == [dict(source=source, destination='source.a.pan',
                                 depth=1, depth_unit='normalized', mod_map=0)], 'Unexpected pan routing')
         states.append(patch)
         runs.append(render(root, label, patch, PAN))
@@ -128,11 +148,38 @@ def controls(root):
     return ids
 
 
+def panel_controls(root):
+    # Keep the failed static interpretation reproducible. The provisional
+    # label in these old logs is deliberately absent from the public API.
+    ids = []
+    for stem, snapshot in [('fixed8x137', 0), ('snap8x137', 1)]:
+        info, _, patch, closed, saved = session(root, stem, ['get_alchemy_state', 'edit_alchemy_patch',
+                                                            'get_alchemy_state', 'save'])
+        target(patch, 0, 16)
+        params = patch['parameters']
+        require(patch['verified'] is True and patch['state'] == 'A' and patch['success'] is True
+                and patch['operation'] == 'plugin.edit_alchemy_patch' and patch['write_attempted'] is True
+                and patch['verify_source'] == 'native_alchemy_save_copy'
+                and patch['target_ref'] == info['tracks']['rows'][2]['track_ref']
+                and closed['editor_closed'] is True and closed['verified'] is True
+                and closed['snapshot_hash'] == patch['snapshot_hash'] and saved['success'] is True,
+                'Unverified static control')
+        pan = [r for r in patch['routes'] if r['destination'] == 'source.a.pan']
+        require(same(params['performance.pad.1.x'], 1)
+                and same(params['performance.snapshot.1.pad.1.x'], snapshot)
+                and same(pan, [dict(source='performance.pad.1.x', destination='source.a.pan',
+                                    depth=1, depth_unit='normalized', mod_map=0)]), 'Wrong static setup')
+        ids.append(render(root, stem, patch, CENTER))
+    return ids
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     directory = parser.parse_args().directory
-    ids = [run for i in range(8) for run in verify(directory, i)]
+    ids = [run for i in range(16) for run in verify(directory, i)]
     ids.extend(controls(directory))
-    require(len(set(ids)) == 18, 'Reused render')
-    print('Verified eight wheel assignments and 16 paired bounces plus two assignment-only controls.')
+    ids.extend(panel_controls(directory))
+    ids.extend(run for i in (8, 15) for run in verify(directory, i, raw=True))
+    require(len(set(ids)) == 40, 'Reused render')
+    print('Verified 16 wheel assignments, four controls and two native ID retests across 40 bounces.')

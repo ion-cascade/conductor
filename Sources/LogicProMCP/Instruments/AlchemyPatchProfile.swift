@@ -351,7 +351,7 @@ extension AlchemyPatch {
                     try add("morph.\(source).enabled", "S\(index + 1)MorOn", .toggle)
                 }
             case "perform":
-                let targets = Array(0...7)
+                let targets = Array(0...15)
                 if let bank = AlchemyFactoryPerformance(lines, installed: false),
                    let raw = bank.header["PerModWl"], let index = Int(raw),
                    String(index) == raw, targets.contains(index) {

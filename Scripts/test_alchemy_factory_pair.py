@@ -101,6 +101,19 @@ class FactoryPair(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(first, dict(second, choices={}), *self.references)
 
+        expanded = dict(choices={key: list(range(16))})
+        with self.assertRaises(ValueError):
+            compare(first, dict(second, **expanded), *self.references)
+        for index in (8, 15, 16):
+            change = dict(expanded, parameters={key: index},
+                          read_only_performance=dict(metadata['read_only_performance'], PerModWl=str(index)))
+            args = (dict(first, **change), dict(second, **change), *self.references)
+            if index == 16:
+                with self.assertRaises(ValueError):
+                    compare(*args)
+            else:
+                compare(*args)
+
     def test_performance_header_and_both_morph_rows_survive_reopen(self):
         header = dict(PerNum='8', PerCur='0', PerOctav='0', PerModWl='2', PerTime='0.000')
         flags = dict(LegLogN=['0.000'], LegXfad=['0.000'])

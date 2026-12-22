@@ -1028,13 +1028,13 @@ The other 111 keys without direct bindings include ten general metadata keys, fo
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,262 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,263 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 
 ### Playback compatibility
 
-**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. The wheel setter covers eight macro assignments. The remaining 14 observed wheel values are read-only, as are the other four raw fields.
+**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. The wheel setter covers 0–15. Of the 22 values in the library, nine remain read-only. These are 17–19, 21 and 23–27. The other four raw fields remain read-only.
 
 **Modulation wheel.** The first experiment sent live CC1 through a temporary CoreMIDI source. The messages did not change the exported macro values. A second test used a MIDI region in a disposable project so Logic could export the events and render them offline. A test-only MIDI writer seeded the region. The candidate did the patch edits and bounces. The public note writer does not create arbitrary controller sequences.
 
@@ -1042,7 +1042,13 @@ The input was a 7.8-second note at pitch 60, velocity 81, channel 1 and 120 BPM.
 
 **Eight macro assignments.** Values 0–7 selected macros 1–8 respectively. In each test, only the selected macro modulated source A pan at depth 1. After reopening and reconnecting, all 938 values, routes, the sound fingerprint, the MIDI events and the spectral flags matched. The checker accepted all 16 bounces. Each wheel pulse dropped the left channel by more than 120 dB and raised the right by 3 dB. Both channels returned to centre when CC1 returned to zero.
 
-**Assignment alone.** Leaving macro 1 routed to pan, we assigned the wheel to macro 2. The bounce matched the centred control sample for sample. Returning to macro 1 restored the panned audio exactly. Index 8 was refused before writing and a fresh read confirmed the patch was unchanged. Run `python3 Scripts/check-alchemy-wheel.py DIRECTORY` with the private Wheel Probe evidence and NumPy to verify the paired renders and both controls.
+**Assignment alone.** Leaving macro 1 routed to pan, we assigned the wheel to macro 2. The bounce matched the centred control sample for sample. Returning to macro 1 restored the panned audio exactly. The earlier eight-choice build refused index 8 before writing. A fresh read confirmed the patch was unchanged. Run `python3 Scripts/check-alchemy-wheel.py DIRECTORY` with the private Wheel Probe evidence and NumPy to verify the paired renders and both controls.
+
+**Native wheel sources.** Targets 8–15 drove sources `native.6.8` through `native.6.15` respectively. All 16 bounces matched the panned control sample for sample. Each test used the same MIDI pulses before and after reopening. The initial probe used provisional labels for those IDs. The current API keeps the numeric names. Setting the first XY pad’s horizontal value to 1 produced the centred PCM. Setting the first transform snapshot’s corresponding value to 1 still produced the same centred PCM. Neither edit establishes a link between the panel control and source 8.
+
+**Numeric route checks.** After switching to the numeric names, we repeated targets 8 and 15 through the MCP. Both native sound fingerprints matched the corresponding probes. Both reopened pairs reproduced the same panned PCM. The checker verifies 40 distinct bounces, including the earlier 16 macro bounces, two assignment controls, 16 new source bounces, two static controls and four endpoint retests. Nine observed wheel values remain outside the menu.
+
+**Unsupported assignment.** On the expanded menu, index 16 returned `invalid_params` with no write attempted. A fresh native export matched the snapshot from before the refusal.
 
 **Spectral noise gain.** `read_only_spectral_noise_gain` reports the four native extension flags in A–D order. Of the 458 installed files, 33 stored all four flags. Chiming Bells enabled C. The other 32 stored four zeroes. Conductor compares explicit installed flags exactly. When an older file omits all four, it checks the native layout and uses the full sound fingerprint where available. It never infers a missing flag from the spectral mode.
 

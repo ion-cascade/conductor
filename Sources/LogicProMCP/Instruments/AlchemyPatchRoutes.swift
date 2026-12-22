@@ -127,6 +127,14 @@ extension AlchemyPatch {
             let source = Modulator(type: 6, index: index)
             result[source.name] = source
         }
+        // MIDI CC1 drove these native IDs in isolation. Preserve their raw
+        // names until the corresponding panel controls are independently proved.
+        if fields["performance.mod_wheel_target"] != nil {
+            for index in 8...15 {
+                let source = Modulator(type: 6, index: index)
+                result[source.rawName] = source
+            }
+        }
         return result
     }
 

@@ -78,12 +78,16 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
                 'Missing or changed spectral noise gain flags')
     wheel = 'performance.mod_wheel_target'
     if any(wheel in s.get(group, {}) for s in (first, second) for group in ('parameters', 'choices', 'units')):
+        # A pair must come from the same menu revision. Preserve the original
+        # macro-only evidence without accepting partially populated menus.
+        menu = first.get('choices', {}).get(wheel)
+        require(any(same_json(menu, list(range(size))) for size in (8, 16)), 'Unknown wheel menu')
         for s in (first, second):
             value = s['parameters'].get(wheel)
             header = s.get('read_only_performance')
-            require(type(value) is int and value in range(8) and isinstance(header, dict)
+            require(type(value) is int and value in menu and isinstance(header, dict)
                     and header.get('PerModWl') == str(value)
-                    and same_json(s.get('choices', {}).get(wheel), list(range(8)))
+                    and same_json(s.get('choices', {}).get(wheel), menu)
                     and s.get('units', {}).get(wheel) == 'native_index',
                     'Invalid or inconsistent modulation wheel assignment')
     if 'read_only_performance' in first or 'read_only_performance' in second:

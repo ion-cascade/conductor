@@ -9,12 +9,12 @@ wheel = runpy.run_path(str(Path(__file__).with_name('check-alchemy-wheel.py')))
 class AlchemyWheel(unittest.TestCase):
     def test_saved_index_agrees_with_exposed_choices(self):
         key = wheel['TARGET']
-        for i in range(8):
+        for size, i in [(n, k) for n in (8, 16) for k in range(n)]:
             params = {f'performance.macro.{n}': 0 for n in range(1, 9)}
             params[key] = i
             state = dict(parameters=params, read_only_performance={'PerModWl': str(i)},
-                         choices={key: list(range(8))}, units={key: 'native_index'})
-            wheel['target'](state, i)
+                         choices={key: list(range(size))}, units={key: 'native_index'})
+            wheel['target'](state, i, size)
             for group, field, value in [('parameters', key, bool(i)),
                                         ('parameters', 'performance.macro.1', 0.25),
                                         ('read_only_performance', 'PerModWl', '0' + str(i)),
@@ -22,4 +22,14 @@ class AlchemyWheel(unittest.TestCase):
                 wrong = deepcopy(state)
                 wrong[group][field] = value
                 with self.assertRaises(ValueError):
-                    wheel['target'](wrong, i)
+                    wheel['target'](wrong, i, size)
+
+    def test_unknown_index_cannot_be_authorized_by_its_own_header(self):
+        key = wheel['TARGET']
+        for size, i in [(8, 8), (16, 16), (16, -1), (17, 16)]:
+            params = {f'performance.macro.{n}': 0 for n in range(1, 9)}
+            params[key] = i
+            state = dict(parameters=params, read_only_performance={'PerModWl': str(i)},
+                         choices={key: list(range(size))}, units={key: 'native_index'})
+            with self.assertRaises(ValueError):
+                wheel['target'](state, i, size)

@@ -49,7 +49,9 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 }
 ```
 
-To change only the wheel assignment, omit `routes`. Check the chosen macro already has a destination. If Logic has saved an assignment outside the supported list, the raw value remains visible in `read_only_performance` and the setter is unavailable. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
+**Choose a wheel source.** Targets 0–7 drive `macro.1` through `macro.8`. Targets 8–15 drive `native.6.8` through `native.6.15`. For example, to route target 8 in the request above, change the index to `8` and the source to `"native.6.8"`. Use only sources in `route_sources`. These IDs describe the MIDI response. Setting the first XY pad to maximum did not reproduce the wheel movement.
+
+To change only the wheel assignment, omit `routes`. Check the chosen source already has a destination. If Logic has saved an assignment outside the supported list, the raw value remains visible in `read_only_performance` and the setter is unavailable. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
 
 **Read-only zone keys.** Check `read_only_zone_values` before changing a sample map. Water Shredder and Echo Back Bass use an upper key of 139. Tools Of Construction has a root key of −1. Leave these values out of edits. You can still change the zone’s pan without moving the key. Imported samples require keys from 0 to 127.
 
@@ -479,7 +481,7 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 }
 ```
 
-Use `set` to adjust an existing depth. For a source starting with `native.`, copy its exact source and destination from the same row in `routes`. Only the depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+Use `set` to adjust an existing depth. If a `native.` source is absent from `route_sources`, copy the exact source and destination from the same row in `routes`. Only its depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
 ### Route a sequencer or multi-stage envelope
 
