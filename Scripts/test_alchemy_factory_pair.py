@@ -265,6 +265,39 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(run, dict(artifact, **edit), True)
 
+    def test_bounce_receipt_is_tied_to_the_requested_project_settings_and_result(self):
+        check = pair['check_bounce_receipt']
+        project = '/QA/Conductor Echo.logicx'
+        settings = dict(format='wav', sample_rate=48000, bit_depth=24, include_audio_tail=False,
+                        range=dict(start='1.1.1.1', end='5.1.1.1'))
+        request = dict(confirmed=True, projects=[project], output_root='/QA/session', artifacts=['bounce'],
+                       collision_policy='fail_if_exists', bounce_settings=settings)
+        run = dict(output_root='/QA/session', confirmed=True, mode='run', collision_policy='fail_if_exists',
+                   project_count=1, artifacts_total=1, artifacts_skipped=0, artifacts_verified=1,
+                   artifacts_uncertain=0, artifacts_failed=0)
+        evidence = dict(exists=True, source='audio_analyzer', sample_rate=48000, channel_count=2,
+                        frame_count=384000, duration_seconds=8, verification_status='pass', verification_reasons=[])
+        artifact = dict(path='/QA/session/file.wav', write_attempted=True, bounce_fired=True, evidence=evidence)
+        check(request, project, run, artifact, False)
+        for target, changes in [
+            (request, dict(confirmed=1, projects=['/other'], output_root='/moved', artifacts=['stem'],
+                           collision_policy='skip')),
+            (settings, dict(include_audio_tail=0, format='aiff', sample_rate=44100, bit_depth=16,
+                            range=dict(start='2.1.1.1', end='6.1.1.1'))),
+            (run, dict(confirmed=False, output_root='/moved', mode='resume', artifacts_verified=0,
+                       artifacts_total=True, artifacts_failed=1, artifacts_skipped=1, artifacts_uncertain=1)),
+            (artifact, dict(path='/other/session/file.wav', write_attempted=False, bounce_fired=False)),
+            (evidence, dict(exists=False, source='metadata', frame_count=1, sample_rate=44100,
+                            channel_count=1, duration_seconds=7, verification_status='fail',
+                            verification_reasons=['near_silent_output']))
+        ]:
+            for key, value in changes.items():
+                original = target[key]
+                target[key] = value
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    check(request, project, run, artifact, False)
+                target[key] = original
+
     def test_audio_limits(self):
         compare = pair['differences']
         base = dict(rms=-35, peak=130, centroid=500)

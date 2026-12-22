@@ -86,12 +86,6 @@ def series(rows, files, *, existing=False):
             continue
         wav = files[group-1]
         export = bodies[i+2]
-        request = args[i+2]['params']
-        settings = dict(format='wav', sample_rate=48000, bit_depth=24, include_audio_tail=False,
-                        range=dict(start='1.1.1.1', end='5.1.1.1'))
-        require(request['confirmed'] is True and request['projects'] == [path]
-                and request['artifacts'] == ['bounce'] and request['collision_policy'] == 'fail_if_exists'
-                and same(request['bounce_settings'], settings), 'Unverified export settings')
         require(export['projects'][0]['opened'] is (not existing), 'Unexpected export open policy')
         observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav)
         require(observed == path and run and run not in runs, 'Wrong project or duplicate run')

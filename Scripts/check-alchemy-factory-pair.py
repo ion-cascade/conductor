@@ -207,6 +207,32 @@ def check_render_status(run, artifact, near_silent):
             'Expected a terminal near-silent bounce failure')
 
 
+def check_bounce_receipt(request, project, run, artifact, near_silent):
+    settings = dict(format='wav', sample_rate=48000, bit_depth=24, include_audio_tail=False,
+                    range=dict(start='1.1.1.1', end='5.1.1.1'))
+    require(request['confirmed'] is True and request['projects'] == [project]
+            and request['artifacts'] == ['bounce'] and request['collision_policy'] == 'fail_if_exists'
+            and same_json(request['bounce_settings'], settings), 'Unexpected export request')
+    path = Path(artifact['path'])
+    require(path.is_absolute() and '..' not in path.parts and path.suffix.lower() == '.wav'
+            and str(path.parent) == request['output_root'] == run['output_root']
+            and run['confirmed'] is True and run['mode'] == 'run'
+            and run['collision_policy'] == 'fail_if_exists'
+            and artifact['write_attempted'] is True and artifact['bounce_fired'] is True,
+            'Bounce does not match the requested export')
+    counts = dict(project_count=1, artifacts_total=1, artifacts_skipped=0, artifacts_failed=0,
+                  artifacts_verified=int(not near_silent), artifacts_uncertain=int(near_silent))
+    require(same_json({k: run[k] for k in counts}, counts), 'Inconsistent bounce totals')
+    evidence = artifact['evidence']
+    require(evidence['exists'] is True and evidence['source'] == 'audio_analyzer'
+            and evidence['sample_rate'] == 48000 and evidence['channel_count'] == 2
+            and evidence['frame_count'] == 384000 and evidence['duration_seconds'] == 8,
+            'Unexpected bounce measurements')
+    if not near_silent:
+        require(evidence['verification_status'] == 'pass' and evidence['verification_reasons'] == [],
+                'Analyzer did not verify this bounce')
+
+
 def check_render(state, rows, wav, *, near_silent=False):
     commands = [r['request']['params']['arguments']['command'] for r in rows
                 if r['request']['method'] == 'tools/call']
@@ -228,6 +254,8 @@ def check_render(state, rows, wav, *, near_silent=False):
     job, = run['projects']
     artifact, = job['artifacts']
     check_render_status(run, artifact, near_silent)
+    check_bounce_receipt(rows[3]['request']['params']['arguments']['params'], project['file_path'],
+                         run, artifact, near_silent)
     require(job['identity_verified'] is True
             and job['observed_project_path'] == job['project_path'] == project['file_path']
             and artifact['kind'] == 'bounce'
