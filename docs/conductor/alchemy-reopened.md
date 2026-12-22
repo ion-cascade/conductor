@@ -28,6 +28,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Scrapyard Bass** · Bass, v166 — 1,227 parameters and 36 routes matched. Solos measured −24.828 and −25.848 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level. Four consecutive exports with the same MIDI and matching native state before and after measured −24.846, −24.569, −26.257 and −24.800 dBFS RMS. Each export requested a project open. The third render differed by more than 1 dB from each of the other three. <!-- audio Failed --> |
 | **Water Creature Bass** · Bass, v166 — 1,028 parameters and 25 routes matched. Logic converted the type 36 effect filter resonance from 0.9800 to 0.5100 in both native exports. Solos measured −27.455 and −27.387 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
 | **Rainy Tape Bass** · Bass, v166 — 1,052 parameters and 36 routes matched. Logic converted the type 36 effect filter resonance from 0.0000 to 1.0000 in both native exports. Solos measured −21.240 and −21.205 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Hypnotizing Lead** · Bass, v166 — 1,403 parameters and 34 routes matched. Logic converted the type 36 effect filter resonance from 0.0000 to 1.0000 in both native exports. Solos measured −22.556 and −22.552 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |

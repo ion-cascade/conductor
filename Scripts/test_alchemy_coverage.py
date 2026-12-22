@@ -17,6 +17,24 @@ class FactoryIndex(unittest.TestCase):
         cls.rows = list(coverage['from_page'](cls.page))
         cls.report = (coverage['DOCS'] / coverage['RESULTS']).read_text()
 
+    def test_release_check_rejects_each_factory_gap(self):
+        check = coverage['require_factory_complete']
+        check(458, 0, 0, 0)
+        for counts in [(457, 0, 0, 0), (459, 0, 0, 0), (458, 1, 0, 0),
+                       (458, 0, 1, 0), (458, 0, 0, 1)]:
+            with self.subTest(counts=counts), self.assertRaisesRegex(ValueError, 'Factory qualification incomplete'):
+                check(*counts)
+
+    def test_release_check_uses_verified_records_across_both_views(self):
+        header = self.page.split('Use Find', 1)[0]
+        editor, controls, failed, changed, pending = [int(n) for n in re.findall(r'^- \*\*(\d+)\*\* ', header, re.M)]
+        if editor + controls == len(self.rows):
+            self.assertEqual(render(self.rows, self.report, require_complete=True), self.page)
+        else:
+            with self.assertRaises(ValueError) as error:
+                render(self.rows, self.report, require_complete=True)
+            self.assertIn(f'{pending} pending, {failed} failed audio comparisons, {changed} changed', str(error.exception))
+
     def test_exact_index(self):
         self.assertEqual(render(self.rows, self.report), self.page)
         self.assertIn('](alchemy-reopened.md)', (coverage['DOCS'] / coverage['QUAL']).read_text())

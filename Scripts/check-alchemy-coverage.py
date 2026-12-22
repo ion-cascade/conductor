@@ -165,7 +165,14 @@ def controls_recall_sounds():
     return {key: losses[key] for key in revisions}
 
 
-def render(rows, results):
+def require_factory_complete(total, pending, failed_audio, changed_without_recall):
+    if total != 458 or pending or failed_audio or changed_without_recall:
+        raise ValueError(f'Factory qualification incomplete. {total} of 458 revisions indexed, '
+                         f'{pending} pending, {failed_audio} failed audio comparisons, '
+                         f'{changed_without_recall} changed without verified recall.')
+
+
+def render(rows, results, *, require_complete=False):
     revisions, sounds = reference_tables()
     pins = set(sounds)
     losses = set(crossfade_losses())
@@ -226,6 +233,8 @@ def render(rows, results):
     links = ' · '.join(f'[{g}](#{g.lower()})' for g in order)
     editor_passed = len(matches) - failures
     pending = len(seen) - len(matches) - len(REFUSED)
+    if require_complete:
+        require_factory_complete(len(seen), pending, failures, len(REFUSED) - len(controls))
     lines = [
         '# Alchemy factory presets', '',
         f'**{editor_passed + len(controls)} of {len(seen)} presets passed both native and audio checks.** '
@@ -294,9 +303,15 @@ if __name__ == '__main__':
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument('--render', action='store_true', help='Print the index to standard output')
     actions.add_argument('--update', action='store_true', help='Refresh the index and derived guide summaries')
+    actions.add_argument('--require-complete', action='store_true',
+                         help='Fail if any of the 458 revisions lack passing native and audio evidence')
     args = parser.parse_args()
     results = (DOCS / RESULTS).read_text()
-    index = render(installed() if args.installed else from_page(PAGE.read_text()), results)
+    try:
+        index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
+                       require_complete=args.require_complete)
+    except ValueError as error:
+        sys.exit(str(error))
     if args.render:
         print(index, end='')
     else:
