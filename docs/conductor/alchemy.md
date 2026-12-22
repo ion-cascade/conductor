@@ -165,7 +165,7 @@ On the reference patch the centre became 3.698 dB quieter on both channels. Set 
 
 Read `filter_versions` and `parameters` in `get_alchemy_state`. Match each filter to its own version. For example, check `filter_versions["filter.1"]` alongside `parameters["filter.1.type"]`. The version is read-only. An omitted entry means the patch does not expose a recognized version for that filter.
 
-This `changes` object sets drive on two enabled filters. The [drive checks](alchemy-qualification.md#filter-drive-checks) used version 0 on both filters, main type 1 and source type 11. Leave enough headroom before listening.
+This `changes` object sets drive on two enabled filters. The [drive checks](alchemy-effects-checks.md#filter-drive-checks) used version 0 on both filters, main type 1 and source type 11. Leave enough headroom before listening.
 
 ```json
 {
@@ -189,7 +189,7 @@ Read `filter_fat_types` in `get_alchemy_state` before editing. Each entry lists 
 
 The two main filters and three filters per source have separate switches. Enable the source and filter first or in the same edit. The initialized type 0 cannot take Fat. When switching to an incompatible type, set Fat to `false` in the same edit.
 
-**Audio effect unconfirmed.** Logic retained both switches after reopening. The switches produced identical audio in both tested filter versions, including tests with drive enabled on version 0 types 4 and 11. See the [filter checks](alchemy-qualification.md#filter-fat-checks).
+**Audio effect unconfirmed.** Logic retained both switches after reopening. The switches produced identical audio in both tested filter versions, including tests with drive enabled on version 0 types 4 and 11. See the [filter checks](alchemy-effects-checks.md#filter-fat-checks).
 
 ### Check random grain timing and pan
 
@@ -373,7 +373,7 @@ For example, put a compressor on Main and send filter 1 through A. Use this `cha
 }
 ```
 
-With rack A empty, listen to the bypassed signal. Then set `effects.2.main_mix` to 1 in a fresh edit to hear the compressor. Start with the volume low. The rack mix accepts 0 to 1 with up to four decimal places. It affects the rack, including any other signals sent there. The filter’s own `mix` controls how much reaches the effects section. See the [routing checks](alchemy-qualification.md#filter-routing-and-rack-mix).
+With rack A empty, listen to the bypassed signal. Then set `effects.2.main_mix` to 1 in a fresh edit to hear the compressor. Start with the volume low. The rack mix accepts 0 to 1 with up to four decimal places. It affects the rack, including any other signals sent there. The filter’s own `mix` controls how much reaches the effects section. See the [routing checks](alchemy-effects-checks.md#filter-routing-and-rack-mix).
 
 ### Insert an effect or pattern
 
@@ -397,7 +397,7 @@ Look for `BEnhPhat` (Bass Enhancer) or `ComPhat` (legacy compressor) in `get_alc
 }
 ```
 
-Use `false` to turn a switch off. These switches take Boolean values and cannot be modulation targets. The type 22 compressor uses a different layout. Logic retained both switches after reopening. Compressor Phat changed the audio. Bass Enhancer Phat produced identical samples in two controlled tests. See the [Phat switch checks](alchemy-qualification.md#phat-switches) for the measured results.
+Use `false` to turn a switch off. These switches take Boolean values and cannot be modulation targets. The type 22 compressor uses a different layout. Logic retained both switches after reopening. Compressor Phat changed the audio. Bass Enhancer Phat produced identical samples in two controlled tests. See the [Phat switch checks](alchemy-effects-checks.md#phat-switches) for the measured results.
 
 ### Edit Acoustic Reverb
 
@@ -413,7 +413,7 @@ Send these values in the `changes` object of `edit_alchemy_patch`.
 }
 ```
 
-`AcoQual` sets processing quality, `AcoVar` changes the reverb colour and `AcoSize` sets the room size. Use numbers from 0 to 1 with up to three decimal places. Logic stores these as fixed settings, so they cannot be modulation destinations. Check the [reverb test results](alchemy-qualification.md#acoustic-reverb) before comparing bounces.
+`AcoQual` sets processing quality, `AcoVar` changes the reverb colour and `AcoSize` sets the room size. Use numbers from 0 to 1 with up to three decimal places. Logic stores these as fixed settings, so they cannot be modulation destinations. Check the [reverb test results](alchemy-effects-checks.md#acoustic-reverb) before comparing bounces.
 
 ### Change a rack filter
 
@@ -458,7 +458,7 @@ This example turns off tempo sync, enables mono and switches from the first filt
 }
 ```
 
-Check `choices` separately for `DelF1Typ` and `DelF2Typ`. The available numbers depend on each filter’s version. For example, Slapback starts with filter 2 at 0. The eight setup controls take direct edits and cannot be modulation destinations. See the [delay checks](alchemy-qualification.md#delay-setup).
+Check `choices` separately for `DelF1Typ` and `DelF2Typ`. The available numbers depend on each filter’s version. For example, Slapback starts with filter 2 at 0. The eight setup controls take direct edits and cannot be modulation destinations. See the [delay checks](alchemy-effects-checks.md#delay-setup).
 
 ### Change the Delay filter sound
 
@@ -490,7 +490,7 @@ Play the same notes after each edit. Use the latest snapshot and instrument refe
 {"effects.1.1.type_1.DelF2Fat": true}
 ```
 
-To undo just the two switches, set both to `false`. Use the filter numbers from your own patch if you try a different delay. See the [Mac mini comparison](alchemy-qualification.md#delay-filter-fat-switches).
+To undo just the two switches, set both to `false`. Use the filter numbers from your own patch if you try a different delay. See the [Mac mini comparison](alchemy-effects-checks.md#delay-filter-fat-switches).
 
 ### Modulation
 
@@ -991,7 +991,7 @@ Use the new snapshot and instrument reference for the next edit. On source A, ch
 
 If a slot is off, use `type_id` and `enabled_id` to choose a nonzero type from `choices` and enable it in the same request. The four parameter IDs are in native order. Their functions depend on the selected type.
 
-**Which control changes the sound?** Start with the effect slot. The separate `legacy_shape_id` points to a stored selector. Changing the three legacy selectors left the [test audio](alchemy-qualification.md#additive-effect-slots) unchanged.
+**Which control changes the sound?** Start with the effect slot. The separate `legacy_shape_id` points to a stored selector. Changing the three legacy selectors left the [test audio](alchemy-effects-checks.md#additive-effect-slots) unchanged.
 
 ### Edit two spectral effects
 
@@ -1049,7 +1049,7 @@ Use the returned instrument reference and snapshot for slot 2.
 
 To hear slot 2 alone, send `{"source.a.spectral.effect.1.enabled": false}`. Bypassing a slot keeps its four settings. Enable the slot before changing them or enable it in the same edit.
 
-The [Mac mini checks](alchemy-qualification.md#spectral-effect-slots) cover both menus on source A. Legacy three-slot layouts remain read-only. Keep the current analysis files and use the source IDs returned by your patch.
+The [Mac mini checks](alchemy-effects-checks.md#spectral-effect-slots) cover both menus on source A. Legacy three-slot layouts remain read-only. Keep the current analysis files and use the source IDs returned by your patch.
 
 ### Select additive and spectral shapes
 
@@ -1064,7 +1064,7 @@ Read `get_alchemy_state` and check the source’s `choices`. On Mystic Stringed 
 }
 ```
 
-Use the exact names returned for each control. A filename or path will fail. To clear a selector, use `Default` for additive or `Off` for spectral. If a legacy sound returns a value outside `choices`, leave that field out of the edit. The additive selectors require an enabled additive engine. The spectral selector also requires active spectral synthesis with analysis data. The [shape checks](alchemy-qualification.md#partial-shape-checks) cover a factory sound. Imported analyses have separate editing limits.
+Use the exact names returned for each control. A filename or path will fail. To clear a selector, use `Default` for additive or `Off` for spectral. If a legacy sound returns a value outside `choices`, leave that field out of the edit. The additive selectors require an enabled additive engine. The spectral selector also requires active spectral synthesis with analysis data. The [shape checks](alchemy-effects-checks.md#partial-shape-checks) cover a factory sound. Imported analyses have separate editing limits.
 
 ### Edit combined spectral and formant controls
 
