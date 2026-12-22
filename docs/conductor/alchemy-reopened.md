@@ -154,6 +154,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Messages From Space** · Rhythmic, v166 — 1,110 parameters and 32 routes matched. Solos measured −34.885 and −34.953 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+| **Marching Forward** · Rhythmic, v166 — 1,110 parameters and 37 routes matched. Solos measured −36.098 and −36.426 dBFS RMS. The dominant band moved from 30 to 60 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Robotic Groove** · Rhythmic, v166 — 1,107 parameters and 32 routes matched. Solos measured −38.836 and −38.858 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
 | **Hold Me** · Rhythmic, v166 — 1,310 parameters and 46 routes matched. Solos measured −27.012 and −27.064 dBFS RMS. Both peaked at 80 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1 and reduced the modulation depth from 1 to 0.25. A copy with only the depth restored to 1 failed verification. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **[War Of The Drums](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,193 parameters and 43 routes matched. Solos measured −37.500 and −37.360 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
@@ -170,6 +172,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Random Phrase** · Rhythmic, v166 — 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. <!-- audio Failed --> |
 | **[Unstoppable Loop](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v166 — 1,031 parameters and 25 routes matched. Both solos had identical PCM at −36.703 dBFS RMS. <!-- audio Solo passed --> |
 | **[Clockwork Grooves](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v166 — 1,446 parameters and 27 routes matched. Solo passed at −48.294 and −48.060 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+
+**Marching Forward repeatability.** We kept the same project open and rendered four solos with the same MIDI. The strongest band was 30, 30, 60 and 30 Hz respectively. The [diagnostic check](../../Scripts/check-alchemy-render-series.py) confirmed unchanged native state and flagged three of six pairs for dominant frequency. Reopening was unnecessary to reproduce the shift. Its cause remains unresolved.
 
 ## Soundscapes
 

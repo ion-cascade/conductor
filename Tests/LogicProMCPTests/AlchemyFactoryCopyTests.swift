@@ -85,6 +85,17 @@ struct AlchemyFactoryCopyTests {
                 #expect(changedRoute.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(changedRoute))
             }
+            if name == "Messages From Space" {
+                // A and B both start at 1. Only A uses the migrated filter.
+                var lines = patch.lines
+                let indices = lines.indices.filter { lines[$0].hasPrefix("SF1Res = ") }
+                try #require(indices.count == 4)
+                try #require(lines[indices[0]] == "SF1Res = 0.5000")
+                try #require(lines[indices[1]] == "SF1Res = 1.0000")
+                lines.swapAt(indices[0], indices[1])
+                let swapped = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(!candidate.matchesControls(in: swapped))
+            }
             if name == "Ice Water Keys" {
                 let rows = patch.lines.filter { $0.hasPrefix("SF2Res = ") }
                 #expect(rows == ["SF2Res = 0.0000", "SF2Res = 1.0000", "SF2Res = 0.0000", "SF2Res = 0.0000"])

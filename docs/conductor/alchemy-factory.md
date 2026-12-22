@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**144 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**145 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **133** passed both checks in Editor.
+- **134** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **20** kept the saved patch in Editor but failed the audio comparison.
+- **21** kept the saved patch in Editor but failed the audio comparison.
 - **2** changed in Editor with no passing Controls result.
-- **292** still need individual tests.
+- **290** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -345,8 +345,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Impact Suspense` · v166 · M2 | Pending |
 | `Jug Kalimba` · v166 · M2 | Pending |
 | `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-reopened.md#rhythmic) |
-| `Marching Forward` · v166 · M2 | Pending |
-| `Messages From Space` · v166 · M2 | Pending |
+| `Marching Forward` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Messages From Space` · v166 · M2 | Match · Solo |
 | `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
 | `Molecular Vibration` · v162 · M2 | Match · Solo |
 | `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
