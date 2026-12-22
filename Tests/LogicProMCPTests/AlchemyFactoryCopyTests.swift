@@ -58,9 +58,12 @@ struct AlchemyFactoryCopyTests {
             try #require(patch.soundFingerprint == sound)
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: url)
             try #require(candidate.matches(observed))
-            if name == "Hold Me" {
+            if let source = ["Hold Me": "5", "Hit Me": "0", "Sound Cloud": "11"][name] {
                 let row = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000 0.0000 1"))
                 try #require(row + 4 < patch.lines.count)
+                try #require(patch.lines[row + 1] == "  Type = 6")
+                try #require(patch.lines[row + 2] == "  Id = " + source)
+                try #require(patch.lines[row + 3] == "  ModMap = 0")
                 try #require(patch.lines[row + 4] == "  Depth = 0.2500")
                 var lines = patch.lines
                 lines[row + 4] = "  Depth = 1.0000"

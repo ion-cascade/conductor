@@ -100,6 +100,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Mallet Sticks** · Mallets, v166 — 1,062 parameters and 27 routes matched. Solos measured −39.346 and −39.329 dBFS RMS. Both peaked at 310 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
 | **Baroque** · Mallets, v166 — 1,683 parameters and 33 routes matched. Solos measured −46.009 and −46.085 dBFS RMS. Both peaked at 530 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **Chrysalis** · Mallets, v166 — 1,869 parameters and 49 routes matched. Solos measured −40.200 and −39.684 dBFS RMS. Peaks moved from 840 to 130 Hz. The comparison failed for dominant frequency. <!-- audio Failed --> |
 | **Chiming Bells** · Mallets, v166 — 1,034 parameters and 28 routes matched. Solos measured −33.173 and −33.137 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
@@ -131,6 +132,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Robotic Groove** · Rhythmic, v166 — 1,107 parameters and 32 routes matched. Solos measured −38.836 and −38.858 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
 | **Hold Me** · Rhythmic, v166 — 1,310 parameters and 46 routes matched. Solos measured −27.012 and −27.064 dBFS RMS. Both peaked at 80 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1 and reduced the modulation depth from 1 to 0.25. A copy with only the depth restored to 1 failed verification. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **[War Of The Drums](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,193 parameters and 43 routes matched. Solos measured −37.500 and −37.360 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **[Broken Pawnshop Guitar](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,059 parameters and 54 routes matched. Solos measured −31.323 and −31.200 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
@@ -151,6 +153,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Hit Me** · Soundscapes, v166 — 1,044 parameters and 28 routes matched. Solos measured −20.433 and −20.441 dBFS RMS. Both peaked at 20 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. Its modulation depth changed from 1 to 0.25. [Logic quit during project restoration](https://github.com/ion-cascade/conductor/issues/80) after both renders. <!-- audio Solo passed --> |
 | **Air and Water** · Soundscapes, v166 — 1230 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Crypt Crawlers** · Soundscapes, v166 — 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. <!-- audio Solo passed --> |
 | **Kaleidoscope Skies** · Soundscapes, v166 — 977 parameters and one pair matched. Audio failed at 130 → 260 Hz. See the [repeat renders](alchemy-qualification.md#what-the-audio-checks-measure). <!-- audio Failed --> |
@@ -176,6 +179,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Sound Cloud** · Vocals, v166 — 1,697 parameters and 30 routes matched. Both solos had identical PCM at −39.285 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. Its modulation depth changed from 1 to 0.25. <!-- audio Solo passed --> |
 | **Random Vowels** · Vocals, v166 — 2,348 parameters and 29 routes matched. Solos measured −31.534 and −30.590 dBFS RMS. Both peaked at 70 Hz. The comparison failed for spectral centroid. It fell from 1,267 to 1,066 Hz, outside the 15% limit. <!-- audio Failed --> |
 | **[Bell Vox](alchemy-legacy-recall.md#version-163)** · Vocals, v163 — 1,679 parameters and 30 routes matched. Both solos had identical PCM at −42.430 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Drifting Choir** · Vocals, v162 — 1,723 parameters and 35 routes matched. Both solos had identical PCM at −80.930 dBFS RMS. Both peaked at 520 Hz. The comparison failed for near-silent output (both peaks −67.865 dBFS). <!-- audio Failed --> |

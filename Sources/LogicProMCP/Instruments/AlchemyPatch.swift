@@ -158,6 +158,23 @@ struct AlchemyPatch: Sendable {
         return Self.fingerprint(rows, header)
     }
 
+    // Read the current export only. Logic can add these rows on import or
+    // replace legacy values. They are neither editable parameters nor proof
+    // of the hardware or project MIDI configuration.
+    private var midiExtensions: [String: String] {
+        guard let section = sections.first(where: { $0.kind == "extensions" }) else { return [:] }
+        var result = [String: String]()
+        for key in ["MidiMonoMode", "MidiMonoPitchbendRange", "MIDICtrlA", "MIDICtrlB",
+                    "MIDICtrlC", "MIDICtrlD", "MIDICtrlBipolar", "HasMidiCC74AutoAssignment"] {
+            guard let indices = section.fields[key], indices.count == 1,
+                  let index = indices.first else { return [:] }
+            let raw = lines[index].dropFirst(key.count + 3)
+            guard let value = UInt(raw), String(value) == raw else { return [:] }
+            result[key] = String(raw)
+        }
+        return result
+    }
+
     func report() -> [String: Any] {
         var choices = fields.compactMapValues { $0.kind.choices }
         for id in Self.arpPatterns where fields[id] != nil { choices[id] = Self.arpPositions }
@@ -185,6 +202,7 @@ struct AlchemyPatch: Sendable {
                 if case .loopPoints(let limit) = field.kind { return limit }
                 return nil
             },
+            "read_only_midi_extensions": midiExtensions,
             "read_only_performance": AlchemyFactoryPerformance(lines, installed: false)?.header ?? [:],
             "read_only_compatibility": AlchemyFactoryCompatibility(lines)?.report ?? [:],
             "read_only_spectral_noise_gain": AlchemySpectralGain(lines)?.values ?? [:],

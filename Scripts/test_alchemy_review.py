@@ -14,6 +14,29 @@ class ReviewFields(unittest.TestCase):
         self.assertEqual(review['fields'](data, keys),
                          {('perform', 'PerTime'): ('0.000',), ('source', 'SMorph'): ('1', '0')})
 
+    def test_compare_readback_keeps_source_positions_and_exact_native_text(self):
+        midi = dict(MidiMonoMode='1', MidiMonoPitchbendRange='48', MIDICtrlA='1', MIDICtrlB='3',
+                    MIDICtrlC='73', MIDICtrlD='74', MIDICtrlBipolar='1', HasMidiCC74AutoAssignment='1')
+        perf = dict(PerCur='0', PerNum='8', PerOctav='0', PerTime='0.000')
+        flags = dict(SMorph=['0']*4, SIntKSw=['0.0000']*4, SPCorMd=['0']*4,
+                     LegLogN=['0.000'], LegXfad=['0.000'])
+        gains = dict(zip('abcd', '0100'))
+        state = dict(read_only_midi_extensions=midi, read_only_compatibility=flags,
+                     read_only_performance=perf, read_only_spectral_noise_gain=gains)
+        source = '<source>\nSMorph = 0\nSIntKSw = 0.0000\nSPCorMd = 0\n'
+        data = ('<perform>\n' + ''.join(f'{k} = {v}\n' for k, v in perf.items()) +
+                '<morph>\nLegLogN = 0.000\nLegXfad = 0.000\n' + source*4 + '<extensions>\n' +
+                ''.join(f'{k} = {v}\n' for k, v in midi.items()) +
+                ''.join(f'S{i}LegacySpectralNoiseGain = {v}\n' for i, v in enumerate('0100', 1)))
+        check = review['compare_readback']
+        check(data.replace('\n', '\r\n').encode(), state)
+        for old, new in [('PerTime = 0.000', 'PerTime = 0'), ('LegXfad = 0.000', ''),
+                         ('MIDICtrlA = 1', 'MIDICtrlA = 2'), ('<extensions>', '<other>'),
+                         ('2LegacySpectralNoiseGain = 1', '2LegacySpectralNoiseGain = 0'),
+                         ('<source>\nSMorph = 0', 'SMorph = 0\n<source>')]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                check(data.replace(old, new, 1).encode(), state)
+
     def test_absence_is_not_a_value_and_reopen_changes_take_precedence(self):
         key = ('perform', 'PerTime')
         a, b = {key: ('0.000',)}, {key: ('0',)}

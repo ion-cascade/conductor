@@ -13,6 +13,10 @@ struct AlchemyFilterMigrationTests {
         ("Drums", "Water Jug Drums", "F1", false),
         ("Mallets", "Baroque", "F2", false),
         ("Rhythmic", "Hold Me", "F2", true),
+        ("Mallets", "Mallet Sticks", "F2", false),
+        ("Rhythmic", "Robotic Groove", "F2", false),
+        ("Soundscapes", "Hit Me", "F2", true),
+        ("Vocals", "Sound Cloud", "F2", true),
         ("Pad", "Icarus", "F2", true)
     ])
     func filterConversionRequiresTheExactRevisionAndLayout(

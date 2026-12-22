@@ -31,6 +31,16 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 
 **Compare legacy settings.** After reopening, compare `read_only_compatibility` with the original response. Each native key maps to an array of strings. For example, `"LegLfRGS": ["0", "1"]` gives the first and second LFO values in order. Source arrays run from A to D. An empty object means Conductor could not verify the layout. Leave these [playback settings](alchemy-qualification.md#playback-compatibility) out of edits.
 
+**Check the saved MIDI settings.** After loading a sound, read `read_only_midi_extensions`. It reports the eight values in Logic’s current Alchemy export as strings. The installed preset can contain different values. For example, Robotic Groove stored `MidiMonoMode = 0` and Logic exported `1` both before and after reopening.
+
+| Native keys | What to compare |
+| --- | --- |
+| `MidiMonoMode`, `MidiMonoPitchbendRange` | Saved mono mode and bend range |
+| `MIDICtrlA`, `MIDICtrlB`, `MIDICtrlC`, `MIDICtrlD` | Saved controller numbers |
+| `MIDICtrlBipolar`, `HasMidiCC74AutoAssignment` | Saved controller flags |
+
+An empty object means the export lacked a complete, unambiguous set of eight numeric rows. These keys are read-only. They do not identify a connected controller or establish how Logic will respond to live MIDI.
+
 **Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits.
 
 **Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, use its zero-based index. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
@@ -583,7 +593,7 @@ Choosing SideChain tells the follower to listen to the plug-in’s sidechain. It
 Search by name, category or origin. Use `next_offset` for the next page. Select the `preset_id` for the exact name, origin and category you want. Check the [factory preset index](alchemy-factory.md) for native recall and audio results. Listing a sound does not guarantee that its installed revision can load.
 
 - **Check before initializing.** If `load_policy` is `browse_only`, leave the current sound in place and choose another preset. The list reports `load_block_reason` for [known crossfade losses](alchemy-qualification.md#factory-loop-crossfades). A matching file returns `factory_crossfade_not_preserved`. A changed or unreadable file at that location returns `unverified_factory_revision`. The load operation checks the file again.
-- **Controls view only.** When the list says `keep_controls_view_after_initialize`, use a project copy. Initialize Alchemy, then include `"keep_controls_view": true` in `load_alchemy_preset`. Leave this instance in **Controls** when saving and reopening. Switching back to **Editor** can clear the loop crossfade. Without the option Conductor refuses the load. [See the verified revisions](alchemy-controls-recall.md).
+- **Controls view only.** When the list says `keep_controls_view_after_initialize`, use a project copy. Initialize Alchemy, then include `"keep_controls_view": true` in `load_alchemy_preset`. Leave this instance in **Controls** when saving and reopening. Switching back to **Editor** can clear the loop crossfade. Without the option Conductor refuses the load. [See the verified revisions](alchemy-controls-recall.md) and [Endless Strummer checks](alchemy-controls-recall.md#endless-strummer).
 - **Factory sounds.** Start from a confirmed initialization. For `verified_revision_after_initialize`, Conductor checks the expected native snapshot. For `check_revision_and_media_after_initialize`, it checks the installed file and source media before loading, then compares the converted controls, sample order and media identities with Logic’s export. A changed revision or missing sample can prevent loading. Check the result before editing.
 - **Bundled settings.** For [`#default` and `#init`](alchemy-reopened.md#bundled), choose the row with `origin` set to `bundled` and an empty category. Run `initialize_alchemy` and check for `Manual` before loading. English Logic shows **User Default** for `#default`, then **Default Preset** after reopening. For `#init` it shows **User Initialize** both times. The response keeps the file name in `loaded_preset.name` and the visible label in `preset`. Loading `#init` can leave the sound unchanged.
 - **Before loading.** If Conductor reports `unverified_factory_slices`, it cannot establish the expected sample markers. If it reports `factory_crossfade_not_preserved`, Logic changed a loop crossfade on reopening that sound. This check also covers renamed native copies of the affected sounds. Both refusals stop before loading. Choose another preset.

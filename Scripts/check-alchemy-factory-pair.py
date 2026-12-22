@@ -29,7 +29,7 @@ ARP_REVISION = '1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e
 FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
 
 
-def controls_copy(path, zone):
+def native_copy(path, *, allow_empty_tags=False):
     """Read the independent Logic 13 factory export, including empty zones."""
     rows = path.read_text(encoding='utf-8').splitlines()
     markers = [i for i, row in enumerate(rows) if row.startswith('<') and row.endswith('>')]
@@ -45,7 +45,9 @@ def controls_copy(path, zone):
         key, _, value = row.partition(' = ')
         if key in names:
             continue
-        if key == 'Attribs':
+        if key == 'Attribs' and allow_empty_tags and value in ('', '1'):
+            row = 'Attribs = '
+        elif key == 'Attribs':
             codes = value.split(',')
             if codes[-2:] == ['30000', '30026']:
                 codes = codes[:-2]
@@ -58,13 +60,19 @@ def controls_copy(path, zone):
             row = 'Attribs = ' + ','.join(codes)
         content.append(row)
     content.extend(rows[markers[1]:])
+    fingerprint = hashlib.sha256('\n'.join(content).strip().encode()).hexdigest()
+    return rows, markers, fingerprint, copy_names[0]
+
+
+def controls_copy(path, zone):
+    rows, markers, fingerprint, name = native_copy(path)
     zones = [m for m in markers if rows[m] == '<zone>']
     require(0 < zone <= len(zones), 'Missing zone')
     start = zones[zone-1]
     require(start < markers[-1], 'Truncated zone')
     section = rows[start+1:next(m for m in markers if m > start)]
     require([s for s in section if s.startswith('ZnLoopXE = ')] == ['ZnLoopXE = 1'], 'Missing native crossfade')
-    return hashlib.sha256('\n'.join(content).strip().encode()).hexdigest(), 'ZnFile = ' in section, copy_names[0]
+    return fingerprint, 'ZnFile = ' in section, name
 
 
 def check_controls_copies(first, second, copies):
@@ -80,6 +88,26 @@ def check_controls_copies(first, second, copies):
 
 
 BUNDLED_LABELS = {'#default': 'User Default', '#init': 'User Initialize'}
+
+
+MIDI_KEYS = {'MidiMonoMode', 'MidiMonoPitchbendRange', 'MIDICtrlA', 'MIDICtrlB',
+             'MIDICtrlC', 'MIDICtrlD', 'MIDICtrlBipolar', 'HasMidiCC74AutoAssignment'}
+
+
+def check_midi_copies(states, copies):
+    require(copies and len(copies) == 2 and not copies[0].samefile(copies[1]),
+            'Need two independent native MIDI exports')
+    names = set()
+    for state, path in zip(states, copies):
+        rows, markers, sound, name = native_copy(path, allow_empty_tags=True)
+        require(name not in names and sound == state['sound_fingerprint'], 'Wrong or reused native MIDI copy')
+        names.add(name)
+        start, = [m for m in markers if rows[m] == '<extensions>']
+        end = next((m for m in markers if m > start), len(rows))
+        midi = state['read_only_midi_extensions']
+        for key in MIDI_KEYS:
+            values = [row for row in rows[start+1:end] if row.startswith(key + ' = ')]
+            require(values == [key + ' = ' + midi[key]], 'Native MIDI row mismatch for ' + key)
 
 
 def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
@@ -166,6 +194,13 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
                     and same_json(s.get('choices', {}).get(wheel), menu)
                     and s.get('units', {}).get(wheel) == 'native_index',
                     'Invalid or inconsistent modulation wheel assignment')
+    if 'read_only_midi_extensions' in first or 'read_only_midi_extensions' in second:
+        midi = first.get('read_only_midi_extensions')
+        require(isinstance(midi, dict) and set(midi) == MIDI_KEYS
+                and all(isinstance(v, str) and re.fullmatch(r'0|[1-9][0-9]{0,19}', v) and int(v) < 2**64
+                        for v in midi.values())
+                and same_json(midi, second.get('read_only_midi_extensions')),
+                'Missing or changed MIDI extension rows')
     if 'read_only_performance' in first or 'read_only_performance' in second:
         header = first.get('read_only_performance')
         require(isinstance(header, dict) and set(header) == {'PerNum', 'PerCur', 'PerOctav', 'PerModWl', 'PerTime'}
@@ -421,6 +456,8 @@ def main():
                         help='Audit two near-silent export failures. Always returns 1 for a confirmed pair.')
     parser.add_argument('--controls-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
                         help='Two independent native ACP files required for Controls recall')
+    parser.add_argument('--native-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
+                        help='Check both native patch copies against the MIDI extension reports')
     args = parser.parse_args()
     require(args.controls_recall == bool(args.controls_exports), 'Supply --controls-exports with --controls-recall')
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
@@ -438,6 +475,13 @@ def main():
                   controls_recall=args.controls_recall)
     if args.controls_recall:
         check_controls_copies(first, second, args.controls_exports)
+    if args.native_exports or 'read_only_midi_extensions' in first:
+        require('read_only_midi_extensions' in first, 'These logs predate MIDI extension readback')
+        exports = args.native_exports or args.controls_exports
+        check_midi_copies(states, exports)
+        review = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py')))
+        for path, state in zip(exports, states):
+            review['compare_readback'](path.read_bytes(), state)
     (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav,
                                                       near_silent=args.near_silent)
                           for state, (_, log, wav) in zip(states, pairs)]

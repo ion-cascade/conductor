@@ -48,6 +48,10 @@ struct AlchemyInstalledPreset {
     private static let waterJugDrums = "4454acd149bb765f230431f84018535d752ab7ce6797407800021edcf2df0ee3"
     private static let baroque = "caa80d2bdedb2ad57d5ca901a629bca7f656f6dc2b408e6605f1295b494e228c"
     private static let holdMe = "c7d5f4234cd19e53d3d7c263ba4434fe41c4fc53b10cafe449cf0f74a4741ab3"
+    private static let malletSticks = "b10901f98aac339b5c525433a7a369f61a37d42f778c50bf6211d5b3bdb9dc17"
+    private static let roboticGroove = "cf24db16741d0939a73fd34f375224968c6c8c114c542ce75d977b897bcace7e"
+    private static let hitMe = "af8072fe4e467da069ea9dc33b3cab250990bd4f1ffa4f8dcfd99e0abe276cee"
+    private static let soundCloud = "d66ccfd3d801c1e9ab1077703d50b157b902d718b081ecf0971dcab076f97540"
     private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
     private static let powerChords = "c519109343041567f5999cf75d3d79e59fc759828b3686c45a4138284b4b3c2e"
     private static let rhythms = "77a0a9545b41f54a710d8379631b2a367e40812cafedf6a7043c9e5c9d98e6e2"
@@ -60,6 +64,7 @@ struct AlchemyInstalledPreset {
     // Apply this only to the installed expectation. The measured sound also
     // binds any changed route depths and newly added cutoff routes.
     private static let resonanceMigrations: [String: (slot: String, modulated: Bool)] = [
+        "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367": ("F2", false),
         overdriveLead: ("F2", false),
         powerChords: ("F2", false),
         rhythms: ("F2", false),
@@ -69,6 +74,10 @@ struct AlchemyInstalledPreset {
         waterJugDrums: ("F1", false),
         baroque: ("F2", false),
         holdMe: ("F2", true),
+        malletSticks: ("F2", false),
+        roboticGroove: ("F2", false),
+        hitMe: ("F2", true),
+        soundCloud: ("F2", true),
         icarus: ("F2", true)
     ]
 
@@ -76,7 +85,7 @@ struct AlchemyInstalledPreset {
         guard let migration = resonanceMigrations[revision] else { return }
         let stem = migration.slot
         let suffix = migration.modulated ? " 0.0000 1" : ""
-        guard measuredSounds[revision] != nil,
+        guard measuredSounds[revision] != nil || crossfadeLoss[revision] != nil,
               expected[stem + "Type"] == ["36"], expected[stem + "Ver"] == ["0"],
               expected[stem + "Res"] == ["0.0000" + suffix] else { throw Failure.invalidPreset }
         expected[stem + "Res"] = ["1.0000" + suffix]
@@ -346,6 +355,14 @@ struct AlchemyInstalledPreset {
             "f1307c626da12daf3043e3d38daffaf6b3c0dab7870bcf14b9296d39a14e49da",
         "c7d5f4234cd19e53d3d7c263ba4434fe41c4fc53b10cafe449cf0f74a4741ab3":
             "15bd71c7bcb03f874b45cc8f20aa608ab31aa5908350975691df12588d7c277b",
+        "b10901f98aac339b5c525433a7a369f61a37d42f778c50bf6211d5b3bdb9dc17":
+            "9cf573a007cbacb047802deb348bb6d2f61c23409b19ca83d446ead46b4feddf",
+        "cf24db16741d0939a73fd34f375224968c6c8c114c542ce75d977b897bcace7e":
+            "aa932d5b5d36848e33051ccc73e589c6a4a6b8153f519faba32d00a8d856c777",
+        "af8072fe4e467da069ea9dc33b3cab250990bd4f1ffa4f8dcfd99e0abe276cee":
+            "02f33ee99ba65b3f211ec8731c0c51c3f1cc1669c2ce07106bad67f88fab1ced",
+        "d66ccfd3d801c1e9ab1077703d50b157b902d718b081ecf0971dcab076f97540":
+            "916faa9a836c3291b5664f85d42303828c9b76aff9d0deb7f57821a291677ac6",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -686,6 +703,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367":
+            "1576a27107929dd89eac35b369c12e86207bd6623ac8c9c1b7de7bea9d719ffb",
         "4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b":
             "87aff37290349fd8b97191433efdb840bf1954387a610a59812226a644a9e20e",
         "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e":
@@ -714,7 +733,8 @@ struct AlchemyInstalledPreset {
     // factory revisions have a separate Controls-view recall path.
     static func controlsRecallSound(revision: String) -> String? {
         switch revision {
-        case "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354",
+        case "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367",
+             "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354",
              "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e",
              "305265a3935e0c133208686e836a79e890112995193fbdc410ee7453baee4d91",
              "70e8929208ee23801f7b906fdb6d9faec838f6b78aa1efda015d49eaa36e3dbc",

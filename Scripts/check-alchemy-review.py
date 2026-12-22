@@ -32,6 +32,44 @@ def fields(data, keys):
     return {key: tuple(items) for key, items in values.items()}
 
 
+def compare_readback(data, state):
+    """Check raw fields in their own sections, including repeated source rows."""
+    groups = {
+        ('perform', 'read_only_performance'): ('PerCur', 'PerNum', 'PerOctav', 'PerTime'),
+        ('morph', 'read_only_compatibility'): ('LegLogN', 'LegXfad'),
+        ('source', 'read_only_compatibility'): ('SMorph', 'SIntKSw', 'SPCorMd'),
+        ('extensions', 'read_only_midi_extensions'): (
+            'MidiMonoMode', 'MidiMonoPitchbendRange', 'MIDICtrlA', 'MIDICtrlB',
+            'MIDICtrlC', 'MIDICtrlD', 'MIDICtrlBipolar', 'HasMidiCC74AutoAssignment')
+    }
+    expected = {}
+    for (section, report), keys in groups.items():
+        for key in keys:
+            value = state[report][key]
+            if section in ('source', 'morph'):
+                count = 4 if section == 'source' else 1
+                if not isinstance(value, list) or len(value) != count:
+                    raise ValueError('Unexpected number of native rows for ' + key)
+                expected[section, key] = tuple(value)
+            else:
+                expected[section, key] = (value,)
+    for n, source in enumerate('abcd', 1):
+        expected['extensions', f'S{n}LegacySpectralNoiseGain'] = (state['read_only_spectral_noise_gain'][source],)
+    # Preserve which occurrence owns a repeated source row. A duplicate
+    # on A cannot compensate for a missing value on B.
+    sources = re.split(r'(?m)^<source>\r?$', data.decode('utf-8'))[1:]
+    if len(sources) != 4:
+        raise ValueError('Expected four native source sections')
+    for i, source in enumerate(sources):
+        rows = re.split(r'(?m)^<', source, maxsplit=1)[0].splitlines()
+        for key in groups['source', 'read_only_compatibility']:
+            values = [row for row in rows if row.startswith(key + ' = ')]
+            if values != [key + ' = ' + expected['source', key][i]]:
+                raise ValueError('Source row mismatch for ' + key)
+    if fields(data, expected.keys()) != expected:
+        raise ValueError('Native export differs from read-only Alchemy values')
+
+
 def inventory(keys):
     revisions, _ = coverage['reference_tables']()
     files = {}

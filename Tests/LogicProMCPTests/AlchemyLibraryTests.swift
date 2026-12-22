@@ -89,6 +89,7 @@ struct AlchemyLibraryTests {
             offset = next
         } while true
         #expect(controls == [
+            "Endless Strummer",
             "Old Vinyl Piano Mallet",
             "Organic Android",
             "Pebble Snare",

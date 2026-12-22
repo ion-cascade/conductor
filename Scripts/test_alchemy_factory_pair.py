@@ -21,6 +21,49 @@ class FactoryPair(unittest.TestCase):
         location = hashlib.sha256(b'factory/z_Legacy/Pad/Example.acp').hexdigest()
         self.references = ({location: 'a'*64}, {'a'*64: 'b'*64})
 
+    def test_midi_extensions_require_both_complete_native_reports(self):
+        midi = dict(MidiMonoMode='1', MidiMonoPitchbendRange='48', MIDICtrlA='1', MIDICtrlB='3',
+                    MIDICtrlC='73', MIDICtrlD='74', MIDICtrlBipolar='1', HasMidiCC74AutoAssignment='1')
+        compare = pair['compare_state']
+        first = dict(self.first, read_only_midi_extensions=midi)
+        back = dict(self.second, read_only_midi_extensions=midi)
+        compare(first, back, *self.references)
+        for a, b in [(first, self.second), (self.first, back),
+                     (first, dict(back, read_only_midi_extensions=dict(midi, MidiMonoMode='0')))]:
+            with self.assertRaises(ValueError):
+                compare(a, b, *self.references)
+        for bad in [{}, dict(midi, extra='0'), dict(midi, MIDICtrlA=True), dict(midi, MIDICtrlD='074'),
+                    dict(midi, MIDICtrlB=str(2**64)), dict(midi, MidiMonoPitchbendRange='-1')]:
+            with self.assertRaises(ValueError):
+                compare(dict(first, read_only_midi_extensions=bad),
+                        dict(back, read_only_midi_extensions=bad), *self.references)
+
+    def test_midi_readback_matches_independent_native_copies(self):
+        from tempfile import TemporaryDirectory
+        midi = dict(MidiMonoMode='1', MidiMonoPitchbendRange='48', MIDICtrlA='1', MIDICtrlB='3',
+                    MIDICtrlC='73', MIDICtrlD='74', MIDICtrlBipolar='1', HasMidiCC74AutoAssignment='1')
+        body = ['<alchemypreset>', 'Version = 166', 'Product = Alchemy', 'Attribs = ', '<filters>',
+                'F2Res = 1.0000', '<extensions>', *(f'{k} = {v}' for k, v in midi.items())]
+        sound = hashlib.sha256('\n'.join(body).encode()).hexdigest()
+        state = dict(sound_fingerprint=sound, read_only_midi_extensions=midi)
+        check = pair['check_midi_copies']
+        with TemporaryDirectory() as directory:
+            paths = [Path(directory) / (label + '.acp') for label in ('before', 'after')]
+            for path in paths:
+                data = body[:1] + ['Name = ' + path.stem] + body[1:]
+                path.write_bytes(('\r\n'.join(data) + '\r\n').encode())
+            check([state, state], paths)
+            for copies in [None, [paths[0], paths[0]]]:
+                with self.assertRaises(ValueError):
+                    check([state, state], copies)
+            for altered in [dict(state, sound_fingerprint='b'*64),
+                            dict(state, read_only_midi_extensions=dict(midi, MIDICtrlA='2'))]:
+                with self.assertRaises(ValueError):
+                    check([state, altered], paths)
+            paths[1].write_bytes(paths[0].read_bytes())
+            with self.assertRaises(ValueError):
+                check([state, state], paths)
+
     def test_controls_recall_requires_both_views_and_the_enabled_flag(self):
         first, second = deepcopy(self.first), deepcopy(self.second)
         first.update(recall_method='factory_controls_view', required_reopen_view='controls')

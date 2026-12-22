@@ -6,6 +6,7 @@ struct AlchemyCrossfadeRecallTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"]
 
     @Test(.enabled(if: directory != nil), arguments: [
+        ("Endless Strummer", "f147f6ee91716cb6", "endless149", 1),
         ("Streaming Strummer", "fade1217raw", "strum138", 1),
         ("Sequential Acoustics", "fade1216raw", "acfix138", 1),
         ("Sequential Acoustic Morphs", "seqraw", "morph138", 1),
@@ -105,6 +106,7 @@ struct AlchemyCrossfadeRecallTests {
     }
 
     @Test(.enabled(if: directory != nil), arguments: [
+        ("Endless Strummer", "f147f6ee91716cb6", 1),
         ("Organic Android", "fade1211raw", 1),
         ("Pebble Snare", "fade1212raw", 1),
         ("Rock Kicks", "fade1213raw", 1),
@@ -128,6 +130,8 @@ struct AlchemyCrossfadeRecallTests {
         let initial = try AlchemyPatch(data: Data(contentsOf: initialURL))
         let reopened = try AlchemyPatch(data: Data(contentsOf: reopenedURL))
         try #require(AlchemyInstalledPreset.losesCrossfadeOnReopen(initial))
+        let loaded = try AlchemySampleReadback.observe(initial, exportedAt: initialURL)
+        #expect(candidate.matches(loaded))
         let flag = try #require(initial.fields[key])
         try #require(flag.decoded as? Bool == true)
         try #require(reopened.fields[key]?.decoded as? Bool == false)
