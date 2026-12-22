@@ -83,6 +83,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Struck Metal Drum** · Guitars, v166 — 2,667 parameters and 26 routes matched. Logic converted the type 36 effect filter resonance from 0.5850 to 0.7075 in both native exports. Solos measured −23.742 and −23.837 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Transformed Guitar** · Guitars, v166 — 1,597 parameters and 34 routes matched. Solos measured −32.478 and −32.546 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Reversed Guitar** · Guitars, v166 — 1,034 parameters and 28 routes matched. Both solos had identical PCM at −35.963 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Oriental Nights** · Guitars, v166 — 1,731 parameters and 27 routes matched. Logic changed the first map’s endpoints to 0.01552683 and 0.98447317. The second map stayed unchanged. Solos measured −33.432 and −33.410 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
