@@ -726,6 +726,7 @@ struct AlchemyInstalledPreset {
     SF3Type SF1Res SF2Res SF3Res SF1Drv SF2Drv SF3Drv AhdSync LfoBiPol LfoSync
     ArpShuff ArpSustn ArpOct ArpKVel ArpSplit ArpLatch ArpCur ArpSync ArpTrig ArpQuant
     NumEffects EffectRack EffectSlot EffectType AcoQual AcoVar AcoSize
+    FilCut FilRes FilDrive FilMix FilType FilVer FilFat
     DelSync DelMono DelF1On DelF2On DelF1Typ DelF2Typ DelF1Ver DelF2Ver
     Slt1On Slt2On Slt3On Slt4On Slt5On Slt6On Slt7On Slt8On
     Slt9On Slt10On Slt11On Slt12On Slt13On Slt14On Slt15On Slt16On
@@ -1062,6 +1063,7 @@ struct AlchemyInstalledPreset {
         self.spectralGain = gain
         var expected = Self.collect(lines)
         try Self.migrateFilterResonance(in: &expected, revision: hash)
+        try Self.migrateRackResonance(in: &expected, revision: hash)
         // Only this revision exceeds the master limit in the stored
         // device voice counts. Logic preserves the four source counts.
         if hash == Self.impactAtmosphere {

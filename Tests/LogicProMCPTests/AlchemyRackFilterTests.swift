@@ -3,6 +3,54 @@ import Testing
 @testable import LogicProMCP
 
 extension AlchemyPatchTests {
+    @Test(arguments: [
+        ("z_Legacy/Synth", "Amphibian", "0.0000", "1.0000"),
+        ("z_Legacy/Keyboard", "Aquatic Mallets", "0.6700", "0.6650"),
+        ("z_Legacy/Brass", "Byzantium Reeds", "0.6350", "0.6825"),
+        ("z_Legacy/Mallets", "Chiming Bells", "0.0000", "1.0000"),
+        ("z_Legacy/Soundscapes", "Distant Battle Horn", "0.0000", "1.0000"),
+        ("z_Legacy/Bass", "Hydro Sub", "0.9950", "0.5025"),
+        ("z_Legacy/Bass", "Hypnotizing Lead", "0.0000", "1.0000"),
+        ("z_Legacy/Keyboard", "Ice Water Keys", "0.2800", "0.8600"),
+        ("z_Legacy/Rhythmic", "Impact Atmosphere", "0.9350", "0.5325"),
+        ("z_Legacy/Mallets", "Mallet Sticks", "0.0000", "1.0000"),
+        ("z_Legacy/Keyboard", "Moon Water Keys", "0.5200", "0.7400"),
+        ("z_Legacy/Drums", "Quicksilver Multi SFX", "0.9800", "0.5100"),
+        ("z_Legacy/Bass", "Rainy Tape Bass", "0.0000", "1.0000"),
+        ("z_Legacy/Brass", "Short Vox Brass", "1.0000", "0.5000"),
+        ("z_Legacy/Guitars", "Struck Metal Drum", "0.5850", "0.7075"),
+        ("z_Legacy/Rhythmic", "Thumping Loop", "0.0000", "1.0000"),
+        ("z_Legacy/Brass", "Trumpet Fusion", "0.0000", "1.0000"),
+        ("z_Legacy/Rhythmic", "War Of The Drums", "0.9350", "0.5325"),
+        ("z_Legacy/Bass", "Water Creature Bass", "0.9800", "0.5100"),
+    ])
+    func rackResonanceMigrationRequiresTheOriginalSlot(
+        category: String, name: String, before: String, after: String
+    ) throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(origin: "factory", category: category, name: name))
+        let original = ["FilType": ["36"], "FilVer": ["0.000"], "FilFat": ["0.000"],
+                        "FilRes": [before], "SF1Res": [before], "F1Res": [before]]
+        var expected = original
+        expected["FilRes"] = [after]
+        var controls = original
+        try AlchemyInstalledPreset.migrateRackResonance(in: &controls, revision: revision)
+        #expect(controls == expected)
+        var unknown = original
+        try AlchemyInstalledPreset.migrateRackResonance(in: &unknown, revision: String(repeating: "0", count: 64))
+        #expect(unknown == original)
+        for (key, values) in [("FilType", ["35"]), ("FilType", ["36", "36"]),
+                              ("FilVer", ["1.000"]), ("FilFat", ["1.000"]),
+                              ("FilRes", [after]), ("FilRes", [before + " 0.0000 1"])] {
+            var changed = original
+            changed[key] = values
+            let previous = changed
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                try AlchemyInstalledPreset.migrateRackResonance(in: &changed, revision: revision)
+            }
+            #expect(changed == previous)
+        }
+    }
+
     @Test func rackFilterSetupIsSlotAndVersionSpecific() throws {
         var rows = ["<effects>"] + Array(repeating: "Slt2On = 1", count: 5)
         rows += ["NumEffects = 2"]
@@ -174,6 +222,7 @@ struct AlchemyRackFilterTestsForCopies {
             let matches = entries.filter { $0.origin == "factory" && $0.name == name }
             try #require(matches.count == 1)
             let entry = matches[0]
+            let installed = try AlchemyInstalledPreset(library.read(entry), home: library.home)
             let revision = try #require(AlchemyInstalledRevisions.digest(
                 origin: entry.origin, category: entry.category, name: name))
             let fingerprint = try #require(AlchemyInstalledPreset.measuredSounds[revision])
@@ -183,6 +232,27 @@ struct AlchemyRackFilterTestsForCopies {
                 let bytes = try Data(contentsOf: root.appendingPathComponent(stem + suffix))
                 var patch = try AlchemyPatch(data: bytes)
                 try #require(patch.soundFingerprint == fingerprint)
+                try #require(installed.matchesControls(in: patch))
+                if suffix == "118.acp" && ["Cold Sweat", "Ice Water Keys"].contains(name) {
+                    // Keep the pinned sound out of this check. Each individual
+                    // row must also affect the independent control comparison.
+                    for field in ["FilType", "FilVer", "FilFat", "FilMix", "FilRes", "FilCut", "FilDrive"] {
+                        var rows = patch.lines
+                        let i = try #require(rows.firstIndex { $0.hasPrefix(field + " = ") })
+                        let value: String
+                        switch field {
+                        case "FilType": value = "21"
+                        case "FilVer", "FilFat": value = rows[i].hasSuffix("0.000") ? "1.000" : "0.000"
+                        default:
+                            var parts = rows[i].split(separator: " ").map(String.init)
+                            parts[2] = parts[2] == "0.2500" ? "0.7500" : "0.2500"
+                            value = parts.dropFirst(2).joined(separator: " ")
+                        }
+                        rows[i] = field + " = " + value
+                        let changed = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+                        #expect(!installed.matchesControls(in: changed), "Replaced rack filter field: \(field)")
+                    }
+                }
                 let indices = patch.lines.indices.filter { patch.lines[$0].hasPrefix("FilType = ") }
                 try #require(indices.count == 1)
                 let index = indices[0]
