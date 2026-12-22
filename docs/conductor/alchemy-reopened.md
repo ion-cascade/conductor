@@ -80,6 +80,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Servo-Assisted** · Keyboard, v166 — 1,057 parameters and 38 routes matched. Solos measured −33.012 and −33.011 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1,142.6 and 1,500.3 Hz. Four consecutive standard exports with unchanged MIDI and native state had spectral centroids of 1,414.2, 1,244.4, 1,654.7 and 1,336.3 Hz. Each export requested a project open. Two of six pairs failed the spectral centroid check. <!-- audio Failed --> |
+| **Raining Electric Piano** · Keyboard, v166 — 1,079 parameters and 47 routes matched. Solos measured −35.520 and −35.140 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Magical Box** · Keyboard, v166 — 1,293 parameters and 35 routes matched. Solos measured −45.671 and −45.624 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Ice Water Keys** · Keyboard, v166 — 1,091 parameters and 27 routes matched. Solos measured −31.943 and −31.572 dBFS RMS. Both peaked at 70 Hz. The first load failed verification. Logic changed source B’s second filter resonance from 0 to 1 and the effects rack filter resonance from 0.2800 to 0.8600. Both independent exports matched the 67 saved values and three presence indicators. <!-- audio Solo passed --> |
 | **Ice Piano** · Keyboard, v166 — 1,108 parameters and 38 routes matched. Solos measured −30.631 and −30.200 dBFS RMS. Both peaked at 1,040 Hz. <!-- audio Solo passed --> |
 | **Groundwater** · Keyboard, v166 — 1,091 parameters and 41 routes matched. Solos measured −37.973 and −37.961 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

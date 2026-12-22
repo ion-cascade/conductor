@@ -74,4 +74,43 @@ struct AlchemyFilterMigrationTests {
             #expect(rows == before)
         }
     }
+
+    @Test(arguments: [
+        ("Keyboard", "Ice Water Keys", "SF2", 1, ["4", "36", "4", "4"],
+         ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
+        ("Bass", "Water Shredder", "SF3", 2, ["4", "21", "36", "21"],
+         ["0.0000", "0.0000", "1.0000", "0.2850"], "0.5000")
+    ])
+    func sourceConversionPreservesUnrelatedRows(
+        bank: String, name: String, slot: String, source: Int,
+        types: [String], installed: [String], saved: String
+    ) throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/" + bank, name: name))
+        let versions = Array(repeating: "0", count: 4)
+        let input = [slot + "Type": types, slot + "Res": installed, slot + "Ver": versions,
+                     "SF1Res": installed, "FilRes": ["0.2800"]]
+        var rows = input
+        try AlchemyInstalledPreset.migrateSourceResonance(in: &rows, revision: String(repeating: "0", count: 64))
+        #expect(rows == input)
+        try AlchemyInstalledPreset.migrateSourceResonance(in: &rows, revision: revision)
+        var expected = input
+        expected[slot + "Res"]?[source] = saved
+        #expect(rows == expected)
+
+        var swapped = types
+        swapped.swapAt(0, source)
+        var newer = versions
+        newer[source] = "1"
+        for (key, values) in [("Type", swapped), ("Ver", newer), ("Ver", Array(versions.dropLast())),
+                              ("Res", installed + ["0.0000"]), ("Res", Array(installed.dropFirst()))] {
+            var invalid = input
+            invalid[slot + key] = values
+            let before = invalid
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
+            }
+            #expect(invalid == before)
+        }
+    }
 }

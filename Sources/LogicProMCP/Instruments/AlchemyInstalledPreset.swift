@@ -43,6 +43,7 @@ struct AlchemyInstalledPreset {
     private static let staccatoArps = "ea9c42d662772629094f1f6abf19ab91215a9de1b385fb22cb26d5b0b4320b3c"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
+    private static let iceWaterKeys = "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let crowGirls = "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159"
     private static let waterJugDrums = "4454acd149bb765f230431f84018535d752ab7ce6797407800021edcf2df0ee3"
@@ -92,6 +93,46 @@ struct AlchemyInstalledPreset {
               expected[stem + "Type"] == ["36"], expected[stem + "Ver"] == ["0"],
               expected[stem + "Res"] == [migration.installed] else { throw Failure.invalidPreset }
         expected[stem + "Res"] = [migration.saved]
+    }
+
+    // Only convert measured occurrences in the installed expectation.
+    // Full sound fingerprints also bind rack filters and added modulation routes.
+    private struct SourceFilter {
+        let slot: String
+        let types: [String]
+        let installed: [String]
+        let saved: [Int: String]  // Zero-based source index, A through D.
+    }
+
+    private static let sourceFilters: [String: [SourceFilter]] = [
+        iceWaterKeys: [
+            SourceFilter(slot: "SF2", types: ["4", "36", "4", "4"],
+                         installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [1: "1.0000"])
+        ],
+        waterShredder: [
+            SourceFilter(slot: "SF3", types: ["4", "21", "36", "21"],
+                         installed: ["0.0000", "0.0000", "1.0000", "0.2850"], saved: [2: "0.5000"])
+        ]
+    ]
+
+    static func migrateSourceResonance(in expected: inout [String: [String]], revision: String) throws {
+        guard let filters = sourceFilters[revision] else { return }
+        var migrated = expected
+        for filter in filters {
+            let slot = filter.slot
+            guard measuredSounds[revision] != nil, expected[slot + "Type"] == filter.types,
+                  expected[slot + "Res"] == filter.installed,
+                  let versions = expected[slot + "Ver"], versions.count == 4,
+                  filter.types.count == 4, filter.installed.count == 4 else { throw Failure.invalidPreset }
+            var rows = filter.installed
+            for (source, value) in filter.saved {
+                guard rows.indices.contains(source), filter.types[source] == "36", versions[source] == "0"
+                else { throw Failure.invalidPreset }
+                rows[source] = value
+            }
+            migrated[slot + "Res"] = rows
+        }
+        expected = migrated
     }
 
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
@@ -370,8 +411,14 @@ struct AlchemyInstalledPreset {
             "3ac42a7d49f42cbb87ada6b5ade28965a08aef8420420bf2a3d66c1277dd0dcc",
         "19eaf9b0d858573ff8eeeca3649c5f861546a587fb69f1888aa530f0faa993a3":
             "ff052e7d4b7184e99bf67656f82789fab83938c0750aab4c4f1f7ba9a3412d23",
-        "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58":
+        iceWaterKeys:
             "116be03aee715f896e2f61d65b8c3cebe30e3e5fd12a5710916e9ae4416e19b7",
+        "dd568290739067c469557bb4f6e6e1157e4e1b99eb29fd1c53fa2459f0bd3a5e":
+            "d02d6147024bd212001eeb63d4a35063680be076d5e0bc44ab59d3db00a3f491",
+        "8c0f6e5055b836d06b19f63135d165210863e53075dec03bd26453d4b241ebf7":
+            "428dc355c622087fdabf902e95502d8ea681a5f07d2d4c50d179241c47583ba5",
+        "691700b617f7bf3716eaaa05b1c36c44905c8541f3fbcd1479a4ca883941ab55":
+            "67667fb1ab7b5f9a5ee9f39f29f10f238afb19249b237f14d98ec4d2c6768427",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -636,24 +683,7 @@ struct AlchemyInstalledPreset {
             else { throw Failure.invalidPreset }
             for key in ["NmViPho4", "NmViPad1", "NmViPad2"] { expected[key] = ["4"] }
         }
-        // Ice Water Keys converts filter 2 on source B alone. Its rack
-        // filter also changes resonance, covered by the full native sound.
-        if hash == "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58" {
-            guard expectedSound != nil, expected["SF2Type"] == ["4", "36", "4", "4"],
-                  var values = expected["SF2Res"], values == ["0.0000", "0.0000", "0.0000", "0.0000"]
-            else { throw Failure.invalidPreset }
-            values[1] = "1.0000"
-            expected["SF2Res"] = values
-        }
-        // Water Shredder migrates only source C's third filter resonance.
-        // Keep every other occurrence and require the full measured sound.
-        if hash == Self.waterShredder {
-            guard expectedSound != nil, expected["SF3Type"] == ["4", "21", "36", "21"],
-                  var resonance = expected["SF3Res"], resonance == ["0.0000", "0.0000", "1.0000", "0.2850"]
-            else { throw Failure.invalidPreset }
-            resonance[2] = "0.5000"
-            expected["SF3Res"] = resonance
-        }
+        try Self.migrateSourceResonance(in: &expected, revision: hash)
         // Logic snaps only the global pattern in this installed revision.
         // Keep the four source values exact and never round native reads.
         if hash == Self.rainOnWindscreen {
