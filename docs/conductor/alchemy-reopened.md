@@ -299,6 +299,10 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Cold Sweat** · Soundscapes, v166 — 1,199 parameters and 43 routes matched. Solos measured −42.527 and −41.341 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Chantress** · Soundscapes, v166 — 2,061 parameters and 38 routes matched. Both solos had identical PCM at −32.798 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Blow Hole** · Soundscapes, v166 — 1,065 parameters and 29 routes matched. Solos measured −54.273 and −54.561 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Alien Swarm** · Soundscapes, v166 — 1,933 parameters and 33 routes matched. Both solos had identical PCM at −36.689 dBFS RMS. Both peaked at 330 Hz. <!-- audio Solo passed --> |
 | **Water Reflects Light** · Soundscapes, v166 — 1,129 parameters and 40 routes matched. Solos measured −45.898 and −45.804 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Ring Mod Atmosphere** · Soundscapes, v166 — 1,906 parameters and 27 routes matched. Both solos had identical PCM at −57.933 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Distant Battle Horn** · Soundscapes, v166 — 1,121 parameters and 31 routes matched. Solos measured −35.670 and −35.048 dBFS RMS. The dominant band moved from 110 to 160 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
