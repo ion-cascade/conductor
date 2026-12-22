@@ -180,6 +180,12 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Sweet Flute Pad** · Woodwinds, v166 — 1,082 parameters and 53 routes matched. Solos measured −37.768 and −37.204 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 326.9 and 283.6 Hz. <!-- audio Failed --> |
+| **Nightfall** · Woodwinds, v166 — 1,095 parameters and 31 routes matched. Solos measured −30.694 and −29.859 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+| **Flute Phonics** · Woodwinds, v166 — 1,019 parameters and 27 routes matched. Solos measured −35.027 and −35.392 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Flute Noise** · Woodwinds, v166 — 1,019 parameters and 27 routes matched. Solos measured −31.331 and −31.909 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Flute Hold** · Woodwinds, v166 — 1,019 parameters and 27 routes matched. Solos measured −41.002 and −41.362 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Endless Didgeridoo 05** · Woodwinds, v166 — 1,068 parameters and 29 routes matched. Both solos had identical PCM at −26.542 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Endless Didgeridoo 02** · Woodwinds, v166 — 1,033 parameters and 25 routes matched. Both solos had identical PCM at −23.970 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Emerald River** · Woodwinds, v166 — 1,029 parameters and 26 routes matched. Solos measured −29.092 and −28.503 dBFS RMS. The dominant band moved from 1,190 to 1,180 Hz. <!-- audio Solo passed --> |
 | **Dream Flutes** · Woodwinds, v166 — 1,306 parameters and 26 routes matched. Solos measured −43.267 and −43.248 dBFS RMS. Both peaked at 120 Hz. <!-- audio Solo passed --> |

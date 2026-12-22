@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**116 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**121 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **106** passed both checks in Editor.
+- **111** passed both checks in Editor.
 - **10** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **13** kept the saved patch in Editor but failed the audio comparison.
+- **14** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
-- **328** still need individual tests.
+- **322** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -529,13 +529,13 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Endless Didgeridoo 02` · v166 · M2 | Match · Solo |
 | `Endless Didgeridoo 03` · v162 · M2 | Match · Solo |
 | `Endless Didgeridoo 04` · v162 · M2 | Match · Solo |
-| `Endless Didgeridoo 05` · v166 · M2 | Pending |
-| `Flute Hold` · v166 · M2 | Pending |
-| `Flute Noise` · v166 · M2 | Pending |
-| `Flute Phonics` · v166 · M2 | Pending |
-| `Nightfall` · v166 · M2 | Pending |
+| `Endless Didgeridoo 05` · v166 · M2 | Match · Solo |
+| `Flute Hold` · v166 · M2 | Match · Solo |
+| `Flute Noise` · v166 · M2 | Match · Solo |
+| `Flute Phonics` · v166 · M2 | Match · Solo |
+| `Nightfall` · v166 · M2 | Match · Solo |
 | `Space Pan Flute` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Sweet Flute Pad` · v166 · M2 | Pending |
+| `Sweet Flute Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#woodwinds) |
 
 ## Bundled
 
