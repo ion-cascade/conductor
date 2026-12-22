@@ -40,6 +40,8 @@ The [engine comparisons](alchemy-engine-readback.csv) include four granular dens
 
 ## Arpeggiator and modulation
 
+**[Global arpeggiator controls](alchemy-global-arp-readback.csv).** Logic retained all nine edits from pattern through latch. Rows 112–120 matched the requested values immediately and again after reopening and reconnecting. The two native exports matched across all 938 parameters and the routing. With the four oscillators at fixed phase, both WAV files were byte-identical. This checks recall of the settings. It does not test the timing of generated notes.
+
 **Arpeggiator patterns.** Logic rounded source D’s active pattern from 0.2328 to 0.2. Fresh readback found no other difference. With valid positions on A–D, all 755 parameters and routes matched across reopening and reconnecting. The two eight-second WAV files were byte-identical at −24.686 dBFS RMS and 130 Hz. The corrected build returned 16 choices per bank and rejected 0.2328 with `write_attempted: false`. A fresh native export confirmed the same snapshot.
 
 **Sequencer and multi-stage envelope routing.** Using the [route examples](alchemy.md#route-a-sequencer-or-multi-stage-envelope), both slot 1 routes to master pan retained 755 parameters and the same routing after reopening and reconnecting. With the same MIDI and a fixed oscillator phase, the right channel exceeded the left by 1.174 dB before and after reopening. Changing only the sequencer’s 16 values from 0.25 to 0.75 raised that difference to 3.391 dB. Replacing the route with the multi-stage envelope gave 8.312 dB before and after reopening. Lowering only the three envelope levels from 0.75 to 0.25 reduced the difference to 2.371 dB.

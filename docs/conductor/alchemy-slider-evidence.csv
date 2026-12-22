@@ -350,47 +350,47 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 622,Sequencer 14 Release,sequencer.14.release,Edited,automation,6753
 623,Sequencer 15 Release,sequencer.15.release,Edited,automation,6861
 624,Sequencer 16 Release,sequencer.16.release,Edited,automation,6969
-625,Arp Pattern All,arp.global.pattern,Value only,automation,0
+625,Arp Pattern All,arp.global.pattern,Edited,global-arp,1333
 626,Arp Pattern A,arp.a.pattern,Edited,arp,667
 627,Arp Pattern B,arp.b.pattern,Edited,arp,1333
 628,Arp Pattern C,arp.c.pattern,Edited,arp,2667
 629,Arp Pattern D,arp.d.pattern,Edited,arp,3333
-630,Arp Rate All,arp.global.rate,Value only,automation,6774
+630,Arp Rate All,arp.global.rate,Edited,global-arp,4263
 631,Arp Rate A,arp.a.rate,Edited,arp,4012
 632,Arp Rate B,arp.b.rate,Edited,arp,4283
 633,Arp Rate C,arp.c.rate,Edited,arp,4554
 634,Arp Rate D,arp.d.rate,Edited,arp,4825
-635,Arp Swing All,arp.global.swing,Value only,automation,0
+635,Arp Swing All,arp.global.swing,Edited,global-arp,1157
 636,Arp Swing A,arp.a.swing,Edited,arp,1006
 637,Arp Swing B,arp.b.swing,Edited,arp,1277
 638,Arp Swing C,arp.c.swing,Edited,arp,1548
 639,Arp Swing D,arp.d.swing,Edited,arp,1819
-640,Arp Length All,arp.global.sustain,Value only,automation,5000
+640,Arp Length All,arp.global.sustain,Edited,global-arp,4916
 641,Arp Length A,arp.a.sustain,Edited,arp,5124
 642,Arp Length B,arp.b.sustain,Edited,arp,5395
 643,Arp Length C,arp.c.sustain,Edited,arp,5666
 644,Arp Length D,arp.d.sustain,Edited,arp,5937
-645,Arp Octave All,arp.global.octaves,Value only,automation,0
+645,Arp Octave All,arp.global.octaves,Edited,global-arp,1529
 646,Arp Octave A,arp.a.octaves,Edited,arp,1233
 647,Arp Octave B,arp.b.octaves,Edited,arp,1504
 648,Arp Octave C,arp.c.octaves,Edited,arp,1775
 649,Arp Octave D,arp.d.octaves,Edited,arp,2046
-650,Arp Mode All,arp.global.mode,Value only,automation,0
+650,Arp Mode All,arp.global.mode,Edited,global-arp,1394
 651,Arp Mode A,arp.a.mode,Edited,arp,1091
 652,Arp Mode B,arp.b.mode,Edited,arp,1362
 653,Arp Mode C,arp.c.mode,Edited,arp,1633
 654,Arp Mode D,arp.d.mode,Edited,arp,1904
-655,Arp Note Vel All,arp.global.velocity,Value only,automation,5000
+655,Arp Note Vel All,arp.global.velocity,Edited,global-arp,4621
 656,Arp Note Vel A,arp.a.velocity,Edited,arp,4317
 657,Arp Note Vel B,arp.b.velocity,Edited,arp,4588
 658,Arp Note Vel C,arp.c.velocity,Edited,arp,4859
 659,Arp Note Vel D,arp.d.velocity,Edited,arp,5130
-660,Arp Split All,arp.global.split,Value only,automation,10000
+660,Arp Split All,arp.global.split,Edited,global-arp,8154
 661,Arp Split A,arp.a.split,Edited,arp,8218
 662,Arp Split B,arp.b.split,Edited,arp,8489
 663,Arp Split C,arp.c.split,Edited,arp,8760
 664,Arp Split D,arp.d.split,Edited,arp,9031
-665,Arp Latch All,arp.global.latch,Value only,automation,0
+665,Arp Latch All,arp.global.latch,Edited,global-arp,248
 666,Arp Latch A,arp.a.latch,Edited,arp,309
 667,Arp Latch B,arp.b.latch,Edited,arp,580
 668,Arp Latch C,arp.c.latch,Edited,arp,851

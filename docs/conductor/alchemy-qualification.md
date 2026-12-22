@@ -1321,7 +1321,7 @@ The reopened bounce reproduced the same peaks. The seven supported magnitudes co
 **Refusals.** Linking unequal ranges, editing a source range in global mode and changing a disabled source all stopped before writing. Reusing the first instrument reference also stopped with `stale_target_reference`. Fresh readbacks after each refusal matched the patch before the test.
 
 ## Native controls and analysis
-**Which controls have edit evidence?** Filter the [slider evidence table](alchemy-slider-evidence.csv) by **Edited** for 511 controls whose changed values matched Logic after reopening. **Value only** marks 53 controls where these tests matched a slider without a deliberate edit. These are candidates for further tests under [#74](https://github.com/ion-cascade/conductor/issues/74). Neither result proves automation playback by numeric ID.
+**Which controls have edit evidence?** Filter the [slider evidence table](alchemy-slider-evidence.csv) by **Edited** for 520 controls whose changed values matched Logic after reopening. **Value only** marks 44 controls where these tests matched a slider without a deliberate edit. These are candidates for further tests under [#74](https://github.com/ion-cascade/conductor/issues/74). Neither result proves automation playback by numeric ID.
 
 The **564 slider matches** span multiple patches. [Review the individual slider checks](alchemy-slider-checks.md) for performance, source playback, morphing, filters, arpeggiation and modulation. Each section links to the measured values.
 

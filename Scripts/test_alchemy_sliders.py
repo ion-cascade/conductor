@@ -13,7 +13,7 @@ class SliderEvidence(unittest.TestCase):
         self.assertEqual(data, sliders['OUTPUT'].read_text(encoding='utf-8'))
         rows = list(csv.DictReader(data.splitlines()))
         self.assertEqual(len({r['Logic ID'] for r in rows}), 564)
-        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 511, 'Value only': 53})
+        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 520, 'Value only': 44})
         performance = [r for r in rows if r['Source tables'] == 'performance']
         self.assertEqual([int(r['Logic ID']) for r in performance], list(range(18)))
         self.assertEqual([r['Last listed slider'] for r in performance],
@@ -52,6 +52,9 @@ class SliderEvidence(unittest.TestCase):
                 row = followers[offset * 16 + slot - 1]
                 self.assertEqual(row['Patch parameter'], f'envelope_follower.{slot}.{field}')
                 self.assertEqual(row['Last listed slider'], str(start + step * slot))
+        global_arp = [r for r in rows if r['Source tables'] == 'global-arp']
+        self.assertEqual([int(r['Logic ID']) for r in global_arp], list(range(625, 666, 5)))
+        self.assertEqual(len({r['Last listed slider'] for r in global_arp}), 9)
         repeated = {r['Patch parameter'] for r in rows if ',' in r['Source tables']}
         self.assertEqual(repeated, {'sequencer.16.attack', 'sequencer.16.sustain'})
         self.assertEqual(sum('automation' in r['Source tables'] and r['Slider evidence'] == 'Edited'
