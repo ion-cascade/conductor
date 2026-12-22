@@ -90,6 +90,8 @@ struct AlchemyFilterMigrationTests {
          ["0.0000", "0.0000", "0.3050 0.0000 1", "0.0000"], "0.8475 0.0000 1"),
         ("Soundscapes", "Distant Battle Horn", "SF2", 0, ["36", "4", "4", "4"],
          ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
+        ("Soundscapes", "Water Reflects Light", "SF2", 0, ["36", "32", "33", "4"],
+         ["1.0000", "1.0000", "1.0000", "0.0000"], "0.5000"),
         ("Mallets", "Watery Bells", "SF1", 0, ["36", "4", "4", "4"],
          ["0.0000 0.0000 1", "0.0000", "0.0000", "0.0000"], "1.0000 0.0000 1"),
         ("Keyboard", "Watery Electric Piano", "SF1", 1, ["4", "36", "4", "4"],
@@ -136,9 +138,10 @@ struct AlchemyFilterMigrationTests {
         }
     }
 
-    @Test func pairedSourceFiltersRequireBothLegacyRows() throws {
+    @Test(arguments: ["Deep Space Drone", "Ring Mod Atmosphere"])
+    func pairedSourceFiltersRequireBothLegacyRows(name: String) throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
-            origin: "factory", category: "z_Legacy/Soundscapes", name: "Deep Space Drone"))
+            origin: "factory", category: "z_Legacy/Soundscapes", name: name))
         let input = ["SF1Type": ["36", "36", "4", "4"], "SF1Res": Array(repeating: "0.0000", count: 4),
                      "SF1Ver": ["0", "0", "0", "0"], "SF2Res": ["0.5000", "0.5000", "0.0000", "0.0000"]]
         var expected = input
@@ -156,6 +159,33 @@ struct AlchemyFilterMigrationTests {
                 }
                 #expect(invalid == before)
             }
+        }
+    }
+
+    @Test func sourceFilterConversionsRespectDifferentSourcesAndModulation() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Vocals", name: "The Sad Choir"))
+        let versions = Array(repeating: "0", count: 4)
+        let input = [
+            "SF1Type": ["28", "36", "4", "4"], "SF1Ver": versions,
+            "SF2Type": ["36", "4", "4", "4"], "SF2Ver": versions,
+            "SF1Res": ["0.6550", "0.0000 0.0000 1", "0.0000", "0.0000"],
+            "SF2Res": ["0.0000", "0.0000 0.0000 1", "0.0000", "0.0000"]
+        ]
+        var expected = input
+        expected["SF1Res"]?[1] = "1.0000 0.0000 1"
+        expected["SF2Res"]?[0] = "1.0000"
+        var rows = input
+        try AlchemyInstalledPreset.migrateSourceResonance(in: &rows, revision: revision)
+        #expect(rows == expected)
+        for key in ["SF1Res", "SF2Res"] {
+            var invalid = input
+            invalid[key]?[1] = "0.0000"
+            let before = invalid
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
+            }
+            #expect(invalid == before)
         }
     }
 

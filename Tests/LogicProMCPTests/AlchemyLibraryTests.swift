@@ -101,7 +101,7 @@ struct AlchemyLibraryTests {
             "Ta Ta Arps",
             "Those Insects"
         ])
-        #expect(blocked == ["Arp Psychedelic Chord", "Vocal Percussion"])
+        #expect(blocked == ["Arp Psychedelic Chord", "The Sad Choir", "Vocal Percussion"])
     }
 
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {

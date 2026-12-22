@@ -26,6 +26,7 @@ REFUSED = {
     'Space Pan Flute': (CROSSFADE, 'Solo'),
     'Streaming Strummer': (CROSSFADE, 'Exact'),
     'Ta Ta Arps': (CROSSFADE, 'Exact'),
+    'The Sad Choir': ('alchemy-controls-recall.md#the-sad-choir', 'Not rendered'),
     'Those Insects': (CROSSFADE, 'Solo'),
     'Vocal Percussion': (CROSSFADE, 'Failed'),
 }

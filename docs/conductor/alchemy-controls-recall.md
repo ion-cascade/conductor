@@ -1,6 +1,6 @@
 # Keep the loop crossfade in Controls
 
-If a preset is marked **Controls passed** in the [factory index](alchemy-factory.md), leave that instance in **Controls**. Switching to **Editor** after reopening can clear source A’s first loop crossfade. Use a project copy if you need the graphical editor.
+If a preset is marked **Controls passed** in the [factory index](alchemy-factory.md), leave that instance in **Controls**. Switching to **Editor** after reopening can clear a loop crossfade on source A. Use a project copy if you need the graphical editor.
 
 1. Check `list_alchemy_presets` before initializing. Look for `load_policy` equal to `keep_controls_view_after_initialize`. A matching title alone is insufficient.
 2. Initialize the destination, then pass `"keep_controls_view": true` with the [usual load arguments](alchemy.md#browse-save-and-recall). Conductor checks the installed revision and media, loads in Editor, then selects Controls. Loading Sequential Acoustics directly in Controls changed delay settings, macro labels and routes in the test project. If it changes the view, expect `ui_restored: false`.
@@ -31,13 +31,21 @@ Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Ea
 
 Organic Android passed in Controls after an earlier failure in Editor. Both new renders peaked at 390 Hz. This pair does not establish why the earlier renders differed.
 
-**Which zone changed in Editor?** Source A lost the flag on zone 58 for Arp Psychedelic Chord and zone 17 for Ta Ta Arps. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other ten presets lost the first source A flag.
+**Which zone changed in Editor?** Source A lost the flag on zone 58 for Arp Psychedelic Chord and zone 17 for Ta Ta Arps. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other eleven presets lost the first source A flag.
 
 **Factory conversions.** Old Vinyl Piano Mallet rounds the first 13 warp loops outwards to 44.1 kHz frames and leaves the last two unchanged. Logic maps 35 legacy values in Ta Ta Arps and two in Pebble Snare to an enabled crossfade. Vocal Percussion changes the master pan modulation source from ID 8 to ID 11. Each check requires the original file revision and the complete converted sound.
 
 **Why the view matters.** On a separate copy of Streaming Strummer, reopening in Controls preserved all 1,045 parameters. Changing only the view to Editor at 100% turned off `source.a.zone.1.loop_crossfade`. No other exposed parameter changed. Matching audio alone would have missed the fault.
 
 To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-pair.py) with `--controls-recall --controls-exports first.acp reopened.acp` and the [six session logs](alchemy-qualification.md#what-the-audio-checks-measure). It requires explicit consent in the load request, distinct references after reconnecting, two distinctly named, independent exports in Controls with the affected flag enabled, matching sound and media, verified solo transitions and two separate renders.
+
+### The Sad Choir
+
+**This revision remains browse-only.** Reopening in Editor cleared the loop crossfade on source A’s first zone. In a separate Controls test, the crossfade stayed on and both native exports matched across 1,055 parameters and 33 routes. The solo renders measured −43.659 and −42.328 dBFS RMS. Their 1.331 dB difference exceeded the 1 dB limit.
+
+Logic converted resonance from 0 to 1 on source B’s first filter and source A’s second filter. The modulation depth on B’s first filter changed from 1 to 0.25. Its second filter kept the original depth of 1.
+
+Switching the reopened instance from Controls to Editor at 100% cleared only the zone 1 crossfade. The resulting fingerprint matched the Editor reopen. The final build refused both load requests before writing. Fresh reads confirmed the previous sound stayed unchanged.
 
 ### Arp Psychedelic Chord
 

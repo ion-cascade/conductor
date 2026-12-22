@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**148 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**150 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **137** passed both checks in Editor.
+- **139** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **23** kept the saved patch in Editor but failed the audio comparison.
-- **2** changed in Editor with no passing Controls result.
-- **285** still need individual tests.
+- **3** changed in Editor with no passing Controls result.
+- **282** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -401,14 +401,14 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Obscured Voices` · v166 · M2 | Pending |
 | `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Persian Shack` · v166 · M2 | Pending |
-| `Ring Mod Atmosphere` · v166 · M2 | Pending |
+| `Ring Mod Atmosphere` · v166 · M2 | Match · Solo |
 | `Scorch Marks` · v166 · M2 | Pending |
 | `Sleeping In The Hive` · v166 · M2 | Pending |
 | `Song of the Sea` · v166 · M2 | Pending |
 | `Subterranean Dream` · v166 · M2 | Pending |
 | `Uncertain Voices` · v166 · M2 | Pending |
 | `Voice Of Sun` · v166 · M2 | Pending |
-| `Water Reflects Light` · v166 · M2 | Pending |
+| `Water Reflects Light` · v166 · M2 | Match · Solo |
 | `Waves of Enlightenment` · v166 · M3 | Match · Solo |
 | `Weather Pipes` · v166 · M3 | Match · Solo |
 | `Whispered Dreams` · v166 · M2 | Pending |
@@ -515,7 +515,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Serpent Singers` · v166 · M2 | Pending |
 | `Slavic Lands` · v166 · M2 | Pending |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
-| `The Sad Choir` · v166 · M2 | Pending |
+| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered |
 | `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) |
 
 ## Woodwinds

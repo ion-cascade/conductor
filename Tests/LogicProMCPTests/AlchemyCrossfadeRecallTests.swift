@@ -6,6 +6,7 @@ struct AlchemyCrossfadeRecallTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"]
 
     @Test(.enabled(if: directory != nil), arguments: [
+        ("The Sad Choir", "s154ff33a07f2bc2", "choirPair162", 1),
         ("Arp Psychedelic Chord", "s154cc20863bfc0c", "chord157", 58),
         ("Endless Strummer", "f147f6ee91716cb6", "endless149", 1),
         ("Streaming Strummer", "fade1217raw", "strum138", 1),
@@ -108,6 +109,7 @@ struct AlchemyCrossfadeRecallTests {
 
     @Test(.enabled(if: directory != nil), arguments: [
         ("Arp Psychedelic Chord", "s154cc20863bfc0c", 58),
+        ("The Sad Choir", "s154ff33a07f2bc2", 1),
         ("Endless Strummer", "f147f6ee91716cb6", 1),
         ("Organic Android", "fade1211raw", 1),
         ("Pebble Snare", "fade1212raw", 1),
@@ -134,6 +136,18 @@ struct AlchemyCrossfadeRecallTests {
         try #require(AlchemyInstalledPreset.losesCrossfadeOnReopen(initial))
         let loaded = try AlchemySampleReadback.observe(initial, exportedAt: initialURL)
         #expect(candidate.matches(loaded))
+        if name == "The Sad Choir" {
+            var lines = initial.lines
+            let index = try #require(lines.firstIndex(of: "SF1Res = 1.0000 0.0000 1"))
+            try #require(index + 4 < lines.count)
+            try #require(Array(lines[(index + 1)...(index + 4)]) ==
+                ["  Type = 6", "  Id = 10", "  ModMap = 0", "  Depth = 0.2500"])
+            lines[index + 4] = "  Depth = 1.0000"
+            let reverted = try AlchemyPatch(data: Data(lines.joined(separator: initial.newline).utf8))
+            let result = try AlchemySampleReadback.observe(reverted, exportedAt: nil)
+            #expect(result.sourceDigests == loaded.sourceDigests)
+            #expect(!candidate.matches(result))
+        }
         let flag = try #require(initial.fields[key])
         try #require(flag.decoded as? Bool == true)
         try #require(reopened.fields[key]?.decoded as? Bool == false)

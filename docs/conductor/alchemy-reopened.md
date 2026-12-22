@@ -182,6 +182,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Water Reflects Light** · Soundscapes, v166 — 1,129 parameters and 40 routes matched. Solos measured −45.898 and −45.804 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
+| **Ring Mod Atmosphere** · Soundscapes, v166 — 1,906 parameters and 27 routes matched. Both solos had identical PCM at −57.933 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Distant Battle Horn** · Soundscapes, v166 — 1,121 parameters and 31 routes matched. Solos measured −35.670 and −35.048 dBFS RMS. The dominant band moved from 110 to 160 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Deep Space Drone** · Soundscapes, v166 — 1,965 parameters and 33 routes matched. Solos measured −58.067 and −58.169 dBFS RMS. Both peaked at 1,090 Hz. <!-- audio Solo passed --> |
 | **Hit Me** · Soundscapes, v166 — 1,044 parameters and 28 routes matched. Solos measured −20.433 and −20.441 dBFS RMS. Both peaked at 20 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. Its modulation depth changed from 1 to 0.25. [Logic quit during project restoration](https://github.com/ion-cascade/conductor/issues/80) after both renders. <!-- audio Solo passed --> |

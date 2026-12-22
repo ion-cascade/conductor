@@ -159,6 +159,20 @@ struct AlchemyInstalledPreset {
             SourceFilter(slot: "SF2", types: ["36", "4", "4", "4"],
                          installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [0: "1.0000"])
         ],
+        "30c0397113daf5e1996f57e257290f3c44eb234ac160bf72e287474b0fd81f42": [
+            SourceFilter(slot: "SF1", types: ["36", "36", "4", "4"],
+                         installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [0: "1.0000", 1: "1.0000"])
+        ],
+        "fdafa13e00f105755a72a7fb099bd04ae37ff30a057919866a90a2cf5e57f90b": [
+            SourceFilter(slot: "SF2", types: ["36", "32", "33", "4"],
+                         installed: ["1.0000", "1.0000", "1.0000", "0.0000"], saved: [0: "0.5000"])
+        ],
+        "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9": [
+            SourceFilter(slot: "SF1", types: ["28", "36", "4", "4"],
+                         installed: ["0.6550", "0.0000 0.0000 1", "0.0000", "0.0000"], saved: [1: "1.0000 0.0000 1"]),
+            SourceFilter(slot: "SF2", types: ["36", "4", "4", "4"],
+                         installed: ["0.0000", "0.0000 0.0000 1", "0.0000", "0.0000"], saved: [0: "1.0000"])
+        ],
         iceWaterKeys: [
             SourceFilter(slot: "SF2", types: ["4", "36", "4", "4"],
                          installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [1: "1.0000"])
@@ -512,6 +526,10 @@ struct AlchemyInstalledPreset {
             "4e825bd359cac19a6c9c0ab44ee22e1cee92178e8f5c87e577f1ad07adb6955b",
         "22dc88e78698dc3713e7903dbc9045c56d468222a4b49f655bfc9f0dbaaba19a":
             "0eee4bc09fab4e3dc462cbd14c0d2107531892d6784891fc147116863bc186c4",
+        "30c0397113daf5e1996f57e257290f3c44eb234ac160bf72e287474b0fd81f42":
+            "8c6d3573a8249af2f54b50f4c8870a4daf817a4579d2caea88a719ac0439f054",
+        "fdafa13e00f105755a72a7fb099bd04ae37ff30a057919866a90a2cf5e57f90b":
+            "6a524ad696f6ba49b957efc8b5493b6ca118483e8fd13343368707db3de320ed",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -862,6 +880,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9":
+            "2a934388889b49ae76f3352f0fd434d04681dd82a5a78cea47b07d59a8fbf56d",
         "cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0":
             "de5e34606704fa503dfdeb106e2a2811cead373f61cb30f4ddc1b120d196acd2",
         "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367":
