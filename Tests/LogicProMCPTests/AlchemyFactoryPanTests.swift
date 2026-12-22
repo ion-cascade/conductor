@@ -31,7 +31,7 @@ struct AlchemyFactoryPanTests {
         let entries = try library.catalog().filter { $0.origin != "user" }
         try #require(entries.count == 458)
         var counts = [Int: Int]()
-        var missing = [String]()
+        var migrated = Set<String>()
         for entry in entries {
             let preset = try library.read(entry)
             let lines = String(decoding: preset.data, as: UTF8.self).split(whereSeparator: { $0.isNewline })
@@ -49,11 +49,20 @@ struct AlchemyFactoryPanTests {
             try #require(signature.filter { $0.hasPrefix("  Type = ") }.count == routes)
             if routes > 0 {
                 let installed = try AlchemyInstalledPreset(preset, home: library.home)
-                if installed.identity["Pan"] != signature { missing.append(entry.name) }
+                if ["Vocal Percussion", "Fractal Chimes"].contains(entry.name) {
+                    let route = ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 8", "  ModMap = 0", "  Depth = 1.0000"]
+                    try #require(signature == route)
+                    var native = route
+                    native[2] = "  Id = 11"
+                    #expect(installed.identity["Pan"] == native)
+                    migrated.insert(entry.name)
+                } else {
+                    #expect(installed.identity["Pan"] == signature)
+                }
             }
         }
         print("Master pan route counts", counts)
-        #expect(missing.isEmpty)
+        #expect(migrated == ["Vocal Percussion", "Fractal Chimes"])
         #expect(counts == [0: 427, 1: 30, 2: 1])
     }
 

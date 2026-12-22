@@ -10,6 +10,11 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Fractal Chimes** · Arpeggiated, v166 — 1,133 parameters and 30 routes matched. Solos measured −34.300 and −34.002 dBFS RMS. Both peaked at 220 Hz. <!-- audio Solo passed --> |
+| **Fast Bass Patterns** · Arpeggiated, v166 — 2,241 parameters and 52 routes matched. Solos measured −31.346 and −31.732 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Ehh Ihh Ahh Ohh** · Arpeggiated, v166 — 1,786 parameters and 33 routes matched. Solos measured −45.196 and −45.803 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Dowsing Rod** · Arpeggiated, v166 — 1,999 parameters and 38 routes matched. Solos measured −31.206 and −31.125 dBFS RMS. Both peaked at 1,310 Hz. <!-- audio Solo passed --> |
+| **Down The Road** · Arpeggiated, v166 — 3,593 parameters and 42 routes matched. Solos measured −24.112 and −24.042 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Distant Reflection** · Arpeggiated, v166 — 1,142 parameters and 34 routes matched. Solos measured −33.169 and −37.572 dBFS RMS. Both peaked at 1,050 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Destination** · Arpeggiated, v166 — 2,108 parameters and 38 routes matched. Solos measured −28.034 and −27.964 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Deep and Groovy Overdrive** · Arpeggiated, v166 — 2,211 parameters and 53 routes matched. Solos measured −24.612 and −24.716 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

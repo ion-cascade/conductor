@@ -636,6 +636,11 @@ struct AlchemyInstalledPreset {
         "f4e07462461eaf3cedbd927f8014a9d4a67134b84d94ca628bfa670a94c6c333": "199de601b6a60cc89b56c00ff55f1401d1627fb1ae4f4cd6f4064cdcb019e8c9",
         "192a0a2b9dd3ba4d5d17b345e18fec7680bfd5da6d638bdbc0f2ef2636c0f89c": "c8b27455780e8267ece00d27b6df588507d4ffa587daf74fa5fb938664e2d690",
         "676857cb41bf0ac6efee1abb5368dc36985e5d87860617ee1fc8cba45b8fb85f": "a44b2795db1d555ddd874bc216639d2baffbfb79846bd89610884c4b5bcdb4dd",
+        "b461f5452269995ba23d316242b61f749e4da9a00e1a663f587e953f4cd71f14": "35d66413e5a023890d952c9945c3a89ec5e594c579952a05f4cc053f610be9d6",
+        "4fa4212f2694f9173c9c9db586d9721e93aaffec6532e92ebf4c67854a39ceb8": "7b8085a1598f10865daae857991ea71f4298da2e1d55fb1e12e8dfa027c432be",
+        "ea0f2f4a234bf168de741ec71b9b42c88a96111b4b16741d6c985a2ba1cd320d": "f4ca9b84f06e20764e581a9fb40e3bcf72119aa5ef551bc9839508d0af6ce322",
+        "fca31ff64ea04e8bd06a4775530e7e7b88d70a1eee85da3a4629caa15bae4667": "61d8193ba1c501871e4b9014868046415cad5ff96d4357c0123a4f8b4b329c9f",
+        "046d7a7613faf799bed889c096b99eda3df7c36ce5e6b3d165fc99baaf56ae5b": "398e53de09fda05484d5ef4fe6e94198276a3f407af1dd87529341beb9c813f5",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -958,9 +963,11 @@ struct AlchemyInstalledPreset {
             positions[0] = "0.0667"
             expected["ArpCur"] = positions
         }
-        // Vocal Percussion migrates the master pan source from ID 8 to
-        // ID 11. Require the complete original route and the exact export.
-        if hash == "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2" {
+        // Vocal Percussion and Fractal Chimes migrate the master pan
+        // source from ID 8 to 11. Require the complete original route
+        // and an independently measured sound for each exact revision.
+        if hash == "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2"
+            || hash == "046d7a7613faf799bed889c096b99eda3df7c36ce5e6b3d165fc99baaf56ae5b" {
             guard expectedSound != nil, var pan = expected["Pan"],
                   pan == ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 8", "  ModMap = 0", "  Depth = 1.0000"]
             else { throw Failure.invalidPreset }

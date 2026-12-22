@@ -98,6 +98,18 @@ struct AlchemyFactoryCopyTests {
                 #expect(result.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(result))
             }
+            if name == "Fractal Chimes" {
+                let route = ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 11", "  ModMap = 0", "  Depth = 1.0000"]
+                try #require(AlchemyInstalledPreset.masterPan(patch.lines) == route)
+                let start = try #require(patch.lines.firstIndex(of: "<master>"))
+                let pan = try #require(patch.lines[start...].firstIndex(of: route[0]))
+                for (offset, value) in [(2, "  Id = 8"), (2, "  Id = 10"), (4, "  Depth = 0.5000")] {
+                    var lines = patch.lines
+                    lines[pan + offset] = value
+                    let changed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                    #expect(!candidate.matchesControls(in: changed))
+                }
+            }
             if name == "Messages From Space" {
                 // A and B both start at 1. Only A uses the migrated filter.
                 var lines = patch.lines
