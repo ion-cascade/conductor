@@ -180,6 +180,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Endless Didgeridoo 02** · Woodwinds, v166 — 1,033 parameters and 25 routes matched. Both solos had identical PCM at −23.970 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Emerald River** · Woodwinds, v166 — 1,029 parameters and 26 routes matched. Solos measured −29.092 and −28.503 dBFS RMS. The dominant band moved from 1,190 to 1,180 Hz. <!-- audio Solo passed --> |
+| **Dream Flutes** · Woodwinds, v166 — 1,306 parameters and 26 routes matched. Solos measured −43.267 and −43.248 dBFS RMS. Both peaked at 120 Hz. <!-- audio Solo passed --> |
 | **Endless Didgeridoo 04** · Woodwinds, v162 — 1,019 parameters and 26 routes matched. Solos measured −30.656 and −30.631 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Endless Didgeridoo 03** · Woodwinds, v162 — 1,046 parameters and 26 routes matched. Solos measured −22.823 and −22.736 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Endless Didgeridoo 01** · Woodwinds, v162 — 1,060 parameters and 25 routes matched. Both solos had identical PCM at −24.236 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
