@@ -44,6 +44,7 @@ struct AlchemyInstalledPreset {
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let caughtInADeepThought = "bf10f62e1c032aaff185186d7de64b2e9708e035397a2bc17e73ee65bed7f973"
+    private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
@@ -599,6 +600,10 @@ struct AlchemyInstalledPreset {
         "e22120798175d5e7c693cf726d2876745ed5aac4b7032fccb8cf8448a8ed80cd": "697ebc05512f20478dbc9c5ceba126f3f66f59002230b627b367bde8fe91dff7",
         "3c65fde9ce753aff30b4e84c4f73b98b9f3687fd00b8c26462dc9f8f0f484488": "4889f1624a619b5373636549523b7da37e4695bcf2d77fe1b67d80f3ac641024",
         "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c": "d0f7fc204e2ecc964fc9f0e5da8e2926c1d6510e29c64cf3aa938b60ec1f326c",
+        "b8a477cce823d9a53535baa2533230bca7b5b98015b7e5289f48d0225f45fba7": "93a6325d648c0a510a27a4c195a5e0ba248dc3049cdc3d5e81a70376b67e4203",
+        "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b": "dc61d657f97084cb3f111c61a7ea49dfc404f9c2693c3c93cfa42c560deaeb82",
+        "a2d5f507e908f59d93350b40d2ef62838bfd4949e8834d09aa0d2eab3e35273c": "d9dc119aa15deb86ce9e78724cb4547e5ef0f9d78c888e071e13bbd58d51213e",
+        "46c9a7e0e132be167817444994186a8b4a243de0b5dd99828c0719130240449e": "217a9cc605fdaacdf83486f53c93bce9080cdc2e1bea5450b701fe8c69e00707",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -760,6 +765,11 @@ struct AlchemyInstalledPreset {
             count = 1
             originalShape = midpoint
             savedAxis = "0.00000006\t0.99999994\t"
+        case orientalNights:
+            appendCopy = false
+            count = 2
+            originalShape = midpoint
+            savedAxis = "0.01552683\t0.98447317\t"
         case glidingSynthLead:
             appendCopy = true
             count = 1

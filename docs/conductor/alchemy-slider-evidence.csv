@@ -117,25 +117,25 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 247,Filt 3 Res,source.b.filter.3.resonance,Edited,source,1522
 248,Filt 3 Res,source.c.filter.3.resonance,Edited,source,1822
 249,Filt 3 Res,source.d.filter.3.resonance,Edited,source,2122
-250,Morph All X,morph.x,Value only,automation,5000
-251,Morph All Y,morph.y,Value only,automation,5000
-252,Morph Envelope X,morph.time.x,Value only,automation,5000
-253,Morph Envelope Y,morph.time.y,Value only,automation,5000
-254,Morph Additive X,morph.additive.x,Value only,automation,5000
-255,Morph Additive Y,morph.additive.y,Value only,automation,5000
-256,Morph Spectral X,morph.spectral.x,Value only,automation,5000
-257,Morph Spectral Y,morph.spectral.y,Value only,automation,5000
-260,Morph Formant X,morph.filter.x,Value only,automation,5000
-261,Morph Formant Y,morph.filter.y,Value only,automation,5000
-262,Filter 1 Cutoff,filter.1.cutoff,Value only,automation,10000
-263,Filter 1 Res,filter.1.resonance,Value only,automation,0
-264,Filter 1 Drive,filter.1.drive,Value only,automation,0
-265,Filter 1 FX-Mix,filter.1.mix,Value only,automation,10000
-266,Filter 2 Cutoff,filter.2.cutoff,Value only,automation,10000
-267,Filter 2 Res,filter.2.resonance,Value only,automation,0
-268,Filter 2 Drive,filter.2.drive,Value only,automation,0
-269,Filter 2 FX-Mix,filter.2.mix,Value only,automation,10000
-270,Filter Ser/Par Mix,filter.series_mix,Value only,automation,0
+250,Morph All X,morph.x,Edited,morph-filter,2130
+251,Morph All Y,morph.y,Edited,morph-filter,3970
+252,Morph Envelope X,morph.time.x,Edited,morph-filter,4820
+253,Morph Envelope Y,morph.time.y,Edited,morph-filter,6160
+254,Morph Additive X,morph.additive.x,Edited,morph-filter,7470
+255,Morph Additive Y,morph.additive.y,Edited,morph-filter,8240
+256,Morph Spectral X,morph.spectral.x,Edited,morph-filter,790
+257,Morph Spectral Y,morph.spectral.y,Edited,morph-filter,3280
+260,Morph Formant X,morph.filter.x,Edited,morph-filter,5660
+261,Morph Formant Y,morph.filter.y,Edited,morph-filter,9110
+262,Filter 1 Cutoff,filter.1.cutoff,Edited,morph-filter,6850
+263,Filter 1 Res,filter.1.resonance,Edited,morph-filter,1380
+264,Filter 1 Drive,filter.1.drive,Edited,morph-filter,410
+265,Filter 1 FX-Mix,filter.1.mix,Edited,morph-filter,7690
+266,Filter 2 Cutoff,filter.2.cutoff,Edited,morph-filter,8210
+267,Filter 2 Res,filter.2.resonance,Edited,morph-filter,1760
+268,Filter 2 Drive,filter.2.drive,Edited,morph-filter,690
+269,Filter 2 FX-Mix,filter.2.mix,Edited,morph-filter,8760
+270,Filter Ser/Par Mix,filter.series_mix,Edited,morph-filter,3530
 271,Master Vol,master.amplitude,Value only,automation,10000
 272,Master Pan,master.pan,Value only,automation,5000
 273,Master Tune Coarse,master.tune_coarse,Value only,automation,5000

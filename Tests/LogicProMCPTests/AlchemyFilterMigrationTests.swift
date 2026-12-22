@@ -223,26 +223,36 @@ struct AlchemyFilterMigrationTests {
     @Test func glidingLeadRequiresOneExactMapAndPreservesTheEnvelope() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Synth", name: "Gliding Synth Lead"))
-        try checkSingleMap(revision, axisAfterLoad: "0.01625782\t0.98374218\t", duplicates: true)
+        try checkFirstMap(revision, axisAfterLoad: "0.01625782\t0.98374218\t", duplicates: true)
     }
 
     @Test(arguments: ["Dreamtime Pluck", "Monet's Garden"])
     func guitarReplacesOneMapWithoutAppendingAnother(name: String) throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Guitars", name: name))
-        try checkSingleMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
+        try checkFirstMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
     }
 
-    private func checkSingleMap(_ revision: String, axisAfterLoad: String, duplicates: Bool) throws {
+    @Test func orientalNightsKeepsTheSecondCurve() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Guitars", name: "Oriental Nights"))
+        let second = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 3 2",
+                      "0.00000000\t0.50000000\t1.00000000\t", "1.00000000\t1.00000000\t0.80198020\t",
+                      "0.52475250\t0.52475250\t0.50000000\t"]
+        try checkFirstMap(revision, axisAfterLoad: "0.01552683\t0.98447317\t", duplicates: false, tail: second)
+    }
+
+    private func checkFirstMap(_ revision: String, axisAfterLoad: String, duplicates: Bool,
+                               tail: [String] = []) throws {
         let axis = "0.00000000\t1.00000000\t"
         let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
         let original = header + [axis, "0.50000000\t0.50000000\t"]
         let saved = header + [axisAfterLoad, "0.50000000\t0.50000000\t"]
         let prefix = ["<mseg>", "MsgTrig = 2"]
-        let result = try AlchemyInstalledPreset.installedCurves(prefix + original, revision: revision)
-        #expect(result == prefix + saved + (duplicates ? saved : []))
-        for invalid in [prefix, prefix + saved, original + original, original + ["extra"],
-                        header + [axis, "0.63366336\t0.50000000\t"]] {
+        let result = try AlchemyInstalledPreset.installedCurves(prefix + original + tail, revision: revision)
+        #expect(result == prefix + saved + tail + (duplicates ? saved : []))
+        for invalid in [prefix, prefix + saved + tail, original + original + tail, original + ["extra"] + tail,
+                        header + [axis, "0.63366336\t0.50000000\t"] + tail] {
             #expect(throws: AlchemyLibrary.Failure.self) {
                 _ = try AlchemyInstalledPreset.installedCurves(invalid, revision: revision)
             }

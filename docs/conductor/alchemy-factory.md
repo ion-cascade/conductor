@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**194 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**198 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **183** passed both checks in Editor.
+- **187** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **236** still need individual tests.
+- **232** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -169,15 +169,15 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Hybrid Guitar Piano` · v163 · M2 | Match · Solo |
 | `Mirror Guitar` · v163 · M2 | Match · Solo |
 | `Monet's Garden` · v166 · M2 | Match · Solo |
-| `Multi String Pluck` · v166 · M2 | Pending |
+| `Multi String Pluck` · v166 · M2 | Match · Solo |
 | `Octave Strums` · v166 · M2 | Match · Solo |
-| `Oriental Nights` · v166 · M2 | Pending |
+| `Oriental Nights` · v166 · M2 | Match · Solo |
 | `Plucked Into Echoes` · v166 · M3 | Match · Solo |
 | `Plucked Then Bowed Guitar` · v166 · M5 | Match · Solo |
-| `Reversed Guitar` · v166 · M2 | Pending |
+| `Reversed Guitar` · v166 · M2 | Match · Solo |
 | `Strange Stringed Thing` · v166 · M3 | Match · Solo |
 | `Struck Metal Drum` · v166 · M2 | Pending |
-| `Transformed Guitar` · v166 · M2 | Pending |
+| `Transformed Guitar` · v166 · M2 | Match · Solo |
 
 ## Keyboard
 

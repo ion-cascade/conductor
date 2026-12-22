@@ -1,0 +1,20 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+250,Morph All X,morph.x,Morph All X,0.213,2130
+251,Morph All Y,morph.y,Morph All Y,0.397,3970
+252,Morph Envelope X,morph.time.x,Morph Envelope X,0.482,4820
+253,Morph Envelope Y,morph.time.y,Morph Envelope Y,0.616,6160
+254,Morph Additive X,morph.additive.x,Morph Additive X,0.747,7470
+255,Morph Additive Y,morph.additive.y,Morph Additive Y,0.824,8240
+256,Morph Spectral X,morph.spectral.x,Morph Spectral X,0.079,790
+257,Morph Spectral Y,morph.spectral.y,Morph Spectral Y,0.328,3280
+260,Morph Formant X,morph.filter.x,Morph Formant X,0.566,5660
+261,Morph Formant Y,morph.filter.y,Morph Formant Y,0.911,9110
+262,Filter 1 Cutoff,filter.1.cutoff,Filter 1 Cutoff,0.685,6850
+263,Filter 1 Res,filter.1.resonance,Filter 1 Res,0.138,1380
+264,Filter 1 Drive,filter.1.drive,Filter 1 Drive,0.041,410
+265,Filter 1 FX-Mix,filter.1.mix,Filter 1 FX-Mix,0.769,7690
+266,Filter 2 Cutoff,filter.2.cutoff,Filter 2 Cutoff,0.821,8210
+267,Filter 2 Res,filter.2.resonance,Filter 2 Res,0.176,1760
+268,Filter 2 Drive,filter.2.drive,Filter 2 Drive,0.069,690
+269,Filter 2 FX-Mix,filter.2.mix,Filter 2 FX-Mix,0.876,8760
+270,Filter Ser/Par Mix,filter.series_mix,Filter Ser/Par Mix,0.353,3530

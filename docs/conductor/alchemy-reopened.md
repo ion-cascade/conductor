@@ -83,6 +83,10 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Transformed Guitar** · Guitars, v166 — 1,597 parameters and 34 routes matched. Solos measured −32.478 and −32.546 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Reversed Guitar** · Guitars, v166 — 1,034 parameters and 28 routes matched. Both solos had identical PCM at −35.963 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Oriental Nights** · Guitars, v166 — 1,731 parameters and 27 routes matched. Logic changed the first map’s endpoints to 0.01552683 and 0.98447317. The second map stayed unchanged. Solos measured −33.432 and −33.410 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Multi String Pluck** · Guitars, v166 — 2,279 parameters and 36 routes matched. Both solos had identical PCM at −38.001 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Monet's Garden** · Guitars, v166 — 1,346 parameters and 33 routes matched. Both exports retained one modulation map with endpoints 0.00000006 and 0.99999994. Solos measured −34.076 and −33.962 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Harmonies** · Guitars, v166 — 1,028 parameters and 30 routes matched. Both solos had identical PCM at −39.342 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Harmonic Heaven** · Guitars, v166 — 2,691 parameters and 38 routes matched. Solos measured −39.292 and −39.315 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
