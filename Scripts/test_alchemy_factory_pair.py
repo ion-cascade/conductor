@@ -80,6 +80,23 @@ class FactoryPair(unittest.TestCase):
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 compare(self.first, dict(self.second, **edit), *self.references)
 
+    def test_bundled_root_revision_has_no_category_component(self):
+        coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+        revisions, _ = coverage['reference_tables']()
+        for name in ('#init', '#default'):
+            location = hashlib.sha256(f'bundled/{name}.acp'.encode()).hexdigest()
+            revision = revisions[location]
+            preset = dict(name=name, category='', origin='bundled', sha256=revision)
+            a = dict(self.first, preset=name, samples={}, source_digests={}, loaded_preset=preset)
+            b = dict(self.second, preset=name, samples={}, source_digests={})
+            del a['sample_digest'], b['sample_digest']
+            pins = {revision: a['sound_fingerprint']}
+            pair['compare_state'](a, b, revisions, pins)
+            for change in [dict(category='.'), dict(category='z_Legacy'), dict(origin='user'),
+                           dict(origin='factory'), dict(sha256='f'*64)]:
+                with self.assertRaises(ValueError):
+                    pair['compare_state'](dict(a, loaded_preset=dict(preset, **change)), b, revisions, pins)
+
     def test_sample_free_recall_requires_a_known_empty_media_revision(self):
         coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
         revisions, pins = coverage['reference_tables']()

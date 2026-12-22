@@ -25,6 +25,19 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(sum(row[3] == '3' for row in self.rows), 23)
         self.assertIn('](alchemy-factory.md)', self.report)
 
+    def test_summary_counts_each_revision_once_across_views(self):
+        header, rows = self.page.split('Use Find', 1)
+        totals = [int(n) for n in re.findall(r'^- \*\*(\d+)\*\* ', header, re.M)]
+        entries = [s for s in rows.splitlines() if s.startswith('| `')]
+        editor = [s for s in entries if ' | Match · ' in s or ' | Snapshot · ' in s]
+        failures = sum('[Failed]' in s for s in editor)
+        controls = sum('[Controls passed]' in s for s in entries)
+        unresolved = sum('[Changed]' in s and '[Controls passed]' not in s for s in entries)
+        pending = sum(s.endswith(' | Pending |') for s in entries)
+        self.assertEqual(totals, [len(editor) - failures, controls, failures, unresolved, pending])
+        self.assertEqual(sum(totals), len(self.rows))
+        self.assertIn(f'{sum(totals[:2])} of {len(self.rows)} presets passed both', header)
+
     def test_controls_pass_requires_matching_native_evidence(self):
         from unittest.mock import patch
         pins = coverage['controls_recall_sounds']()

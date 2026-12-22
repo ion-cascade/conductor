@@ -95,10 +95,14 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
                 and state['operation'] == 'plugin.' + command and state['write_attempted'] is write
                 and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified Alchemy operation')
     preset = first['loaded_preset']
-    path = '/'.join([preset['origin'], preset['category'], preset['name']]) + '.acp'
+    origin, category, name = preset['origin'], preset['category'], preset['name']
+    # Match AlchemyInstalledRevisions.digest. Root entries have no folder.
+    require(isinstance(name, str) and name and '/' not in name and name == first['preset']
+            and ((origin == 'factory' and isinstance(category, str) and category.startswith('z_Legacy/'))
+                 or (origin == 'bundled' and category == '')), 'Unexpected installed preset path')
+    path = '/'.join(part for part in (origin, category, name + '.acp') if part)
     location = hashlib.sha256(path.encode()).hexdigest()
-    require(preset['origin'] == 'factory' and preset['name'] == first['preset']
-            and location in revisions and revisions[location] == preset['sha256'], 'Unknown factory revision')
+    require(location in revisions and revisions[location] == preset['sha256'], 'Unknown factory revision')
     require(re.fullmatch('[a-f0-9]{64}', first['sound_fingerprint']) and first['parameters']
             and pins.get(preset['sha256']) == first['sound_fingerprint'],
             'Unpinned native fingerprint or missing parameters')

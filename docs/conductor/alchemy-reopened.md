@@ -44,6 +44,11 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Trumpet Fusion** · Brass, v166 — 1,332 parameters and 43 routes matched. Solos measured −29.907 and −29.946 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Short Vox Brass** · Brass, v166 — 1,775 parameters and 33 routes matched. Solos measured −33.932 and −33.926 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Mountain Reeds** · Brass, v166 — 1,101 parameters and 30 routes matched. Solos measured −29.072 and −27.890 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Jazz Club Trumpet** · Brass, v166 — 1,788 parameters and 35 routes matched. Solos measured −31.985 and −31.939 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Byzantium Reeds** · Brass, v166 — 1,105 parameters and 47 routes matched. Solos measured −24.906 and −24.220 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Brass Section** · Brass, v162 — 729 parameters matched. Mix passed. <!-- audio Mix passed --> |
 
 ## Drums

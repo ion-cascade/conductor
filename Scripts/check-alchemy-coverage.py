@@ -221,12 +221,17 @@ def render(rows, results):
         raise ValueError('Missing revision, fingerprint or native result')
     order = sorted(groups, key=lambda g: (g == 'Bundled', g))
     links = ' · '.join(f'[{g}](#{g.lower()})' for g in order)
+    editor_passed = len(matches) - failures
+    pending = len(seen) - len(matches) - len(REFUSED)
     lines = [
         '# Alchemy factory presets', '',
-        f'**{len(matches)} of {len(seen)} presets matched after reopening in Editor.** '
-        f'{failures} of those failed the audio comparison. '
-        f'{len(REFUSED)} other presets lost a crossfade in Editor. '
-        f'{len(controls)} of those passed both native and audio checks in [Controls view](alchemy-controls-recall.md). {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
+        f'**{editor_passed + len(controls)} of {len(seen)} presets passed both native and audio checks.** '
+        f'Each preset counts once, even when we tested both views.', '',
+        f'- **{editor_passed}** passed both checks in Editor.',
+        f'- **{len(controls)}** passed both checks only in [Controls view](alchemy-controls-recall.md).',
+        f'- **{failures}** kept the saved patch in Editor but failed the audio comparison.',
+        f'- **{len(REFUSED) - len(controls)}** changed in Editor with no passing Controls result.',
+        f'- **{pending}** still need individual tests.', '',
         'Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. '
         'The labels v and M give the installed file version and morph mode.', '', links, '',
         f'**Reopen** shows [native state]({RESULTS}). Changed and its audio result refer to the original Editor test. '
@@ -238,7 +243,7 @@ def render(rows, results):
         f'A mix can include other tracks. Exact means identical samples. '
         f'See the [comparison rules]({QUAL}#what-the-audio-checks-measure), '
         f'[edit failures]({QUAL}#master-pan-and-modulation) and [open release checks]({ISSUE}78). '
-        f'Conductor refuses revisions where Logic changed a [loop crossfade]({CROSSFADE}) on reopening, even when the audio matched.', ''
+        f'When Logic changed a [loop crossfade]({CROSSFADE}) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.', ''
     ]
     for group in order:
         lines.extend(['## ' + group, '', '| Preset | Reopen · Audio |',

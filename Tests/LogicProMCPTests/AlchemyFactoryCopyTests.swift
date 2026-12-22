@@ -8,21 +8,40 @@ import Testing
 struct AlchemyFactoryCopyTests {
     private static let path = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"]
 
+    private static let batch = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_NAMES"]
+
+    /// Pass the names under review separated by newlines. Resolve their copy
+    /// filenames from the installed revisions, never from a supplied path.
+    @Test(.enabled(if: batch != nil))
+    func checkFactoryBatch() throws {
+        let names = try #require(Self.batch).split(separator: "\n").map(String.init)
+        try #require(!names.isEmpty && Set(names).count == names.count)
+        for name in names {
+            try verify(name: name, legacyStem: nil)
+        }
+    }
+
     @Test(.enabled(if: path != nil), arguments: [
         ("Aquifer Blockage", "bx120a"),
         ("Bamboo Slurp", "bx120b"),
         ("Crypt Bass", "bx120c")
     ])
     func factoryCopiesMatchInstalledSound(name: String, stem: String) throws {
+        try verify(name: name, legacyStem: stem + "raw")
+    }
+
+    private func verify(name: String, legacyStem: String?) throws {
         let directory = URL(fileURLWithPath: try #require(Self.path), isDirectory: true)
         let library = AlchemyLibrary()
         let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == name }
         try #require(entries.count == 1)
         let file = try library.read(entries[0])
         let candidate = try AlchemyInstalledPreset(file, home: library.home)
-        let sound = try #require(AlchemyInstalledPreset.measuredSounds[AlchemyLibrary.digest(file.data)])
+        let revision = AlchemyLibrary.digest(file.data)
+        let sound = try #require(AlchemyInstalledPreset.measuredSounds[revision])
+        let stem = legacyStem ?? ("m2x" + String(revision.prefix(12)))
         var copies = Set<UInt64>()
-        for suffix in ["raw118", "rawback118"] {
+        for suffix in ["118", "back118"] {
             let url = directory.appendingPathComponent(stem + suffix + ".acp")
             let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
             let inode = try #require(attributes[.systemFileNumber] as? NSNumber)
