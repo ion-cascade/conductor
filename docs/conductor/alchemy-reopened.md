@@ -103,6 +103,13 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 
 | Preset recall |
 | --- |
+| **Ice Fractures Kit** · Drums, v166 — 2,252 parameters and 33 routes matched. Both solos had identical PCM at −35.842 dBFS RMS. Both peaked at 1,150 Hz. <!-- audio Solo passed --> |
+| **Explore Top Drawer** · Drums, v166 — 1,039 parameters and 23 routes matched. Solos measured −55.832 and −55.802 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Delay Percussion** · Drums, v166 — 1,033 parameters and 31 routes matched. Solos measured −32.399 and −32.512 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
+| **Deep Hit** · Drums, v166 — 1,086 parameters and 29 routes matched. Solos measured −34.886 and −34.977 dBFS RMS. Both peaked at 10 Hz. <!-- audio Solo passed --> |
+| **Cymbal FX Kit** · Drums, v166 — 2,173 parameters and 32 routes matched. Both solos had identical PCM at −36.487 dBFS RMS. Both peaked at 1,630 Hz. <!-- audio Solo passed --> |
+| **Buzz Gong** · Drums, v166 — 1,091 parameters and 30 routes matched. Solos measured −30.515 and −30.469 dBFS RMS. Both peaked at 110 Hz. <!-- audio Solo passed --> |
+| **Age Of Steam Kit** · Drums, v166 — 1,550 parameters and 28 routes matched. Solos measured −49.603 and −49.789 dBFS RMS. Both peaked at 6,230 Hz. <!-- audio Solo passed --> |
 | **Water Jug Drums** · Drums, v166 — 3,451 parameters and 30 routes matched. Both solos had identical PCM at −42.714 dBFS RMS. Both peaked at 90 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 1 resonance from 0 to 1. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **[Seaweed Glitch Kit](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 3,319 parameters and 39 routes matched. Both solos had identical PCM at −42.153 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **[Quicksilver Multi SFX](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 2,582 parameters and 25 routes matched. Solos measured −32.435 and −32.452 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |

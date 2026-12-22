@@ -220,6 +220,35 @@ struct AlchemyFilterMigrationTests {
         }
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"] != nil))
+    func iceFracturesRequiresAllNineOriginalMaps() throws {
+        let library = AlchemyLibrary()
+        let entries = try library.catalog().filter {
+            $0.origin == "factory" && $0.category == "z_Legacy/Drums" && $0.name == "Ice Fractures Kit"
+        }
+        try #require(entries.count == 1)
+        let file = try library.read(entries[0])
+        let revision = AlchemyLibrary.digest(file.data)
+        let lines = String(decoding: file.data, as: UTF8.self).components(separatedBy: .newlines)
+        let rows = try #require(AlchemyInstalledPreset.curveRows(lines, legacy: true))
+        let result = try AlchemyInstalledPreset.installedCurves(rows, revision: revision)
+        #expect(Array(result.prefix(rows.count)) == rows)
+        #expect(result.count == rows.count + 8)
+        #expect(result.suffix(8).first == "<modmap>")
+        #expect(result[result.count - 2] == "0.06364095\t0.93635905\t")
+        let start = try #require(rows.firstIndex(of: "<modmap>"))
+        for i in 0..<9 {
+            var changed = rows
+            changed[start + i * 8 + 3] = "MmpMode = 9"
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                _ = try AlchemyInstalledPreset.installedCurves(changed, revision: revision)
+            }
+        }
+        #expect(throws: AlchemyLibrary.Failure.self) {
+            _ = try AlchemyInstalledPreset.installedCurves(result, revision: revision)
+        }
+    }
+
     @Test func happySplashesReplacesBothAxesBeforeDuplicatingTheMap() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Arpeggiated", name: "Happy Splashes"))

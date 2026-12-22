@@ -47,6 +47,7 @@ struct AlchemyInstalledPreset {
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
+    private static let iceFracturesKit = "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3"
     private static let happySplashes = "f3fdfd971c147ace761094711b5a3bd8773bacf629ed8ee10c19399ee23ec0f3"
     private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
     private static let dreamyBells = "d01db5e4e66eb8fb4212294a3c08fe3a600f224d5746bb3c5e444470d975c9a7"
@@ -655,6 +656,13 @@ struct AlchemyInstalledPreset {
         "a60cdbf407af7dc43d756af3e6f534381d206c209ecbdfe2de13bd470b0f65de": "90424704638ba1e27b871c96d2a42511dd8b8763099eecdcb994e0de06003938",
         "a6c45713dbccc008e30cc637c0b6d9b97b53ef5a2d1f96e93afb94a4d11e8af9": "50d77bae0d7ae1bf5b58991a38948dad93154f9af87f6ae282f7e02eb91e83ad",
         "38f90afb35d0ccfc66e94e2e90ccb31b7dc6c68a3aef982af1310846202d1e90": "5a6dd9d10ded7b77b1335efbf76d1a9b8737a0be7722fc00acc896d888f6fee9",
+        "93c90b856e0bfacd76240ea992d402e563d6a246c6442e70f04b72b5f4184c24": "0d3d57c0831a05a7967cc08e3eddcc6d50f658bee9089b5780b7c60d04a5c3f8",
+        "9b930a1aa83a4c7eb3f79453b6ebf5e0f24dacb9f348ddc938260c77c006a750": "2986dcf48f19152ead86b85f7a346492b38763793e6d07ab3edfbe35ced693e0",
+        "951300c5d798ee032f18f6a63684b9fdb7a5233e0078cd1ab2cea5c50f22c9c1": "5615a83fb29298420845406410cf18f3bf59786189df5bdf502349ee62484cd9",
+        "a1090758365cfc25f82592e3035558859857dcb69c17da1d0b2da19bb0e1a062": "a3eee94c99e2c9e7c7714e90e4582667d86a414dbb75048a2f06000f08ebc4db",
+        "ac52c56a24f186dcb8e2bdfb92c1cf91fc2b592c135e15b71da7341a842ad774": "4525956dc86ac595218070d481f109dd8cd72ab042197136553723b0a98771fc",
+        "63d3db87e53f89188e6723e8b09e0d6b1a2f1173d350c369c6fc9047be01dba2": "63fd82d1bee436988d9ccebf60d87fc7d184a55742ef919b7b054f5ca86b4f39",
+        "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3": "3ed7878e10448d30301b2621159087c9c36c420dea6764b54dfb6941b5762a64",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -806,6 +814,16 @@ struct AlchemyInstalledPreset {
         let savedAxis: String
         let midpoint = "0.50000000\t0.50000000\t"
         switch revision {
+        case iceFracturesKit:
+            // Logic preserves all nine original maps and appends a tenth.
+            // Compare the entire ordered input before predicting the addition.
+            guard measuredSounds[revision] != nil, let first = rows.firstIndex(of: "<modmap>"),
+                  rows[first...].count == 72,
+                  AlchemyLibrary.digest(Data(rows[first...].joined(separator: "\n").utf8))
+                    == "958a01d5e1f1eaf316d9cbf7673f1ebc0fda3f13db3439a7e3e1f479aa6ad864"
+            else { throw Failure.invalidPreset }
+            return rows + ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2",
+                           "0.00000000\t1.00000000\t", "0.06364095\t0.93635905\t", midpoint]
         case caughtInADeepThought, dreamyBells:
             appendCopy = true
             count = 11
