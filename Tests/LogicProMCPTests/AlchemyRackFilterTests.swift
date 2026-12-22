@@ -35,7 +35,17 @@ extension AlchemyPatchTests {
         #expect(edited.fields[id + "FilFat"] == nil)
         try edited.apply(changes: [id + "FilType": 4])
         #expect(edited.data == original)
-        let unknown = input.replacingOccurrences(of: "FilType = 4", with: "FilType = 36")
+        for type in [28, 29, 34, 36] {
+            try edited.apply(changes: [id + "FilType": type])
+            var reloaded = try AlchemyPatch(data: edited.data)
+            #expect(reloaded.fields[id + "FilType"]?.decoded as? Int == type)
+            #expect(reloaded.fields[other + "FilType"] == nil)
+            #expect(reloaded.lines.filter { $0.hasPrefix("FilType = ") } == ["FilType = \(type)", "FilType = 4"])
+            try reloaded.apply(changes: [id + "FilType": 4])
+            #expect(reloaded.data == original)
+            edited = reloaded
+        }
+        let unknown = input.replacingOccurrences(of: "FilType = 4", with: "FilType = 33")
         let preserved = try AlchemyPatch(data: Data(unknown.utf8))
         #expect(preserved.fields[id + "FilType"] == nil)
         #expect(preserved.fields[id + "FilFat"] == nil)
@@ -55,3 +65,79 @@ extension AlchemyPatchTests {
         }
     }
 }
+
+#if DEBUG
+struct AlchemyRackFilterTestsForCopies {
+    /// Reparse both native exports. Each edit must change one line in
+    /// the expected slot, then round trip to the exact original bytes.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"] != nil))
+    func rackFilterFactorySlots() throws {
+        let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"])
+        let root = URL(fileURLWithPath: path, isDirectory: true)
+        let library = AlchemyLibrary()
+        let entries = try library.catalog()
+        let cases: [(String, Int, Int, Bool)] = [
+            ("Cold Sweat", 2, 0, false),
+            ("Deep Space Drone", 4, 17, false),
+            ("Wow Bass", 4, 28, true),
+            ("Jazz Club Trumpet", 1, 28, true),
+            ("Transformed Guitar", 3, 28, true),
+            ("Raining Electric Piano", 4, 28, true),
+            ("Lonely Beacon", 2, 28, true),
+            ("Plastic Pizzicato", 1, 28, true),
+            ("Distorted Tremolo", 3, 29, true),
+            ("Strings Of Distant Lands", 1, 29, true),
+            ("Breath of Inspiration", 1, 29, true),
+            ("Water Reflects Light", 3, 34, true),
+            ("Gliding Synth Lead", 4, 34, true),
+            ("Hydro Sub", 2, 36, true),
+            ("Hypnotizing Lead", 1, 36, true),
+            ("Rainy Tape Bass", 4, 36, true),
+            ("Water Creature Bass", 4, 36, true),
+            ("Byzantium Reeds", 2, 36, true),
+            ("Short Vox Brass", 4, 36, true),
+            ("Trumpet Fusion", 2, 36, true),
+            ("Struck Metal Drum", 3, 36, true),
+            ("Ice Water Keys", 2, 36, true),
+            ("Moon Water Keys", 1, 36, true),
+            ("Mallet Sticks", 1, 36, true),
+            ("Thumping Loop", 1, 36, true),
+            ("Distant Battle Horn", 2, 36, true),
+        ]
+        for (name, slot, type, editable) in cases {
+            let matches = entries.filter { $0.origin == "factory" && $0.name == name }
+            try #require(matches.count == 1)
+            let entry = matches[0]
+            let revision = try #require(AlchemyInstalledRevisions.digest(
+                origin: entry.origin, category: entry.category, name: name))
+            let fingerprint = try #require(AlchemyInstalledPreset.measuredSounds[revision])
+            let key = "effects.1.\(slot).type_5.FilType"
+            let stem = "m2x" + String(revision.prefix(12))
+            for suffix in ["118.acp", "back118.acp"] {
+                let bytes = try Data(contentsOf: root.appendingPathComponent(stem + suffix))
+                var patch = try AlchemyPatch(data: bytes)
+                try #require(patch.soundFingerprint == fingerprint)
+                let indices = patch.lines.indices.filter { patch.lines[$0].hasPrefix("FilType = ") }
+                try #require(indices.count == 1)
+                let index = indices[0]
+                try #require(patch.lines[index] == "FilType = \(type)")
+                if !editable {
+                    #expect(patch.fields[key] == nil)
+                    #expect(throws: Error.self) { try patch.apply(changes: [key: 4]) }
+                    #expect(patch.data == bytes)
+                    continue
+                }
+                try #require(patch.fields[key]?.decoded as? Int == type)
+                var lines = patch.lines
+                lines[index] = "FilType = 4"
+                try patch.apply(changes: [key: 4])
+                #expect(patch.lines == lines)
+                var reload = try AlchemyPatch(data: patch.data)
+                try #require(reload.fields[key]?.decoded as? Int == 4)
+                try reload.apply(changes: [key: type])
+                #expect(reload.data == bytes)
+            }
+        }
+    }
+}
+#endif

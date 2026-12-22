@@ -3,7 +3,8 @@
 Supply a JSON object keyed by base, type and reset. Each value contains two
 arrays (before and after reopening), each listing state JSON, ACP copy,
 render JSONL and WAV paths in that order. For the historical Fat experiment,
-use --negative and replace the type key with fat. Paths are relative to cwd.
+use --negative and replace the type key with fat. For --extended, replace type
+with type36, type29, type28 and type34. Paths are relative to cwd.
 """
 import argparse
 import json
@@ -11,18 +12,26 @@ from pathlib import Path
 import runpy
 
 pair = runpy.run_path(str(Path(__file__).with_name("check-alchemy-factory-pair.py")))
+review = runpy.run_path(str(Path(__file__).with_name("check-alchemy-review.py")))
 require = pair["require"]
 PREFIX = "effects.1.2.type_5."
 TYPE = {"base": (4, False), "type": (21, False), "reset": (4, False)}
+EXTENDED = {"base": (4, False), **{f"type{n}": (n, False) for n in (36, 29, 28, 34)},
+            "reset": (4, False)}
 FAT = {"base": (4, False), "fat": (4, True), "reset": (4, False)}
 
 
 def check_pcm(reports, negative):
     original = reports["base"][0]["pcm"]
+    used = {original}
     for name, renders in reports.items():
         require(renders[0]["pcm"] == renders[1]["pcm"], "Different PCM on reopen")
-        require((renders[0]["pcm"] == original) == (negative or name != "type"),
-                "Unexpected change or ineffective filter type")
+        value = renders[0]["pcm"]
+        if negative or name in ("base", "reset"):
+            require(value == original, "Baseline not restored or unexpected Fat effect")
+        else:
+            require(value not in used, "Indistinguishable rack filter types")
+            used.add(value)
 
 
 def check_slot(lines, number, fat):
@@ -39,8 +48,14 @@ def check_slot(lines, number, fat):
             "Native filter setup differs")
 
 
-def check(manifest, negative=False):
-    plan = FAT if negative else TYPE
+def check_receipt(project, expected, peak, metrics):
+    require(project == expected, "Different project path")
+    require(abs(metrics["peak_dbfs"] - peak) <= .001, "Bounce peak differs from receipt")
+
+
+def check(manifest, negative=False, *, extended=False):
+    require(not (extended and negative), "Conflicting comparisons")
+    plan = EXTENDED if extended else FAT if negative else TYPE
     require(set(manifest) == set(plan), "Incomplete comparison")
     identities = set()
     runs = set()
@@ -64,6 +79,7 @@ def check(manifest, negative=False):
                     and state["write_attempted"] is write, "Unexpected readback")
             fingerprint = pair["native_copy"](native)[2]
             require(fingerprint == state["sound_fingerprint"], "Wrong native copy")
+            review["compare_readback"](native.read_bytes(), state)
             lines = native.read_text().splitlines()
             check_slot(lines, number, fat)
             stable = [s for s in lines if s.strip() and not s.startswith(
@@ -99,10 +115,14 @@ def check(manifest, negative=False):
             if name == "reset":
                 require(fingerprint == baseline["sound_fingerprint"], "Reset did not restore the sound")
             rows = [json.loads(line) for line in log.read_text().splitlines()]
-            _, run, _ = pair["check_render"](state, rows, wav)
+            project, run, peak = pair["check_render"](state, rows, wav)
+            if not runs:
+                original_project = project
             require(run not in runs, "Repeated bounce")
             runs.add(run)
-            audio.append(pair["audio"](wav))
+            metrics = pair["audio"](wav)
+            check_receipt(project, original_project, peak, metrics)
+            audio.append(metrics)
         require(not pair["differences"](*audio), "Bounce changed on reopen for " + name)
         reports[name] = audio
     check_pcm(reports, negative)
@@ -112,6 +132,8 @@ def check(manifest, negative=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--negative", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--negative", action="store_true")
+    mode.add_argument("--extended", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(check(json.loads(args.manifest.read_text()), args.negative), indent=2))
+    print(json.dumps(check(json.loads(args.manifest.read_text()), args.negative, extended=args.extended), indent=2))

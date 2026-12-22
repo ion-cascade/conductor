@@ -89,7 +89,7 @@ extension AlchemyPatch {
         else { throw Failure.unsupportedLayout("rack_filter") }
         // Rack filters have their own type table. Preserve other revisions
         // and unqualified types without offering a type change.
-        let types = [4, 21]
+        let types = [4, 21, 28, 29, 34, 36]
         // FilFat survived reopening but had no effect on a fixed-phase
         // bounce. Leave it untouched, including when a preset enables it.
         guard lines[setup[1]] == "FilVer = 0.000",

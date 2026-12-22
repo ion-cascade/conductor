@@ -42,3 +42,26 @@ class RackFilterTests(unittest.TestCase):
                 check({**positive, **change}, False)
         with self.assertRaises(ValueError):
             check(dict(base=identical, fat=renders("b", "b"), reset=identical), True)
+
+    def test_extended_comparison_needs_all_four_distinct_sounds(self):
+        def renders(value):
+            return [{"pcm": value}, {"pcm": value}]
+        plan = checker["EXTENDED"]
+        self.assertEqual(set(plan), {"base", "reset", "type36", "type29", "type28", "type34"})
+        reports = {name: renders(str(number)) for name, (number, _) in plan.items()}
+        checker["check_pcm"](reports, False)
+        with self.assertRaisesRegex(ValueError, "Indistinguishable"):
+            checker["check_pcm"]({**reports, "type34": reports["type29"]}, False)
+        with self.assertRaisesRegex(ValueError, "Incomplete comparison"):
+            checker["check"]({k: [] for k in plan if k != "type28"}, extended=True)
+
+    def test_render_receipt_requires_same_path_and_measured_peak(self):
+        check = checker["check_receipt"]
+        original = "/first/Conductor Echo.logicx"
+        metrics = {"peak_dbfs": -13.65089}
+        check(original, original, -13.651, metrics)
+        with self.assertRaisesRegex(ValueError, "project path"):
+            check("/other/Conductor Echo.logicx", original, -13.651, metrics)
+        for peak in (-13.653, -13.649, float("nan")):
+            with self.assertRaisesRegex(ValueError, "peak"):
+                check(original, original, peak, metrics)

@@ -27,6 +27,28 @@ The first group used master volume 0.63. For the second group we used 0.5, enabl
 
 **Repeat the comparison.** Set `CONDUCTOR_ALCHEMY_RACK_COPIES` to the directory of the twelve independent Logic exports named in `rackRoutingMatchesIndependentExports`. Run `swift test --filter rackRoutingMatchesIndependentExports` with the installed Extreme compressor preset. This compares the complete expected sound at each step. The [factory check](alchemy-qualification.md#factory-readback) also rejects substitutions of any of the six routing values.
 
+## Rack filter types
+
+**Test sound.** We isolated source C’s fixed-phase oscillator in Swampy Lead and bypassed the other rack effects. Rack 1, slot 2 had cutoff 0.45, resonance 0.95, drive 0.4 and mix 1. We changed only the version 0 filter type. For each setting, we played eight notes on key 48 at velocity 80, reopened the project and reconnected before repeating the bounce.
+
+**Results.** All 1,092 parameters and 49 routes matched on reopening. Each pair contained identical stereo PCM at 48 kHz and 24 bits over four bars. Type 21 comes from the earlier comparison, which used the same baseline and reset. All six types produced distinct audio. The table gives the RMS level in dBFS and the strongest frequency band in Hz. The last column shows the first eight characters of the PCM SHA-256.
+
+| Type | dBFS | Hz | PCM |
+| --- | ---: | ---: | --- |
+| 4 | -27.661 | 70 | `1009bb50` |
+| 21 | -30.429 | 390 | `f761178b` |
+| 36 | -37.896 | 70 | `c75388e8` |
+| 29 | -28.007 | 1110 | `f3f9dc05` |
+| 28 | -26.128 | 200 | `858104ae` |
+| 34 | -36.442 | 70 | `fcb3575c` |
+| Reset | -27.661 | 70 | `1009bb50` |
+
+**Coverage.** These six types account for 77 of 96 rack filter instances in 456 installed factory files. The other 14 version 0 instances and five version 1 instances retain their original type. A separate Swift test edited and reversed 48 saved copies from 24 presets byte for byte. Four version 1 copies refused the edit without changing the file. These file tests do not establish playback for each preset.
+
+**Fat switch.** In a separate six-render test, switching Fat on and back off changed native state but left every sample unchanged. Conductor preserves that field.
+
+**Repeat the checks.** Run `python3 Scripts/check-alchemy-rack-filter.py MANIFEST` with the original type 21 comparison. Use `--extended` for the four additional types or `--negative` for Fat. Each manifest pairs the MCP state, independent Logic export, render log and WAV before and after reopening. The [checker](../../Scripts/check-alchemy-rack-filter.py) defines the file order.
+
 ## Phat switches
 
 Across 458 installed presets, Conductor found 98 legacy compressors (type 7) and 23 Bass Enhancers (type 8). Seven instances of each had Phat enabled. Both layouts have two automatable parameters and a separate Boolean switch. They differ from the type 22 compressor.
