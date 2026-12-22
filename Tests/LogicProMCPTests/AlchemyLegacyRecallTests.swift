@@ -57,6 +57,12 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_163"] != nil))
 func legacy163RecallMatchesOnlySelectedRevision() throws {
     try checkLegacyCopies(version: 163, count: 31, fixtures: [
+        "Quicksilver Multi SFX": "quick132",
+        "Seaweed Glitch Kit": "seaweed132",
+        "Hybrid Guitar Piano": "hybrid132",
+        "Mirror Guitar": "mirror132",
+        "Melodious Vowel Piano-Duo": "melodious132",
+        "Bell Vox": "vox132",
         "Staccato Arps": "stacc131",
         "Secret Light": "uninterrupted129",
         "Thunder Line": "thunderraw",
@@ -75,13 +81,31 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
     let library = AlchemyLibrary()
     var candidates = [String: AlchemyInstalledPreset]()
     var expected = [String: String]()
+    var crossfades = [String: [String]]()
     for entry in try library.catalog() where entry.origin == "factory" {
         let preset = try library.read(entry)
         let header = String(decoding: preset.data.prefix(256), as: UTF8.self)
         guard header.split(whereSeparator: { $0.isNewline }).contains("Version = \(version)") else { continue }
         try #require(candidates[entry.name] == nil)
         candidates[entry.name] = try AlchemyInstalledPreset(preset, home: library.home)
-        expected[entry.name] = AlchemyInstalledPreset.measuredSounds[AlchemyLibrary.digest(preset.data)]
+        let revision = AlchemyLibrary.digest(preset.data)
+        expected[entry.name] = AlchemyInstalledPreset.measuredSounds[revision]
+        guard fixtures[entry.name] != nil else { continue }
+        let lines = String(decoding: preset.data, as: UTF8.self).split(whereSeparator: { $0.isNewline })
+        let flags = lines.filter { $0.hasPrefix("ZnLoopXE = ") }.map(String.init)
+        let bytes = try flags.map { try #require(UInt8($0.dropFirst("ZnLoopXE = ".count))) }
+        guard bytes.contains(where: { $0 > 1 }) else { continue }
+        let converted = bytes.map { $0 == 0 ? "ZnLoopXE = 0" : "ZnLoopXE = 1" }
+        crossfades[entry.name] = converted
+        let migrate = AlchemyInstalledPreset.migratedCrossfades
+        #expect(try migrate(flags, revision) == converted)
+        #expect(try migrate(flags, "unknown") == flags)
+        var reordered = flags
+        let different = try #require(bytes.firstIndex { $0 != bytes[0] })
+        reordered.swapAt(0, different)
+        for wrong in [reordered, converted, Array(flags.dropFirst()), flags + ["ZnLoopXE = 0"]] {
+            #expect(throws: AlchemyLibrary.Failure.self) { try migrate(wrong, revision) }
+        }
     }
     try #require(candidates.count == count)
     let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -125,19 +149,31 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
                     #expect(!selected.matchesControls(in: wrong))
                 }
             }
-            if let count = ["Arcadia": 26, "Knocking Percussion": 17,
-                            "Positronic Consciousness": 10, "Staccato Arps": 120][name] {
+            if name == "Bell Vox" {
+                try checkBellVoxLoopEnds(patch, selected)
+            }
+            if name == "Quicksilver Multi SFX" {
+                var rows = patch.lines
+                let caption = try #require(rows.firstIndex(of: "_XyPad2y = Ring Mod Freq"))
+                rows[caption] = "_XyPad2y =  Ring Mod Freq"
+                let wrong = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+                #expect(!selected.matchesControls(in: wrong))
+            }
+            if let converted = crossfades[name] {
                 // Mutate the actual stored rows. This also covers disabled
                 // sources without passing through the user edit gate.
                 let rows = patch.lines.indices.filter { patch.lines[$0].hasPrefix("ZnLoopXE = ") }
-                try #require(rows.count == count)
+                try #require(rows.map { patch.lines[$0] } == converted)
                 for row in rows {
                     var edited = patch.lines
                     let original = edited[row]
                     try #require(original == "ZnLoopXE = 0" || original == "ZnLoopXE = 1")
                     edited[row] = original == "ZnLoopXE = 0" ? "ZnLoopXE = 1" : "ZnLoopXE = 0"
                     #expect(!selected.matchesPlayback(in: edited))
-                    if name != "Staccato Arps" || row == rows.first || row == rows.last {
+                    // Exercise the full parser on each short map and the
+                    // boundaries of larger maps. Every row hits the same
+                    // production playback comparison above.
+                    if rows.count <= 32 || row == rows.first || row == rows.last {
                         let wrong = try AlchemyPatch(data: Data(edited.joined(separator: patch.newline).utf8))
                         #expect(!selected.matchesControls(in: wrong))
                     }
@@ -158,6 +194,28 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
             #expect(altered.sourceDigests == observed.sourceDigests)
             #expect(altered.patch.soundFingerprint != fingerprint)
             #expect(!selected.matches(altered))
+        }
+    }
+}
+
+private func checkBellVoxLoopEnds(_ patch: AlchemyPatch, _ selected: AlchemyInstalledPreset) throws {
+    let warps = patch.lines.indices.filter { patch.lines[$0] == "ZnWarpMk = 4 1" }
+    let slices = patch.lines.indices.filter { patch.lines[$0] == "ZnSlceMk = 7 1" }
+    try #require(warps.count == 36 && slices.count == 36)
+    for (index, original, final) in [(2, 4.23628139, 4.23630381), (5, 4.5043993, 4.50442171)] {
+        for time in [original, final.nextDown] {
+            // Alter both tables together so their internal agreement cannot
+            // hide a wrong end point.
+            var rows = patch.lines
+            for (row, column) in [(warps[index] + 1, 2), (slices[index] + 1, 5)] {
+                var cells = rows[row].split(whereSeparator: { $0.isWhitespace }).map(String.init)
+                try #require(cells.count == column + 2)
+                try #require(Double(cells[column]) == final && Double(cells[column + 1]) == final)
+                cells[column] = String(time)
+                rows[row] = cells.joined(separator: "\t")
+            }
+            let wrong = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+            #expect(!selected.matchesControls(in: wrong))
         }
     }
 }

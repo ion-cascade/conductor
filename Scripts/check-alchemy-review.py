@@ -1,0 +1,113 @@
+"""Count saved values still under review without publishing patch contents.
+
+Run after the two legacy Swift recall tests on the same independent copies.
+These counts describe serialized fields, not control semantics or editability.
+"""
+import argparse
+import csv
+from collections import Counter, defaultdict
+import hashlib
+from pathlib import Path
+import re
+import runpy
+import sys
+
+
+coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+DOCS = coverage['DOCS']
+COLUMNS = ('Section', 'Native key', 'Installed files', 'Distinct installed values', 'Distinct exported values',
+           'Same', 'Added', 'Changed', 'Removed', 'Absent', 'Different after reopening')
+
+
+def fields(data, keys):
+    values = defaultdict(list)
+    section = None
+    for line in data.decode('utf-8').splitlines():
+        if line.startswith('<'):
+            section = line.strip('<>')
+            continue
+        name, sep, value = line.partition(' = ')
+        if sep and (section, name) in keys:
+            values[section, name].append(value)
+    return {key: tuple(items) for key, items in values.items()}
+
+
+def inventory(keys):
+    revisions, _ = coverage['reference_tables']()
+    files = {}
+    for group, name, _, _, digest in coverage['installed']():
+        kind = 'bundled' if group == 'Bundled' else 'factory'
+        relative = coverage['relative'](group, name)
+        key = hashlib.sha256(f'{kind}/{relative}'.encode()).hexdigest()
+        if revisions.pop(key, None) != digest or name in files:
+            raise ValueError('Unexpected installed revision')
+        base = (Path('/Applications/Logic Pro.app/Contents/Resources/Library.bundle')
+                if kind == 'bundled' else Path.home() / 'Music/Logic Pro Library.bundle')
+        data = (base / 'Plug-In Settings/Alchemy' / relative).read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError('Installed preset changed during review')
+        files[name] = fields(data, keys)
+    if revisions:
+        raise ValueError('Missing installed revisions')
+    return files
+
+
+def pairs(directory, keys):
+    guide = (DOCS / 'alchemy-legacy-recall.md').read_text()
+    rows = re.findall(r'^\| (.+?) \| `([a-zA-Z0-9_-]+\.acp)` \| `([a-zA-Z0-9_-]+\.acp)` \|$', guide, re.M)
+    if not rows or len(rows) != len(set(name for name, _, _ in rows)):
+        raise ValueError('Missing or duplicate legacy preset')
+    seen = set()
+    result = {}
+    for name, first, second in rows:
+        copies = []
+        for filename in (first, second):
+            path = directory / filename
+            if not path.is_file() or path.is_symlink() or path.stat().st_size > 8 * 1024 * 1024:
+                raise ValueError('Invalid export for ' + name)
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).digest()
+            if digest in seen or not re.search(rb'^Version = 166\r?$', data, re.M):
+                raise ValueError('Duplicate or invalid export for ' + name)
+            seen.add(digest)
+            copies.append(fields(data, keys))
+        result[name] = copies
+    return result
+
+
+def summarize(keys, installed, exports):
+    for key in sorted(keys):
+        values = [item[key] for item in installed.values() if key in item]
+        native = set()
+        counts = Counter()
+        for name, (first, reopened) in exports.items():
+            before, after = installed[name].get(key), first.get(key)
+            if after is not None:
+                native.add(after)
+            if after != reopened.get(key):
+                counts['Different after reopening'] += 1
+            elif after is None:
+                counts['Absent' if before is None else 'Removed'] += 1
+            elif before is None:
+                counts['Added'] += 1
+            else:
+                counts['Same' if before == after else 'Changed'] += 1
+        yield (*key, len(values), len(set(values)), len(native), *(counts[label] for label in COLUMNS[5:]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path, help='Directory of independently verified legacy export pairs')
+    args = parser.parse_args()
+    with (DOCS / 'alchemy-section-coverage.csv').open(newline='') as f:
+        keys = {(row['Section'], row['Native key']) for row in csv.DictReader(f) if row['Binding review'] == 'Review'}
+    if not keys:
+        raise ValueError('Missing review inventory')
+    rows = list(summarize(keys, inventory(keys), pairs(args.directory, keys)))
+    writer = csv.writer(sys.stdout, lineterminator='\n')
+    writer.writerow(COLUMNS)
+    writer.writerows(rows)
+
+
+if __name__ == '__main__':
+    main()

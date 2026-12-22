@@ -50,6 +50,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Seaweed Glitch Kit](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 3,319 parameters and 39 routes matched. Both solos had identical PCM at −42.153 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+| **[Quicksilver Multi SFX](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 2,582 parameters and 25 routes matched. Solos measured −32.435 and −32.452 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **[Knocking Percussion](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 1,346 parameters and 39 routes matched. Solos measured −30.868 and −30.865 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **[Metallic Percussion](alchemy-legacy-recall.md#version-162)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. <!-- audio Failed --> |
 | **[Dirty Quantum Water Jug](alchemy-qualification.md#delay-filter-fat-switches)** · Drums, v166 — 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. <!-- audio Solo passed --> |
@@ -59,6 +61,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Mirror Guitar](alchemy-legacy-recall.md#version-163)** · Guitars, v163 — 2,335 parameters and 32 routes matched. Solos measured −36.747 and −36.518 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[Hybrid Guitar Piano](alchemy-legacy-recall.md#version-163)** · Guitars, v163 — 1,445 parameters and 41 routes matched. Solos measured −33.060 and −33.017 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **80s Dream Guitar** · Guitars, v166 — 2262 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
 | **Beyond Overdrive Lead** · Guitars, v163 — 793 parameters matched. After the fix, solo passed at −22.532 and −22.492 dBFS RMS. <!-- audio Solo passed --> |
 | **Octave Strums** · Guitars, v166 — 1,174 parameters and 29 routes matched. Both solos had identical PCM at −35.905 dBFS RMS with a 390 Hz peak. <!-- audio Solo passed --> |
@@ -132,6 +136,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Melodious Vowel Piano-Duo](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,288 parameters and 40 routes matched. Solos measured −33.793 and −34.923 dBFS RMS. Both peaked at 130 Hz. The comparison failed for level. <!-- audio Failed --> |
 | **Amphibian** · Synth, v166 — 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Aquatic Resonator** · Synth, v166 — 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
 | **Aqua Mallet** · Synth, v166 — 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
@@ -142,6 +147,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Bell Vox](alchemy-legacy-recall.md#version-163)** · Vocals, v163 — 1,679 parameters and 30 routes matched. Both solos had identical PCM at −42.430 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Drifting Choir** · Vocals, v162 — 1,723 parameters and 35 routes matched. Both solos had identical PCM at −80.930 dBFS RMS. Both peaked at 520 Hz. The comparison failed for near-silent output (both peaks −67.865 dBFS). <!-- audio Failed --> |
 | **Amanda Ee-Aa Morph** · Vocals, v162 — 2,002 parameters and 28 routes matched. Both solos had identical PCM at −36.495 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Arcadia](alchemy-legacy-recall.md#version-162)** · Vocals, v162 — 1,566 parameters and 38 routes matched. Solos measured −32.485 and −32.384 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |

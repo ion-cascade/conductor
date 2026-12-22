@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**88 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 10 other presets lost a crossfade. 360 await individual checks.
+**94 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 10 other presets lost a crossfade. 354 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -123,10 +123,10 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Metallic Impact` · v166 · M2 | Pending |
 | `Metallic Percussion` · v162 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
 | `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
-| `Quicksilver Multi SFX` · v163 · M2 | Pending |
+| `Quicksilver Multi SFX` · v163 · M2 | Match · Solo |
 | `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
 | `Rock Percussion` · v166 · M2 | Pending |
-| `Seaweed Glitch Kit` · v163 · M2 | Pending |
+| `Seaweed Glitch Kit` · v163 · M2 | Match · Solo |
 | `Snap Snare` · v166 · M2 | Pending |
 | `Splash Snare` · v166 · M2 | Pending |
 | `Steam Machine Kit` · v166 · M2 | Pending |
@@ -160,8 +160,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Granular Tremolo Chorus` · v166 · M2 | Pending |
 | `Harmonic Heaven` · v166 · M2 | Pending |
 | `Harmonies` · v166 · M2 | Pending |
-| `Hybrid Guitar Piano` · v163 · M2 | Pending |
-| `Mirror Guitar` · v163 · M2 | Pending |
+| `Hybrid Guitar Piano` · v163 · M2 | Match · Solo |
+| `Mirror Guitar` · v163 · M2 | Match · Solo |
 | `Monet's Garden` · v166 · M2 | Pending |
 | `Multi String Pluck` · v166 · M2 | Pending |
 | `Octave Strums` · v166 · M2 | Match · Solo |
@@ -421,7 +421,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Gliding Synth Lead` · v166 · M2 | Pending |
 | `Glowing Synth Lead` · v166 · M2 | Pending |
 | `Guitar Vox` · v166 · M2 | Pending |
-| `Melodious Vowel Piano-Duo` · v163 · M2 | Pending |
+| `Melodious Vowel Piano-Duo` · v163 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
 | `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
 | `Piranha Echo Lead` · v163 · M2 | Pending |
 | `Plastic Pizzicato` · v166 · M2 | Pending |
@@ -449,7 +449,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Arcadia` · v162 · M2 | Match · Solo |
 | `Art Duo` · v166 · M2 | Pending |
 | `Art Shimmer` · v162 · M3 | Match · Solo |
-| `Bell Vox` · v163 · M2 | Pending |
+| `Bell Vox` · v163 · M2 | Match · Solo |
 | `Call To Prayer` · v166 · M2 | Pending |
 | `Celtic Fairy` · v166 · M2 | Pending |
 | `Choir Of Darkness` · v166 · M2 | Pending |

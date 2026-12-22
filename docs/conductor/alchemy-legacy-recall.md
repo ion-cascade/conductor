@@ -46,7 +46,24 @@ On a fresh run with these checks enabled, both presets loaded with verified read
 
 **Check installed flags.** Run `python3 Scripts/check-alchemy-coverage.py --installed` on the Mac mini. For each measured conversion the script checks the complete installed file and the ordered `ZnLoopXE` rows. Conductor converts values above 1 only for those exact revisions and rows. It compares the exported values as Logic wrote them.
 
-**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 420 substitutions, 14 altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
+**Additional version 163 conversions.** Each initial load returned a mismatch. We read the instrument again without repeating the write. The corrected build then passed a fresh load, save, reopen and reconnect for each preset below. Both copies agreed on the morph values and performance header. The table shows how many zones had a flag converted to 1 and the saved `PerModWl` value. These values do not establish an editing range.
+
+| Preset | Zones changed | `PerModWl` |
+| --- | ---: | ---: |
+| Quicksilver Multi SFX | 31 of 89 | 2 |
+| Seaweed Glitch Kit | 85 of 124 | 6 |
+| Hybrid Guitar Piano | 12 of 24 | 2 |
+| Mirror Guitar | 33 of 70 | 2 |
+| Melodious Vowel Piano-Duo | 7 of 15 | 3 |
+| Bell Vox | 21 of 36 | 17 |
+
+**Quicksilver Multi SFX.** Logic also removed a leading space from the Ring Mod Freq caption on the second XY pad. Restoring that space in either native export failed verification. Conductor expects the change only on this installed revision.
+
+**Bell Vox.** In the C3 and C6 mallet samples Logic extended the loop end to the final marker. The warp and slice tables agree at 4.23630381 and 4.50442171 seconds respectively. The comparison rejects the original loop ends and even the next lower representable values in either export. Other samples keep the existing frame checks.
+
+**Melodious Vowel Piano-Duo.** The [reopened solo](alchemy-reopened.md#synth) differed by 1.130 dB, exceeding the 1 dB limit. Three consecutive renders without reopening measured −34.408, −34.714 and −33.560 dBFS RMS. All peaked at 130 Hz. Each render reacquired the same lead track and verified the eight notes. The sound fingerprint, parameters, routes and source digests matched before and after all three renders. The 1.154 dB spread shows variation within one session. Its cause remains unresolved and the reopened audio comparison still fails.
+
+**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 780 substitutions, 26 altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
 
 | Preset | Initial copy | Reopened copy |
 | --- | --- | --- |
@@ -56,4 +73,10 @@ On a fresh run with these checks enabled, both presets loaded with verified read
 | Rain on Windscreen | `rain129118.acp` | `rain129back118.acp` |
 | Secret Light | `uninterrupted129118.acp` | `uninterrupted129back118.acp` |
 | Staccato Arps | `stacc131118.acp` | `stacc131back118.acp` |
+| Quicksilver Multi SFX | `quick132118.acp` | `quick132back118.acp` |
+| Seaweed Glitch Kit | `seaweed132118.acp` | `seaweed132back118.acp` |
+| Hybrid Guitar Piano | `hybrid132118.acp` | `hybrid132back118.acp` |
+| Mirror Guitar | `mirror132118.acp` | `mirror132back118.acp` |
+| Melodious Vowel Piano-Duo | `melodious132118.acp` | `melodious132back118.acp` |
+| Bell Vox | `vox132118.acp` | `vox132back118.acp` |
 | Thunder Line | `thunderraw118.acp` | `thunderrawback118.acp` |

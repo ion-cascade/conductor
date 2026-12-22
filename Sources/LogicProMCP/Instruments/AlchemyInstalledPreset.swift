@@ -12,6 +12,7 @@ struct AlchemyInstalledPreset {
     private let curves: [String]
     private let morphSlices: [AlchemyMorphSlices?]?
     private let zoneRates: [Double?]
+    private let exactLoopEnds: [Int: Double]
     private let markers: AlchemyFactoryMarkers
     private let compatibility: AlchemyFactoryCompatibility
     private let performance: AlchemyFactoryPerformance
@@ -30,6 +31,12 @@ struct AlchemyInstalledPreset {
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
     private static let knockingPercussion = "fc195cfaa42545ebf6391c170ea46a1e26abfeab9ca066c77b53465d56858a87"
     private static let positronicConsciousness = "488ad7abf666254b287227e8763561376603830bc17508d78e583f7dce39ea29"
+    private static let quicksilverMultiSFX = "5e9d81c453f39a9e23ee12ad9d4e23a14f78bf077713e1c3867f6dadb374e965"
+    private static let seaweedCrossfades = "cb8ac36f33cef09d28b1bee7b4f03eb8f93ae4ac64080ca12d4a045fa9e2c9f3"
+    private static let hybridCrossfades = "fd34b08ab931f26f9cde7da9e0c1f11364893b0cd625693b1cc9f5e1a46697f8"
+    private static let mirrorCrossfades = "92c5aefc7b2039982daa947b0aaf1f3626a9b48836bb87b67ede3e5c4769116f"
+    private static let melodiousCrossfades = "85ca1042cecae0287e45576099a79d195f8feef100505e2db1f627119bd05ef8"
+    private static let bellVox = "285ad1f6faf1c4763cdac8d6c08b3f37d6eb3e72a9462b09017b614e48ba5231"
     private static let staccatoArps = "ea9c42d662772629094f1f6abf19ab91215a9de1b385fb22cb26d5b0b4320b3c"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
@@ -50,6 +57,18 @@ struct AlchemyInstalledPreset {
             "7bd5aa7ca89abdbf14c8d12b22a647d8e3e343d968e27d47dfa2918ddf442758",
         positronicConsciousness:
             "028d0765df64d9588496847bc5dbba59fcc15007e624128b778d8d1e82905214",
+        quicksilverMultiSFX:
+            "2bc8820bff9cf1a48247fea41969613439c21df7d145849a90f148d217ebaf2e",
+        seaweedCrossfades:
+            "88ba2415201550b2213dcef4833ff37bd61d04062e84dfc3224c658ae2e277b9",
+        hybridCrossfades:
+            "565ae77bdcc01816ca15e2037683d1232cb8d81c99807d94fa5f9a959c00c604",
+        mirrorCrossfades:
+            "ab61fa576474d470e096300ea657d233d7efd7eb6c673bc87c0600543a342476",
+        melodiousCrossfades:
+            "e424f57a031b1e3144c26b922b69d58b9488f0064cd287dd92992ff8d5fceecc",
+        bellVox:
+            "b44df980832312cd3cbb594bd6491b4f5213d3824f8f41a3da9a2cd380322e75",
         staccatoArps:
             "c5d549ad257f658d9835b20ce5b9890e7d040234c1adfd075794610c4b20dcfd",
         carrierWave:
@@ -368,6 +387,12 @@ struct AlchemyInstalledPreset {
         positronicConsciousness: "3e691a88c16c34380777250c5118a891a04d50690550ddccdc52cb6ce4b9920c",
         carrierWave: "7d43b5764d697755692f10a7d832ade0edb3e56f5806759f32ca67ec45f6c054",
         arcadia: "7014b2b84eaa55066cfee4e186d1c0d724b21a23a6fc3a79f5716e7eabe45fb9",
+        quicksilverMultiSFX: "ad4b849cb3b47eac37923a89af7fc3d2fcbbc24a5fb148a8667063f39905ce02",
+        seaweedCrossfades: "0395bd0386db38cac7f3c39f9141e8fabf2c4af0425579eedb33e1e64a3a5bdb",
+        hybridCrossfades: "567ba6b776367f7847063a957a9699a3b1dc97d27a79c7ad350dc4055537f53d",
+        mirrorCrossfades: "9342a73e76060e7f9a07e7bdf1e495863bb6a966a057e9d07741c8a7f724097d",
+        melodiousCrossfades: "b60f4d8bd85e76c2d28bbf8df56eb27aeffafde4fe7dfc6854aa08853cfea8b2",
+        bellVox: "e6d74c8fbb1014edaf6f6fe9bcbee2a9e6ce469584d9384e0d46a2b6aa6c3b41",
         staccatoArps: "c02a3046f3ca4e931504dc073fe71d9fc12dd72711170b65411a294f5fd4963d",
     ]
 
@@ -406,10 +431,33 @@ struct AlchemyInstalledPreset {
         self.steps = steps
         guard let markers = AlchemyFactoryMarkers(lines) else { throw Failure.invalidPreset }
         self.markers = markers
+        // Logic extends Bell Vox's C3 and C6 mallet loops to the final
+        // marker in both exported tables. These times are not whole frames.
+        if hash == Self.bellVox {
+            guard expectedSound != nil, markers.zones.count == 36,
+                  markers.zones[2].warp.times.suffix(2).elementsEqual([4.23628139, 4.23630381]),
+                  markers.zones[5].warp.times.suffix(2).elementsEqual([4.50439930, 4.50442171])
+            else { throw Failure.invalidPreset }
+            exactLoopEnds = [2: 4.23630381, 5: 4.50442171]
+        } else {
+            exactLoopEnds = [:]
+        }
         let playbackRows = try Self.migratedCrossfades(lines, revision: hash)
         guard let playback = AlchemyFactoryMap(playbackRows, installed: true) else { throw Failure.invalidPreset }
         self.playback = playback
-        guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
+        var performanceRows = lines
+        // The fourth XY caption on this revision loses its leading space.
+        // Preserve every other label and the native export verbatim.
+        if hash == Self.quicksilverMultiSFX {
+            let indices = lines.indices.filter { lines[$0] == "_XyPad2y =  Ring Mod Freq" }
+            guard expectedSound != nil, indices.count == 1, let index = indices.first else {
+                throw Failure.invalidPreset
+            }
+            performanceRows[index] = "_XyPad2y = Ring Mod Freq"
+        }
+        guard let performance = AlchemyFactoryPerformance(performanceRows, installed: true) else {
+            throw Failure.invalidPreset
+        }
         self.performance = performance
         // Logic clears the installed gain flag for these three revisions.
         // Change only the installed expectation, never the observed copy.
@@ -607,7 +655,7 @@ struct AlchemyInstalledPreset {
             }
             return true
         }
-        return markers.matches(native, rates: zoneRates)
+        return markers.matches(native, rates: zoneRates, exactLoopEnds: exactLoopEnds)
     }
 
     func matches(_ observation: AlchemySampleReadback.Observation) -> Bool {

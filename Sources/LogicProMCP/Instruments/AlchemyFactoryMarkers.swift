@@ -80,7 +80,9 @@ struct AlchemyFactoryMarkers {
         return start ? abs(offset) <= 1 : (0...2).contains(offset)
     }
 
-    func matches(_ native: Self, rates: [Double?]? = nil) -> Bool {
+    func matches(_ native: Self, rates: [Double?]? = nil,
+                 exactLoopEnds: [Int: Double] = [:]) -> Bool {
+        guard exactLoopEnds.keys.allSatisfy(zones.indices.contains) else { return false }
         guard native.zones.count == zones.count else { return false }
         if let rates, rates.count != zones.count { return false }
         for (index, source) in zones.enumerated() {
@@ -88,7 +90,8 @@ struct AlchemyFactoryMarkers {
             guard source.start == observed.start, source.end == observed.end else { return false }
             if !source.slices.times.isEmpty {
                 // Bundled settings already have both native tables.
-                guard source.slices == observed.slices, source.warp == observed.warp else { return false }
+                guard exactLoopEnds[index] == nil, source.slices == observed.slices,
+                      source.warp == observed.warp else { return false }
                 continue
             }
             let list = observed.slices
@@ -100,6 +103,12 @@ struct AlchemyFactoryMarkers {
             guard indices.map({ list.times[$0] }) == observed.warp.times,
                   indices.map({ list.offsets[$0] }) == observed.warp.offsets else { return false }
             for i in list.times.indices {
+                if i == source.end, let exact = exactLoopEnds[index] {
+                    // Both native tables must meet the original final marker.
+                    // Do not accept the pre-conversion value or nearby frames.
+                    guard list.times[i] == exact, source.warp.times[last] == exact else { return false }
+                    continue
+                }
                 let time = source.warp.times[i]
                 if time == list.times[i] { continue }
                 let rendered = String(format: "%.16f", locale: Locale(identifier: "en_US_POSIX"), time)

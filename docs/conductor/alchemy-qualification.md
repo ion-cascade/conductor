@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 88 presets opened, saved, reopened and rendered in Logic. For 87 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 94 presets opened, saved, reopened and rendered in Logic. For 93 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -402,7 +402,7 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 
 ### Factory loop crossfades
 
-**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. The original nine affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
+**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. All ten affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
 
 Logic can clear a zone’s loop crossfade after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
 
@@ -996,6 +996,14 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,516 distinct parameter IDs across those exports.
 
 Of 636 distinct section and key pairs, 414 had a direct parameter for every occurrence, 40 varied by occurrence and 182 had no direct binding. **71 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key. The [four source sends](alchemy-source-sends.md) each count once per patch. The other three occurrences are mirrored copies.
+
+**What changes on export?** The [field comparison](alchemy-review.csv) covers all 458 installed files and the [24 pairs of legacy exports](alchemy-legacy-recall.md). It counts a repeated field as one ordered list per file and preserves the original decimal places. A field missing from a file contributes no value.
+
+- Only 9 fields had multiple values across the installed files, including `PerNum` in the two bundled presets. Of those, only `PerModWl` varied across these 24 native exports.
+- Logic added 58 fields in every pair. Eleven others kept their installed values. `Quality` changed in all 24 and `GuiMode` changed in five. Neither proves which editor tab is open.
+- All 71 fields matched between each initial export and its reopened copy. This does not establish that the fields are writable.
+
+After the two legacy Swift recall tests pass, run `python3 Scripts/check-alchemy-review.py DIRECTORY` on the same Mac and point it to the directory containing both sets of copies. The CSV records how many pairs kept, gained or lost each field. A difference after reopening takes precedence over those categories.
 
 The other 111 keys without direct bindings include ten general metadata keys, fourteen structural keys and three file references. The remaining 84 have specific roles.
 
