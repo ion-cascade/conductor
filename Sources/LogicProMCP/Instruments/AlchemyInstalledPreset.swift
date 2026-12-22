@@ -123,6 +123,18 @@ struct AlchemyInstalledPreset {
             SourceFilter(slot: "SF1", types: ["36", "4", "28", "4"],
                          installed: ["0.0000", "0.0000", "0.6800", "0.0000"], saved: [0: "1.0000"])
         ],
+        "6a7a79bf4890e47e041c9e0d91d73f21081b8ccf8e05889d4ffe6e9c3055fdae": [
+            SourceFilter(slot: "SF1", types: ["36", "4", "4", "4"],
+                         installed: ["0.0000 0.0000 1", "0.0000", "0.0000", "0.0000"], saved: [0: "1.0000 0.0000 1"])
+        ],
+        "76e19714da51092a728518c0236af114b3bf4ef37ae8232203b068656c942175": [
+            SourceFilter(slot: "SF1", types: ["21", "13", "36", "4"],
+                         installed: ["0.0000", "0.0000", "1.0000", "0.0000"], saved: [2: "0.5000"]),
+            SourceFilter(slot: "SF2", types: ["4", "33", "36", "4"],
+                         installed: ["0.0000", "0.9250", "1.0000", "0.0000"], saved: [2: "0.5000"]),
+            SourceFilter(slot: "SF3", types: ["4", "33", "36", "4"],
+                         installed: ["0.0000", "0.9800", "1.0000", "0.0000"], saved: [2: "0.5000"])
+        ],
         iceWaterKeys: [
             SourceFilter(slot: "SF2", types: ["4", "36", "4", "4"],
                          installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [1: "1.0000"])
@@ -458,6 +470,10 @@ struct AlchemyInstalledPreset {
             "36eb535c095f9a63e89a7953a11d34bc905435104d1c549521d5d752efc3bffc",
         "0c48bc3ec2f0b46fa5c4ebf527e59429b225a4dd38c38dac8612470f3bd8c9d1":
             "59837eecebe5a21dd1d11d4a6a612609b1cc5d170d0fbdf0c74ad2d992784efb",
+        "6a7a79bf4890e47e041c9e0d91d73f21081b8ccf8e05889d4ffe6e9c3055fdae":
+            "082efbac16f4078c2813a119538b11ae8e075e0e797adddb40d34d9d658e85f8",
+        "76e19714da51092a728518c0236af114b3bf4ef37ae8232203b068656c942175":
+            "ca2596bc9ab0e5ed4e917560629e7bc574f97645eaffdeb6c03222e50bfd01df",
     ]
 
     let preset: AlchemyLibrary.Preset

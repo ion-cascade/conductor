@@ -4,9 +4,9 @@
 
 - **133** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **18** kept the saved patch in Editor but failed the audio comparison.
+- **20** kept the saved patch in Editor but failed the audio comparison.
 - **2** changed in Editor with no passing Controls result.
-- **294** still need individual tests.
+- **292** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -240,7 +240,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Tuned Gongs` · v166 · M2 | Pending |
 | `Warm Bell Pad` · v166 · M2 | Pending |
 | `Water Drop Sticks` · v166 · M2 | Pending |
-| `Watery Bells` · v166 · M2 | Pending |
+| `Watery Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
 | `Woodblock Space` · v166 · M2 | Pending |
 
 ## Pad
@@ -304,7 +304,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Steam Choir` · v166 · M2 | Pending |
 | `Sympathetic` · v166 · M2 | Pending |
 | `Tesla Waves` · v166 · M2 | Pending |
-| `The Cave` · v166 · M2 | Pending |
+| `The Cave` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `The Retreat` · v166 · M3 | Match · Solo |
 | `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Through the Void` · v166 · M3 | Match · Solo |

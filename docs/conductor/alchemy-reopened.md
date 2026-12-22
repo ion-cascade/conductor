@@ -112,6 +112,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Watery Bells** · Mallets, v166 — 1,025 parameters and 28 routes matched. Solos measured −36.021 and −37.797 dBFS RMS. The dominant band moved from 260 to 270 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Dreamy Bells** · Mallets, v166 — 1,150 parameters and 46 routes matched. Solos measured −29.702 and −29.702 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
 | **Caught In A Deep Thought** · Mallets, v166 — 1,150 parameters and 43 routes matched. Solos measured −27.132 and −27.129 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
 | **Mallet Sticks** · Mallets, v166 — 1,062 parameters and 27 routes matched. Solos measured −39.346 and −39.329 dBFS RMS. Both peaked at 310 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
@@ -121,10 +122,13 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Balinese Dawn** · Mallets, v166 — 934 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **[Prismatic Bell](alchemy-qualification.md#master-pan-and-modulation)** · Mallets, v166 — 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. <!-- audio Solo passed --> |
 
+**Watery Bells repeatability.** Logic changed source A’s first filter resonance from 0 to 1 and retained the modulation settings. Four further solo renders in the same open project varied from −37.203 to −36.162 dBFS RMS. Of six pairs, one exceeded the level limit and four exceeded the dominant frequency limit (260 versus 280 Hz). The [diagnostic check](../../Scripts/check-alchemy-render-series.py) confirmed the same project, MIDI and native sound throughout. The original reopen result remains unresolved.
+
 ## Pad
 
 | Preset recall |
 | --- |
+| **The Cave** · Pad, v166 — 1,086 parameters and 35 routes matched. Solos measured −36.290 and −35.119 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level and spectral centroid. Centroids measured 2,304.4 and 1,692.3 Hz. <!-- audio Failed --> |
 | **Glassy Sheen Pad** · Pad, v166 — 1,055 parameters and 27 routes matched. Both solos had identical PCM at −40.196 dBFS RMS. Both peaked at 200 Hz. The initial verification failed. Logic changed filter 2 resonance from 0.5000 to 0.7500 and added a second filter 1 cutoff route (type 9, ID 2, depth 0.8000). <!-- audio Solo passed --> |
 | **Distant Ocean Pad** · Pad, v166 — 1,073 parameters and 23 routes matched. Solos measured −31.091 and −32.594 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. The initial verification failed. Logic changed filter 2 resonance from 0.6800 to 0.6600 and added a second filter 1 cutoff route (type 9, ID 2, depth 0.8000). Four consecutive standard exports without a preset edit ranged from −33.307 to −30.626 dBFS RMS. All peaked at 130 Hz. Five of six pairs failed the level check. Each export requested a project open. <!-- audio Failed --> |
 | **[Orbital Engines](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 991 parameters and 28 routes matched. Solos measured −51.648 and −51.695 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
@@ -143,6 +147,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **[Oceanic Interference](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,236 parameters and 26 routes matched. Solo passed at −44.218 and −43.839 dBFS RMS. <!-- audio Solo passed --> |
 | **[The Retreat](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,185 parameters and 47 routes matched. Solo passed at −41.791 and −40.868 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Through the Void](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,421 parameters and 43 routes matched. Solo passed at −42.403 and −42.655 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+
+**The Cave repeatability.** Logic changed source C’s resonance from 1 to 0.5 in all three filters. Four further solo renders in the same open project varied from −37.554 to −36.491 dBFS RMS. Two of six pairs exceeded the level limit. None reproduced the spectral centroid failure. The [diagnostic check](../../Scripts/check-alchemy-render-series.py) confirmed the same project, MIDI and native sound throughout. The original reopen result remains unresolved.
 
 ## Rhythmic
 

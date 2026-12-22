@@ -80,6 +80,8 @@ struct AlchemyFilterMigrationTests {
          ["0.2650", "0.3350", "0.0000", "0.0000"], "0.8675"),
         ("Mallets", "Dreamy Bells", "SF3", 0, ["36", "34", "4", "4"],
          ["0.2650", "0.3350", "0.0000", "0.0000"], "0.8675"),
+        ("Mallets", "Watery Bells", "SF1", 0, ["36", "4", "4", "4"],
+         ["0.0000 0.0000 1", "0.0000", "0.0000", "0.0000"], "1.0000 0.0000 1"),
         ("Keyboard", "Watery Electric Piano", "SF1", 1, ["4", "36", "4", "4"],
          ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
         ("Arpeggiated", "Arp Psychedelic Chord", "SF1", 0, ["36", "4", "28", "4"],
@@ -110,7 +112,9 @@ struct AlchemyFilterMigrationTests {
         swapped.swapAt((source + 1) % 4, source)
         var newer = versions
         newer[source] = "1"
-        for (key, values) in [("Type", swapped), ("Ver", newer), ("Ver", Array(versions.dropLast())),
+        var altered = installed
+        altered[source] = installed[source].contains(" ") ? "0.0000" : installed[source] + " 0.0000 1"
+        for (key, values) in [("Res", altered), ("Type", swapped), ("Ver", newer), ("Ver", Array(versions.dropLast())),
                               ("Res", installed + ["0.0000"]), ("Res", Array(installed.dropFirst()))] {
             var invalid = input
             invalid[slot + key] = values
@@ -119,6 +123,37 @@ struct AlchemyFilterMigrationTests {
                 try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
             }
             #expect(invalid == before)
+        }
+    }
+
+    @Test func sourceFilterChangesAreAtomicAcrossAllThreeSlots() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Pad", name: "The Cave"))
+        let slots = ["SF1", "SF2", "SF3"]
+        var original = [
+            "SF1Type": ["21", "13", "36", "4"], "SF2Type": ["4", "33", "36", "4"],
+            "SF3Type": ["4", "33", "36", "4"], "FilRes": ["0.2800"]
+        ]
+        for (slot, other) in zip(slots, ["0.0000", "0.9250", "0.9800"]) {
+            original[slot + "Res"] = ["0.0000", other, "1.0000", "0.0000"]
+            original[slot + "Ver"] = ["0", "0", "0", "0"]
+        }
+        var expected = original
+        for slot in slots { expected[slot + "Res"]?[2] = "0.5000" }
+        var rows = original
+        try AlchemyInstalledPreset.migrateSourceResonance(in: &rows, revision: revision)
+        #expect(rows == expected)
+
+        for slot in slots {
+            for (field, value) in [("Ver", "1"), ("Type", "35"), ("Res", "0.5000")] {
+                var invalid = original
+                invalid[slot + field]?[2] = value
+                let before = invalid
+                #expect(throws: AlchemyLibrary.Failure.self) {
+                    try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
+                }
+                #expect(invalid == before)
+            }
         }
     }
 
