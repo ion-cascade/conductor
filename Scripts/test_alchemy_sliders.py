@@ -1,0 +1,35 @@
+import csv
+from collections import Counter
+from pathlib import Path
+import runpy
+import unittest
+
+sliders = runpy.run_path(str(Path(__file__).with_name('check-alchemy-sliders.py')))
+
+
+class SliderEvidence(unittest.TestCase):
+    def test_index_matches_source_captures_once_per_id(self):
+        data = sliders['render']()
+        self.assertEqual(data, sliders['OUTPUT'].read_text(encoding='utf-8'))
+        rows = list(csv.DictReader(data.splitlines()))
+        self.assertEqual(len({r['Logic ID'] for r in rows}), 564)
+        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 383, 'Value only': 181})
+        repeated = {r['Patch parameter'] for r in rows if ',' in r['Source tables']}
+        self.assertEqual(repeated, {'sequencer.16.attack', 'sequencer.16.sustain'})
+        self.assertEqual(sum('automation' in r['Source tables'] and r['Slider evidence'] == 'Edited'
+                             for r in rows), 195)
+
+    def test_never_promote_a_matching_default_or_misbound_edit(self):
+        row = {'Logic ID': '7', 'Logic name': '8', 'Candidate patch parameter': 'performance.macro.8',
+               'Observation': 'Matching value', 'Observed patch value': '0', 'Controls slider': '0'}
+        edit = {'Logic ID': '7', 'Logic name': '8', 'Patch parameter': 'performance.macro.8',
+                'Edited value': '0.124', 'Reopened slider': '1240'}
+        combine = sliders['combine']
+        self.assertEqual(list(combine([row], []))[0][3], 'Value only')
+        self.assertEqual(list(combine([row], [('source', [edit])]))[0][3:], ('Edited', 'source', '1240'))
+        for invalid in [[edit, edit], [{**edit, 'Logic ID': '8'}], [{**edit, 'Logic name': '7'}],
+                        [{**edit, 'Patch parameter': 'performance.macro.7'}], [{**edit, 'Reopened slider': '1241'}]]:
+            with self.assertRaises(ValueError):
+                list(combine([row], [('source', invalid)]))
+        with self.assertRaises(ValueError):
+            list(combine([{**row, 'Observation': 'Patch only', 'Controls slider': ''}], []))

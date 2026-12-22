@@ -1,0 +1,79 @@
+"""Join independent Controls readbacks by Logic ID, keeping the original observations intact."""
+import argparse
+import csv
+from decimal import Decimal
+import io
+from pathlib import Path
+import re
+import sys
+
+DOCS = Path(__file__).resolve().parents[1] / 'docs/conductor'
+OUTPUT = DOCS / 'alchemy-slider-evidence.csv'
+EDIT_TABLES = ('source', 'engine', 'arp', 'analysis', 'symmetry')
+
+
+def read_table(name):
+    with (DOCS / f'alchemy-{name}.csv').open(encoding='utf-8', newline='') as source:
+        return list(csv.DictReader(source))
+
+
+def observation(value, tick):
+    if not re.fullmatch(r'0|[1-9][0-9]{0,4}', tick) or int(tick) > 10000 or Decimal(value) * 10000 != int(tick):
+        raise ValueError('Slider does not match the patch value')
+    return tick
+
+
+def combine(inventory, tables):
+    by_id = {}
+    paths = set()
+    for row in inventory:
+        key = int(row['Logic ID'])
+        path = row['Candidate patch parameter']
+        if key in by_id or path in paths:
+            raise ValueError('Duplicate Logic ID or patch parameter')
+        paths.add(path)
+        edits = []
+        tick = row['Controls slider']
+        if row['Observation'] == 'Matching value':
+            observation(row['Observed patch value'], tick)
+            # Only these 195 values were changed in the original two-edit run.
+            if re.fullmatch(r'(lfo|envelope|sequencer)\.([2-9]|1[0-6])\..+', path):
+                edits.append('automation')
+        elif row['Observation'] != 'Patch only' or tick:
+            raise ValueError('Inconsistent initial observation')
+        by_id[key] = [row['Logic name'], path, edits, tick]
+    for name, rows in tables:
+        seen = set()
+        for row in rows:
+            key = int(row['Logic ID'])
+            if key not in by_id or key in seen:
+                raise ValueError('Unexpected or repeated Logic ID in ' + name)
+            seen.add(key)
+            label, path, edits, _ = by_id[key]
+            if (row['Logic name'], row['Patch parameter']) != (label, path):
+                raise ValueError('Changed binding for ' + path)
+            by_id[key][3] = observation(row['Edited value'], row['Reopened slider'])
+            edits.append(name)
+    for key, (label, path, edits, tick) in sorted(by_id.items()):
+        if not tick:
+            raise ValueError('No independent slider for ' + path)
+        yield (key, label, path, 'Edited' if edits else 'Value only', ', '.join(edits) or 'automation', tick)
+
+
+def render():
+    text = io.StringIO()
+    writer = csv.writer(text, lineterminator='\n')
+    writer.writerow(('Logic ID', 'Logic name', 'Patch parameter', 'Slider evidence', 'Source tables', 'Last listed slider'))
+    writer.writerows(combine(read_table('automation'), [(k, read_table(k + '-readback')) for k in EDIT_TABLES]))
+    return text.getvalue()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--update', action='store_true', help='Rebuild the slider evidence table')
+    args = parser.parse_args()
+    expected = render()
+    if args.update:
+        OUTPUT.write_text(expected, encoding='utf-8')
+    elif OUTPUT.read_text(encoding='utf-8') != expected:
+        sys.exit('Slider evidence changed. Review the source tables before running with --update.')

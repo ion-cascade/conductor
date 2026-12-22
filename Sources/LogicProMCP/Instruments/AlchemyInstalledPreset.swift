@@ -44,6 +44,7 @@ struct AlchemyInstalledPreset {
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let caughtInADeepThought = "bf10f62e1c032aaff185186d7de64b2e9708e035397a2bc17e73ee65bed7f973"
+    private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
     private static let dreamyBells = "d01db5e4e66eb8fb4212294a3c08fe3a600f224d5746bb3c5e444470d975c9a7"
     private static let iceWaterKeys = "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
@@ -570,6 +571,7 @@ struct AlchemyInstalledPreset {
             "baa161b6bed0edf840dbb9bd78ebab011a10a023851631a4e3a45d2cae734672",
         "efd491daddc846c11d210f4c16717b2808f33e4a6c74d5524a9be63651aa2629":
             "1dccd0729c161d95f326ec1cf909863e49b70b0d756c8ac8b97dd6ed2a7b6596",
+        "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3": "d24d270501aead5d609fc3607f65d14f32bfa4b8fc808bd3f5460701adedd90d",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -712,20 +714,36 @@ struct AlchemyInstalledPreset {
         return rows
     }
 
-    // These two legacy mallet patches use the same original curve. Logic
-    // rewrites map 1 and appends its duplicate as map 12. Keep maps 2–11
-    // and all MSEGs intact. Native data is never normalized.
+    // Logic replaces the first map and appends a copy on these exact
+    // revisions. Preserve the MSEGs and any intervening maps verbatim.
     static func installedCurves(_ rows: [String], revision: String) throws -> [String] {
-        guard revision == caughtInADeepThought || revision == dreamyBells else { return rows }
+        let count: Int
+        let originalShape: String
+        let savedAxis: String
+        let midpoint = "0.50000000\t0.50000000\t"
+        switch revision {
+        case caughtInADeepThought, dreamyBells:
+            count = 11
+            originalShape = "0.63366336\t0.50000000\t"
+            savedAxis = "0.04090464\t0.95909536\t"
+        case glidingSynthLead:
+            count = 1
+            originalShape = midpoint
+            savedAxis = "0.01625782\t0.98374218\t"
+        default: return rows
+        }
         let axis = "0.00000000\t1.00000000\t"
         let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
-        let original = header + [axis, "0.63366336\t0.50000000\t"]
-        let saved = header + ["0.04090464\t0.95909536\t", "0.50000000\t0.50000000\t"]
+        let original = header + [axis, originalShape]
+        let saved = header + [savedAxis, midpoint]
         let starts = rows.indices.filter { rows[$0] == "<modmap>" }
-        guard measuredSounds[revision] != nil, starts.count == 11, let first = starts.first,
-              rows[first..<starts[1]].elementsEqual(original) else { throw Failure.invalidPreset }
+        guard measuredSounds[revision] != nil, starts.count == count, let first = starts.first else {
+            throw Failure.invalidPreset
+        }
+        let end = starts.dropFirst().first ?? rows.endIndex
+        guard rows[first..<end].elementsEqual(original) else { throw Failure.invalidPreset }
         var result = rows
-        result.replaceSubrange(first..<starts[1], with: saved)
+        result.replaceSubrange(first..<end, with: saved)
         result.append(contentsOf: saved)
         return result
     }

@@ -214,6 +214,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Gliding Synth Lead** · Synth, v166 — 1,036 parameters and 34 routes matched. Logic rewrote the single modulation map and added an identical second map. Both exports retained endpoints 0.01625782 and 0.98374218. Solos measured −23.524 and −23.655 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Eastern Dream Vox** · Synth, v166 — 1,062 parameters and 32 routes matched. Solos measured −27.250 and −27.442 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Chordal Perks** · Synth, v166 — 1,004 parameters and 36 routes matched. Solos measured −36.913 and −36.797 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Breath of Inspiration** · Synth, v166 — 1,087 parameters and 31 routes matched. Solos measured −33.402 and −34.192 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
