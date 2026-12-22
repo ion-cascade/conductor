@@ -148,6 +148,9 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Raufarholshellir Crystals** · Mallets, v166 — 1,716 parameters and 38 routes matched. Solos measured −36.316 and −35.119 dBFS RMS. Both peaked at 340 Hz. The audio comparison failed on level. The reopened bounce was 1.196 dB louder overall. Comparing one-second stereo RMS windows, it was 2.589 dB quieter in the second window and 4.183 dB louder in the seventh. <!-- audio Failed --> |
+| **Pizzicato Wet Cave** · Mallets, v166 — 1,114 parameters and 37 routes matched. Solos measured −41.662 and −41.716 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
+| **Oil Can Keys** · Mallets, v166 — 1,069 parameters and 42 routes matched. Solos measured −31.146 and −31.430 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Metallic Bell Atmosphere** · Mallets, v166 — 1,127 parameters and 25 routes matched. Solos measured −49.269 and −49.038 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
 | **Magic Lantern** · Mallets, v166 — 1,166 parameters and 46 routes matched. Solos measured −34.730 and −34.727 dBFS RMS. Both peaked at 520 Hz. The first run lacked confirmation that solo was switched off. Only the complete repeat counts. <!-- audio Solo passed --> |
 | **Lonely Beacon** · Mallets, v166 — 1,023 parameters and 21 routes matched. Solos measured −32.836 and −33.540 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
