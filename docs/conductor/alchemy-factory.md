@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**161 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**164 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **150** passed both checks in Editor.
+- **153** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **269** still need individual tests.
+- **266** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -89,13 +89,13 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Power Drone` · v163 · M2 | Match · Solo |
 | `Rainy Tape Bass` · v166 · M2 | Match · Solo |
 | `Scrapyard Bass` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
-| `Snapdragon` · v166 · M2 | Pending |
+| `Snapdragon` · v166 · M2 | Match · Solo |
 | `Steam Reese` · v166 · M2 | Match · Solo |
-| `Tinkling Party Dress` · v166 · M2 | Pending |
+| `Tinkling Party Dress` · v166 · M2 | Match · Solo |
 | `Water Creature Bass` · v166 · M2 | Match · Solo |
 | `Water Jug Smack Bass` · v163 · M2 | Match · Solo |
 | `Water Shredder` · v166 · M2 | Match · Solo |
-| `Wow Bass` · v166 · M2 | Pending |
+| `Wow Bass` · v166 · M2 | Match · Solo |
 
 ## Brass
 
