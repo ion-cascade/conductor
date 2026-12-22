@@ -28,6 +28,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Hydro Sub** · Bass, v166 — 1,010 parameters and 23 routes matched. Logic converted the type 36 effect filter resonance from 0.9950 to 0.5025 in both native exports. Solos measured −26.283 and −25.867 dBFS RMS. Both peaked at 30 Hz. The audio comparison failed on spectral centroid. Centroids measured 101.3 and 86.3 Hz. <!-- audio Failed --> |
 | **Liquid Glide Bass** · Bass, v166 — 990 parameters and 28 routes matched. Solos measured −15.617 and −15.624 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Liquid Buzz** · Bass, v166 — 1,041 parameters and 42 routes matched. Solos measured −23.453 and −23.406 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Jug Bass** · Bass, v166 — 1,034 parameters and 29 routes matched. Solos measured −25.293 and −25.451 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |

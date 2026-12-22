@@ -546,6 +546,8 @@ struct AlchemyInstalledPreset {
             "1974107bc53922529283b1a773bd62be9f1e8847fe1c30db60987d21b239cd02",
         "74fc609aa04cd2582e97809d62d76111e078243985896cd98c24b19a976dfd4a":
             "36605fb18db62bb3980bc87820aca9cad2caf8c1461d0198c822c8358545c5dc",
+        "1f88712ac1d0526c7980ae600595f793ce54d4546c8b2c8a4ab48122b6ccb33a":
+            "efe4fcaa1205c7fa2b06d830697fe684e1ed1f14313efc8916b79ab26ea06c7a",
     ]
 
     let preset: AlchemyLibrary.Preset
