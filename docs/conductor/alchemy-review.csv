@@ -63,7 +63,6 @@ extensions,iOSThreeQuarterSR,2,1,1,0,34,0,0,0,0
 morph,LegLogN,402,1,1,0,34,0,0,0,0
 morph,LegXfad,402,1,1,0,34,0,0,0,0
 perform,PerCur,458,1,1,34,0,0,0,0,0
-perform,PerModWl,458,22,9,34,0,0,0,0,0
 perform,PerNum,458,2,1,34,0,0,0,0,0
 perform,PerOctav,458,1,1,34,0,0,0,0,0
 perform,PerTime,458,1,1,34,0,0,0,0,0

@@ -85,6 +85,22 @@ class FactoryPair(unittest.TestCase):
                 compare(dict(first, read_only_spectral_noise_gain=bad),
                         dict(second, read_only_spectral_noise_gain=bad), *self.references)
 
+    def test_wheel_binding_requires_matching_native_index_and_choices(self):
+        key = 'performance.mod_wheel_target'
+        compare = pair['compare_state']
+        metadata = dict(choices={key: list(range(8))}, units={key: 'native_index'},
+                        parameters={key: 1}, read_only_compatibility=dict(LegLogN=['0.000'], LegXfad=['0.000']),
+                        read_only_performance=dict(PerNum='7', PerCur='0', PerOctav='0', PerModWl='1', PerTime='0.000'))
+        first = dict(self.first, **metadata)
+        second = dict(self.second, **metadata)
+        compare(first, second, *self.references)
+        for bad in [dict(parameters={key: True}), dict(parameters={key: 0}), dict(parameters={key: 8}),
+                    dict(read_only_performance={}), dict(choices={key: list(range(9))}), dict(units={})]:
+            with self.assertRaises(ValueError):
+                compare(dict(first, **bad), dict(second, **bad), *self.references)
+        with self.assertRaises(ValueError):
+            compare(first, dict(second, choices={}), *self.references)
+
     def test_performance_header_and_both_morph_rows_survive_reopen(self):
         header = dict(PerNum='8', PerCur='0', PerOctav='0', PerModWl='2', PerTime='0.000')
         flags = dict(LegLogN=['0.000'], LegXfad=['0.000'])

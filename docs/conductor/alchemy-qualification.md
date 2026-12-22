@@ -402,7 +402,7 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 
 ### Factory loop crossfades
 
-**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. The ten revisions known at the time had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
+**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. All eleven affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
 
 Logic can clear a zone’s loop crossfade after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
 
@@ -995,15 +995,15 @@ To repeat the Swift checks, set `CONDUCTOR_ALCHEMY_FIXTURES` to the local fixtur
 
 ## Native section inventory
 
-The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,516 distinct parameter IDs across those exports.
+The [downloadable section inventory](alchemy-section-coverage.csv) compares eight Logic 13.0.1 exports with the Swift parameter bindings. It includes Initialize, Another Time-Lapse, Arp Voyage, Coal Scuttler, Beyond Overdrive Lead and three test sounds covering granular, spectral and four-source additive synthesis. The parser found 1,517 distinct parameter IDs across those exports.
 
-Of 636 distinct section and key pairs, 414 had a direct parameter for every occurrence, 40 varied by occurrence and 182 had no direct binding. **71 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key. The [four source sends](alchemy-source-sends.md) each count once per patch. The other three occurrences are mirrored copies.
+Of 636 distinct section and key pairs, 414 had a direct parameter for every occurrence, 41 varied by occurrence and 181 had no direct binding. **70 need individual review** under [#74](https://github.com/ion-cascade/conductor/issues/74). Examples include the performance time and octave fields. The 456 factory banks use `PerNum = 8` and both bundled banks use `PerNum = 7`. Both contain 214 rows. Conductor compares this value exactly. Its editing semantics remain unverified. A missing direct binding does not establish that Logic offers an editable control for that key. The [four source sends](alchemy-source-sends.md) each count once per patch. The other three occurrences are mirrored copies.
 
 **What changes on export?** The [field comparison](alchemy-review.csv) covers all 458 installed files and the [34 pairs of legacy exports](alchemy-legacy-recall.md). It counts a repeated field as one ordered list per file and preserves the original decimal places. A field missing from a file contributes no value.
 
-- Only 9 fields had multiple values across the installed files, including `PerNum` in the two bundled presets. Across the 34 initial exports, `PerModWl` had nine values. Logic also set the legacy spectral noise gain flags for sources A, B and C in Old Dreams. All three flags were zero in the other 33 exports.
-- Logic added 58 fields in every pair. Eleven others kept their installed values. `Quality` changed in all 34 and `GuiMode` changed in five. Neither proves which editor tab is open.
-- All 71 fields matched between each initial export and its reopened copy. This does not establish that the fields are writable.
+- Only 8 fields had multiple values across the installed files, including `PerNum` in the two bundled presets. Across the 34 initial exports, Logic set the legacy spectral noise gain flags for sources A, B and C in Old Dreams. All three flags were zero in the other 33 exports.
+- Logic added 58 fields in every pair. Ten others kept their installed values. `Quality` changed in all 34 and `GuiMode` changed in five. Neither proves which editor tab is open.
+- All 70 fields matched between each initial export and its reopened copy. This does not establish that the fields are writable.
 
 After the two legacy Swift recall tests pass, run `python3 Scripts/check-alchemy-review.py DIRECTORY` on the same Mac and point it to the directory containing both sets of copies. The CSV records how many pairs kept, gained or lost each field. A difference after reopening takes precedence over those categories.
 
@@ -1022,15 +1022,21 @@ The other 111 keys without direct bindings include ten general metadata keys, fo
 - Two step counts change through `resize_steps`. Two curve headers describe the point arrays exposed under envelopes and modulation maps.
 - Four device voice counts follow the global voice limit. Conductor caps them when reducing the limit and preserves them on source edits.
 
-The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,257 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
+The comparison counts repeated rows separately. Of 12,641 top-level rows written as `key = value`, 8,262 start a parameter binding. Another 211 bindings start on rows without that syntax. The inventory excludes indented modulation records. These counts measure parser coverage. They do not prove native writes, numeric automation access or the coverage of other layouts.
 
 To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-separated list of local version 166 ACP exports and run `swift test --filter alchemySectionInventory`. Keep stdout separate from build diagnostics. Each `ALCHEMY_FIELD` line gives the section, key, number of directly bound rows and number of other rows. The final CSV column records the review of those counts.
 
 ### Playback compatibility
 
-**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. These are observed values. The meaning and supported editing range of each field remain under review.
+**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. The wheel setter covers eight macro assignments. The remaining 14 observed wheel values are read-only, as are the other four raw fields.
 
-**Modulation wheel.** An experimental build changed only `PerModWl` among 938 parameters on an initialized patch. Logic returned `1` in place of `6`. At each setting, a temporary CoreMIDI source sent CC1 at 127 and then 0 on channel 1. Neither message changed the exported parameters. We could not confirm delivery to the instrument or identify an audible destination. The field remains read-only.
+**Modulation wheel.** The first experiment sent live CC1 through a temporary CoreMIDI source. The messages did not change the exported macro values. A second test used a MIDI region in a disposable project so Logic could export the events and render them offline. A test-only MIDI writer seeded the region. The candidate did the patch edits and bounces. The public note writer does not create arbitrary controller sequences.
+
+The input was a 7.8-second note at pitch 60, velocity 81, channel 1 and 120 BPM. CC1 alternated between 0 and 127 three times. CC11 silenced the note at 6.4 seconds and restored it at 7 seconds. The [wheel checker](../../Scripts/check-alchemy-wheel.py) compares each MIDI file with the exact native export, checks the session logs and matches the stereo PCM against the centred and panned controls.
+
+**Eight macro assignments.** Values 0–7 selected macros 1–8 respectively. In each test, only the selected macro modulated source A pan at depth 1. After reopening and reconnecting, all 938 values, routes, the sound fingerprint, the MIDI events and the spectral flags matched. The checker accepted all 16 bounces. Each wheel pulse dropped the left channel by more than 120 dB and raised the right by 3 dB. Both channels returned to centre when CC1 returned to zero.
+
+**Assignment alone.** Leaving macro 1 routed to pan, we assigned the wheel to macro 2. The bounce matched the centred control sample for sample. Returning to macro 1 restored the panned audio exactly. Index 8 was refused before writing and a fresh read confirmed the patch was unchanged. Run `python3 Scripts/check-alchemy-wheel.py DIRECTORY` with the private Wheel Probe evidence and NumPy to verify the paired renders and both controls.
 
 **Spectral noise gain.** `read_only_spectral_noise_gain` reports the four native extension flags in A–D order. Of the 458 installed files, 33 stored all four flags. Chiming Bells enabled C. The other 32 stored four zeroes. Conductor compares explicit installed flags exactly. When an older file omits all four, it checks the native layout and uses the full sound fingerprint where available. It never infers a missing flag from the spectral mode.
 

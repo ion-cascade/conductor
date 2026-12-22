@@ -76,6 +76,16 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
                 and all(value in ('0', '1') for value in gains.values())
                 and same_json(gains, second.get('read_only_spectral_noise_gain')),
                 'Missing or changed spectral noise gain flags')
+    wheel = 'performance.mod_wheel_target'
+    if any(wheel in s.get(group, {}) for s in (first, second) for group in ('parameters', 'choices', 'units')):
+        for s in (first, second):
+            value = s['parameters'].get(wheel)
+            header = s.get('read_only_performance')
+            require(type(value) is int and value in range(8) and isinstance(header, dict)
+                    and header.get('PerModWl') == str(value)
+                    and same_json(s.get('choices', {}).get(wheel), list(range(8)))
+                    and s.get('units', {}).get(wheel) == 'native_index',
+                    'Invalid or inconsistent modulation wheel assignment')
     if 'read_only_performance' in first or 'read_only_performance' in second:
         header = first.get('read_only_performance')
         require(isinstance(header, dict) and set(header) == {'PerNum', 'PerCur', 'PerOctav', 'PerModWl', 'PerTime'}

@@ -31,7 +31,25 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 
 **Compare legacy settings.** After reopening, compare `read_only_compatibility` with the original response. Each native key maps to an array of strings. For example, `"LegLfRGS": ["0", "1"]` gives the first and second LFO values in order. Source arrays run from A to D. An empty object means Conductor could not verify the layout. Leave these [playback settings](alchemy-qualification.md#playback-compatibility) out of edits.
 
-**Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five fields out of edits.
+**Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits.
+
+**Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, use its zero-based index. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
+
+```json
+{
+  "performance.mod_wheel_target": 0,
+  "routes": [
+    {
+      "action": "add",
+      "source": "macro.1",
+      "destination": "source.a.pan",
+      "depth": 1
+    }
+  ]
+}
+```
+
+To change only the wheel assignment, omit `routes`. Check the chosen macro already has a destination. If Logic has saved an assignment outside the supported list, the raw value remains visible in `read_only_performance` and the setter is unavailable. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
 
 **Read-only zone keys.** Check `read_only_zone_values` before changing a sample map. Water Shredder and Echo Back Bass use an upper key of 139. Tools Of Construction has a root key of −1. Leave these values out of edits. You can still change the zone’s pan without moving the key. Imported samples require keys from 0 to 127.
 
