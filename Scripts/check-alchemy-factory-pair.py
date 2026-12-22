@@ -284,6 +284,27 @@ def check_lead_solo(request, action, enabled, p, lead):
             and action['verification_source'] == 'ax_value', 'Unverified lead solo transition')
 
 
+def check_load_chain(args, actions, project_ref, target_ref):
+    initial, listing, initialized, loaded, closing, _ = actions
+    preset = loaded['loaded_preset']
+    identity = preset['preset_id']
+    matches = [p for p in listing['presets'] if p['preset_id'] == identity]
+    require(identity and len(matches) == 1 and args[4]['params']['preset_id'] == identity
+            and all(matches[0][key] == preset[key] for key in ('name', 'category', 'origin')),
+            'Preset request does not match a unique listed revision')
+    require(args[3]['params']['confirmed'] is True and initialized['initialized'] is True
+            and initialized['preset'] == 'Manual', 'Missing verified initialization')
+    for request, previous in ((args[3], initial), (args[4], initialized)):
+        params = request['params']
+        require(params['project_ref'] == previous['project_ref'] == project_ref
+                and params['target_ref'] == previous['target_ref'] == target_ref
+                and previous['instrument_ref'] and params['instrument_ref'] == previous['instrument_ref']
+                and previous['snapshot_hash'] and params['expected_snapshot'] == previous['snapshot_hash'],
+                'Stale Alchemy write authority')
+    label = BUNDLED_LABELS[preset['name']] if preset['origin'] == 'bundled' else preset['name']
+    require(loaded['preset'] == closing['preset'] == label, 'Wrong native setting before close')
+
+
 def check_session_logs(logs, states, project):
     """Check the two solo transitions and actual MCP sequence around a render pair."""
     expected = [
@@ -330,6 +351,10 @@ def check_session_logs(logs, states, project):
             for command, action in zip(sequence[:-1], actions[:-1]):
                 require(action['operation'] == 'plugin.' + command and action['success'] is True
                         and action['verified'] is True and action['state'] == 'A', 'Unverified plug-in action')
+            for request, flag in ((args[1], 'open_editor'), (args[-2], 'close_editor')):
+                params = request['params']
+                require(params[flag] is True and params['project_ref'] == p['project_ref']
+                        and params['target_ref'] == lead, 'Read requested on a different Alchemy instance')
             state = states[int(i == 5)]
             read = actions[-2]
             require(same_json(actions[-3], state) and state['project_ref'] == p['project_ref'] and state['target_ref'] == lead,
@@ -338,13 +363,8 @@ def check_session_logs(logs, states, project):
                     and read['write_attempted'] is False and read['verify_source'] == 'native_alchemy_save_copy'
                     and all(read[k] == state[k] for k in ('snapshot_hash', 'sound_fingerprint', 'project_ref', 'target_ref')),
                     'Patch changed before save')
-        if i == 1 and states[0].get('loaded_preset', {}).get('origin') == 'bundled':
-            preset = states[0]['loaded_preset']
-            initialized = actions[2]
-            require(initialized['preset'] == 'Manual' and initialized['initialized'] is True
-                    and preset['preset_id'] and args[4]['params']['preset_id'] == preset['preset_id']
-                    and actions[3]['preset'] == actions[4]['preset'] == BUNDLED_LABELS[preset['name']],
-                    'Missing bundled setting transition')
+        if i == 1:
+            check_load_chain(args, actions, p['project_ref'], lead)
         if i == 3:
             close, opened = actions[-2:]
             require(same_json(args[-2]['params'], dict(confirmed=True, saving='no'))

@@ -306,13 +306,26 @@ class FactorySessions(unittest.TestCase):
                     return dict(operation='plugin.' + command, state='A', success=True, verified=True)
                 state = dict(verified('load_alchemy_preset' if i == 1 else 'get_alchemy_state'),
                              project_ref=ref, target_ref=track, snapshot_hash='a', sound_fingerprint='b')
-                self.states.append(deepcopy(state))
                 if i == 1:
-                    rows.extend(exchange(cmd, verified(cmd)) for cmd in
-                                ('get_alchemy_state', 'list_alchemy_presets', 'initialize_alchemy'))
-                rows.append(exchange('load_alchemy_preset' if i == 1 else 'get_alchemy_state', state))
+                    target = dict(project_ref=ref, target_ref=track)
+                    preset = dict(origin='factory', category='Pad', name='Example', preset_id='factory-id')
+                    state.update(preset='Example', loaded_preset=dict(preset))
+                    initial = dict(verified('get_alchemy_state'), **target, snapshot_hash='old', instrument_ref='a')
+                    manual = dict(verified('initialize_alchemy'), **target, snapshot_hash='new', instrument_ref='b',
+                                  initialized=True, preset='Manual')
+                    rows.extend([
+                        exchange('get_alchemy_state', initial, **target, open_editor=True),
+                        exchange('list_alchemy_presets', dict(verified('list_alchemy_presets'), presets=[preset])),
+                        exchange('initialize_alchemy', manual, **target, instrument_ref='a', expected_snapshot='old',
+                                 confirmed=True),
+                        exchange('load_alchemy_preset', state, **target, instrument_ref='b', expected_snapshot='new',
+                                 preset_id='factory-id')])
+                else:
+                    rows.append(exchange('get_alchemy_state', state, project_ref=ref, target_ref=track, open_editor=True))
+                self.states.append(deepcopy(state))
                 rows.append(exchange('get_alchemy_state', dict(state, operation='plugin.get_alchemy_state', editor_closed=True,
-                                     write_attempted=False, verify_source='native_alchemy_save_copy')))
+                                     write_attempted=False, verify_source='native_alchemy_save_copy'),
+                                     project_ref=ref, target_ref=track, close_editor=True))
                 rows.append(save)
             if i in (2, 6):
                 rows.extend([exchange('read_track_notes', {}), exchange('export_run', {})])
@@ -332,7 +345,8 @@ class FactorySessions(unittest.TestCase):
         args = load[5]['request']['params']['arguments']['params']
         args['preset_id'] = 'bundled-id'
         response(load[5]).update(preset='User Initialize', loaded_preset=dict(
-            origin='bundled', name='#init', preset_id='bundled-id'))
+            origin='bundled', name='#init', category='', preset_id='bundled-id'))
+        response(load[3])['presets'] = [dict(response(load[5])['loaded_preset'])]
         response(load[6])['preset'] = 'User Initialize'
         self.states[0] = deepcopy(response(load[5]))
         check(self.logs, self.states, self.project)
@@ -343,6 +357,31 @@ class FactorySessions(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(self.logs, self.states, self.project)
             entry[key] = old
+
+    def test_factory_load_requires_listed_identity_and_fresh_authority(self):
+        check = pair['check_session_logs']
+        for row, key, value in [(4, 'confirmed', 1), (4, 'target_ref', 'control'), (4, 'expected_snapshot', 'new'),
+                                (5, 'project_ref', 'old'), (5, 'instrument_ref', 'a'), (5, 'expected_snapshot', 'old'),
+                                (5, 'preset_id', 'unlisted')]:
+            logs = deepcopy(self.logs)
+            logs[1][row]['request']['params']['arguments']['params'][key] = value
+            with self.subTest(row=row, key=key), self.assertRaises(ValueError):
+                check(logs, self.states, self.project)
+        listing = self.logs[1][3]['response']['result']['structuredContent']
+        item, = listing['presets']
+        for items in [[], [item, item], [dict(item, category='Other')], [item, dict(item, name='Alias')]]:
+            listing['presets'] = items
+            with self.subTest(items=items), self.assertRaises(ValueError):
+                check(self.logs, self.states, self.project)
+
+    def test_both_reads_must_target_the_inspected_lead(self):
+        for index in (1, 5):
+            for row, flag in [(2, 'open_editor'), (-2, 'close_editor')]:
+                for key, value in [('project_ref', 'other'), ('target_ref', 'control'), (flag, 1)]:
+                    logs = deepcopy(self.logs)
+                    logs[index][row]['request']['params']['arguments']['params'][key] = value
+                    with self.subTest(session=index, row=row, key=key), self.assertRaises(ValueError):
+                        pair['check_session_logs'](logs, self.states, self.project)
 
     def test_session_types(self):
         for session, row in [(3, 3), (3, 4)]:
