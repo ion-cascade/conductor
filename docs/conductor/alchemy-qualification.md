@@ -56,6 +56,12 @@ After another initialization, loading the custom patch restored all 773 paramete
 
 All six pairwise audio comparisons passed. The last three bounces had identical PCM.
 
+**Recall in a different project.** On the Mac mini, we loaded the same saved preset into a separate project. All 982 current parameters, four routes and both source digests matched after reopening and reconnecting. Both eight-second solos produced identical PCM at −17.984 dBFS RMS and 130 Hz.
+
+The first comparison with the earlier project failed. The new build reports 209 additional controls, and Logic stored different WAV paths in the two analysis files. All 773 shared controls and both analysis payloads matched the earlier recall. The complete files and the audio differed between projects.
+
+**Failed recall.** Conductor checks the exported analyses against the requested patch before saving new analysis files. In Swift tests, a wrong second payload, swapped or duplicated sources and changed controls each left both new files absent. Each file is installed separately. An interruption between the two installations can still leave the first file in place.
+
 **Layer isolation.** Disabling B changed only its enable flag. The A-only bounce dropped to −20.596 dBFS RMS, a 2.763 dB difference. Re-enabling B restored the exact snapshot and both source digests. The restored and reopened bounces matched the pre-mute PCM byte for byte. The three comparisons between active-pair renders passed. All three comparisons against the muted control differed as expected.
 
 These checks cover two additive imports on A and B. The following check extends the pair to C and D. See the separate [two-source spectral checks](#two-spectral-sources).
