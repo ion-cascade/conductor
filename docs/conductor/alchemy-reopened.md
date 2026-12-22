@@ -28,6 +28,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Water Creature Bass** · Bass, v166 — 1,028 parameters and 25 routes matched. Logic converted the type 36 effect filter resonance from 0.9800 to 0.5100 in both native exports. Solos measured −27.455 and −27.387 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
+| **Rainy Tape Bass** · Bass, v166 — 1,052 parameters and 36 routes matched. Logic converted the type 36 effect filter resonance from 0.0000 to 1.0000 in both native exports. Solos measured −21.240 and −21.205 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Hypnotizing Lead** · Bass, v166 — 1,403 parameters and 34 routes matched. Logic converted the type 36 effect filter resonance from 0.0000 to 1.0000 in both native exports. Solos measured −22.556 and −22.552 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Hydro Sub** · Bass, v166 — 1,010 parameters and 23 routes matched. Logic converted the type 36 effect filter resonance from 0.9950 to 0.5025 in both native exports. Solos measured −26.283 and −25.867 dBFS RMS. Both peaked at 30 Hz. The audio comparison failed on spectral centroid. Centroids measured 101.3 and 86.3 Hz. <!-- audio Failed --> |
 | **Liquid Glide Bass** · Bass, v166 — 990 parameters and 28 routes matched. Solos measured −15.617 and −15.624 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Liquid Buzz** · Bass, v166 — 1,041 parameters and 42 routes matched. Solos measured −23.453 and −23.406 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |

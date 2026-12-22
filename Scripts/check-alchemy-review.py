@@ -61,7 +61,7 @@ def compare_readback(data, state):
     if 'read_only_saved_settings' in state:
         check_saved_settings(data, state['read_only_saved_settings'])
     groups = {
-        ('perform', 'read_only_performance'): ('PerCur', 'PerNum', 'PerOctav', 'PerTime'),
+        ('perform', 'read_only_performance'): ('PerCur', 'PerNum', 'PerOctav', 'PerTime', 'PerModWl'),
         ('morph', 'read_only_compatibility'): ('LegLogN', 'LegXfad'),
         ('source', 'read_only_compatibility'): ('SMorph', 'SIntKSw', 'SPCorMd'),
         ('extensions', 'read_only_midi_extensions'): (

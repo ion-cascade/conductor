@@ -17,7 +17,7 @@ class ReviewFields(unittest.TestCase):
     def test_compare_readback_keeps_source_positions_and_exact_native_text(self):
         midi = dict(MidiMonoMode='1', MidiMonoPitchbendRange='48', MIDICtrlA='1', MIDICtrlB='3',
                     MIDICtrlC='73', MIDICtrlD='74', MIDICtrlBipolar='1', HasMidiCC74AutoAssignment='1')
-        perf = dict(PerCur='0', PerNum='8', PerOctav='0', PerTime='0.000')
+        perf = dict(PerCur='0', PerNum='8', PerModWl='11', PerOctav='0', PerTime='0.000')
         flags = dict(SMorph=['0']*4, SIntKSw=['0.0000']*4, SPCorMd=['0']*4,
                      LegLogN=['0.000'], LegXfad=['0.000'])
         gains = dict(zip('abcd', '0100'))
@@ -30,7 +30,9 @@ class ReviewFields(unittest.TestCase):
                 ''.join(f'S{i}LegacySpectralNoiseGain = {v}\n' for i, v in enumerate('0100', 1)))
         check = review['compare_readback']
         check(data.replace('\n', '\r\n').encode(), state)
-        for old, new in [('PerTime = 0.000', 'PerTime = 0'), ('LegXfad = 0.000', ''),
+        for old, new in [('PerModWl = 11', 'PerModWl = 1'), ('PerModWl = 11', ''),
+                         ('PerModWl = 11', 'PerModWl = 11\nPerModWl = 11'),
+                         ('PerTime = 0.000', 'PerTime = 0'), ('LegXfad = 0.000', ''),
                          ('MIDICtrlA = 1', 'MIDICtrlA = 2'), ('<extensions>', '<other>'),
                          ('2LegacySpectralNoiseGain = 1', '2LegacySpectralNoiseGain = 0'),
                          ('<source>\nSMorph = 0', 'SMorph = 0\n<source>')]:

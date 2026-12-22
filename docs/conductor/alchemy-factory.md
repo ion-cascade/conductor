@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**158 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**161 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **147** passed both checks in Editor.
+- **150** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **24** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **273** still need individual tests.
+- **270** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -79,7 +79,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Echo Back Bass` · v166 · M2 | Match · Solo |
 | `Finders Keepers` · v166 · M2 | Match · Solo |
 | `Hydro Sub` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
-| `Hypnotizing Lead` · v166 · M2 | Pending |
+| `Hypnotizing Lead` · v166 · M2 | Match · Solo |
 | `Industrial Fluids` · v166 · M2 | Match · Solo |
 | `Iron Conqueror` · v166 · M2 | Match · Solo |
 | `Jug Bass` · v166 · M2 | Match · Solo |
@@ -87,12 +87,12 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Liquid Glide Bass` · v166 · M2 | Match · Solo |
 | `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Power Drone` · v163 · M2 | Match · Solo |
-| `Rainy Tape Bass` · v166 · M2 | Pending |
+| `Rainy Tape Bass` · v166 · M2 | Match · Solo |
 | `Scrapyard Bass` · v166 · M2 | Pending |
 | `Snapdragon` · v166 · M2 | Pending |
 | `Steam Reese` · v166 · M2 | Match · Solo |
 | `Tinkling Party Dress` · v166 · M2 | Pending |
-| `Water Creature Bass` · v166 · M2 | Pending |
+| `Water Creature Bass` · v166 · M2 | Match · Solo |
 | `Water Jug Smack Bass` · v163 · M2 | Match · Solo |
 | `Water Shredder` · v166 · M2 | Match · Solo |
 | `Wow Bass` · v166 · M2 | Pending |
