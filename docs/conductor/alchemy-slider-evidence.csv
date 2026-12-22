@@ -21,15 +21,15 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 131,Vol B,source.b.level,Edited,source,5651
 132,Vol C,source.c.level,Edited,source,5851
 133,Vol D,source.d.level,Edited,source,6051
-134,Pan A,source.a.pan,Value only,automation,5000
+134,Pan A,source.a.pan,Edited,tuning,3750
 135,Pan B,source.b.pan,Value only,automation,5000
 136,Pan C,source.c.pan,Value only,automation,5000
 137,Pan D,source.d.pan,Value only,automation,5000
-138,Tune Coarse A,source.a.tune_coarse,Value only,automation,5000
+138,Tune Coarse A,source.a.tune_coarse,Edited,tuning,6250
 139,Tune Coarse B,source.b.tune_coarse,Value only,automation,5000
 140,Tune Coarse C,source.c.tune_coarse,Value only,automation,5000
 141,Tune Coarse D,source.d.tune_coarse,Value only,automation,5000
-142,Tune Fine A,source.a.tune_fine,Value only,automation,5000
+142,Tune Fine A,source.a.tune_fine,Edited,tuning,7500
 143,Tune Fine B,source.b.tune_fine,Value only,automation,5000
 144,Tune Fine C,source.c.tune_fine,Value only,automation,5000
 145,Tune Fine D,source.d.tune_fine,Value only,automation,5000

@@ -83,6 +83,12 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Crystal Steel** · Guitars, v166 — 1,300 parameters and 56 routes matched. Solos measured −27.988 and −27.974 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Chorused Glisters** · Guitars, v166 — 1,542 parameters and 28 routes matched. Both solos had identical PCM at −30.071 dBFS RMS. Both peaked at 390 Hz. Chorus Shimmers rendered the same PCM with this MIDI. The native patches differ in 16 parameters and three routes. <!-- audio Solo passed --> |
+| **Chorus Shimmers** · Guitars, v166 — 1,542 parameters and 31 routes matched. Both solos had identical PCM at −30.071 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **British Overdrive** · Guitars, v166 — 1,038 parameters and 39 routes matched. Solos measured −19.995 and −19.973 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Black Overdrive** · Guitars, v166 — 1,441 parameters and 33 routes matched. Both solos had identical PCM at −29.576 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
+| **Ambient Guitar** · Guitars, v166 — 1,930 parameters and 31 routes matched. Solos measured −32.360 and −31.569 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Plucked Then Bowed Guitar** · Guitars, v166 — 1,527 parameters and 26 routes matched. Both solos had identical PCM at −40.353 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Mirror Guitar](alchemy-legacy-recall.md#version-163)** · Guitars, v163 — 2,335 parameters and 32 routes matched. Solos measured −36.747 and −36.518 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Hybrid Guitar Piano](alchemy-legacy-recall.md#version-163)** · Guitars, v163 — 1,445 parameters and 41 routes matched. Solos measured −33.060 and −33.017 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

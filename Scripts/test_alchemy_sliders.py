@@ -13,11 +13,15 @@ class SliderEvidence(unittest.TestCase):
         self.assertEqual(data, sliders['OUTPUT'].read_text(encoding='utf-8'))
         rows = list(csv.DictReader(data.splitlines()))
         self.assertEqual(len({r['Logic ID'] for r in rows}), 564)
-        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 401, 'Value only': 163})
+        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 404, 'Value only': 160})
         performance = [r for r in rows if r['Source tables'] == 'performance']
         self.assertEqual([int(r['Logic ID']) for r in performance], list(range(18)))
         self.assertEqual([r['Last listed slider'] for r in performance],
                          [str(1170 + 470 * i) for i in range(16)] + ['10000', '0'])
+        tuning = [(r['Logic ID'], r['Patch parameter'], r['Last listed slider'])
+                  for r in rows if r['Source tables'] == 'tuning']
+        self.assertEqual(tuning, [('134', 'source.a.pan', '3750'), ('138', 'source.a.tune_coarse', '6250'),
+                                  ('142', 'source.a.tune_fine', '7500')])
         repeated = {r['Patch parameter'] for r in rows if ',' in r['Source tables']}
         self.assertEqual(repeated, {'sequencer.16.attack', 'sequencer.16.sustain'})
         self.assertEqual(sum('automation' in r['Source tables'] and r['Slider evidence'] == 'Edited'
