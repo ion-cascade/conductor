@@ -15,6 +15,26 @@ extension AlchemyNative.CombinedControls {
         return range
     }
 
+    // Recheck the original census after each reveal and between writes.
+    // A matching label on a shifted row cannot authorize a slider change.
+    nonisolated static func sliderRow<T>(original: [T], current: [T], page: [T], index: Int,
+                                         equal: (T, T) -> Bool) throws -> T {
+        guard current.count == original.count, zip(current, original).allSatisfy({ equal($0, $1) }) else {
+            throw AlchemyNative.Failure.unavailable("controls_rows_changed")
+        }
+        _ = try visibleTargets(current, page: page, count: original.count, indices: [index], equal: equal)
+        return current[index]
+    }
+
+    func sliderRow(_ context: (AXUIElement, AXUIElement), original: [AXUIElement], index: Int) throws -> AXUIElement {
+        guard try matchesContext(context),
+              let rows: [AXUIElement] = AXHelpers.getAttribute(context.0, kAXRowsAttribute, runtime: ax),
+              let page: [AXUIElement] = AXHelpers.getAttribute(context.0, kAXVisibleRowsAttribute, runtime: ax)
+        else { throw AlchemyNative.Failure.unavailable("analysis_visibility") }
+        return try Self.sliderRow(original: original, current: rows, page: page, index: index,
+                                  equal: { CFEqual($0, $1) })
+    }
+
     func visibleRows(_ table: AXUIElement, count: Int, indices: [Int]) throws -> [AXUIElement] {
         guard let rows: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
               let page: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax)
@@ -122,6 +142,26 @@ extension AlchemyNative.CombinedControls {
         return end
     }
 
+    // A scroll can occur inside a page scan. Refuse the next cell before
+    // asking SwiftUI to materialize a row which is no longer on screen.
+    nonisolated static func visitCurrentPage<T>(_ rows: [T], remaining: Range<Int>,
+                                                visible: () throws -> [T], equal: (T, T) -> Bool,
+                                                visit: (Int, T) throws -> Void) throws -> (next: Int, count: Int) {
+        let page = try visible()
+        func confirm() throws {
+            let current = try visible()
+            guard current.count == page.count, zip(page, current).allSatisfy({ equal($0, $1) }) else {
+                throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
+            }
+        }
+        let next = try visitPage(rows, page: page, remaining: remaining, equal: equal) { index, row in
+            if index != remaining.lowerBound { try confirm() }
+            try visit(index, row)
+        }
+        try confirm()
+        return (next, page.count)
+    }
+
     /// Requesting AXChildren of an offscreen cell can force AppKit to
     /// materialize a SwiftUI row. Page the table itself and require a
     /// continuous sequence of visible row identities. Never guess an index.
@@ -148,14 +188,12 @@ extension AlchemyNative.CombinedControls {
             // slot check. A changed target invalidates the entire census.
             try await self.position(position, revealing: rows[next], using: context)
             try inspectVisibleTable(retained)
-            let page = try visible()
-            count = page.count
-            next = try Self.visitPage(rows, page: page, remaining: next..<range.upperBound,
-                                      equal: { CFEqual($0, $1) }, visit: visit)
-            let current = try visible()
-            guard current.count == page.count, zip(page, current).allSatisfy({ CFEqual($0, $1) }) else {
-                throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
+            guard let live: [AXUIElement] = AXHelpers.getAttribute(retained, kAXRowsAttribute, runtime: ax),
+                  live.count == rows.count, zip(live, rows).allSatisfy({ CFEqual($0, $1) }) else {
+                throw AlchemyNative.Failure.unavailable("controls_rows_changed")
             }
+            (next, count) = try Self.visitCurrentPage(rows, remaining: next..<range.upperBound,
+                                                      visible: visible, equal: { CFEqual($0, $1) }, visit: visit)
         }
         guard try matchesContext(context),
               let final: [AXUIElement] = AXHelpers.getAttribute(retained, kAXRowsAttribute, runtime: ax),

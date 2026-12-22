@@ -167,21 +167,17 @@ extension AlchemyNative.CombinedControls {
             if !page.dropFirst().dropLast().contains(where: { CFEqual($0, rows[index]) }) {
                 try await position(min(1, max(0, (Double(index) - Double(page.count - 1) / 2) / span)), revealing: rows[index], using: context)
             }
-            guard CFEqual(try table().0, retained),
-                  let visible: [AXUIElement] = AXHelpers.getAttribute(retained, kAXVisibleRowsAttribute, runtime: ax),
-                  visible.contains(where: { CFEqual($0, rows[index]) }) else {
-                throw AlchemyNative.Failure.unavailable("analysis_visibility")
-            }
-            let slider = try checked(rows[index], change)
-            guard native.holdsTarget(), try native.presetName() == "Manual",
+            let row = try sliderRow(context, original: rows, index: index)
+            let slider = try checked(row, change)
+            guard try native.presetName() == "Manual",
+                  CFEqual(try checked(sliderRow(context, original: rows, index: index), change), slider),
                   OperationTraceContext.claimDeadlineEffect("alchemy_analysis_slider", rejectTaskCancellationWithoutContext: true)
             else { throw AlchemyNative.Failure.unavailable("analysis_slider_context") }
             native.submitted = true
             _ = AXHelpers.setAttribute(slider, kAXValueAttribute, NSNumber(value: change.target), runtime: ax)
             try await Task.sleep(for: .milliseconds(300))
-            guard native.holdsTarget(), CFEqual(try table().0, retained),
-                  CFEqual(try visibleRows(retained, count: rows.count, indices: [index])[index], rows[index]),
-                  let live = try match(rows[index], name: change.label, role: kAXSliderRole), CFEqual(live, slider),
+            let after = try sliderRow(context, original: rows, index: index)
+            guard let live = try match(after, name: change.label, role: kAXSliderRole), CFEqual(live, slider),
                   (AXHelpers.getAttribute(live, kAXValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == Double(change.target)
             else { throw AlchemyNative.Failure.unavailable("analysis_slider_readback") }
         }

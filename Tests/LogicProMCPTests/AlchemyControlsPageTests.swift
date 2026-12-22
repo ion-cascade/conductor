@@ -54,6 +54,52 @@ struct AlchemyControlsPageTests {
         #expect(try AlchemyNative.viewportRange([0, 0, 1, 2], [1, 2], equal: ==) == 2..<4)
     }
 
+    @Test func sliderRejectsStaleCensusEvenWhenTheTargetIsStillVisible() throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        let original = Array(0..<40)
+        let page = [20, 21, 22]
+        func resolve(_ current: [Int], _ shown: [Int], _ index: Int = 21) throws -> Int {
+            try Controls.sliderRow(original: original, current: current, page: shown, index: index, equal: ==)
+        }
+        #expect(try resolve(original, page) == 21)
+        var shifted = original
+        shifted.swapAt(20, 21)
+        var replaced = original
+        replaced[39] = 99
+        var alias = original
+        alias[0] = 21
+        for (current, shown) in [(shifted, [21, 20, 22]), (replaced, page), (alias, page),
+                                 (original + [40], page), (original, [20, 21, 21]),
+                                 (original, [19, 21, 22]), (original, [22, 23, 24])] {
+            #expect(throws: AlchemyNative.Failure.self) { try resolve(current, shown) }
+        }
+        for index in [-1, 40, Int.max] {
+            #expect(throws: AlchemyNative.Failure.self) { try resolve(original, page, index) }
+        }
+    }
+
+    @Test func changedViewportStopsBeforeTheNextCell() throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        let rows = Array(0..<1114)
+        let page = Array(239..<262)
+        for replacement in [Array(260..<283), Array(240..<263), Array(page.dropLast()), []] {
+            for shift in [1, 7, 20] {
+                var seen = [Int]()
+                #expect(throws: AlchemyNative.Failure.self) {
+                    try Controls.visitCurrentPage(rows, remaining: 242..<320,
+                                                  visible: { seen.count < shift ? page : replacement },
+                                                  equal: ==) { _, row in seen.append(row) }
+                }
+                #expect(seen == Array(242..<(242 + shift)))
+            }
+        }
+        var seen = [Int]()
+        let result = try Controls.visitCurrentPage(rows, remaining: 242..<320, visible: { page },
+                                                   equal: ==) { _, row in seen.append(row) }
+        #expect(seen == Array(242..<262))
+        #expect(result.next == 262 && result.count == 23)
+    }
+
     @MainActor @Test func overlappingPagesReadEachRequestedCellOnce() throws {
         typealias Controls = AlchemyNative.CombinedControls
         let rows = Array(0..<1114)
