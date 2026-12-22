@@ -225,25 +225,13 @@ final class AlchemyNative {
         guard slot.matches(AXHelpers.getTitle(editor, runtime: runtime.ax)),
               case .success(let controls) = AXHelpers.childrenResult(editor, runtime: runtime.ax) else { return false }
         guard case .success(let projectChildren) = AXHelpers.childrenResult(slot.physical.window, runtime: runtime.ax),
-              (controls + projectChildren).allSatisfy({
+              projectChildren.allSatisfy({
                   guard let role = AXHelpers.getRole($0, runtime: runtime.ax) else { return false }
                   return role != kAXSheetRole
-              }) else { return false }
-        let links = controls.filter {
-            AXHelpers.getRole($0, runtime: runtime.ax) == kAXCheckBoxRole
-                && AXHelpers.getDescription($0, runtime: runtime.ax) == "link"
-        }
-        let owners = controls.filter {
-            AXHelpers.getRole($0, runtime: runtime.ax) == kAXStaticTextRole
-                && slot.matches(AXHelpers.getAttribute($0, kAXValueAttribute, runtime: runtime.ax))
-        }
-        guard links.count == 1, owners.count == 1,
-              case .success(.some(false)) = AXValueExtractors.extractButtonStateResult(links[0], runtime: runtime.ax) else { return false }
-        let labels = controls.filter {
-            AXHelpers.getRole($0, runtime: runtime.ax) == kAXStaticTextRole
-                && (AXHelpers.getAttribute($0, kAXValueAttribute, runtime: runtime.ax) as String?) == "Alchemy"
-        }
-        return slot.name != "Alchemy" && labels.count == 1 && (panel || visible.count == 2) && visible.contains { CFEqual($0, editor) }
+              }),
+              AlchemyPeer.identifiesEditor(controls, owner: slot.name, allowSettingsMenu: true, ax: runtime.ax)
+        else { return false }
+        return (panel || visible.count == 2) && visible.contains { CFEqual($0, editor) }
             && visible.contains { CFEqual($0, slot.physical.window) }
     }
 

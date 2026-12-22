@@ -1,4 +1,5 @@
 @preconcurrency import ApplicationServices
+import os
 import Foundation
 import Testing
 @testable import LogicProMCP
@@ -487,4 +488,79 @@ func alchemyPanelHostExitNeverReplaysOrCancels(stage: String, kind: String) asyn
         #expect(failure.uiRestored)
     }
     #expect(f.submissions == 0 && f.cancellations == 1)
+}
+
+@MainActor @Test(arguments: ["missingOwnerText", "missingCheckboxDescription", "duplicateInstrument",
+                            "duplicateOwner", "duplicateLink", "unreadableRole", "sheet", "menu"])
+func alchemyPeerRequiresUnambiguousControls(fault: String) throws {
+    let b = FakeAXRuntimeBuilder()
+    let window = b.element(100)
+    let instrument = b.element(101)
+    let owner = b.element(102)
+    let link = b.element(103)
+    let other = b.element(104)
+    b.setRole(window, kAXWindowRole)
+    b.setAttribute(window, kAXTitleAttribute, "Control")
+    b.setRole(instrument, kAXStaticTextRole)
+    b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+    b.setRole(owner, kAXStaticTextRole)
+    b.setAttribute(owner, kAXValueAttribute, "Control")
+    b.setRole(link, kAXCheckBoxRole)
+    b.setAttribute(link, kAXDescriptionAttribute, "link")
+    b.setAttribute(link, kAXValueAttribute, 0)
+    let ax = b.makeAXRuntime()
+    b.setChildren(window, [instrument, owner, link])
+    let peer = try AlchemyPeer(window, excluding: "Lead", ax: ax)
+    switch fault {
+    case "missingOwnerText": b.setRole(other, kAXStaticTextRole)
+    case "missingCheckboxDescription": b.setRole(other, kAXCheckBoxRole)
+    case "duplicateInstrument", "duplicateOwner":
+        b.setRole(other, kAXStaticTextRole)
+        b.setAttribute(other, kAXValueAttribute, fault == "duplicateOwner" ? "Control" : "Alchemy")
+    case "duplicateLink":
+        b.setRole(other, kAXCheckBoxRole)
+        b.setAttribute(other, kAXDescriptionAttribute, "link")
+        b.setAttribute(other, kAXValueAttribute, 0)
+    case "sheet": b.setRole(other, kAXSheetRole)
+    case "menu": b.setRole(other, kAXMenuRole)
+    default: break
+    }
+    b.setChildren(window, [instrument, owner, link, other])
+    #expect(throws: Error.self) {
+        try AlchemyPeer.withoutPeers([peer], in: [window], target: "Lead", ax: ax)
+    }
+}
+
+@MainActor @Test func alchemyPeerReadsEditorRolesOncePerCheckAndRenewsLinkState() {
+    let b = FakeAXRuntimeBuilder()
+    let children = (200..<216).map { b.element($0) }
+    for child in children { b.setRole(child, kAXGroupRole) }
+    for (index, label) in [(4, "View:"), (6, "Side Chain:"), (14, "Alchemy"), (15, "Lead")] {
+        b.setRole(children[index], kAXStaticTextRole)
+        b.setAttribute(children[index], kAXValueAttribute, label)
+    }
+    for (index, name) in [(2, "link"), (8, "compare")] {
+        b.setRole(children[index], kAXCheckBoxRole)
+        b.setAttribute(children[index], kAXDescriptionAttribute, name)
+        b.setAttribute(children[index], kAXValueAttribute, 0)
+    }
+    let roles = OSAllocatedUnfairLock(initialState: 0)
+    let ax = b.makeAXRuntime(attributeValueHandler: { _, attribute in
+        if attribute == kAXRoleAttribute as String { roles.withLock { $0 += 1 } }
+        return nil
+    }, setAttributeHandler: nil, performActionHandler: nil)
+    func matches(_ allowMenu: Bool) -> Bool {
+        AlchemyPeer.identifiesEditor(children, owner: "Lead", allowSettingsMenu: allowMenu, ax: ax)
+    }
+    #expect(matches(true))
+    #expect(roles.withLock { $0 } == children.count)
+    b.setAttribute(children[2], kAXValueAttribute, 1)
+    #expect(!matches(true))
+    #expect(roles.withLock { $0 } == 2 * children.count)
+    b.setAttribute(children[2], kAXValueAttribute, 0)
+    b.setRole(children[9], kAXMenuRole)
+    #expect(matches(true))
+    #expect(!matches(false))
+    b.setRole(children[9], kAXSheetRole)
+    #expect(!matches(true))
 }

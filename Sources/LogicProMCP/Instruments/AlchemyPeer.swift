@@ -15,23 +15,47 @@ final class AlchemyPeer {
               (AXHelpers.getAttribute(window, kAXDocumentAttribute, runtime: ax) as String?) == nil,
               case .success(let children) = AXHelpers.childrenResult(window, runtime: ax)
         else { throw AlchemyNative.Failure.unavailable("other_editor_or_dialog") }
-        let labels = children.compactMap { child -> String? in
-            guard AXHelpers.getRole(child, runtime: ax) == kAXStaticTextRole else { return nil }
-            return AXHelpers.getAttribute(child, kAXValueAttribute, runtime: ax)
+        guard Self.identifiesEditor(children, owner: name, allowSettingsMenu: false, ax: ax) else {
+            throw AlchemyNative.Failure.unavailable("other_editor_or_dialog")
         }
-        let links = children.filter {
-            AXHelpers.getRole($0, runtime: ax) == kAXCheckBoxRole &&
-            AXHelpers.getDescription($0, runtime: ax) == "link"
-        }
-        guard labels.filter({ $0 == "Alchemy" }).count == 1,
-              labels.filter({ $0.utf8.elementsEqual(name.utf8) }).count == 1,
-              links.count == 1, case .success(.some(false)) = AXValueExtractors.extractButtonStateResult(links[0], runtime: ax),
-              children.allSatisfy({ child in
-                  guard let role = AXHelpers.getRole(child, runtime: ax) else { return false }
-                  return role != kAXSheetRole && role != kAXMenuRole
-              }) else { throw AlchemyNative.Failure.unavailable("other_editor_or_dialog") }
         self.window = window
         self.owner = name
+    }
+
+    /// One fresh pass per ownership check. An unreadable text or checkbox
+    /// could hide a duplicate owner, instrument or link control.
+    static func identifiesEditor(_ children: [AXUIElement], owner: String, allowSettingsMenu: Bool,
+                                 ax: AXHelpers.Runtime) -> Bool {
+        guard !owner.isEmpty, owner != "Alchemy" else { return false }
+        var hasOwner = false
+        var hasInstrument = false
+        var link: AXUIElement?
+        for child in children {
+            guard let role = AXHelpers.getRole(child, runtime: ax),
+                  role != kAXSheetRole, allowSettingsMenu || role != kAXMenuRole else { return false }
+            if role == kAXStaticTextRole {
+                guard let label: String = AXHelpers.getAttribute(child, kAXValueAttribute, runtime: ax) else {
+                    return false
+                }
+                if label == "Alchemy" {
+                    guard !hasInstrument else { return false }
+                    hasInstrument = true
+                } else if label.utf8.elementsEqual(owner.utf8) {
+                    guard !hasOwner else { return false }
+                    hasOwner = true
+                }
+            } else if role == kAXCheckBoxRole {
+                guard let description = AXHelpers.getDescription(child, runtime: ax) else { return false }
+                if description == "link" {
+                    guard link == nil else { return false }
+                    link = child
+                }
+            }
+        }
+        guard hasOwner, hasInstrument, let link,
+              case .success(.some(false)) = AXValueExtractors.extractButtonStateResult(link, runtime: ax)
+        else { return false }
+        return true
     }
 
     /// A folder sheet may recreate every floating AX window. Reconcile
