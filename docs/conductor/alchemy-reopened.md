@@ -214,6 +214,13 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Swampy Lead** · Synth, v166 — 1,091 parameters and 49 routes matched. Solos measured −30.088 and −29.890 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Sharp Start Synth** · Synth, v166 — 1,109 parameters and 30 routes matched. Solos measured −34.273 and −33.768 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Restrained Lead** · Synth, v166 — 1,993 parameters and 69 routes matched. Solos measured −56.094 and −56.095 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Rainy Paradise** · Synth, v166 — 1,112 parameters and 39 routes matched. Solos measured −33.230 and −33.190 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Plastic Pizzicato** · Synth, v166 — 1,089 parameters and 35 routes matched. Solos measured −40.094 and −40.040 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Guitar Vox** · Synth, v166 — 1,831 parameters and 38 routes matched. Solos measured −34.176 and −34.259 dBFS RMS. Both peaked at 680 Hz. <!-- audio Solo passed --> |
+| **Glowing Synth Lead** · Synth, v166 — 998 parameters and 33 routes matched. Solos measured −38.342 and −38.003 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Gliding Synth Lead** · Synth, v166 — 1,036 parameters and 34 routes matched. Logic rewrote the single modulation map and added an identical second map. Both exports retained endpoints 0.01625782 and 0.98374218. Solos measured −23.524 and −23.655 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Eastern Dream Vox** · Synth, v166 — 1,062 parameters and 32 routes matched. Solos measured −27.250 and −27.442 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Chordal Perks** · Synth, v166 — 1,004 parameters and 36 routes matched. Solos measured −36.913 and −36.797 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

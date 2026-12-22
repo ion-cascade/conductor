@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**169 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**176 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **158** passed both checks in Editor.
+- **165** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **261** still need individual tests.
+- **254** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -425,17 +425,17 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Chordal Perks` · v166 · M2 | Match · Solo |
 | `Eastern Dream Vox` · v166 · M2 | Match · Solo |
 | `Gliding Synth Lead` · v166 · M2 | Match · Solo |
-| `Glowing Synth Lead` · v166 · M2 | Pending |
-| `Guitar Vox` · v166 · M2 | Pending |
+| `Glowing Synth Lead` · v166 · M2 | Match · Solo |
+| `Guitar Vox` · v166 · M2 | Match · Solo |
 | `Melodious Vowel Piano-Duo` · v163 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
 | `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
 | `Piranha Echo Lead` · v163 · M2 | Match · Solo |
-| `Plastic Pizzicato` · v166 · M2 | Pending |
+| `Plastic Pizzicato` · v166 · M2 | Match · Solo |
 | `Rainy Day Requiem` · v163 · M2 | Match · Solo |
-| `Rainy Paradise` · v166 · M2 | Pending |
-| `Restrained Lead` · v166 · M2 | Pending |
-| `Sharp Start Synth` · v166 · M2 | Pending |
-| `Swampy Lead` · v166 · M2 | Pending |
+| `Rainy Paradise` · v166 · M2 | Match · Solo |
+| `Restrained Lead` · v166 · M2 | Match · Solo |
+| `Sharp Start Synth` · v166 · M2 | Match · Solo |
+| `Swampy Lead` · v166 · M2 | Match · Solo |
 | `Synth String Section` · v166 · M2 | Pending |
 | `The Wet Wall` · v166 · M2 | Pending |
 | `Thunder Line` · v163 · M2 | Match · Solo |
