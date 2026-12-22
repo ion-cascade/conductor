@@ -27,7 +27,32 @@ REFUSED = {
 }
 
 
+def conversion_rows():
+    source = (SOURCE / 'AlchemyInstalledPreset.swift').read_text()
+    aliases = dict(re.findall(r'static let (\w+) = "([0-9a-f]{64})"', source))
+    block = source.split('static let legacyCrossfadeRows: [String: String] = [', 1)[1].split('    ]', 1)[0]
+    entries = {}
+    for row in block.strip().splitlines():
+        match = re.fullmatch(r'\s*(\w+): "([0-9a-f]{64})",', row)
+        if not match or match[1] not in aliases or aliases[match[1]] in entries:
+            raise ValueError('Invalid crossfade conversion table')
+        entries[aliases[match[1]]] = match[2]
+    return entries
+
+
+def check_crossfades(data, expected):
+    rows = [line for line in data.splitlines() if line.startswith(b'ZnLoopXE = ')]
+    if not rows or hashlib.sha256(b'\n'.join(rows)).hexdigest() != expected:
+        raise ValueError('Changed crossfade rows')
+    if not all(re.fullmatch(rb'ZnLoopXE = [0-9]{1,3}', line) for line in rows):
+        raise ValueError('Invalid legacy crossfade values')
+    values = [int(line.split(b' = ')[1]) for line in rows]
+    if not all(0 <= v <= 255 for v in values) or max(values) <= 1:
+        raise ValueError('Invalid legacy crossfade values')
+
+
 def installed():
+    conversions = conversion_rows()
     for category, bundle in [('Factory', Path.home() / 'Music/Logic Pro Library.bundle'),
                              ('Bundled', Path('/Applications/Logic Pro.app/Contents/Resources/Library.bundle'))]:
         folder = bundle / 'Plug-In Settings/Alchemy'
@@ -42,7 +67,12 @@ def installed():
             group = path.parent.name if category == 'Factory' else category
             if path.relative_to(folder).as_posix() != relative(group, path.stem):
                 raise ValueError('Unexpected factory folder')
-            yield group, path.stem, version[0].decode(), mode[0].decode(), hashlib.sha256(data).hexdigest()
+            digest = hashlib.sha256(data).hexdigest()
+            if digest in conversions:
+                check_crossfades(data, conversions.pop(digest))
+            yield group, path.stem, version[0].decode(), mode[0].decode(), digest
+    if conversions:
+        raise ValueError('Missing installed crossfade revision')
 
 
 def relative(group, name):
@@ -124,6 +154,8 @@ def render(rows, results):
     revisions, sounds = reference_tables()
     pins = set(sounds)
     losses = set(crossfade_losses())
+    if not conversion_rows().keys() <= pins - losses:
+        raise ValueError('Crossfade conversion without a verified sound')
     matches = evidence(results)
     groups, seen, names, measured = {}, set(), set(), set()
     failures = 0

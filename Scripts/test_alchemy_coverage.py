@@ -1,5 +1,6 @@
 """Keep the factory index, native evidence and Swift revision tables in sync."""
 from pathlib import Path
+import hashlib
 import re
 import runpy
 import unittest
@@ -23,6 +24,18 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(sum(row[0] == 'Bundled' for row in self.rows), 2)
         self.assertEqual(sum(row[3] == '3' for row in self.rows), 23)
         self.assertIn('](alchemy-factory.md)', self.report)
+
+    def test_legacy_crossfade_rows_preserve_order_and_boundaries(self):
+        check = coverage['check_crossfades']
+        rows = [b'ZnLoopXE = 0', b'ZnLoopXE = 255', b'ZnLoopXE = 2']
+        expected = hashlib.sha256(b'\n'.join(rows)).hexdigest()
+        check(b'ZnNum = 3\r\n' + b'\r\nZnLoopXF = 0.1\r\n'.join(rows) + b'\r\n', expected)
+        for changed in [rows[::-1], rows[:-1], rows + rows[:1], [rows[0], rows[1], b'ZnLoopXE = 1']]:
+            with self.assertRaisesRegex(ValueError, 'Changed crossfade rows'):
+                check(b'\n'.join(changed), expected)
+        for data in [b'ZnLoopXE = 256', b'ZnLoopXE = 1', b'ZnLoopXE = -1', b'ZnLoopXE = 2 = 3']:
+            with self.assertRaisesRegex(ValueError, 'Invalid legacy crossfade values'):
+                check(data, hashlib.sha256(data).hexdigest())
 
     def test_legacy_links_match_installed_version(self):
         for name, version, wrong in [('Arcadia', 162, 163), ('Rain on Windscreen', 163, 162)]:

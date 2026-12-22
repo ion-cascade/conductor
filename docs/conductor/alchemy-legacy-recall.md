@@ -42,7 +42,11 @@ Conductor checks all 17 and 10 installed values in zone order. Only the measured
 
 On a fresh run with these checks enabled, both presets loaded with verified readback. After saving, reopening and reconnecting, Knocking Percussion retained 1,346 parameters and 39 routes. Positronic Consciousness retained 1,214 parameters and 38 routes. Both passed the [isolated audio comparison](alchemy-reopened.md).
 
-**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 360 substitutions, 12 altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
+**Staccato Arps.** Logic converted 19 of 120 crossfade flags to 1. The other 101 stayed at 0. Both exports agreed, and a fresh load passed native verification before and after reopening. Changing any single flag in either export failed the playback comparison. The [audio results](alchemy-reopened.md#arpeggiated) cover the fresh load.
+
+**Check installed flags.** Run `python3 Scripts/check-alchemy-coverage.py --installed` on the Mac mini. For each measured conversion the script checks the complete installed file and the ordered `ZnLoopXE` rows. Conductor converts values above 1 only for those exact revisions and rows. It compares the exported values as Logic wrote them.
+
+**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 420 substitutions, 14 altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
 
 | Preset | Initial copy | Reopened copy |
 | --- | --- | --- |
@@ -51,4 +55,5 @@ On a fresh run with these checks enabled, both presets loaded with verified read
 | Positronic Consciousness | `posit130118.acp` | `posit130back118.acp` |
 | Rain on Windscreen | `rain129118.acp` | `rain129back118.acp` |
 | Secret Light | `uninterrupted129118.acp` | `uninterrupted129back118.acp` |
+| Staccato Arps | `stacc131118.acp` | `stacc131back118.acp` |
 | Thunder Line | `thunderraw118.acp` | `thunderrawback118.acp` |

@@ -30,6 +30,7 @@ struct AlchemyInstalledPreset {
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
     private static let knockingPercussion = "fc195cfaa42545ebf6391c170ea46a1e26abfeab9ca066c77b53465d56858a87"
     private static let positronicConsciousness = "488ad7abf666254b287227e8763561376603830bc17508d78e583f7dce39ea29"
+    private static let staccatoArps = "ea9c42d662772629094f1f6abf19ab91215a9de1b385fb22cb26d5b0b4320b3c"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
@@ -49,6 +50,8 @@ struct AlchemyInstalledPreset {
             "7bd5aa7ca89abdbf14c8d12b22a647d8e3e343d968e27d47dfa2918ddf442758",
         positronicConsciousness:
             "028d0765df64d9588496847bc5dbba59fcc15007e624128b778d8d1e82905214",
+        staccatoArps:
+            "c5d549ad257f658d9835b20ce5b9890e7d040234c1adfd075794610c4b20dcfd",
         carrierWave:
             "496d520aa8f71d7303e3246e44b9b0ef690c72add212ef6e28f988e8a8bd904e",
         "2ca6c12db2b3fb5a88c44ee8f08094693cf8c0eefdbe9f7a8c59bfb3cfb5b54d":
@@ -357,30 +360,29 @@ struct AlchemyInstalledPreset {
         return rows
     }
 
-    // Logic converts specific legacy crossfade flags to 1. Match every
-    // installed value in zone order on these authenticated revisions only.
-    // Never normalize native readback or generalize to other legacy files.
+    // SHA-256 of the ordered installed ZnLoopXE rows joined by LF. Only
+    // measured revisions with identical input rows and a native sound pin
+    // qualify. The native export is always compared without conversion.
+    private static let legacyCrossfadeRows: [String: String] = [
+        knockingPercussion: "35797e520a79e6b3b606e9731363ab440128f7a829904400879d2b9ccd73e112",
+        positronicConsciousness: "3e691a88c16c34380777250c5118a891a04d50690550ddccdc52cb6ce4b9920c",
+        carrierWave: "7d43b5764d697755692f10a7d832ade0edb3e56f5806759f32ca67ec45f6c054",
+        arcadia: "7014b2b84eaa55066cfee4e186d1c0d724b21a23a6fc3a79f5716e7eabe45fb9",
+        staccatoArps: "c02a3046f3ca4e931504dc073fe71d9fc12dd72711170b65411a294f5fd4963d",
+    ]
+
     static func migratedCrossfades(_ lines: [String], revision: String) throws -> [String] {
-        let installed: [Int]
-        switch revision {
-        case knockingPercussion:
-            installed = [0, 0, 0, 110, 0, 232, 115, 41, 0, 154, 0, 0, 0, 0, 0, 2, 2]
-        case positronicConsciousness:
-            installed = [0, 0, 0, 26, 0, 3, 2, 235, 46, 0]
-        case carrierWave:
-            installed = [0, 0, 0, 1, 66, 213, 0, 0, 0]
-        case arcadia:
-            installed = [0, 0, 1, 255, 8, 24, 216, 51, 255, 0, 41, 35, 0,
-                         0, 38, 1, 0, 0, 255, 4, 0, 0, 0, 0, 236, 42]
-        default:
-            return lines
+        guard let expected = legacyCrossfadeRows[revision] else { return lines }
+        let prefix = "ZnLoopXE = "
+        let indices = lines.indices.filter { lines[$0].hasPrefix(prefix) }
+        let rows = indices.map { lines[$0] }.joined(separator: "\n")
+        guard measuredSounds[revision] != nil, AlchemyLibrary.digest(Data(rows.utf8)) == expected else {
+            throw Failure.invalidPreset
         }
-        let rows = lines.indices.filter { lines[$0].hasPrefix("ZnLoopXE = ") }
-        guard measuredSounds[revision] != nil, rows.count == installed.count else { throw Failure.invalidPreset }
         var result = lines
-        for (index, value) in zip(rows, installed) {
-            guard lines[index] == "ZnLoopXE = \(value)" else { throw Failure.invalidPreset }
-            if value > 1 { result[index] = "ZnLoopXE = 1" }
+        for index in indices {
+            guard let value = UInt8(lines[index].dropFirst(prefix.count)) else { throw Failure.invalidPreset }
+            if value > 1 { result[index] = prefix + "1" }
         }
         return result
     }
@@ -576,6 +578,10 @@ struct AlchemyInstalledPreset {
         return times == result.warp.times
     }
 
+    func matchesPlayback(in lines: [String]) -> Bool {
+        AlchemyFactoryMap(lines, installed: false) == playback
+    }
+
     func matchesControls(in patch: AlchemyPatch) -> Bool {
         let observed = Self.collect(patch.lines)
         guard observed == controls, Self.legacyEffectSlots(patch.lines) == legacySlots,
@@ -583,7 +589,7 @@ struct AlchemyInstalledPreset {
               Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryCompatibility(patch.lines) == compatibility,
-              AlchemyFactoryMap(patch.lines, installed: false) == playback,
+              matchesPlayback(in: patch.lines),
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
         if let morphSlices {
             if let expectedSound, patch.soundFingerprint != expectedSound { return false }

@@ -10,6 +10,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Staccato Arps](alchemy-legacy-recall.md#version-163)** · Arpeggiated, v163 — 3,214 parameters and 20 routes matched. Both solos had identical PCM at −31.306 dBFS RMS. Both peaked at 140 Hz. <!-- audio Solo passed --> |
 | **[Secret Light](alchemy-qualification.md#detecting-a-host-exit)** · Arpeggiated, v163 — 1,192 parameters and 42 routes matched. Both solos measured −28.491 dBFS RMS and peaked at 260 Hz on the uninterrupted run. Logic crashed during an earlier read. <!-- audio Solo passed --> |
 | **[Rain on Windscreen](alchemy-legacy-recall.md#version-163)** · Arpeggiated, v163 — 1,134 parameters and 35 routes matched. Both solos had identical PCM at −24.939 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Another Time-Lapse** · Arpeggiated, v166 — 785 parameters matched. Mix passed. <!-- audio Mix passed --> |

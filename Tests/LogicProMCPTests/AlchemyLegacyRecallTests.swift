@@ -4,6 +4,11 @@ import Testing
 @testable import LogicProMCP
 
 @Test func legacyCrossfadesRequireExactRevisionAndOrderedValues() throws {
+    var staccato = Array(repeating: 0, count: 120)
+    let overrides = [1: 128, 2: 64, 34: 122, 35: 54, 38: 249, 45: 218, 65: 59, 66: 98,
+                     67: 3, 69: 39, 70: 216, 71: 7, 72: 3, 73: 3, 74: 3, 76: 181, 91: 230, 93: 209, 94: 76]
+    for (index, value) in overrides { staccato[index] = value }
+    try checkMigration("Arpeggiated", "Staccato Arps", staccato, enabled: Set(overrides.keys))
     try checkMigration("Vocals", "Arcadia", [0, 0, 1, 255, 8, 24, 216, 51, 255, 0, 41, 35, 0,
                                             0, 38, 1, 0, 0, 255, 4, 0, 0, 0, 0, 236, 42],
                        enabled: [2, 3, 4, 5, 6, 7, 8, 10, 11, 14, 15, 18, 19, 24, 25])
@@ -24,7 +29,8 @@ private func checkMigration(_ bank: String, _ name: String, _ values: [Int], ena
     #expect(output == expected + ["ZnLoopXF = 0.100"])
     #expect(try migrate(input, "unknown") == input)
     var moved = input
-    moved.swapAt(3, 4)
+    let different = try #require(values.firstIndex { $0 != values[0] })
+    moved.swapAt(0, different)
     for invalid in [moved, output, Array(input.dropFirst()), input + ["ZnLoopXE = 0"]] {
         #expect(throws: AlchemyLibrary.Failure.self) { try migrate(invalid, revision) }
     }
@@ -51,6 +57,7 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_163"] != nil))
 func legacy163RecallMatchesOnlySelectedRevision() throws {
     try checkLegacyCopies(version: 163, count: 31, fixtures: [
+        "Staccato Arps": "stacc131",
         "Secret Light": "uninterrupted129",
         "Thunder Line": "thunderraw",
         "Rain on Windscreen": "rain129",
@@ -119,7 +126,7 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
                 }
             }
             if let count = ["Arcadia": 26, "Knocking Percussion": 17,
-                            "Positronic Consciousness": 10][name] {
+                            "Positronic Consciousness": 10, "Staccato Arps": 120][name] {
                 // Mutate the actual stored rows. This also covers disabled
                 // sources without passing through the user edit gate.
                 let rows = patch.lines.indices.filter { patch.lines[$0].hasPrefix("ZnLoopXE = ") }
@@ -129,8 +136,11 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
                     let original = edited[row]
                     try #require(original == "ZnLoopXE = 0" || original == "ZnLoopXE = 1")
                     edited[row] = original == "ZnLoopXE = 0" ? "ZnLoopXE = 1" : "ZnLoopXE = 0"
-                    let wrong = try AlchemyPatch(data: Data(edited.joined(separator: patch.newline).utf8))
-                    #expect(!selected.matchesControls(in: wrong))
+                    #expect(!selected.matchesPlayback(in: edited))
+                    if name != "Staccato Arps" || row == rows.first || row == rows.last {
+                        let wrong = try AlchemyPatch(data: Data(edited.joined(separator: patch.newline).utf8))
+                        #expect(!selected.matchesControls(in: wrong))
+                    }
                 }
             }
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: file)
