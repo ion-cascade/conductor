@@ -27,7 +27,8 @@ def same_json(left, right):
 ARP_REVISION = '1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e'
 CHORD_REVISION = 'cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0'
 VILLAIN_REVISION = '94edc9b5825ea621f1b9268a0a2150df5da2f019e5c5f8ead0527ff5880f3015'
-CROSSFADE_ZONES = {ARP_REVISION: 17, CHORD_REVISION: 58, VILLAIN_REVISION: 19}
+NITROGEN_REVISION = '6ad46d2ba316e91fd9b53eba5dc115e5f9c5fc2da1310b720956276c89279b3d'
+CROSSFADE_ZONES = {ARP_REVISION: 17, CHORD_REVISION: 58, VILLAIN_REVISION: 19, NITROGEN_REVISION: 17}
 FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
 
 
@@ -494,6 +495,16 @@ def check_session_logs(logs, states, project):
             'Missing project change after open')
 
 
+def audio_failures(a, b, *, near_silent, blocked):
+    """Include the verified exporter refusal even when two quiet renders match."""
+    failures = differences(a, b)
+    if near_silent:
+        failures.append("near_silent_output")
+    if blocked:
+        require(failures, 'Blocked Controls revision requires a documented audio failure')
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for stage in ('first', 'reopened'):
@@ -549,11 +560,8 @@ def main():
     (a, first_power), (b, reopened_power) = [analyze_audio(wav) for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
-    failures = differences(a, b)
-    if args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']():
-        require(failures, 'Blocked Controls revision requires a documented audio failure')
-    if args.near_silent:
-        failures.append("near_silent_output")
+    blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
+    failures = audio_failures(a, b, near_silent=args.near_silent, blocked=blocked)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)

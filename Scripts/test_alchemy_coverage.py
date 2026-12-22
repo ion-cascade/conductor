@@ -42,6 +42,7 @@ class FactoryIndex(unittest.TestCase):
         for name, editor, reason, label in [
                 ('Arp Psychedelic Chord', 'not_rendered', 'peak', 'dominant frequency'),
                 ('Contemporary Villain', 'solo_passed', 'rms', 'level'),
+                ('Nitrogen Port', 'failed', 'near_silent_output', 'near silence'),
                 ('The Sad Choir', 'not_rendered', 'rms', 'level'),
                 ('Vocal Percussion', 'failed', 'peak', 'dominant frequency')]:
             rev = records[name]['revision']

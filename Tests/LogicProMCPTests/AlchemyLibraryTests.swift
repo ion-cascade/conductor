@@ -114,7 +114,11 @@ struct AlchemyLibraryTests {
                     #expect(reason == "factory_crossfade_not_preserved")
                     #expect(row["load_policy"] == "browse_only")
                     #expect(row["controls_audio_check"] == "failed")
-                    #expect(row["controls_audio_failures"] == (["The Sad Choir", "Contemporary Villain"].contains(name) ? "rms" : "peak"))
+                    let failures = [
+                        "The Sad Choir": "rms", "Contemporary Villain": "rms",
+                        "Nitrogen Port": "near_silent_output",
+                    ]
+                    #expect(row["controls_audio_failures"] == failures[name, default: "peak"])
                     #expect(row["editor_audio_failures"] == nil)
                     blocked.insert(try #require(row["name"]))
                 } else {
@@ -142,7 +146,7 @@ struct AlchemyLibraryTests {
             "Ta Ta Arps",
             "Those Insects"
         ])
-        #expect(blocked == ["Arp Psychedelic Chord", "Contemporary Villain", "The Sad Choir", "Vocal Percussion"])
+        #expect(blocked == ["Arp Psychedelic Chord", "Contemporary Villain", "Nitrogen Port", "The Sad Choir", "Vocal Percussion"])
     }
 
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {

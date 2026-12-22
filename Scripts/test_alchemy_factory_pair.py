@@ -153,6 +153,7 @@ class FactoryPair(unittest.TestCase):
             paths = [Path(directory) / name for name in ('before.acp', 'after.acp')]
             for revision, number, file in [(pair['CHORD_REVISION'], 58, 'tone.wav'),
                                            (pair['VILLAIN_REVISION'], 19, 'tone.wav'),
+                                           (pair['NITROGEN_REVISION'], 17, 'tone.wav'),
                                            (pair['ARP_REVISION'], 17, 'tone.wav'),
                                            (pair['FLUTE_REVISION'], 1, '')]:
                 prefix = header + '<zone>\nZnLoopXE = 0\n' * (number - 1)
@@ -376,6 +377,15 @@ class FactoryPair(unittest.TestCase):
         for low, high in [(-8388608, 10), (-10, 8388607), (-8388608, 8388607)]:
             with self.subTest(low=low, high=high), self.assertRaises(ValueError):
                 check(low, high)
+
+    def test_identical_near_silent_controls_renders_remain_a_failure(self):
+        metrics = dict(rms=-74, peak=1310, centroid=2800)
+        check = pair['audio_failures']
+        self.assertEqual(check(metrics, metrics, near_silent=True, blocked=True), ['near_silent_output'])
+        with self.assertRaisesRegex(ValueError, 'Blocked Controls'):
+            check(metrics, metrics, near_silent=False, blocked=True)
+        self.assertEqual(check(metrics, dict(metrics, rms=-72), near_silent=True, blocked=True),
+                         ['rms', 'near_silent_output'])
 
     def test_near_silent_is_a_separate_failure(self):
         check = pair['check_render_status']

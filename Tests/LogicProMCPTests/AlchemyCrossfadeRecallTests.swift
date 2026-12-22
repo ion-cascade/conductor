@@ -7,6 +7,7 @@ struct AlchemyCrossfadeRecallTests {
 
     @Test(.enabled(if: directory != nil), arguments: [
         ("Contemporary Villain", "m2x94edc9b5825e", "villainControls219", 19),
+        ("Nitrogen Port", "m2x6ad46d2ba316", "nitrogenControls229", 17),
         ("The Sad Choir", "s154ff33a07f2bc2", "choirPair162", 1),
         ("Arp Psychedelic Chord", "s154cc20863bfc0c", "chord157", 58),
         ("Endless Strummer", "f147f6ee91716cb6", "endless149", 1),
@@ -111,6 +112,7 @@ struct AlchemyCrossfadeRecallTests {
     @Test(.enabled(if: directory != nil), arguments: [
         ("Arp Psychedelic Chord", "s154cc20863bfc0c", 58),
         ("Contemporary Villain", "m2x94edc9b5825e", 19),
+        ("Nitrogen Port", "m2x6ad46d2ba316", 17),
         ("The Sad Choir", "s154ff33a07f2bc2", 1),
         ("Endless Strummer", "f147f6ee91716cb6", 1),
         ("Organic Android", "fade1211raw", 1),
