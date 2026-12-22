@@ -486,6 +486,16 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 
 **Update the index.** After recording the [native results](alchemy-reopened.md) and checking their fingerprints against independent exports, run `python3 Scripts/check-alchemy-coverage.py --installed --update` on the qualification Mac. This refreshes the index and the summaries here and in the compatibility guide. Omit `--update` to check for drift without writing.
 
+## Two native sources on Source A pan
+
+We set oscillator phase to zero on the initialized patch and played eight notes at pitch 48 and velocity 80. Each route used depth 1. After each change we saved, reopened, reconnected and checked a fresh native copy against the edit. All 938 parameter values and the other routes stayed fixed.
+
+**Hard right.** With `native.5.0` both bounces had identical PCM. The left channel was silent and the right gained 3 dB against the centered reference. The factory comparison rejects silent channels. The dedicated pan test requires silence on the left and checks the right waveform against the reference on every note.
+
+**Variable pan.** With `native.5.11` six notes went fully right before reopening and two afterward. The audio differed, with RMS levels of −26.769 and −26.778 dBFS and a 130 Hz dominant band in both. Both passed the stereo comparison. This test cannot establish why Vocal Percussion failed its factory comparison.
+
+Removing the last route restored the reference fingerprint and exact stereo PCM. Run `python3 Scripts/check-alchemy-native-pan.py DIRECTORY` with NumPy and the six private Echo sessions and bounces to check the sequence. Set `CONDUCTOR_ALCHEMY_NATIVE_PAN` to the independent Logic export directory for the Swift comparison.
+
 ## Master pan and modulation
 
 Across 458 installed revisions, 427 had a plain master pan value, 30 had one modulation route and one had two. The old comparison skipped all 31 modulated values. Conductor now compares the entire master pan row and its indented routes, including modulation applied to the depth of another route. The arpeggiator’s step values use the same name in a different section.

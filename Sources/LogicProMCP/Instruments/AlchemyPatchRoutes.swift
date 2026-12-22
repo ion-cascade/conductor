@@ -127,6 +127,12 @@ extension AlchemyPatch {
             let source = Modulator(type: 6, index: index)
             result[source.name] = source
         }
+        // Only expose exact native source IDs confirmed by route round trips.
+        // A raw route elsewhere in a patch is not permission to create it.
+        for index in [0, 11] {
+            let source = Modulator(type: 5, index: index)
+            result[source.rawName] = source
+        }
         // MIDI CC1 drove these native IDs in isolation. Preserve their raw
         // names until the corresponding panel controls are independently proved.
         if fields["performance.mod_wheel_target"] != nil {
