@@ -148,6 +148,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Woodblock Space** · Mallets, v166 — 1,114 parameters and 39 routes matched. Solos measured −40.894 and −40.851 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
+| **Water Drop Sticks** · Mallets, v166 — 1,089 parameters and 41 routes matched. Solos measured −30.820 and −30.818 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **Warm Bell Pad** · Mallets, v166 — 1,042 parameters and 28 routes matched. Solos measured −38.397 and −39.585 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Tuned Gongs** · Mallets, v166 — 1,667 parameters and 27 routes matched. Solos measured −33.289 and −33.010 dBFS RMS. Both peaked at 180 Hz. <!-- audio Solo passed --> |
 | **Trembles** · Mallets, v166 — 1,119 parameters and 24 routes matched. Solos measured −53.559 and −53.344 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
