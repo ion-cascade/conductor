@@ -80,6 +80,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Moon Water Keys** · Keyboard, v166 — 1,010 parameters and 24 routes matched. Solos measured −38.951 and −39.006 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Watery Electric Piano** · Keyboard, v166 — 1,190 parameters and 42 routes matched. Solos measured −33.737 and −33.785 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Water Keys** · Keyboard, v166 — 1,068 parameters and 29 routes matched. Solos measured −32.991 and −32.476 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 441.5 and 352.6 Hz. <!-- audio Failed --> |
 | **Water Jug Clockwork** · Keyboard, v166 — 1,086 parameters and 34 routes matched. Solos measured −34.617 and −34.617 dBFS RMS. Both peaked at 1,220 Hz. <!-- audio Solo passed --> |
