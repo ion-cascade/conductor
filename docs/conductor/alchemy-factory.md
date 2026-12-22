@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**199 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**204 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **188** passed both checks in Editor.
+- **193** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **25** kept the saved patch in Editor but failed the audio comparison.
+- **26** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **231** still need individual tests.
+- **225** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -214,16 +214,16 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | --- | --- |
 | `Balinese Dawn` · v166 · M2 | Match · Mix |
 | `Baroque` · v166 · M2 | Match · Solo |
-| `Bellophon` · v166 · M2 | Pending |
-| `Bendy Bowl` · v166 · M2 | Pending |
+| `Bellophon` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Bendy Bowl` · v166 · M2 | Match · Solo |
 | `Caught In A Deep Thought` · v166 · M2 | Match · Solo |
 | `Chiming Bells` · v166 · M2 | Match · Solo |
 | `Chrysalis` · v166 · M1 | Match · [Failed](alchemy-reopened.md#mallets) |
-| `Clockwork Piano` · v166 · M2 | Pending |
+| `Clockwork Piano` · v166 · M2 | Match · Solo |
 | `Dreamy Bells` · v166 · M2 | Match · Solo |
-| `Droplet Harp` · v166 · M2 | Pending |
-| `Dulcimer Wash` · v166 · M2 | Pending |
-| `Echo Chimes` · v166 · M2 | Pending |
+| `Droplet Harp` · v166 · M2 | Match · Solo |
+| `Dulcimer Wash` · v166 · M2 | Match · Solo |
+| `Echo Chimes` · v166 · M2 | Match · Solo |
 | `Filter Synth` · v166 · M2 | Pending |
 | `Gothic Bells` · v166 · M2 | Pending |
 | `Lonely Beacon` · v166 · M2 | Pending |

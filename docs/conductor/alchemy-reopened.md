@@ -148,6 +148,12 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Echo Chimes** · Mallets, v166 — 1,039 parameters and 25 routes matched. Solos measured −42.737 and −42.002 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Dulcimer Wash** · Mallets, v166 — 1,019 parameters and 32 routes matched. Solos measured −31.948 and −31.753 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Droplet Harp** · Mallets, v166 — 1,086 parameters and 32 routes matched. Both solos had identical PCM at −39.668 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Clockwork Piano** · Mallets, v166 — 1,264 parameters and 31 routes matched. Solos measured −40.362 and −40.379 dBFS RMS. Both peaked at 1,280 Hz. <!-- audio Solo passed --> |
+| **Bendy Bowl** · Mallets, v166 — 1,047 parameters and 27 routes matched. Solos measured −37.701 and −37.686 dBFS RMS. Both peaked at 90 Hz. <!-- audio Solo passed --> |
+| **Bellophon** · Mallets, v166 — 1,034 parameters and 25 routes matched. Solos measured −38.828 and −37.295 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. Four further exports with the same MIDI and unchanged native state ranged from −38.254 to −36.448 dBFS RMS. Two of six comparisons failed on level. Each export requested a project open. <!-- audio Failed --> |
 | **Watery Bells** · Mallets, v166 — 1,025 parameters and 28 routes matched. Solos measured −36.021 and −37.797 dBFS RMS. The dominant band moved from 260 to 270 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Dreamy Bells** · Mallets, v166 — 1,150 parameters and 46 routes matched. Solos measured −29.702 and −29.702 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
 | **Caught In A Deep Thought** · Mallets, v166 — 1,150 parameters and 43 routes matched. Solos measured −27.132 and −27.129 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |

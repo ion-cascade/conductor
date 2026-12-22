@@ -136,13 +136,13 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 268,Filter 2 Drive,filter.2.drive,Edited,morph-filter,690
 269,Filter 2 FX-Mix,filter.2.mix,Edited,morph-filter,8760
 270,Filter Ser/Par Mix,filter.series_mix,Edited,morph-filter,3530
-271,Master Vol,master.amplitude,Value only,automation,10000
-272,Master Pan,master.pan,Value only,automation,5000
-273,Master Tune Coarse,master.tune_coarse,Value only,automation,5000
-274,Master Tune Fine,master.tune_fine,Value only,automation,5000
-275,Master Glide,master.portamento,Value only,automation,0
-276,Output Vol,master.volume,Value only,automation,6300
-417,LFO 1 Rate,lfo.1.rate,Value only,automation,5000
+271,Master Vol,master.amplitude,Edited,master-modulation,8240
+272,Master Pan,master.pan,Edited,master-modulation,3920
+273,Master Tune Coarse,master.tune_coarse,Edited,master-modulation,5625
+274,Master Tune Fine,master.tune_fine,Edited,master-modulation,6250
+275,Master Glide,master.portamento,Edited,master-modulation,1310
+276,Output Vol,master.volume,Edited,master-modulation,5710
+417,LFO 1 Rate,lfo.1.rate,Edited,master-modulation,4170
 418,LFO 2 Rate,lfo.2.rate,Edited,automation,1812
 419,LFO 3 Rate,lfo.3.rate,Edited,automation,1920
 420,LFO 4 Rate,lfo.4.rate,Edited,automation,2028
@@ -158,7 +158,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 430,LFO 14 Rate,lfo.14.rate,Edited,automation,3108
 431,LFO 15 Rate,lfo.15.rate,Edited,automation,3216
 432,LFO 16 Rate,lfo.16.rate,Edited,automation,3324
-433,LFO 1 Delay,lfo.1.delay,Value only,automation,0
+433,LFO 1 Delay,lfo.1.delay,Edited,master-modulation,1030
 434,LFO 2 Delay,lfo.2.delay,Edited,automation,1731
 435,LFO 3 Delay,lfo.3.delay,Edited,automation,1839
 436,LFO 4 Delay,lfo.4.delay,Edited,automation,1947
@@ -174,7 +174,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 446,LFO 14 Delay,lfo.14.delay,Edited,automation,3027
 447,LFO 15 Delay,lfo.15.delay,Edited,automation,3135
 448,LFO 16 Delay,lfo.16.delay,Edited,automation,3243
-449,LFO 1 Attack,lfo.1.attack,Value only,automation,0
+449,LFO 1 Attack,lfo.1.attack,Edited,master-modulation,760
 450,LFO 2 Attack,lfo.2.attack,Edited,automation,1758
 451,LFO 3 Attack,lfo.3.attack,Edited,automation,1866
 452,LFO 4 Attack,lfo.4.attack,Edited,automation,1974
@@ -190,7 +190,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 462,LFO 14 Attack,lfo.14.attack,Edited,automation,3054
 463,LFO 15 Attack,lfo.15.attack,Edited,automation,3162
 464,LFO 16 Attack,lfo.16.attack,Edited,automation,3270
-465,LFO 1 Phase,lfo.1.phase,Value only,automation,0
+465,LFO 1 Phase,lfo.1.phase,Edited,master-modulation,2750
 466,LFO 2 Phase,lfo.2.phase,Edited,automation,1785
 467,LFO 3 Phase,lfo.3.phase,Edited,automation,1893
 468,LFO 4 Phase,lfo.4.phase,Edited,automation,2001
@@ -206,7 +206,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 478,LFO 14 Phase,lfo.14.phase,Edited,automation,3081
 479,LFO 15 Phase,lfo.15.phase,Edited,automation,3189
 480,LFO 16 Phase,lfo.16.phase,Edited,automation,3297
-481,AHDSR 1 Attack,envelope.1.attack,Value only,automation,80
+481,AHDSR 1 Attack,envelope.1.attack,Edited,master-modulation,250
 482,AHDSR 2 Attack,envelope.2.attack,Edited,automation,3351
 483,AHDSR 3 Attack,envelope.3.attack,Edited,automation,3486
 484,AHDSR 4 Attack,envelope.4.attack,Edited,automation,3621
@@ -222,7 +222,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 494,AHDSR 14 Attack,envelope.14.attack,Edited,automation,4971
 495,AHDSR 15 Attack,envelope.15.attack,Edited,automation,5106
 496,AHDSR 16 Attack,envelope.16.attack,Edited,automation,5241
-497,AHDSR 1 Hold,envelope.1.hold,Value only,automation,0
+497,AHDSR 1 Hold,envelope.1.hold,Edited,master-modulation,180
 498,AHDSR 2 Hold,envelope.2.hold,Edited,automation,3378
 499,AHDSR 3 Hold,envelope.3.hold,Edited,automation,3513
 500,AHDSR 4 Hold,envelope.4.hold,Edited,automation,3648
@@ -238,7 +238,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 510,AHDSR 14 Hold,envelope.14.hold,Edited,automation,4998
 511,AHDSR 15 Hold,envelope.15.hold,Edited,automation,5133
 512,AHDSR 16 Hold,envelope.16.hold,Edited,automation,5268
-513,AHDSR 1 Decay,envelope.1.decay,Value only,automation,5000
+513,AHDSR 1 Decay,envelope.1.decay,Edited,master-modulation,3140
 514,AHDSR 2 Decay,envelope.2.decay,Edited,automation,3405
 515,AHDSR 3 Decay,envelope.3.decay,Edited,automation,3540
 516,AHDSR 4 Decay,envelope.4.decay,Edited,automation,3675
@@ -254,7 +254,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 526,AHDSR 14 Decay,envelope.14.decay,Edited,automation,5025
 527,AHDSR 15 Decay,envelope.15.decay,Edited,automation,5160
 528,AHDSR 16 Decay,envelope.16.decay,Edited,automation,5295
-529,AHDSR 1 Sustain,envelope.1.sustain,Value only,automation,10000
+529,AHDSR 1 Sustain,envelope.1.sustain,Edited,master-modulation,7830
 530,AHDSR 2 Sustain,envelope.2.sustain,Edited,automation,3432
 531,AHDSR 3 Sustain,envelope.3.sustain,Edited,automation,3567
 532,AHDSR 4 Sustain,envelope.4.sustain,Edited,automation,3702
@@ -270,7 +270,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 542,AHDSR 14 Sustain,envelope.14.sustain,Edited,automation,5052
 543,AHDSR 15 Sustain,envelope.15.sustain,Edited,automation,5187
 544,AHDSR 16 Sustain,envelope.16.sustain,Edited,automation,5322
-545,AHDSR 1 Release,envelope.1.release,Value only,automation,5000
+545,AHDSR 1 Release,envelope.1.release,Edited,master-modulation,2060
 546,AHDSR 2 Release,envelope.2.release,Edited,automation,3459
 547,AHDSR 3 Release,envelope.3.release,Edited,automation,3594
 548,AHDSR 4 Release,envelope.4.release,Edited,automation,3729
@@ -286,7 +286,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 558,AHDSR 14 Release,envelope.14.release,Edited,automation,5079
 559,AHDSR 15 Release,envelope.15.release,Edited,automation,5214
 560,AHDSR 16 Release,envelope.16.release,Edited,automation,5349
-561,Sequencer 1 Swing,sequencer.1.shuffle,Value only,automation,0
+561,Sequencer 1 Swing,sequencer.1.shuffle,Edited,master-modulation,1480
 562,Sequencer 2 Swing,sequencer.2.shuffle,Edited,automation,5376
 563,Sequencer 3 Swing,sequencer.3.shuffle,Edited,automation,5484
 564,Sequencer 4 Swing,sequencer.4.shuffle,Edited,automation,5592
@@ -302,7 +302,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 574,Sequencer 14 Swing,sequencer.14.shuffle,Edited,automation,6672
 575,Sequencer 15 Swing,sequencer.15.shuffle,Edited,automation,6780
 576,Sequencer 16 Swing,sequencer.16.shuffle,Edited,automation,6888
-577,Sequencer 1 Attack,sequencer.1.attack,Value only,automation,0
+577,Sequencer 1 Attack,sequencer.1.attack,Edited,master-modulation,950
 578,Sequencer 2 Attack,sequencer.2.attack,Edited,automation,5403
 579,Sequencer 3 Attack,sequencer.3.attack,Edited,automation,5511
 580,Sequencer 4 Attack,sequencer.4.attack,Edited,automation,5619
@@ -318,7 +318,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 590,Sequencer 14 Attack,sequencer.14.attack,Edited,automation,6699
 591,Sequencer 15 Attack,sequencer.15.attack,Edited,automation,6807
 592,Sequencer 16 Attack,sequencer.16.attack,Edited,"automation, source",4271
-593,Sequencer 1 Hold,sequencer.1.sustain,Value only,automation,5000
+593,Sequencer 1 Hold,sequencer.1.sustain,Edited,master-modulation,4720
 594,Sequencer 2 Hold,sequencer.2.sustain,Edited,automation,5430
 595,Sequencer 3 Hold,sequencer.3.sustain,Edited,automation,5538
 596,Sequencer 4 Hold,sequencer.4.sustain,Edited,automation,5646
@@ -334,7 +334,7 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 606,Sequencer 14 Hold,sequencer.14.sustain,Edited,automation,6726
 607,Sequencer 15 Hold,sequencer.15.sustain,Edited,automation,6834
 608,Sequencer 16 Hold,sequencer.16.sustain,Edited,"automation, source",6219
-609,Sequencer 1 Release,sequencer.1.release,Value only,automation,0
+609,Sequencer 1 Release,sequencer.1.release,Edited,master-modulation,1540
 610,Sequencer 2 Release,sequencer.2.release,Edited,automation,5457
 611,Sequencer 3 Release,sequencer.3.release,Edited,automation,5565
 612,Sequencer 4 Release,sequencer.4.release,Edited,automation,5673
@@ -513,53 +513,53 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 3469,Noise Tune B,source.b.noise.tune,Value only,automation,5000
 3470,Noise Tune C,source.c.noise.tune,Value only,automation,5000
 3471,Noise Tune D,source.d.noise.tune,Value only,automation,5000
-3472,EnvFollow 1 Gain,envelope_follower.1.gain,Value only,automation,2230
-3473,EnvFollow 2 Gain,envelope_follower.2.gain,Value only,automation,2360
-3474,EnvFollow 3 Gain,envelope_follower.3.gain,Value only,automation,2490
-3475,EnvFollow 4 Gain,envelope_follower.4.gain,Value only,automation,2620
-3476,EnvFollow 5 Gain,envelope_follower.5.gain,Value only,automation,2750
-3477,EnvFollow 6 Gain,envelope_follower.6.gain,Value only,automation,2880
-3478,EnvFollow 7 Gain,envelope_follower.7.gain,Value only,automation,3010
-3479,EnvFollow 8 Gain,envelope_follower.8.gain,Value only,automation,3140
-3480,EnvFollow 9 Gain,envelope_follower.9.gain,Value only,automation,3270
-3481,EnvFollow 10 Gain,envelope_follower.10.gain,Value only,automation,3400
-3482,EnvFollow 11 Gain,envelope_follower.11.gain,Value only,automation,3530
-3483,EnvFollow 12 Gain,envelope_follower.12.gain,Value only,automation,3660
-3484,EnvFollow 13 Gain,envelope_follower.13.gain,Value only,automation,3790
-3485,EnvFollow 14 Gain,envelope_follower.14.gain,Value only,automation,3920
-3486,EnvFollow 15 Gain,envelope_follower.15.gain,Value only,automation,4050
-3487,EnvFollow 16 Gain,envelope_follower.16.gain,Value only,automation,4180
-3488,EnvFollow 1 Attack,envelope_follower.1.attack,Value only,automation,3110
-3489,EnvFollow 2 Attack,envelope_follower.2.attack,Value only,automation,3220
-3490,EnvFollow 3 Attack,envelope_follower.3.attack,Value only,automation,3330
-3491,EnvFollow 4 Attack,envelope_follower.4.attack,Value only,automation,3440
-3492,EnvFollow 5 Attack,envelope_follower.5.attack,Value only,automation,3550
-3493,EnvFollow 6 Attack,envelope_follower.6.attack,Value only,automation,3660
-3494,EnvFollow 7 Attack,envelope_follower.7.attack,Value only,automation,3770
-3495,EnvFollow 8 Attack,envelope_follower.8.attack,Value only,automation,3880
-3496,EnvFollow 9 Attack,envelope_follower.9.attack,Value only,automation,3990
-3497,EnvFollow 10 Attack,envelope_follower.10.attack,Value only,automation,4100
-3498,EnvFollow 11 Attack,envelope_follower.11.attack,Value only,automation,4210
-3499,EnvFollow 12 Attack,envelope_follower.12.attack,Value only,automation,4320
-3500,EnvFollow 13 Attack,envelope_follower.13.attack,Value only,automation,4430
-3501,EnvFollow 14 Attack,envelope_follower.14.attack,Value only,automation,4540
-3502,EnvFollow 15 Attack,envelope_follower.15.attack,Value only,automation,4650
-3503,EnvFollow 16 Attack,envelope_follower.16.attack,Value only,automation,4760
-3504,EnvFollow 1 Release,envelope_follower.1.release,Value only,automation,4490
-3505,EnvFollow 2 Release,envelope_follower.2.release,Value only,automation,4580
-3506,EnvFollow 3 Release,envelope_follower.3.release,Value only,automation,4670
-3507,EnvFollow 4 Release,envelope_follower.4.release,Value only,automation,4760
-3508,EnvFollow 5 Release,envelope_follower.5.release,Value only,automation,4850
-3509,EnvFollow 6 Release,envelope_follower.6.release,Value only,automation,4940
-3510,EnvFollow 7 Release,envelope_follower.7.release,Value only,automation,5030
-3511,EnvFollow 8 Release,envelope_follower.8.release,Value only,automation,5120
-3512,EnvFollow 9 Release,envelope_follower.9.release,Value only,automation,5210
-3513,EnvFollow 10 Release,envelope_follower.10.release,Value only,automation,5300
-3514,EnvFollow 11 Release,envelope_follower.11.release,Value only,automation,5390
-3515,EnvFollow 12 Release,envelope_follower.12.release,Value only,automation,5480
-3516,EnvFollow 13 Release,envelope_follower.13.release,Value only,automation,5570
-3517,EnvFollow 14 Release,envelope_follower.14.release,Value only,automation,5660
-3518,EnvFollow 15 Release,envelope_follower.15.release,Value only,automation,5750
-3519,EnvFollow 16 Release,envelope_follower.16.release,Value only,automation,5840
+3472,EnvFollow 1 Gain,envelope_follower.1.gain,Edited,follower,2230
+3473,EnvFollow 2 Gain,envelope_follower.2.gain,Edited,follower,2360
+3474,EnvFollow 3 Gain,envelope_follower.3.gain,Edited,follower,2490
+3475,EnvFollow 4 Gain,envelope_follower.4.gain,Edited,follower,2620
+3476,EnvFollow 5 Gain,envelope_follower.5.gain,Edited,follower,2750
+3477,EnvFollow 6 Gain,envelope_follower.6.gain,Edited,follower,2880
+3478,EnvFollow 7 Gain,envelope_follower.7.gain,Edited,follower,3010
+3479,EnvFollow 8 Gain,envelope_follower.8.gain,Edited,follower,3140
+3480,EnvFollow 9 Gain,envelope_follower.9.gain,Edited,follower,3270
+3481,EnvFollow 10 Gain,envelope_follower.10.gain,Edited,follower,3400
+3482,EnvFollow 11 Gain,envelope_follower.11.gain,Edited,follower,3530
+3483,EnvFollow 12 Gain,envelope_follower.12.gain,Edited,follower,3660
+3484,EnvFollow 13 Gain,envelope_follower.13.gain,Edited,follower,3790
+3485,EnvFollow 14 Gain,envelope_follower.14.gain,Edited,follower,3920
+3486,EnvFollow 15 Gain,envelope_follower.15.gain,Edited,follower,4050
+3487,EnvFollow 16 Gain,envelope_follower.16.gain,Edited,follower,4180
+3488,EnvFollow 1 Attack,envelope_follower.1.attack,Edited,follower,3110
+3489,EnvFollow 2 Attack,envelope_follower.2.attack,Edited,follower,3220
+3490,EnvFollow 3 Attack,envelope_follower.3.attack,Edited,follower,3330
+3491,EnvFollow 4 Attack,envelope_follower.4.attack,Edited,follower,3440
+3492,EnvFollow 5 Attack,envelope_follower.5.attack,Edited,follower,3550
+3493,EnvFollow 6 Attack,envelope_follower.6.attack,Edited,follower,3660
+3494,EnvFollow 7 Attack,envelope_follower.7.attack,Edited,follower,3770
+3495,EnvFollow 8 Attack,envelope_follower.8.attack,Edited,follower,3880
+3496,EnvFollow 9 Attack,envelope_follower.9.attack,Edited,follower,3990
+3497,EnvFollow 10 Attack,envelope_follower.10.attack,Edited,follower,4100
+3498,EnvFollow 11 Attack,envelope_follower.11.attack,Edited,follower,4210
+3499,EnvFollow 12 Attack,envelope_follower.12.attack,Edited,follower,4320
+3500,EnvFollow 13 Attack,envelope_follower.13.attack,Edited,follower,4430
+3501,EnvFollow 14 Attack,envelope_follower.14.attack,Edited,follower,4540
+3502,EnvFollow 15 Attack,envelope_follower.15.attack,Edited,follower,4650
+3503,EnvFollow 16 Attack,envelope_follower.16.attack,Edited,follower,4760
+3504,EnvFollow 1 Release,envelope_follower.1.release,Edited,follower,4490
+3505,EnvFollow 2 Release,envelope_follower.2.release,Edited,follower,4580
+3506,EnvFollow 3 Release,envelope_follower.3.release,Edited,follower,4670
+3507,EnvFollow 4 Release,envelope_follower.4.release,Edited,follower,4760
+3508,EnvFollow 5 Release,envelope_follower.5.release,Edited,follower,4850
+3509,EnvFollow 6 Release,envelope_follower.6.release,Edited,follower,4940
+3510,EnvFollow 7 Release,envelope_follower.7.release,Edited,follower,5030
+3511,EnvFollow 8 Release,envelope_follower.8.release,Edited,follower,5120
+3512,EnvFollow 9 Release,envelope_follower.9.release,Edited,follower,5210
+3513,EnvFollow 10 Release,envelope_follower.10.release,Edited,follower,5300
+3514,EnvFollow 11 Release,envelope_follower.11.release,Edited,follower,5390
+3515,EnvFollow 12 Release,envelope_follower.12.release,Edited,follower,5480
+3516,EnvFollow 13 Release,envelope_follower.13.release,Edited,follower,5570
+3517,EnvFollow 14 Release,envelope_follower.14.release,Edited,follower,5660
+3518,EnvFollow 15 Release,envelope_follower.15.release,Edited,follower,5750
+3519,EnvFollow 16 Release,envelope_follower.16.release,Edited,follower,5840
 9579,PerVol,performance.volume,Value only,automation,7940
 12223,Remix Rate,performance.remix_rate,Value only,automation,10000

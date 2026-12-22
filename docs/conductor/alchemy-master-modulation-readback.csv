@@ -1,0 +1,20 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+271,Master Vol,master.amplitude,Master Vol,0.824,8240
+272,Master Pan,master.pan,Master Pan,0.392,3920
+273,Master Tune Coarse,master.tune_coarse,Master Tune Coarse,0.5625,5625
+274,Master Tune Fine,master.tune_fine,Master Tune Fine,0.625,6250
+275,Master Glide,master.portamento,Master Glide,0.131,1310
+276,Output Vol,master.volume,Output Vol,0.571,5710
+417,LFO 1 Rate,lfo.1.rate,LFO 1 Rate,0.417,4170
+433,LFO 1 Delay,lfo.1.delay,LFO 1 Delay,0.103,1030
+449,LFO 1 Attack,lfo.1.attack,LFO 1 Attack,0.076,760
+465,LFO 1 Phase,lfo.1.phase,LFO 1 Phase,0.275,2750
+481,AHDSR 1 Attack,envelope.1.attack,AHDSR 1 Attack,0.025,250
+497,AHDSR 1 Hold,envelope.1.hold,AHDSR 1 Hold,0.018,180
+513,AHDSR 1 Decay,envelope.1.decay,AHDSR 1 Decay,0.314,3140
+529,AHDSR 1 Sustain,envelope.1.sustain,AHDSR 1 Sustain,0.783,7830
+545,AHDSR 1 Release,envelope.1.release,AHDSR 1 Release,0.206,2060
+561,Sequencer 1 Swing,sequencer.1.shuffle,Sequencer 1 Swing,0.148,1480
+577,Sequencer 1 Attack,sequencer.1.attack,Sequencer 1 Attack,0.095,950
+593,Sequencer 1 Hold,sequencer.1.sustain,Sequencer 1 Hold,0.472,4720
+609,Sequencer 1 Release,sequencer.1.release,Sequencer 1 Release,0.154,1540

@@ -13,7 +13,7 @@ class SliderEvidence(unittest.TestCase):
         self.assertEqual(data, sliders['OUTPUT'].read_text(encoding='utf-8'))
         rows = list(csv.DictReader(data.splitlines()))
         self.assertEqual(len({r['Logic ID'] for r in rows}), 564)
-        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 444, 'Value only': 120})
+        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 511, 'Value only': 53})
         performance = [r for r in rows if r['Source tables'] == 'performance']
         self.assertEqual([int(r['Logic ID']) for r in performance], list(range(18)))
         self.assertEqual([r['Last listed slider'] for r in performance],
@@ -41,6 +41,17 @@ class SliderEvidence(unittest.TestCase):
         self.assertEqual([int(r['Logic ID']) for r in morph_filter], [*range(250, 258), *range(260, 271)])
         self.assertEqual([r['Patch parameter'] for r in morph_filter[8:10]], ['morph.filter.x', 'morph.filter.y'])
         self.assertEqual(len({r['Last listed slider'] for r in morph_filter}), 19)
+        master = [r for r in rows if r['Source tables'] == 'master-modulation']
+        self.assertEqual([int(r['Logic ID']) for r in master], [*range(271, 277), *range(417, 610, 16)])
+        self.assertEqual(len({r['Last listed slider'] for r in master}), 19)
+        followers = [r for r in rows if r['Source tables'] == 'follower']
+        self.assertEqual([int(r['Logic ID']) for r in followers], list(range(3472, 3520)))
+        for offset, (field, start, step) in enumerate([('gain', 2100, 130), ('attack', 3000, 110),
+                                                      ('release', 4400, 90)]):
+            for slot in range(1, 17):
+                row = followers[offset * 16 + slot - 1]
+                self.assertEqual(row['Patch parameter'], f'envelope_follower.{slot}.{field}')
+                self.assertEqual(row['Last listed slider'], str(start + step * slot))
         repeated = {r['Patch parameter'] for r in rows if ',' in r['Source tables']}
         self.assertEqual(repeated, {'sequencer.16.attack', 'sequencer.16.sustain'})
         self.assertEqual(sum('automation' in r['Source tables'] and r['Slider evidence'] == 'Edited'
