@@ -299,6 +299,9 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Dissonant Voices** · Soundscapes, v166 — 1,108 parameters and 51 routes matched. Solos measured −48.752 and −48.484 dBFS RMS. The dominant band moved from 140 to 410 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Demon Flange** · Soundscapes, v166 — 1,118 parameters and 39 routes matched. Solos measured −55.623 and −55.900 dBFS RMS. The dominant band moved from 50 to 60 Hz. <!-- audio Solo passed --> |
+| **Crystal Shards** · Soundscapes, v166 — 1,101 parameters and 33 routes matched. Solos measured −34.940 and −35.851 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Cold Sweat** · Soundscapes, v166 — 1,199 parameters and 43 routes matched. Solos measured −42.527 and −41.341 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Chantress** · Soundscapes, v166 — 2,061 parameters and 38 routes matched. Both solos had identical PCM at −32.798 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Blow Hole** · Soundscapes, v166 — 1,065 parameters and 29 routes matched. Solos measured −54.273 and −54.561 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
@@ -314,6 +317,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **[Waves of Enlightenment](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. <!-- audio Solo passed --> |
 | **[Weather Pipes](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,076 parameters and 38 routes matched. Solo passed at −47.337 and −47.346 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **[Dust of Yesteryear](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,145 parameters and 54 routes matched. Solo passed at −51.755 and −52.262 dBFS RMS. The peak moved from 470 to 480 Hz. <!-- audio Solo passed --> |
+
+**Dissonant Voices repeatability.** The 140 Hz and 410 Hz bands were 0.19 dB apart in the first solo and 0.52 dB apart after reopening. In a separate [diagnostic run](../../Scripts/check-alchemy-render-series.py) after [host recovery](alchemy-qualification.md#detecting-a-host-exit), five bounces of the same eight notes peaked at 410, 410, 140, 140 and 410 Hz. We kept the document open. Project and track references stayed fixed and the native patch matched before and after. Six of ten comparisons failed the dominant band check. Reopening was unnecessary to reproduce the variation. The original pair remains a failure.
 
 ## Synth
 
