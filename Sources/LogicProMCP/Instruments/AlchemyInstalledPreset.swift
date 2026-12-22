@@ -47,6 +47,7 @@ struct AlchemyInstalledPreset {
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
+    private static let happySplashes = "f3fdfd971c147ace761094711b5a3bd8773bacf629ed8ee10c19399ee23ec0f3"
     private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
     private static let dreamyBells = "d01db5e4e66eb8fb4212294a3c08fe3a600f224d5746bb3c5e444470d975c9a7"
     private static let iceWaterKeys = "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58"
@@ -641,6 +642,9 @@ struct AlchemyInstalledPreset {
         "ea0f2f4a234bf168de741ec71b9b42c88a96111b4b16741d6c985a2ba1cd320d": "f4ca9b84f06e20764e581a9fb40e3bcf72119aa5ef551bc9839508d0af6ce322",
         "fca31ff64ea04e8bd06a4775530e7e7b88d70a1eee85da3a4629caa15bae4667": "61d8193ba1c501871e4b9014868046415cad5ff96d4357c0123a4f8b4b329c9f",
         "046d7a7613faf799bed889c096b99eda3df7c36ce5e6b3d165fc99baaf56ae5b": "398e53de09fda05484d5ef4fe6e94198276a3f407af1dd87529341beb9c813f5",
+        "c48ab4ca9a920ab59700eae387213cb39ebd122b010adbff2d58cb9fa1b6a6d6": "592e7930717ee87709dfcab28a47d767d9c13da29128fd122dd3e9eb5138e14f",
+        "5ac06e929f52c42aaabe746510f64b9500b32aad8915a4e81c891c259c41a71b": "b535074e1305f306de820424c0766e4184c5ed4d2d49796d64c10435c2e5aaee",
+        "f3fdfd971c147ace761094711b5a3bd8773bacf629ed8ee10c19399ee23ec0f3": "aa9887f025373006af54c9f8aa84f0dddc863dc674a9ed8893d7f35ec2dbd34e",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -807,16 +811,18 @@ struct AlchemyInstalledPreset {
             count = 2
             originalShape = midpoint
             savedAxis = "0.01552683\t0.98447317\t"
-        case glidingSynthLead:
+        case glidingSynthLead, happySplashes:
             appendCopy = true
             count = 1
             originalShape = midpoint
-            savedAxis = "0.01625782\t0.98374218\t"
+            savedAxis = revision == happySplashes ? "0.02473634\t0.97526366\t" : "0.01625782\t0.98374218\t"
         default: return rows
         }
         let axis = "0.00000000\t1.00000000\t"
         let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
-        let original = header + [axis, originalShape]
+        let original = revision == happySplashes
+            ? Array(header.dropLast()) + ["0.03144654\t1.00000000\t", "1.00000000\t1.00000000\t", midpoint]
+            : header + [axis, originalShape]
         let saved = header + [savedAxis, midpoint]
         let starts = rows.indices.filter { rows[$0] == "<modmap>" }
         guard measuredSounds[revision] != nil, starts.count == count, let first = starts.first else {

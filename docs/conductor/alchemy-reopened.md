@@ -10,6 +10,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Happy Splashes** · Arpeggiated, v166 — 1,084 parameters and 31 routes matched. Solos measured −29.066 and −29.108 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Ha-Ha Vocals** · Arpeggiated, v166 — 1,522 parameters and 29 routes matched. Both solos had identical PCM at −46.891 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Gamelan Jam** · Arpeggiated, v166 — 1,362 parameters and 25 routes matched. Solos measured −32.528 and −31.900 dBFS RMS. Both peaked at 120 Hz. <!-- audio Solo passed --> |
 | **Fractal Chimes** · Arpeggiated, v166 — 1,133 parameters and 30 routes matched. Solos measured −34.300 and −34.002 dBFS RMS. Both peaked at 220 Hz. <!-- audio Solo passed --> |
 | **Fast Bass Patterns** · Arpeggiated, v166 — 2,241 parameters and 52 routes matched. Solos measured −31.346 and −31.732 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Ehh Ihh Ahh Ohh** · Arpeggiated, v166 — 1,786 parameters and 33 routes matched. Solos measured −45.196 and −45.803 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

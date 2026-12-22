@@ -220,6 +220,31 @@ struct AlchemyFilterMigrationTests {
         }
     }
 
+    @Test func happySplashesReplacesBothAxesBeforeDuplicatingTheMap() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Arpeggiated", name: "Happy Splashes"))
+        let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2"]
+        let axis = "0.00000000\t1.00000000\t"
+        let midpoint = "0.50000000\t0.50000000\t"
+        let initial = header + ["0.03144654\t1.00000000\t", "1.00000000\t1.00000000\t", midpoint]
+        let saved = header + [axis, "0.02473634\t0.97526366\t", midpoint]
+        let prefix = ["<mseg>", "MsgTrig = 2"]
+        let converted = try AlchemyInstalledPreset.installedCurves(prefix + initial, revision: revision)
+        #expect(converted == prefix + saved + saved)
+        for index in [5, 6] {
+            var altered = initial
+            altered[index] = axis
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                _ = try AlchemyInstalledPreset.installedCurves(altered, revision: revision)
+            }
+        }
+        for altered in [saved, initial + initial, initial + ["extra"]] {
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                _ = try AlchemyInstalledPreset.installedCurves(altered, revision: revision)
+            }
+        }
+    }
+
     @Test func glidingLeadRequiresOneExactMapAndPreservesTheEnvelope() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Synth", name: "Gliding Synth Lead"))

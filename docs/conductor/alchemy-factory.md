@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**230 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**233 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **219** passed both checks in Editor.
+- **222** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **30** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **195** still need individual tests.
+- **192** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -41,9 +41,9 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Ehh Ihh Ahh Ohh` · v166 · M2 | Match · Solo |
 | `Fast Bass Patterns` · v166 · M2 | Match · Solo |
 | `Fractal Chimes` · v166 · M2 | Match · Solo |
-| `Gamelan Jam` · v166 · M2 | Pending |
-| `Ha-Ha Vocals` · v166 · M2 | Pending |
-| `Happy Splashes` · v166 · M2 | Pending |
+| `Gamelan Jam` · v166 · M2 | Match · Solo |
+| `Ha-Ha Vocals` · v166 · M2 | Match · Solo |
+| `Happy Splashes` · v166 · M2 | Match · Solo |
 | `Having A Splashing Time` · v166 · M2 | Pending |
 | `Ice Arps` · v166 · M2 | Pending |
 | `Light Glider` · v162 · M2 | Match · Retest |
