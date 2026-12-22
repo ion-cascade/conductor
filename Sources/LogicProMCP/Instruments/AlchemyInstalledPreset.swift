@@ -49,6 +49,7 @@ struct AlchemyInstalledPreset {
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
+    private static let flyingThroughClouds = "a3419255b74d63a2d0adafc160fa0a566ab6c24229a5d6828d8d232e8c49557b"
     private static let europaX12 = "a37bad9a1c01ac75cc46db58e13e55a3de0e91619342cebd8dc6ffba03a59f4b"
     private static let rockPercussion = "3b97ab532bd4363b54dfd7725b1b67ee2709492728af2cfd64d7050a27f183ce"
     private static let iceFracturesKit = "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3"
@@ -695,6 +696,7 @@ struct AlchemyInstalledPreset {
         "14b764ef8e5da2d95c391e6880d2f2c39bf5b820dc0a2296f855b343e1a53ef0": "49e337cbadd0f81723017115eff86a75097311f268f91bf041151659639054dc",
         "b3b08f8847351082039c9fdf946d23e04bd3cbd9e5bf1760b654ce373a8f632a": "5c3f7f8db04ba80d3de6e4e0f1c94b32ce1de7b4b68b9a8aff6fed90ebf7f3e3",
         "a37bad9a1c01ac75cc46db58e13e55a3de0e91619342cebd8dc6ffba03a59f4b": "4bbedb8813a253d89087921244bb7ddccbd611ee695b97465af411f4e40a32f0",
+        "a3419255b74d63a2d0adafc160fa0a566ab6c24229a5d6828d8d232e8c49557b": "acd1a9736df8d3670e187c5963d441492995571581bfbf4572b013cb432967f9",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -846,6 +848,22 @@ struct AlchemyInstalledPreset {
         let savedAxis: String
         let midpoint = "0.50000000\t0.50000000\t"
         switch revision {
+        case flyingThroughClouds:
+            // Logic retains the eleven installed maps. The final three
+            // additions have the same shape but distinct routing indices.
+            guard measuredSounds[revision] != nil, let first = rows.firstIndex(of: "<modmap>"),
+                  rows[first...].count == 88,
+                  AlchemyLibrary.digest(Data(rows[first...].joined(separator: "\n").utf8))
+                    == "54210e5c5d2990af8c8de0b4b4a7b58289f31eb080c8ea9791ef2e1319111cb3"
+            else { throw Failure.invalidPreset }
+            let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0",
+                          "MmpMap = 2 2", "0.00000000\t1.00000000\t"]
+            var result = rows
+            result.append(contentsOf: header + ["0.01552683\t0.98447317\t", midpoint])
+            for _ in 0..<3 {
+                result.append(contentsOf: header + ["0.02473634\t0.97526366\t", midpoint])
+            }
+            return result
         case europaX12:
             // Logic replaces map one, repeats that replacement as map
             // seven and appends a different eighth map. Keep maps 2–6.

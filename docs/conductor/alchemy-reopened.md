@@ -299,6 +299,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Flying Through Clouds** · Soundscapes, v166 — 1,462 parameters and 89 routes matched. Solos measured −66.868 and −68.288 dBFS RMS. The dominant band moved from 150 to 270 Hz. The audio comparison failed on level, dominant frequency. <!-- audio Failed --> |
 | **Europa X-12** · Soundscapes, v166 — 2,052 parameters and 95 routes matched. Solos measured −52.074 and −52.033 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Endless Optimism** · Soundscapes, v166 — 1,199 parameters and 45 routes matched. Solos measured −40.839 and −41.668 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Drifting Embers** · Soundscapes, v166 — 1,092 parameters and 34 routes matched. Solos measured −35.997 and −34.885 dBFS RMS. Both peaked at 30 Hz. The audio comparison failed on level. <!-- audio Failed --> |
@@ -320,6 +321,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **[Waves of Enlightenment](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. <!-- audio Solo passed --> |
 | **[Weather Pipes](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,076 parameters and 38 routes matched. Solo passed at −47.337 and −47.346 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **[Dust of Yesteryear](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,145 parameters and 54 routes matched. Solo passed at −51.755 and −52.262 dBFS RMS. The peak moved from 470 to 480 Hz. <!-- audio Solo passed --> |
+
+**Flying Through Clouds maps.** Logic kept the eleven installed modulation maps and appended four. Maps 13–15 have identical shapes but separate routing assignments. The first load returned a readback mismatch. Independent exports confirmed the same conversion after reopening. Conductor checks all eleven original maps for this exact revision. A fresh load and reopen matched both diagnostic copies.
 
 **Europa X-12 maps.** Logic replaced the first of six modulation maps, repeated the new shape in map seven and added a different eighth map. The first load returned a readback mismatch. Independent exports confirmed the same conversion after reopening. Conductor checks the original six maps for this exact revision and preserves maps two through six. A fresh load and reopen matched both diagnostic copies.
 
