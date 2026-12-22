@@ -325,7 +325,7 @@ def check_pcm24_limits(low, high):
     require(low > -(1 << 23) and high < (1 << 23) - 1, 'Bounce reaches a PCM24 rail')
 
 
-def audio(path):
+def analyze_audio(path):
     import numpy as np
     with wave.open(str(path), 'rb') as stream:
         require(stream.getparams()[:4] == (2, 3, 48000, 384000), 'Expected 8 seconds of 48 kHz stereo PCM24')
@@ -341,8 +341,35 @@ def audio(path):
     power = (np.abs(np.fft.rfft(blocks * np.hanning(4800)[None, :, None], axis=1)) ** 2).mean(axis=(0, 2))
     require(power.sum() > 0, 'Silent analysis window')
     frequencies = np.arange(len(power)) * 10
-    return dict(peak_dbfs=float(20*np.log10(np.abs(values).max())), pcm=hashlib.sha256(pcm).hexdigest(), rms=float(10*np.log10((values ** 2).mean())),
-                peak=int(frequencies[np.argmax(power)]), centroid=float(np.average(frequencies, weights=np.sqrt(power))))
+    metrics = dict(peak_dbfs=float(20*np.log10(np.abs(values).max())), pcm=hashlib.sha256(pcm).hexdigest(),
+                   rms=float(10*np.log10((values ** 2).mean())), peak=int(frequencies[np.argmax(power)]),
+                   centroid=float(np.average(frequencies, weights=np.sqrt(power))))
+    return metrics, power
+
+
+def audio(path):
+    return analyze_audio(path)[0]
+
+
+def peak_context(first, reopened):
+    """Compare each winning 10 Hz band with the same band in the other render.
+
+    Report relative power, not pitch. A zero-power band has no finite dB value.
+    This evidence never changes the result of differences().
+    """
+    import math
+
+    def measure(power, other):
+        winner = max(range(len(power)), key=power.__getitem__)
+        alternate = max(range(len(other)), key=other.__getitem__)
+        relative = None
+        if power[alternate] > 0:
+            relative = 10 * (math.log10(power[alternate]) - math.log10(power[winner]))
+        return dict(peak_hz=winner * 10, other_peak_hz=alternate * 10, other_peak_relative_db=relative)
+
+    require(len(first) == len(reopened) and len(first) > 0 and max(first) > 0 and max(reopened) > 0,
+            'Expected comparable non-silent spectra')
+    return dict(first=measure(first, reopened), reopened=measure(reopened, first))
 
 
 def differences(a, b):
@@ -509,7 +536,7 @@ def main():
         on, load, cycle, ready, read, off = args.session_logs
         paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
         check_session_logs([[json.loads(row) for row in path.read_text().splitlines()] for path in paths], states, p)
-    a, b = [audio(wav) for _, _, wav in pairs]
+    (a, first_power), (b, reopened_power) = [analyze_audio(wav) for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     failures = differences(a, b)
@@ -517,9 +544,11 @@ def main():
         require(failures, 'Blocked Controls revision requires a documented audio failure')
     if args.near_silent:
         failures.append("near_silent_output")
-    print(json.dumps(dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
-                          session_logs_checked=bool(args.session_logs),
-                          first=a, reopened=b, failed_audio_checks=failures), indent=2))
+    report = dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
+                  session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
+    if 'peak' in failures:
+        report['peak_context'] = peak_context(first_power, reopened_power)
+    print(json.dumps(report, indent=2))
     return int(args.crossfade_loss or bool(failures))
 
 

@@ -343,6 +343,16 @@ class FactoryPair(unittest.TestCase):
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 compare(first, dict(second, **edit), *self.references, crossfade_loss=True)
 
+    def test_peak_context_keeps_both_levels_and_never_waives_a_failure(self):
+        context = pair['peak_context']([0, 100, 5, 10], [0, 0, 2, 10])
+        self.assertEqual(context['first'], dict(peak_hz=10, other_peak_hz=30, other_peak_relative_db=-10.0))
+        self.assertEqual(context['reopened'], dict(peak_hz=30, other_peak_hz=10, other_peak_relative_db=None))
+        self.assertEqual(pair['differences'](dict(peak=10, rms=-30, centroid=50),
+                                             dict(peak=30, rms=-30, centroid=50)), ['peak'])
+        for bad in [[], [0, 0], [1, 0, 0]]:
+            with self.assertRaises(ValueError):
+                pair['peak_context']([1, 0], bad)
+
     def test_pcm24_asymmetric_rails(self):
         check = pair['check_pcm24_limits']
         check(-8388607, 8388606)

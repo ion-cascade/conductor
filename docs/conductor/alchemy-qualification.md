@@ -270,7 +270,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 221 presets opened, saved, reopened and rendered in Logic. For 220 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 223 presets opened, saved, reopened and rendered in Logic. For 222 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -516,6 +516,20 @@ Across all 21 zones, Logic retained the five installed warp points and wrote fou
 ## What the audio checks measure
 
 Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Both channels must contain audio and remain below clipping. The 1.17 comparison also checks a level difference under 1 dB, a dominant frequency difference of at most 10 Hz and a spectral centroid ratio within 15% of unity over the first four seconds.
+
+**When the strongest band changes.** The [pair checker](../../Scripts/check-alchemy-factory-pair.py) reports `peak_context` on a failed frequency comparison. It measures how far below the peak the other render’s strongest band sat, using the same 10 Hz bands and first four seconds. Zero power gives a null relative level. This diagnostic does not change the pass criteria.
+
+We rechecked seven retained pairs against their original PCM hashes and metrics. Both bands were present in every pair. For Marching Forward, 30 Hz led 60 Hz by just 0.36 dB initially. After reopening, 60 Hz led 30 Hz by 0.50 dB. These observations alone cannot establish a change in tuning or its cause. **All seven comparisons still fail.** Each cell shows the peak frequency and its lead over the other band.
+
+| Preset | Before | After |
+| --- | ---: | ---: |
+| Arp Psychedelic Chord (Controls) | 70 Hz, 0.98 dB | 130 Hz, 3.42 dB |
+| Chrysalis | 840 Hz, 0.84 dB | 130 Hz, 1.62 dB |
+| Distant Battle Horn | 110 Hz, 0.70 dB | 160 Hz, 4.86 dB |
+| Fractal Strum | 130 Hz, 0.98 dB | 70 Hz, 1.60 dB |
+| Gothic Bells | 3,190 Hz, 1.17 dB | 910 Hz, 1.10 dB |
+| Marching Forward | 30 Hz, 0.36 dB | 60 Hz, 0.50 dB |
+| Vocal Percussion (Controls) | 1,030 Hz, 1.30 dB | 1,050 Hz, 1.87 dB |
 
 **Recheck a factory pair.** For the Conductor Echo fixture, use Python 3 with NumPy. Each render log must contain the four MCP exchanges for initialization, session inspection, MIDI readback and export. Keep the original WAV names from the capture, each named after its export directory. For responses containing `read_only_midi_extensions`, also supply `--native-exports first.acp reopened.acp`. The checker compares both full sound fingerprints and 22 fields covering eight MIDI settings, five performance settings (including the modulation wheel assignment), four spectral settings and five source or morph settings. When the response includes `read_only_saved_settings`, it also checks 46 numeric values and three presence indicators against each export. For Controls recall, `--controls-exports` supplies the same two files. Run this from the repository root.
 

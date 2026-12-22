@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**205 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**207 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **194** passed both checks in Editor.
+- **196** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **27** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **223** still need individual tests.
+- **221** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -226,8 +226,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Echo Chimes` · v166 · M2 | Match · Solo |
 | `Filter Synth` · v166 · M2 | Match · Solo |
 | `Gothic Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
-| `Lonely Beacon` · v166 · M2 | Pending |
-| `Magic Lantern` · v166 · M2 | Pending |
+| `Lonely Beacon` · v166 · M2 | Match · Solo |
+| `Magic Lantern` · v166 · M2 | Match · Solo |
 | `Mallet Sticks` · v166 · M2 | Match · Solo |
 | `Metallic Bell Atmosphere` · v166 · M2 | Pending |
 | `Oil Can Keys` · v166 · M2 | Pending |

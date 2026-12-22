@@ -148,6 +148,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Magic Lantern** · Mallets, v166 — 1,166 parameters and 46 routes matched. Solos measured −34.730 and −34.727 dBFS RMS. Both peaked at 520 Hz. The first run lacked confirmation that solo was switched off. Only the complete repeat counts. <!-- audio Solo passed --> |
+| **Lonely Beacon** · Mallets, v166 — 1,023 parameters and 21 routes matched. Solos measured −32.836 and −33.540 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Gothic Bells** · Mallets, v166 — 1,720 parameters and 32 routes matched. Solos measured −35.421 and −35.206 dBFS RMS. The dominant band moved from 3,190 to 910 Hz. The audio comparison failed on dominant frequency. Both bands were present in both renders. The 910 Hz band was 1.17 dB below the peak initially. After reopening, the 3,190 Hz band was 1.10 dB below the peak. <!-- audio Failed --> |
 | **Filter Synth** · Mallets, v166 — 998 parameters and 28 routes matched. Solos measured −31.648 and −31.656 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Echo Chimes** · Mallets, v166 — 1,039 parameters and 25 routes matched. Solos measured −42.737 and −42.002 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
