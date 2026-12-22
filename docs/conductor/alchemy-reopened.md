@@ -79,6 +79,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Fractal Strum** · Keyboard, v166 — 1,312 parameters and 31 routes matched. Solos measured −36.196 and −36.542 dBFS RMS. The dominant band moved from 130 to 70 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Reservoir Rhodes** · Keyboard, v166 — 1,162 parameters and 44 routes matched. Solos measured −39.382 and −38.863 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[River Spray](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,044 parameters and 38 routes matched. Solos measured −38.339 and −38.268 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Old Dreams](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,111 parameters and 37 routes matched. Solos measured −31.810 and −31.815 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
@@ -87,6 +88,10 @@ These presets retained their native state after saving, reopening and reconnecti
 | **Musical Box** · Keyboard, v166 — 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
 | **Pluck Me** · Keyboard, v166 — 1,302 parameters and 32 routes matched. Solo passed at −38.890 and −38.851 dBFS RMS. <!-- audio Solo passed --> |
 | **Sweet Bell** · Keyboard, v166 — 1,302 parameters and 33 routes matched. Solo passed at −32.497 and −32.643 dBFS RMS. <!-- audio Solo passed --> |
+
+**Fractal Strum repeatability.** Three consecutive standard exports peaked at 130 Hz. Each requested a project open, so we also ran eight exports using a diagnostic build restricted to the already open test project. The project identity stayed fixed. MIDI, all 1,312 parameters, the routes and the sound fingerprint matched. Export five peaked at 70 Hz and the other seven peaked at 130 Hz. Levels ranged from −38.035 to −36.060 dBFS RMS.
+
+The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagged 13 of 28 pairs. Seven differed in dominant frequency, seven in level and one in spectral centroid, with some overlap. The shift can occur without reopening. Its cause remains unknown and the original comparison still fails.
 
 ## Mallets
 
