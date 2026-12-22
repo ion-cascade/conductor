@@ -111,6 +111,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Glassy Sheen Pad** · Pad, v166 — 1,055 parameters and 27 routes matched. Both solos had identical PCM at −40.196 dBFS RMS. Both peaked at 200 Hz. The initial verification failed. Logic changed filter 2 resonance from 0.5000 to 0.7500 and added a second filter 1 cutoff route (type 9, ID 2, depth 0.8000). <!-- audio Solo passed --> |
+| **Distant Ocean Pad** · Pad, v166 — 1,073 parameters and 23 routes matched. Solos measured −31.091 and −32.594 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. The initial verification failed. Logic changed filter 2 resonance from 0.6800 to 0.6600 and added a second filter 1 cutoff route (type 9, ID 2, depth 0.8000). Four consecutive standard exports without a preset edit ranged from −33.307 to −30.626 dBFS RMS. All peaked at 130 Hz. Five of six pairs failed the level check. Each export requested a project open. <!-- audio Failed --> |
 | **[Orbital Engines](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 991 parameters and 28 routes matched. Solos measured −51.648 and −51.695 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Oceanic Gliss Pad](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,057 parameters and 28 routes matched. Solos measured −38.038 and −38.022 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Gliding Through Space](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,017 parameters and 25 routes matched. Solos measured −46.254 and −46.064 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |

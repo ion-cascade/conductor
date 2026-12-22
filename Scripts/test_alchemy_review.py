@@ -37,6 +37,38 @@ class ReviewFields(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 check(data.replace(old, new, 1).encode(), state)
 
+    def test_saved_settings_compare_exact_values_and_redact_metadata(self):
+        with (review['DOCS'] / 'alchemy-review.csv').open(newline='') as f:
+            rows = list(csv.DictReader(f))
+        skip = {'MidiMonoMode', 'MidiMonoPitchbendRange', 'MIDICtrlA', 'MIDICtrlB',
+                'MIDICtrlC', 'MIDICtrlD', 'MIDICtrlBipolar', 'HasMidiCC74AutoAssignment'}
+        skip.update(f'S{i}LegacySpectralNoiseGain' for i in range(1, 5))
+        report = {}
+        lines = []
+        for section in ['alchemypreset', 'extensions']:
+            lines.append('<' + section + '>')
+            for row in rows:
+                key = row['Native key']
+                if row['Section'] != section or key in skip:
+                    continue
+                val = {'DataLoc': '', 'UserData': 'private', 'PrsetLoc': 'folder',
+                       'RmOctKey': '-1', 'A-GrTDel': '0.0000'}.get(key, '1')
+                lines.append(f'{key} = {val}')
+                report[key] = {'DataLoc': 'empty', 'UserData': 'present', 'PrsetLoc': 'present'}.get(key, val)
+        check = review['check_saved_settings']
+        data = '\n'.join(lines).encode()
+        check(data, report)
+        for bad in [dict(report, UserData='private'), dict(report, DataLoc='present'),
+                    dict(report, RmOctKey=1), dict(report, extra='0'), {}]:
+            with self.assertRaises(ValueError):
+                check(data, bad)
+        for bad in [data.replace(b'0.0000', b'0'), data.replace(b'<extensions>', b'<other>'),
+                    data + b'\nMaxPartials = 1', data.replace(b'RmOctKey = -1', b'')]:
+            with self.assertRaises(ValueError):
+                check(bad, report)
+        with self.assertRaises(ValueError):
+            check(data.replace(b'RmOctKey = -1', b'RmOctKey = private'), dict(report, RmOctKey='private'))
+
     def test_absence_is_not_a_value_and_reopen_changes_take_precedence(self):
         key = ('perform', 'PerTime')
         a, b = {key: ('0.000',)}, {key: ('0',)}

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**131 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**132 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **120** passed both checks in Editor.
+- **121** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **15** kept the saved patch in Editor but failed the audio comparison.
+- **16** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
-- **311** still need individual tests.
+- **309** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -264,7 +264,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Cistern Strings` · v166 · M2 | Pending |
 | `Cloud Chamber` · v163 · M2 | Match · Solo |
 | `Darkness Beyond` · v166 · M2 | Pending |
-| `Distant Ocean Pad` · v166 · M2 | Pending |
+| `Distant Ocean Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |
 | `Emerging From Ice` · v166 · M2 | Pending |
 | `False Identity` · v166 · M2 | Pending |
@@ -272,7 +272,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Flickering Light Waves` · v166 · M2 | Pending |
 | `Fractal Wind` · v166 · M2 | Pending |
 | `Futuristic` · v166 · M2 | Pending |
-| `Glassy Sheen Pad` · v166 · M2 | Pending |
+| `Glassy Sheen Pad` · v166 · M2 | Match · Solo |
 | `Gliding Through Space` · v163 · M2 | Match · Solo |
 | `Glorious Sunrise` · v166 · M2 | Pending |
 | `Grey Worlds` · v166 · M2 | Pending |

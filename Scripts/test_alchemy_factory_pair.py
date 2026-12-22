@@ -28,6 +28,15 @@ class FactoryPair(unittest.TestCase):
         first = dict(self.first, read_only_midi_extensions=midi)
         back = dict(self.second, read_only_midi_extensions=midi)
         compare(first, back, *self.references)
+        settings = {str(i): '1' for i in range(49)}
+        saved = dict(first, read_only_saved_settings=settings)
+        reopened = dict(back, read_only_saved_settings=settings)
+        compare(saved, reopened, *self.references)
+        for a, b in [(saved, back), (first, reopened),
+                     (saved, dict(reopened, read_only_saved_settings={**settings, '1': '0'})),
+                     (dict(first, read_only_saved_settings={}), dict(back, read_only_saved_settings={}))]:
+            with self.assertRaises(ValueError):
+                compare(a, b, *self.references)
         for a, b in [(first, self.second), (self.first, back),
                      (first, dict(back, read_only_midi_extensions=dict(midi, MidiMonoMode='0')))]:
             with self.assertRaises(ValueError):

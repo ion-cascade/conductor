@@ -194,6 +194,12 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
                     and same_json(s.get('choices', {}).get(wheel), menu)
                     and s.get('units', {}).get(wheel) == 'native_index',
                     'Invalid or inconsistent modulation wheel assignment')
+    if 'read_only_saved_settings' in first or 'read_only_saved_settings' in second:
+        settings = first.get('read_only_saved_settings')
+        require(isinstance(settings, dict) and len(settings) == 49
+                and 'read_only_midi_extensions' in first
+                and same_json(settings, second.get('read_only_saved_settings')),
+                'Incomplete or changed saved settings')
     if 'read_only_midi_extensions' in first or 'read_only_midi_extensions' in second:
         midi = first.get('read_only_midi_extensions')
         require(isinstance(midi, dict) and set(midi) == MIDI_KEYS

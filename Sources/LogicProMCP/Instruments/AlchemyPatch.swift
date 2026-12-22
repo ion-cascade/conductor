@@ -202,6 +202,7 @@ struct AlchemyPatch: Sendable {
                 if case .loopPoints(let limit) = field.kind { return limit }
                 return nil
             },
+            "read_only_saved_settings": savedSettings,
             "read_only_midi_extensions": midiExtensions,
             "read_only_performance": AlchemyFactoryPerformance(lines, installed: false)?.header ?? [:],
             "read_only_compatibility": AlchemyFactoryCompatibility(lines)?.report ?? [:],

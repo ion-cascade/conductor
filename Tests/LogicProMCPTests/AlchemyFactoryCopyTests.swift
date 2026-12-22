@@ -73,6 +73,18 @@ struct AlchemyFactoryCopyTests {
                 #expect(restoredDepth.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(restoredDepth))
             }
+            if ["Distant Ocean Pad", "Glassy Sheen Pad"].contains(name) {
+                let row = try #require(patch.lines.firstIndex(of: "F1Cut = 0.0000 0.0000 2"))
+                try #require(row + 8 < patch.lines.count)
+                let extraRoute = ["  Type = 9", "  Id = 2", "  ModMap = 0", "  Depth = 0.8000"]
+                try #require(Array(patch.lines[(row + 5)...(row + 8)]) == extraRoute)
+                var lines = patch.lines
+                lines[row + 8] = "  Depth = 0.7000"
+                let edited = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                let changedRoute = try AlchemySampleReadback.observe(edited, exportedAt: nil)
+                #expect(changedRoute.sourceDigests == observed.sourceDigests)
+                #expect(!candidate.matches(changedRoute))
+            }
             var altered = patch
             let level = try #require(altered.fields["arp.level"]?.decoded as? Double)
             try altered.apply(changes: ["arp.level": level < 0.5 ? 0.75 : 0.25])

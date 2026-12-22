@@ -32,8 +32,34 @@ def fields(data, keys):
     return {key: tuple(items) for key, items in values.items()}
 
 
+def check_saved_settings(data, report):
+    """Check the other review rows without echoing location or user data."""
+    private = {'DataLoc', 'PrsetLoc', 'UserData'}
+    with (DOCS / 'alchemy-review.csv').open(newline='') as f:
+        keys = {(r['Section'], r['Native key']) for r in csv.DictReader(f)
+                if r['Section'] in ('alchemypreset', 'extensions')
+                and not r['Native key'].startswith(('MIDI', 'Midi', 'HasMidiCC74'))
+                and not r['Native key'].endswith('LegacySpectralNoiseGain')}
+    if len(keys) != 49 or not isinstance(report, dict) or set(report) != {k for _, k in keys}:
+        raise ValueError('Incomplete saved settings')
+    raw = fields(data, keys)
+    for section, key in keys:
+        rows = raw.get((section, key), ())
+        if len(rows) != 1:
+            raise ValueError('Missing or duplicated setting ' + key)
+        value, = rows
+        if key in private:
+            value = 'present' if value else 'empty'
+        elif len(value) > 32 or not re.fullmatch(r'-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?', value):
+            raise ValueError('Invalid numeric setting ' + key)
+        if report[key] != value:
+            raise ValueError('Saved setting mismatch for ' + key)
+
+
 def compare_readback(data, state):
     """Check raw fields in their own sections, including repeated source rows."""
+    if 'read_only_saved_settings' in state:
+        check_saved_settings(data, state['read_only_saved_settings'])
     groups = {
         ('perform', 'read_only_performance'): ('PerCur', 'PerNum', 'PerOctav', 'PerTime'),
         ('morph', 'read_only_compatibility'): ('LegLogN', 'LegXfad'),

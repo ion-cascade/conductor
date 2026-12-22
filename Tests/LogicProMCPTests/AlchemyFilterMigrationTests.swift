@@ -47,4 +47,31 @@ struct AlchemyFilterMigrationTests {
             #expect(rows == before)
         }
     }
+
+    @Test(arguments: [
+        ("Distant Ocean Pad", "0.6800", "0.6600"),
+        ("Glassy Sheen Pad", "0.5000", "0.7500")
+    ])
+    func nonzeroPadResonanceRequiresItsOriginalValue(
+        name: String, installed: String, saved: String
+    ) throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Pad", name: name))
+        let input = ["F2Ver": ["0"], "F2Type": ["36"], "F2Res": [installed], "F1Res": ["0.0000 0.0000 1"]]
+        var observed = input
+        try AlchemyInstalledPreset.migrateFilterResonance(in: &observed, revision: revision)
+        var expected = input
+        expected["F2Res"] = [saved]
+        #expect(observed == expected)
+
+        for invalid in [["0.0000"], [saved], [installed, installed], [installed + " 0.0000 1"]] {
+            var rows = input
+            rows["F2Res"] = invalid
+            let before = rows
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                try AlchemyInstalledPreset.migrateFilterResonance(in: &rows, revision: revision)
+            }
+            #expect(rows == before)
+        }
+    }
 }

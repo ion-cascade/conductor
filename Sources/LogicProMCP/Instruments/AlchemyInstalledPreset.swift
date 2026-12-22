@@ -52,6 +52,8 @@ struct AlchemyInstalledPreset {
     private static let roboticGroove = "cf24db16741d0939a73fd34f375224968c6c8c114c542ce75d977b897bcace7e"
     private static let hitMe = "af8072fe4e467da069ea9dc33b3cab250990bd4f1ffa4f8dcfd99e0abe276cee"
     private static let soundCloud = "d66ccfd3d801c1e9ab1077703d50b157b902d718b081ecf0971dcab076f97540"
+    private static let distantOceanPad = "1daefb96c9147d05b4955b4a69365d57686e2fbd848c98424f15b02390137bcc"
+    private static let glassySheenPad = "19eaf9b0d858573ff8eeeca3649c5f861546a587fb69f1888aa530f0faa993a3"
     private static let icarus = "e3e362de5b7e3cc44fc1fbd998f748aa30e16a2b4b57a993c02d550f647b77af"
     private static let powerChords = "c519109343041567f5999cf75d3d79e59fc759828b3686c45a4138284b4b3c2e"
     private static let rhythms = "77a0a9545b41f54a710d8379631b2a367e40812cafedf6a7043c9e5c9d98e6e2"
@@ -63,32 +65,33 @@ struct AlchemyInstalledPreset {
     // Logic 13.0.1 converts the resonance of a particular legacy filter.
     // Apply this only to the installed expectation. The measured sound also
     // binds any changed route depths and newly added cutoff routes.
-    private static let resonanceMigrations: [String: (slot: String, modulated: Bool)] = [
-        "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367": ("F2", false),
-        overdriveLead: ("F2", false),
-        powerChords: ("F2", false),
-        rhythms: ("F2", false),
-        pluckedThenBowed: ("F2", false),
-        chrysalis: ("F2", false),
-        reservoirRhodes: ("F1", true),
-        waterJugDrums: ("F1", false),
-        baroque: ("F2", false),
-        holdMe: ("F2", true),
-        malletSticks: ("F2", false),
-        roboticGroove: ("F2", false),
-        hitMe: ("F2", true),
-        soundCloud: ("F2", true),
-        icarus: ("F2", true)
+    private static let resonanceMigrations: [String: (slot: String, installed: String, saved: String)] = [
+        "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367": ("F2", "0.0000", "1.0000"),
+        overdriveLead: ("F2", "0.0000", "1.0000"),
+        powerChords: ("F2", "0.0000", "1.0000"),
+        rhythms: ("F2", "0.0000", "1.0000"),
+        pluckedThenBowed: ("F2", "0.0000", "1.0000"),
+        chrysalis: ("F2", "0.0000", "1.0000"),
+        reservoirRhodes: ("F1", "0.0000 0.0000 1", "1.0000 0.0000 1"),
+        waterJugDrums: ("F1", "0.0000", "1.0000"),
+        baroque: ("F2", "0.0000", "1.0000"),
+        holdMe: ("F2", "0.0000 0.0000 1", "1.0000 0.0000 1"),
+        malletSticks: ("F2", "0.0000", "1.0000"),
+        roboticGroove: ("F2", "0.0000", "1.0000"),
+        hitMe: ("F2", "0.0000 0.0000 1", "1.0000 0.0000 1"),
+        soundCloud: ("F2", "0.0000 0.0000 1", "1.0000 0.0000 1"),
+        distantOceanPad: ("F2", "0.6800", "0.6600"),
+        glassySheenPad: ("F2", "0.5000", "0.7500"),
+        icarus: ("F2", "0.0000 0.0000 1", "1.0000 0.0000 1")
     ]
 
     static func migrateFilterResonance(in expected: inout [String: [String]], revision: String) throws {
         guard let migration = resonanceMigrations[revision] else { return }
         let stem = migration.slot
-        let suffix = migration.modulated ? " 0.0000 1" : ""
         guard measuredSounds[revision] != nil || crossfadeLoss[revision] != nil,
               expected[stem + "Type"] == ["36"], expected[stem + "Ver"] == ["0"],
-              expected[stem + "Res"] == ["0.0000" + suffix] else { throw Failure.invalidPreset }
-        expected[stem + "Res"] = ["1.0000" + suffix]
+              expected[stem + "Res"] == [migration.installed] else { throw Failure.invalidPreset }
+        expected[stem + "Res"] = [migration.saved]
     }
 
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
@@ -363,6 +366,10 @@ struct AlchemyInstalledPreset {
             "02f33ee99ba65b3f211ec8731c0c51c3f1cc1669c2ce07106bad67f88fab1ced",
         "d66ccfd3d801c1e9ab1077703d50b157b902d718b081ecf0971dcab076f97540":
             "916faa9a836c3291b5664f85d42303828c9b76aff9d0deb7f57821a291677ac6",
+        "1daefb96c9147d05b4955b4a69365d57686e2fbd848c98424f15b02390137bcc":
+            "3ac42a7d49f42cbb87ada6b5ade28965a08aef8420420bf2a3d66c1277dd0dcc",
+        "19eaf9b0d858573ff8eeeca3649c5f861546a587fb69f1888aa530f0faa993a3":
+            "ff052e7d4b7184e99bf67656f82789fab83938c0750aab4c4f1f7ba9a3412d23",
     ]
 
     let preset: AlchemyLibrary.Preset

@@ -41,6 +41,10 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 
 An empty object means the export lacked a complete, unambiguous set of eight numeric rows. These keys are read-only. They do not identify a connected controller or establish how Logic will respond to live MIDI.
 
+**Compare saved settings.** Use `read_only_saved_settings` to compare 46 numeric values as saved, including the four source tempo rows and legacy quality settings. For example, compare `A-SSTempo` as a string so that you keep its decimal precision. `GuiMode` does not identify the open editor tab. For `DataLoc`, `PrsetLoc` and `UserData`, the response shows only `empty` or `present`. Matching presence cannot prove that the contents match.
+
+These 49 entries are read-only. An empty object means at least one required row was missing, duplicated or malformed. See the [native field inventory](alchemy-qualification.md#native-section-inventory) for the full list.
+
 **Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits.
 
 **Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, use its zero-based index. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
