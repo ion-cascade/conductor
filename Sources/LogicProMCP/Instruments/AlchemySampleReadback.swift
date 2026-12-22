@@ -48,8 +48,7 @@ enum AlchemySampleReadback {
             guard spectralIdentities.count <= 1, deferred.count <= 1 else { throw Failure.layout }
             guard let deferred = deferred.first else { return }
             let decoder = Decoder()
-            try deferred.publish(using: decoder)
-            try decoder.renew()
+            try AlchemyAnalysis.publish([deferred], using: decoder)
         }
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
@@ -434,11 +433,11 @@ enum AlchemySampleReadback {
             try decoder.renew()
             if !targets.isEmpty {
                 guard Set(pending.keys) == targets else { throw Failure.layout }
-                for key in targets.sorted() {
+                let entries = try targets.sorted().map { key -> AlchemyAnalysis in
                     guard let entry = pending[key] else { throw Failure.layout }
-                    try entry.publish(using: decoder)
+                    return entry
                 }
-                try decoder.renew()
+                try AlchemyAnalysis.publish(entries, using: decoder)
             }
             return Observation(patch: copy, records: records, deferred: deferred,
                                spectralIdentities: spectralIdentities, additiveExports: additiveExports,

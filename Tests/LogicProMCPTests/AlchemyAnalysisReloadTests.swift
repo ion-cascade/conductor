@@ -88,6 +88,58 @@ struct AlchemyAnalysisReloadTests {
         return zone
     }
 
+    @Test func cancelledPublicationLeavesTheAnalysisDirectoryEmpty() async throws {
+        // Cancel only the child task so other tests keep running normally.
+        let child = Task {
+            try AlchemySampleReadbackTests().fixture { home, file, _, companion in
+                let folder = companion.deletingLastPathComponent()
+                let manager = FileManager.default
+                let decoder = AlchemySampleReadback.Decoder()
+                let stored = try store(record(0.71), source: file, home: home)
+                let fresh = folder.appendingPathComponent("CopyA0000-Tone-AF.aaz")
+                try manager.moveItem(at: stored, to: fresh)
+                let entry = try AlchemyAnalysis(home: home, source: file, key: "a", zone: fresh,
+                                                folder: folder, decoder: decoder)
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(throws: CancellationError.self) {
+                    try AlchemyAnalysis.publish([entry], using: decoder)
+                }
+                let remaining = try manager.contentsOfDirectory(atPath: stored.deletingLastPathComponent().path)
+                #expect(remaining.isEmpty)
+                #expect(manager.fileExists(atPath: fresh.path))
+            }
+        }
+        try await child.value
+    }
+
+    @Test func changedExportRetiresBothStagedFilesBeforePublication() throws {
+        try AlchemySampleReadbackTests().fixture { home, file, _, companion in
+            let folder = companion.deletingLastPathComponent()
+            let manager = FileManager.default
+            let decoder = AlchemySampleReadback.Decoder()
+            let a = try store(record(0.71), source: file, home: home)
+            let b = try store(record(0.74), source: file, home: home)
+            let first = folder.appendingPathComponent("CopyA0000-Tone-AF.aaz")
+            let second = folder.appendingPathComponent("CopyB0000-Tone-AF.aaz")
+            try manager.moveItem(at: a, to: first)
+            try manager.moveItem(at: b, to: second)
+            let entries = try [
+                AlchemyAnalysis(home: home, source: file, key: "a", zone: first, folder: folder, decoder: decoder),
+                AlchemyAnalysis(home: home, source: file, key: "b", zone: second, folder: folder, decoder: decoder)
+            ]
+            let secondBytes = try Data(contentsOf: second)
+            try secondBytes.write(to: second, options: .atomic)
+            #expect(throws: AlchemySampleReadback.Failure.identity) {
+                try AlchemyAnalysis.publish(entries, using: decoder)
+            }
+            let remaining = try manager.contentsOfDirectory(atPath: a.deletingLastPathComponent().path)
+            #expect(remaining.isEmpty)
+            let current = try Data(contentsOf: second)
+            #expect(current == secondBytes)
+            #expect(manager.fileExists(atPath: first.path))
+        }
+    }
+
     @Test func twoAnalysesRequireBothAssetsInSourceOrder() throws {
         try AlchemySampleReadbackTests().fixture { home, file, exported, _ in
             let checker = Reload(home: home)
@@ -155,6 +207,18 @@ struct AlchemyAnalysisReloadTests {
                 #expect(!FileManager.default.fileExists(atPath: a.path))
                 #expect(!FileManager.default.fileExists(atPath: b.path))
             }
+            // A conflicting destination on the second source must be
+            // detected before publishing the first, regardless of sort order.
+            let conflict = Data("unrelated".utf8)
+            try conflict.write(to: b, options: .withoutOverwriting)
+            #expect(throws: AlchemySampleReadback.Failure.identity) {
+                try AlchemySampleReadback.observe(native, exportedAt: exported, home: home,
+                                                  publishingAnalysisFor: ["a", "b"])
+            }
+            #expect(!FileManager.default.fileExists(atPath: a.path))
+            let retained = try Data(contentsOf: b)
+            #expect(retained == conflict)
+            try FileManager.default.removeItem(at: b)
             let result = try AlchemySampleReadback.observe(native, exportedAt: exported, home: home,
                                                             publishingAnalysisFor: ["a", "b"])
             #expect(result.patch.snapshot == expected.snapshot)

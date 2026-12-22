@@ -73,54 +73,98 @@ struct AlchemyAnalysis {
         guard try decoder.analysisBytes(url) == bytes else { throw Failure.identity }
     }
 
-    /// Called only after a complete fresh export and all other sources were
-    /// checked. The destination may be reused byte-for-byte, never repaired.
-    func publish(using decoder: AlchemySampleReadback.Decoder) throws {
-        try Task.checkCancellation()
-        if let predecessor {
-            let prior = url.deletingLastPathComponent().appendingPathComponent(predecessor + ".aaz", isDirectory: false)
-            let previous = try decoder.analysisBytes(prior)
-            guard AlchemyLibrary.digest(previous) == predecessor else { throw Failure.identity }
+    private struct Staged {
+        let file: String
+        let entry: AlchemyAnalysis
+        let fd: Int32
+        let identity: stat
+
+        func owns(_ name: String, in parent: Int32) -> Bool {
+            var current = stat()
+            return fstatat(parent, name, &current, AT_SYMLINK_NOFOLLOW) == 0 && current.st_nlink == 1
+                && identity.st_dev == current.st_dev && identity.st_ino == current.st_ino
         }
-        let base = open(AlchemySampleReadback.physicalPath(home), Self.flags)
+    }
+
+    /// Validate every destination before exposing any new analysis. A conflict
+    /// on a later source or interrupted staging must leave earlier names free.
+    /// Commits are exclusive per file. Never remove a published digest that
+    /// another patch could already have adopted.
+    static func publish(_ entries: [Self], using decoder: AlchemySampleReadback.Decoder) throws {
+        try Task.checkCancellation()
+        guard let first = entries.first, entries.count <= AlchemyPatch.sourceIDs.count,
+              entries.allSatisfy({ $0.home.path.utf8.elementsEqual(first.home.path.utf8) })
+        else { throw Failure.layout }
+        for entry in entries {
+            if let predecessor = entry.predecessor {
+                let prior = entry.url.deletingLastPathComponent().appendingPathComponent(predecessor + ".aaz", isDirectory: false)
+                let previous = try decoder.analysisBytes(prior)
+                guard AlchemyLibrary.digest(previous) == predecessor else { throw Failure.identity }
+            }
+        }
+        let base = open(AlchemySampleReadback.physicalPath(first.home), Self.flags)
         guard base >= 0 else { throw Failure.path }
         defer { close(base) }
         guard let parent = try? SecureFD.ensureDirectory(baseFD: base, components: Self.components, mode: 0o700)
         else { throw Failure.path }
         defer { close(parent) }
-        guard bound(parent) else { throw Failure.path }
-        let name = url.lastPathComponent
-        var existing = stat()
-        if fstatat(parent, name, &existing, AT_SYMLINK_NOFOLLOW) == 0 {
-            try verify(using: decoder)
-            guard bound(parent) else { throw Failure.identity }
-            return
+        guard first.bound(parent) else { throw Failure.path }
+        var missing = [Self]()
+        for entry in entries {
+            let name = entry.url.lastPathComponent
+            var existing = stat()
+            if fstatat(parent, name, &existing, AT_SYMLINK_NOFOLLOW) == 0 {
+                try entry.verify(using: decoder)
+            } else {
+                guard errno == ENOENT else { throw Failure.path }
+                if let same = missing.first(where: { $0.digest == entry.digest }) {
+                    guard same.bytes == entry.bytes else { throw Failure.identity }
+                } else {
+                    missing.append(entry)
+                }
+            }
         }
-        guard errno == ENOENT else { throw Failure.path }
-        let temporary = ".analysis-\(UUID().uuidString).tmp"
-        guard let fd = try? SecureFD.createFile(parentFD: parent, name: temporary, mode: 0o600)
-        else { throw Failure.path }
-        defer { close(fd) }
-        var identity = stat()
-        guard fstat(fd, &identity) == 0 else { throw Failure.identity }
-        func ours(_ file: String) -> Bool {
-            var current = stat()
-            return fstatat(parent, file, &current, AT_SYMLINK_NOFOLLOW) == 0 && current.st_nlink == 1
-                && identity.st_dev == current.st_dev && identity.st_ino == current.st_ino
+        var staged = [Staged]()
+        defer {
+            for item in staged {
+                if item.owns(item.file, in: parent) { _ = unlinkat(parent, item.file, 0) }
+                close(item.fd)
+            }
         }
-        defer { if ours(temporary) { _ = unlinkat(parent, temporary, 0) } }
-        do {
-            try FileHandle(fileDescriptor: fd, closeOnDealloc: false).write(contentsOf: bytes)
-        } catch { throw Failure.path }
-        guard fsync(fd) == 0, ours(temporary), bound(parent) else { throw Failure.identity }
+        for entry in missing {
+            try Task.checkCancellation()
+            let temporary = ".analysis-\(UUID().uuidString).tmp"
+            guard let fd = try? SecureFD.createFile(parentFD: parent, name: temporary, mode: 0o600)
+            else { throw Failure.path }
+            var identity = stat()
+            guard fstat(fd, &identity) == 0 else {
+                close(fd)
+                throw Failure.identity
+            }
+            staged.append(Staged(file: temporary, entry: entry, fd: fd, identity: identity))
+            do {
+                try FileHandle(fileDescriptor: fd, closeOnDealloc: false).write(contentsOf: entry.bytes)
+            } catch { throw Failure.path }
+            guard fsync(fd) == 0 else { throw Failure.identity }
+        }
+        try decoder.renew()
         try Task.checkCancellation()
-        if renameatx_np(parent, temporary, parent, name, UInt32(RENAME_EXCL)) == 0 {
-            guard fsync(parent) == 0, ours(name) else { throw Failure.identity }
-        } else if errno != EEXIST {
-            throw Failure.path
+        guard first.bound(parent), staged.allSatisfy({ $0.owns($0.file, in: parent) }) else {
+            throw Failure.identity
         }
-        try verify(using: decoder)
-        guard bound(parent) else { throw Failure.identity }
+        for item in staged {
+            try Task.checkCancellation()
+            let name = item.entry.url.lastPathComponent
+            guard item.owns(item.file, in: parent), first.bound(parent) else { throw Failure.identity }
+            if renameatx_np(parent, item.file, parent, name, UInt32(RENAME_EXCL)) == 0 {
+                guard fsync(parent) == 0, item.owns(name, in: parent) else { throw Failure.identity }
+            } else if errno != EEXIST {
+                throw Failure.path
+            }
+            try item.entry.verify(using: decoder)
+        }
+        guard first.bound(parent) else { throw Failure.identity }
+        try decoder.renew()
     }
 
     private func bound(_ parent: Int32) -> Bool {
