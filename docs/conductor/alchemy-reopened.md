@@ -2,7 +2,7 @@
 
 These presets retained their native state after saving, reopening and reconnecting on the Mac mini. A sound can pass this check and still fail the [audio comparison](alchemy-qualification.md#what-the-audio-checks-measure). See the [factory preset index](alchemy-factory.md) for pending checks and settings that changed.
 
-[Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds)
+[Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
 <!-- results -->
 
@@ -184,3 +184,14 @@ These presets retained their native state after saving, reopening and reconnecti
 | **Endless Didgeridoo 03** · Woodwinds, v162 — 1,046 parameters and 26 routes matched. Solos measured −22.823 and −22.736 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Endless Didgeridoo 01** · Woodwinds, v162 — 1,060 parameters and 25 routes matched. Both solos had identical PCM at −24.236 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Calliope Echoes** · Woodwinds, v166 — 763 parameters matched. Solo passed. <!-- audio Solo passed --> |
+
+## Bundled
+
+Both entries use the `bundled` origin and an empty category. The first load attempts stopped at `loaded_setting_name` because Logic displayed a different name from the file. Independent exports established the two native fingerprints. The corrected loads started at **Manual** and checked the installed revision, displayed label and full native result.
+
+Logic displayed **User Default** for `#default` and **Default Preset** after reopening. A second connection confirmed the new label and the same patch. For `#init`, Logic displayed **User Initialize** before and after reopening. Loading it preserved the initialized sound. Attempting another bundled load from User Initialize was refused without writing.
+
+| Preset recall |
+| --- |
+| **#init** · Bundled, v166 — 938 parameters and 4 routes matched. Solos measured −26.731 and −26.732 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **#default** · Bundled, v166 — 1,097 parameters and 53 routes matched. Solos measured −26.152 and −25.557 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

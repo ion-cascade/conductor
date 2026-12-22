@@ -79,6 +79,9 @@ def check_controls_copies(first, second, copies):
                 'Independent copy does not match the native read')
 
 
+BUNDLED_LABELS = {'#default': 'User Default', '#init': 'User Initialize'}
+
+
 def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
     if controls_recall:
         revision = first['loaded_preset']['sha256']
@@ -97,9 +100,12 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
     preset = first['loaded_preset']
     origin, category, name = preset['origin'], preset['category'], preset['name']
     # Match AlchemyInstalledRevisions.digest. Root entries have no folder.
-    require(isinstance(name, str) and name and '/' not in name and name == first['preset']
+    require(isinstance(name, str) and name and '/' not in name
             and ((origin == 'factory' and isinstance(category, str) and category.startswith('z_Legacy/'))
-                 or (origin == 'bundled' and category == '')), 'Unexpected installed preset path')
+                 or (origin == 'bundled' and category == '' and name in BUNDLED_LABELS)),
+            'Unexpected installed preset path')
+    expected = BUNDLED_LABELS[name] if origin == 'bundled' else name
+    require(expected == first['preset'], 'Unexpected Logic setting label')
     path = '/'.join(part for part in (origin, category, name + '.acp') if part)
     location = hashlib.sha256(path.encode()).hexdigest()
     require(location in revisions and revisions[location] == preset['sha256'], 'Unknown factory revision')
@@ -171,7 +177,9 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
         flags = first.get('read_only_compatibility')
         require(isinstance(flags, dict) and flags.get('LegLogN') == ['0.000'] and flags.get('LegXfad') == ['0.000'],
                 'Missing native morph values')
-    for key in ('preset', 'routes', 'samples', 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
+    reopened_label = 'Default Preset' if origin == 'bundled' and name == '#default' else expected
+    require(second['preset'] == reopened_label, 'Unexpected reopened setting label')
+    for key in ('routes', 'samples', 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
         require(key in first and key in second and same_json(first[key], second[key]),
                 'Reopened state differs in ' + key)
 
@@ -330,6 +338,13 @@ def check_session_logs(logs, states, project):
                     and read['write_attempted'] is False and read['verify_source'] == 'native_alchemy_save_copy'
                     and all(read[k] == state[k] for k in ('snapshot_hash', 'sound_fingerprint', 'project_ref', 'target_ref')),
                     'Patch changed before save')
+        if i == 1 and states[0].get('loaded_preset', {}).get('origin') == 'bundled':
+            preset = states[0]['loaded_preset']
+            initialized = actions[2]
+            require(initialized['preset'] == 'Manual' and initialized['initialized'] is True
+                    and preset['preset_id'] and args[4]['params']['preset_id'] == preset['preset_id']
+                    and actions[3]['preset'] == actions[4]['preset'] == BUNDLED_LABELS[preset['name']],
+                    'Missing bundled setting transition')
         if i == 3:
             close, opened = actions[-2:]
             require(same_json(args[-2]['params'], dict(confirmed=True, saving='no'))

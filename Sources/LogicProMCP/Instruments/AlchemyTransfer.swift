@@ -81,7 +81,7 @@ extension AlchemyNative {
             try data.write(to: url, options: .withoutOverwriting)
             guard try Data(contentsOf: url) == data else { throw Failure.unavailable("staged_setting_changed") }
             try await transfer(url, saving: false, installed: installed)
-            guard try presetName() == name else { throw Failure.unavailable("loaded_setting_name") }
+            guard try presetName() == (installed?.settingName ?? name) else { throw Failure.unavailable("loaded_setting_name") }
         }
     }
 }

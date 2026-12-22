@@ -33,13 +33,21 @@ struct AlchemyFactoryCopyTests {
     private func verify(name: String, legacyStem: String?) throws {
         let directory = URL(fileURLWithPath: try #require(Self.path), isDirectory: true)
         let library = AlchemyLibrary()
-        let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == name }
+        let origin = ["#default", "#init"].contains(name) ? "bundled" : "factory"
+        let entries = try library.catalog().filter { $0.origin == origin && $0.name == name }
         try #require(entries.count == 1)
         let file = try library.read(entries[0])
         let candidate = try AlchemyInstalledPreset(file, home: library.home)
         let revision = AlchemyLibrary.digest(file.data)
         let sound = try #require(AlchemyInstalledPreset.measuredSounds[revision])
-        let stem = legacyStem ?? ("m2x" + String(revision.prefix(12)))
+        let stem: String
+        if origin == "bundled" {
+            #expect(candidate.settingName == (name == "#default" ? "User Default" : "User Initialize"))
+            stem = String(name.dropFirst()) + "143"
+        } else {
+            #expect(candidate.settingName == name)
+            stem = legacyStem ?? ("m2x" + String(revision.prefix(12)))
+        }
         var copies = Set<UInt64>()
         for suffix in ["118", "back118"] {
             let url = directory.appendingPathComponent(stem + suffix + ".acp")

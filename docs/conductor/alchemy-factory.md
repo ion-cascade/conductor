@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**111 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**113 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **101** passed both checks in Editor.
+- **103** passed both checks in Editor.
 - **10** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **13** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
-- **333** still need individual tests.
+- **331** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -541,7 +541,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 | Preset | Reopen · Audio |
 | --- | --- |
-| `#default` · v166 · M2 | Pending |
-| `#init` · v166 · M2 | Pending |
+| `#default` · v166 · M2 | Match · Solo |
+| `#init` · v166 · M2 | Match · Solo |
 
 On the qualification Mac, run `python3 Scripts/check-alchemy-coverage.py --installed` to compare the index with the installed library. Add `--render` to print the updated page.

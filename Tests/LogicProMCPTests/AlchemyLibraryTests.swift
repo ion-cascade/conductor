@@ -143,6 +143,37 @@ struct AlchemyLibraryTests {
         }
     }
 
+    @Test(arguments: ["#default", "#init"])
+    func bundledNamesRequireTheRootAndTheExactRevision(name: String) throws {
+        try fixture { library, root in
+            let resources = "Resources/Library.bundle/Plug-In Settings/Alchemy"
+            let original = try install(root, "\(resources)/\(name).acp", preset)
+            try install(root, "\(resources)/Other/\(name).acp", preset)
+            try install(root, "\(user)/\(name).acp", preset)
+            let result = try library.list(query: name)
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 3)
+            #expect(Set(rows.compactMap { $0["preset_id"] }).count == 3)
+            let installed = rows.filter { $0["origin"] == "bundled" && $0["category"] == "" }
+            try #require(installed.count == 1)
+            let selectedID = try #require(installed.first?["preset_id"])
+            #expect(try library.load(id: selectedID).url == original)
+            for row in rows {
+                let id = try #require(row["preset_id"])
+                let file = try library.load(id: id)
+                if file.url == original {
+                    #expect(file.category.isEmpty)
+                    #expect(row["load_policy"] == "check_revision_and_media_after_initialize")
+                    try (preset + Data([10])).write(to: original, options: .atomic)
+                    #expect(throws: Failure.stalePreset) { try library.load(id: id) }
+                } else {
+                    #expect(row["load_policy"] == (file.origin == "user" ? nil : "browse_only"))
+                }
+                #expect(throws: Error.self) { try AlchemyInstalledPreset(file, home: library.home) }
+            }
+        }
+    }
+
     @Test func matchingBundledInitializersAreConsolidated() throws {
         try fixture { library, root in
             try install(root, "Resources/Library.bundle/Plug-In Settings/Alchemy/#init.acp", preset)

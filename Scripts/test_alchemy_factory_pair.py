@@ -83,15 +83,21 @@ class FactoryPair(unittest.TestCase):
     def test_bundled_root_revision_has_no_category_component(self):
         coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
         revisions, _ = coverage['reference_tables']()
-        for name in ('#init', '#default'):
+        for name, label in [('#init', 'User Initialize'), ('#default', 'User Default')]:
             location = hashlib.sha256(f'bundled/{name}.acp'.encode()).hexdigest()
             revision = revisions[location]
             preset = dict(name=name, category='', origin='bundled', sha256=revision)
-            a = dict(self.first, preset=name, samples={}, source_digests={}, loaded_preset=preset)
-            b = dict(self.second, preset=name, samples={}, source_digests={})
+            a = dict(self.first, preset=label, samples={}, source_digests={}, loaded_preset=preset)
+            reopened = 'Default Preset' if name == '#default' else label
+            b = dict(self.second, preset=reopened, samples={}, source_digests={})
             del a['sample_digest'], b['sample_digest']
             pins = {revision: a['sound_fingerprint']}
             pair['compare_state'](a, b, revisions, pins)
+            with self.assertRaises(ValueError):
+                pair['compare_state'](a, dict(b, preset='Manual'), revisions, pins)
+            for wrong in (name, 'Manual', 'User Default' if name == '#init' else 'User Initialize'):
+                with self.assertRaises(ValueError):
+                    pair['compare_state'](dict(a, preset=wrong), dict(b, preset=wrong), revisions, pins)
             for change in [dict(category='.'), dict(category='z_Legacy'), dict(origin='user'),
                            dict(origin='factory'), dict(sha256='f'*64)]:
                 with self.assertRaises(ValueError):
@@ -315,6 +321,28 @@ class FactorySessions(unittest.TestCase):
                                             confirmed=True, saving='no'),
                              exchange('open', dict(operation='project.open', success=True, path=self.project),
                                       confirmed=True, path=self.project)])
+
+    def test_bundled_session_requires_manual_and_requested_id(self):
+        def response(row):
+            return row['response']['result']['structuredContent']
+
+        check = pair['check_session_logs']
+        load = self.logs[1]
+        response(load[4]).update(preset='Manual', initialized=True)
+        args = load[5]['request']['params']['arguments']['params']
+        args['preset_id'] = 'bundled-id'
+        response(load[5]).update(preset='User Initialize', loaded_preset=dict(
+            origin='bundled', name='#init', preset_id='bundled-id'))
+        response(load[6])['preset'] = 'User Initialize'
+        self.states[0] = deepcopy(response(load[5]))
+        check(self.logs, self.states, self.project)
+        for entry, key, value in [(args, 'preset_id', 'other'), (response(load[4]), 'preset', 'User Initialize'),
+                                  (response(load[4]), 'initialized', 1), (response(load[6]), 'preset', 'Manual')]:
+            old = entry[key]
+            entry[key] = value
+            with self.assertRaises(ValueError):
+                check(self.logs, self.states, self.project)
+            entry[key] = old
 
     def test_session_types(self):
         for session, row in [(3, 3), (3, 4)]:

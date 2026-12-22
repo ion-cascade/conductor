@@ -145,7 +145,9 @@ class FactoryIndex(unittest.TestCase):
         stale = re.sub(r'Of those \d+ presets,', 'Of those 0 presets,', compat)
         self.assertNotEqual(stale, compat)
         self.assertEqual(update(self.report, guide, stale), (guide, compat))
-        added = self.report + '\n| **New voice** · Woodwinds, v162 — Level failed. <!-- audio Failed --> |\n'
+        start = self.report.index('| **', self.report.index('## Woodwinds\n'))
+        row = '| **New voice** · Woodwinds, v162 — Level failed. <!-- audio Failed --> |\n'
+        added = self.report[:start] + row + self.report[start:]
         q, c = update(added, guide, compat)
         count = len(coverage['evidence'](self.report))
         self.assertIn(f'covers {count+1} presets', q)

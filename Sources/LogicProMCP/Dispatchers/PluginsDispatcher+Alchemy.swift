@@ -408,6 +408,10 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Initialize this instance before loading a factory sound.",
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
+                    if installed.settingName != preset.name, try native.presetName() != "Manual" {
+                        return refuse(.invalidParams, "Initialize this instance before loading the bundled setting.",
+                                      reason: "initialization_required", restored: native.panelRestored)
+                    }
                     try library.requireCurrent(preset)
                     if request.keepControlsView {
                         try await native.loadForControlsRecall(installed)
@@ -676,6 +680,9 @@ extension PluginsDispatcher {
                 }
             }
             let setting = try native.presetName()
+            if let installed, setting != installed.settingName {
+                throw AlchemyNative.Failure.unavailable("loaded_setting_name")
+            }
             let finalLayout = native.editorLayout()
             if request.keepControlsView {
                 guard finalLayout?.title == "Controls" else {

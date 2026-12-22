@@ -22,6 +22,7 @@ struct AlchemyInstalledPreset {
     private let decoder: AlchemySampleReadback.Decoder
     private let media: [String: Data]
     private let expectedSound: String?
+    let settingName: String
     private let expandsWarpLoops: Bool
     private let mixedWarpLoops: Bool
     private let vinylWarpLoops: Bool
@@ -56,6 +57,10 @@ struct AlchemyInstalledPreset {
     // Keys are the installed file digests. Keep the source/media checks even
     // when the complete migrated sound is known.
     static let measuredSounds: [String: String] = [
+        "9347fee7e35ca7c0b5413029080c48b68db65573736e2f6d312ec186c118df23":
+            "0f4061655047bc1356596d61ff1877172bd16e1be3b755e706432e4b2bb457e2",
+        "fbacf4f3232c777b1ae7f608f4a3b2565e06206211b46977278caa58ce9a21ad":
+            "0280863b43baaa41e5fe353d96f81af4394b4bd9e143f0f8d8c7ba6ab9f76202",
         arcadia:
             "840ec8bf82bf6eba9e66f745484745315cad83d77c1276237f09d6619eb454d8",
         knockingPercussion:
@@ -469,6 +474,18 @@ struct AlchemyInstalledPreset {
               let text = String(data: preset.data, encoding: .utf8) else { throw Failure.invalidPreset }
         self.preset = preset
         expectedSound = Self.measuredSounds[hash] ?? Self.crossfadeLoss[hash]
+        // Logic's English settings button renames these two root entries.
+        // The catalog name and exact bytes above still identify the file.
+        if preset.origin == "bundled", preset.category.isEmpty {
+            guard expectedSound != nil else { throw Failure.invalidPreset }
+            switch preset.name {
+            case "#default": settingName = "User Default"
+            case "#init": settingName = "User Initialize"
+            default: throw Failure.invalidPreset
+            }
+        } else {
+            settingName = preset.name
+        }
         vinylWarpLoops = hash == "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354"
         expandsWarpLoops = hash == Self.icarus
         mixedWarpLoops = hash == Self.crowGirls
