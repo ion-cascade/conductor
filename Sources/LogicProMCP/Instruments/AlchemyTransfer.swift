@@ -26,7 +26,7 @@ extension AlchemyNative {
         return try await body(reservation)
     }
 
-    func readback(publishingAnalysisFor: Set<String> = []) async throws -> AlchemySampleReadback.Observation {
+    func readback(publishingAnalysisFor: Set<String> = [], reloading: AlchemyPatch? = nil) async throws -> AlchemySampleReadback.Observation {
         let setting = try presetName()
         return try await withSettingFile("Observation") { destination in
             let url = destination.url
@@ -38,7 +38,7 @@ extension AlchemyNative {
             guard destination.sameFolder(), holdsTarget(),
                   try presetName() == setting else { throw Failure.unavailable("readback_changed") }
             return try AlchemySampleReadback.observe(AlchemyPatch(data: data), exportedAt: url,
-                project: URL(string: slot.physical.document), publishingAnalysisFor: publishingAnalysisFor)
+                project: URL(string: slot.physical.document), publishingAnalysisFor: publishingAnalysisFor, reloading: reloading)
         }
     }
 

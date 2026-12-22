@@ -36,19 +36,33 @@ extension AlchemySampleReadback {
             try Task.checkCancellation()
         }
 
-        func matches(expected: AlchemyPatch, observed: AlchemyPatch, project: URL?) -> Bool {
+        func matches(expected: AlchemyPatch, observed: AlchemyPatch, project: URL?,
+                     pending: [String: AlchemyAnalysis] = [:], decoder: Decoder = Decoder()) -> Bool {
             do {
                 let before = try bindings(expected, project: project)
                 let after = try bindings(observed, project: project)
                 guard before.count == after.count else { return false }
-                let decoder = Decoder()
+                guard pending.isEmpty || pending.count == after.count else { return false }
                 for (source, actual) in zip(before, after) {
                     guard source.source == actual.source,
                           sameSource(source.original, actual.original, project: project) else { return false }
                     let pcm = try decoder.audio(source.original)
                     guard try decoder.audio(actual.original) == pcm else { return false }
                     let left = try asset(source, decoder)
-                    let right = try asset(actual, decoder)
+                    // Before publication, the canonical path may not exist yet.
+                    // Use only the export validated for this exact source and
+                    // destination. The post-publication check reopens the file.
+                    let right: Data
+                    if pending.isEmpty {
+                        right = try asset(actual, decoder)
+                    } else {
+                        let key = AlchemyPatch.sourceIDs[actual.source - 1]
+                        guard let entry = pending[key],
+                              entry.url.path.utf8.elementsEqual(actual.analysis.path.utf8),
+                              entry.predecessor == nil || entry.predecessor == source.analysis.deletingPathExtension().lastPathComponent
+                        else { return false }
+                        right = entry.payload
+                    }
                     guard Self.samePayload(left, right, duration: Double(pcm.frames) / pcm.sampleRate) else {
                         return false
                     }

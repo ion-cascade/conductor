@@ -568,7 +568,8 @@ extension PluginsDispatcher {
                 // validated whole-patch loads can replace multiple analyses.
                 let publishAll = portable == nil && pairLoad == nil && analyzing == nil && command != "initialize_alchemy" && installed == nil && !layerEdit
                 let publications: Set<String> = publishAll ? expected.managedAnalysisSources : Set([analyzing].compactMap { $0 })
-                let after = try await native.readback(publishingAnalysisFor: publications)
+                let after = try await native.readback(publishingAnalysisFor: publications,
+                                                      reloading: publishAll && expected.hasAnalysis ? expected : nil)
                 observation = after.patch
                 observedDigest = after.sampleDigest
                 observedAdditive = after.additiveExports

@@ -196,6 +196,36 @@ struct AlchemyAnalysisReloadTests {
 
             let first = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
             let second = home.appendingPathComponent("Fresh/Copy/CopyB0000-Tone-AF.aaz")
+            // Logic can embed the relative path on export. This changes
+            // both file digests while keeping the original payloads intact.
+            func companion(_ url: URL, _ payload: Data) throws -> URL {
+                var bytes = Data([0x41, 0x41, 0x5a, 0x14])
+                bytes.append(contentsOf: "~/Music/Tone.wav".utf8)
+                bytes.append(0)
+                bytes.append(payload)
+                try bytes.write(to: url)
+                return a.deletingLastPathComponent().appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
+            }
+            let freshA = try companion(first, record(0.71))
+            let wrongB = try companion(second, record(0.83))
+            let candidate = try pair(first, second)
+            try candidate.data.write(to: exported)
+            func reload(_ patch: AlchemyPatch) throws -> AlchemySampleReadback.Observation {
+                try AlchemySampleReadback.observe(candidate, exportedAt: exported, home: home,
+                                                   publishingAnalysisFor: ["a", "b"], reloading: patch)
+            }
+            #expect(throws: AlchemySampleReadback.Failure.reloadMismatch) { try reload(expected) }
+            #expect(!FileManager.default.fileExists(atPath: freshA.path))
+            #expect(!FileManager.default.fileExists(atPath: wrongB.path))
+            let freshB = try companion(second, record(0.74))
+            for invalid in [swapped, duplicate, edited] {
+                #expect(throws: AlchemySampleReadback.Failure.reloadMismatch) { try reload(invalid) }
+                #expect(!FileManager.default.fileExists(atPath: freshA.path))
+                #expect(!FileManager.default.fileExists(atPath: freshB.path))
+            }
+            let accepted = try reload(expected)
+            #expect(checker.matches(expected: expected, observed: accepted.patch, project: nil))
+            for url in [freshA, freshB, first, second] { try FileManager.default.removeItem(at: url) }
             try FileManager.default.moveItem(at: a, to: first)
             try FileManager.default.moveItem(at: b, to: second)
             let native = try pair(first, second)

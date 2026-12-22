@@ -12,6 +12,7 @@ enum AlchemySampleReadback {
         case identity = "alchemy_sample_changed"
         case audio = "alchemy_sample_audio"
         case mismatch = "alchemy_sample_mismatch"
+        case reloadMismatch = "analysis_reload_mismatch"
         case limit = "alchemy_sample_limit"
     }
 
@@ -90,9 +91,9 @@ enum AlchemySampleReadback {
     }
 
     static func observe(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil,
-                        publishingAnalysisFor: Set<String> = []) throws -> Observation {
+                        publishingAnalysisFor: Set<String> = [], reloading: AlchemyPatch? = nil) throws -> Observation {
         try Reader(home: FileManager.default.homeDirectoryForCurrentUser, project: project)
-            .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor)
+            .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor, reloading: reloading)
     }
 
     static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, project: URL? = nil) throws -> AlchemyPatch {
@@ -105,9 +106,9 @@ enum AlchemySampleReadback {
 
     #if DEBUG
     static func observe(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil,
-                        publishingAnalysisFor: Set<String> = []) throws -> Observation {
+                        publishingAnalysisFor: Set<String> = [], reloading: AlchemyPatch? = nil) throws -> Observation {
         try Reader(home: home, project: project)
-            .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor)
+            .read(patch, exportedAt: exportedAt, publishingAnalysisFor: publishingAnalysisFor, reloading: reloading)
     }
 
     static func canonical(_ patch: AlchemyPatch, exportedAt: URL?, home: URL, project: URL? = nil) throws -> AlchemyPatch {
@@ -179,7 +180,11 @@ enum AlchemySampleReadback {
             records[key, default: Data()].append(AlchemySampleReadback.pcmRecord(pcm, key: key, role: role))
         }
 
-        func read(_ patch: AlchemyPatch, exportedAt: URL?, publishingAnalysisFor targets: Set<String>) throws -> Observation {
+        func read(_ patch: AlchemyPatch, exportedAt: URL?, publishingAnalysisFor targets: Set<String>,
+                  reloading: AlchemyPatch? = nil) throws -> Observation {
+            if let reloading {
+                guard !targets.isEmpty, targets == reloading.managedAnalysisSources else { throw Failure.layout }
+            }
             if !targets.isEmpty {
                 guard exportedAt != nil, targets.isSubset(of: Set(AlchemyPatch.sourceIDs)), !patch.samplePaths.isEmpty,
                       targets.count == 1 || (targets == patch.managedAnalysisSources && patch.samplePaths.count == targets.count * 2)
@@ -436,6 +441,12 @@ enum AlchemySampleReadback {
                 let entries = try targets.sorted().map { key -> AlchemyAnalysis in
                     guard let entry = pending[key] else { throw Failure.layout }
                     return entry
+                }
+                if let reloading {
+                    let matches = AnalysisReload(home: home).matches(
+                        expected: reloading, observed: copy, project: project, pending: pending, decoder: decoder)
+                    try Task.checkCancellation()
+                    guard matches else { throw Failure.reloadMismatch }
                 }
                 try AlchemyAnalysis.publish(entries, using: decoder)
             }
