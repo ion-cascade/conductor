@@ -1,8 +1,10 @@
 # Alchemy slider checks
 
-Use the [slider evidence table](alchemy-slider-evidence.csv) to look up a Logic ID or patch parameter. An **Edited** entry requires an intentional change and a matching native slider after reopening. **Value only** means the values agreed without that test.
+Use the [slider evidence table](alchemy-slider-evidence.csv) to look up a Logic ID or patch parameter. An **Edited** entry requires an intentional change and a matching native slider after reopening. All 564 listed entries now meet that standard. The index counts each Logic ID once, even when more than one test covers it.
 
-These checks use Logic Pro 13.0.1 on the Mac mini. [Return to qualification and host limitations](alchemy-qualification.md#native-controls-and-analysis).
+These checks use Logic Pro 13.0.1 on the Mac mini. For the last 44 edits, Conductor wrote the patch and a separate diagnostic read visible rows in Logic. That diagnostic could inspect sections beyond the server’s 320-row search limit. The results do not establish unrestricted Controls browsing through MCP.
+
+[Return to qualification and host limitations](alchemy-qualification.md#native-controls-and-analysis).
 
 ## Performance controls
 
@@ -27,6 +29,12 @@ The [original inventory](alchemy-automation.csv) lists 564 IDs from a patch with
 **[Morph and filters](alchemy-morph-filter-readback.csv).** With all four oscillators enabled at fixed phase, we unlocked morphing and enabled the second filter. We assigned distinct values to ten morph sliders and nine filter sliders. One visible page confirmed all nineteen values before and after reopening. Both eight-second renders had identical PCM. This test checks the settings together. It does not isolate the audible effect of each morph axis.
 
 **[Master and modulation controls](alchemy-master-modulation-readback.csv).** With four oscillators at fixed phase, Logic showed all six edited master values and 13 values across LFO 1, AHDSR 1 and sequencer 1. After reopening and reconnecting, all 19 sliders matched again, along with 938 patch parameters and the routing. The two bounces had identical PCM samples. Left and right measured −27.313 and −30.022 dBFS RMS respectively. This checks the combined patch. It does not isolate the audible effect of each control.
+
+**[Virtual analog oscillators](alchemy-oscillator-readback.csv).** We changed volume, symmetry, detune and oscillator count on sources A–D. All 938 parameters and the routing matched after reopening. The WAV files were byte-identical. The first slider probes could not confirm the scroll position. After a Logic restart, a separate read of the saved patch aligned the viewport to whole rows. All 16 requested values matched the visible sliders. The renders predate the restart.
+
+**[Sync, wait and noise tuning](alchemy-sync-readback.csv).** Enabling noise on A–D expanded the Controls table from 659 to 675 rows. The initial probe refused that layout. After reopening, a separate read matched all 16 edits across three visible sections. These covered pitch morph X and Y, sync, wait and noise tuning on each source, performance volume and remix rate. Both WAV files were byte-identical. We set noise levels to zero, so this checks tuning values without measuring the sound of the noise generators.
+
+**[Pitch correction and sampler volume](alchemy-pitch-sampler-readback.csv).** On Sun Setting in Bora Bora, all four sources had analyzed samples and pitch correction enabled. Logic showed the 12 requested values for amount, speed and sampler volume immediately and after reopening with a fresh connection. The 1,140 patch parameters and 30 routes matched across both native exports. Both WAV files were byte-identical. These settings were tested together.
 
 **Source controls and sequencer limits.** The [second test](alchemy-source-readback.csv) matched 50 edited values against independent sliders after reopening and reconnecting. It added 44 matches for volume, noise level and three filters’ cutoff, resonance and drive on each source, bringing the total to 428. Distinct edits resolved repeated filter names by source letter. The initialized patch had one active sequencer. Expanding to 16 kept the extra seven-step record hidden. Slot 16 attack and hold matched 4,271 and 6,219. All 920 parameters and routes survived reopening. Both eight-second renders measured −22.139 dBFS RMS at 130 Hz. An earlier edit to disabled filters was refused with the snapshot unchanged.
 

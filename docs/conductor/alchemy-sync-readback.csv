@@ -1,0 +1,17 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+3298,Morph Pitch X,morph.pitch.x,Morph Pitch X,0.381,3810
+3299,Morph Pitch Y,morph.pitch.y,Morph Pitch Y,0.603,6030
+3460,VA Sync A,source.a.oscillator.sync,VA Sync A,0.076,760
+3461,VA Sync B,source.b.oscillator.sync,VA Sync B,0.113,1130
+3462,VA Sync C,source.c.oscillator.sync,VA Sync C,0.184,1840
+3463,VA Sync D,source.d.oscillator.sync,VA Sync D,0.257,2570
+3464,Wait A,source.a.wait,Wait A,0.011,110
+3465,Wait B,source.b.wait,Wait B,0.018,180
+3466,Wait C,source.c.wait,Wait C,0.025,250
+3467,Wait D,source.d.wait,Wait D,0.031,310
+3468,Noise Tune A,source.a.noise.tune,Noise Tune A,0.302,3020
+3469,Noise Tune B,source.b.noise.tune,Noise Tune B,0.417,4170
+3470,Noise Tune C,source.c.noise.tune,Noise Tune C,0.576,5760
+3471,Noise Tune D,source.d.noise.tune,Noise Tune D,0.694,6940
+9579,PerVol,performance.volume,PerVol,0.732,7320
+12223,Remix Rate,performance.remix_rate,Remix Rate,0.829,8290

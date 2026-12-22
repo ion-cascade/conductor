@@ -13,7 +13,7 @@ class SliderEvidence(unittest.TestCase):
         self.assertEqual(data, sliders['OUTPUT'].read_text(encoding='utf-8'))
         rows = list(csv.DictReader(data.splitlines()))
         self.assertEqual(len({r['Logic ID'] for r in rows}), 564)
-        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 520, 'Value only': 44})
+        self.assertEqual(Counter(r['Slider evidence'] for r in rows), {'Edited': 564})
         performance = [r for r in rows if r['Source tables'] == 'performance']
         self.assertEqual([int(r['Logic ID']) for r in performance], list(range(18)))
         self.assertEqual([r['Last listed slider'] for r in performance],
@@ -55,20 +55,36 @@ class SliderEvidence(unittest.TestCase):
         global_arp = [r for r in rows if r['Source tables'] == 'global-arp']
         self.assertEqual([int(r['Logic ID']) for r in global_arp], list(range(625, 666, 5)))
         self.assertEqual(len({r['Last listed slider'] for r in global_arp}), 9)
+        oscillator = [r for r in rows if r['Source tables'] == 'oscillator']
+        self.assertEqual([int(r['Logic ID']) for r in oscillator], [*range(3250, 3258), *range(3262, 3270)])
+        self.assertEqual(len({r['Last listed slider'] for r in oscillator}), 16)
+        sync = [r for r in rows if r['Source tables'] == 'sync']
+        self.assertEqual([int(r['Logic ID']) for r in sync], [3298, 3299, *range(3460, 3472), 9579, 12223])
+        self.assertEqual(len({r['Last listed slider'] for r in sync}), 16)
+        pitch = [r for r in rows if r['Source tables'] == 'pitch-sampler']
+        self.assertEqual([int(r['Logic ID']) for r in pitch], [*range(3290, 3298), *range(3352, 3356)])
+        self.assertEqual(len({r['Last listed slider'] for r in pitch}), 12)
         repeated = {r['Patch parameter'] for r in rows if ',' in r['Source tables']}
         self.assertEqual(repeated, {'sequencer.16.attack', 'sequencer.16.sustain'})
         self.assertEqual(sum('automation' in r['Source tables'] and r['Slider evidence'] == 'Edited'
                              for r in rows), 195)
 
+    def test_controls_names_distinguish_source_and_filter_direction(self):
+        label = sliders['controls_label']
+        self.assertEqual(label('Filt 2 Res', 'source.b.filter.2.resonance'), 'Filter 2 Res B')
+        self.assertEqual(label('Filt 2 Res', 'source.d.filter.2.resonance'), 'Filter 2 Res D')
+        self.assertEqual(label('Noise HiPass A', 'source.a.noise.high_pass'), 'Noise Low Cut A')
+        self.assertEqual(label('Noise LoPass A', 'source.a.noise.low_pass'), 'Noise High Cut A')
+
     def test_never_promote_a_matching_default_or_misbound_edit(self):
         row = {'Logic ID': '7', 'Logic name': '8', 'Candidate patch parameter': 'performance.macro.8',
                'Observation': 'Matching value', 'Observed patch value': '0', 'Controls slider': '0'}
         edit = {'Logic ID': '7', 'Logic name': '8', 'Patch parameter': 'performance.macro.8',
-                'Edited value': '0.124', 'Reopened slider': '1240'}
+                'Controls label': '8', 'Edited value': '0.124', 'Reopened slider': '1240'}
         combine = sliders['combine']
         self.assertEqual(list(combine([row], []))[0][3], 'Value only')
         self.assertEqual(list(combine([row], [('source', [edit])]))[0][3:], ('Edited', 'source', '1240'))
-        for invalid in [[edit, edit], [{**edit, 'Logic ID': '8'}], [{**edit, 'Logic name': '7'}],
+        for invalid in [[edit, edit], [{**edit, 'Controls label': '9'}], [{**edit, 'Logic ID': '8'}], [{**edit, 'Logic name': '7'}],
                         [{**edit, 'Patch parameter': 'performance.macro.7'}], [{**edit, 'Reopened slider': '1241'}]]:
             with self.assertRaises(ValueError):
                 list(combine([row], [('source', invalid)]))

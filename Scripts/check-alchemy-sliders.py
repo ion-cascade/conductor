@@ -9,7 +9,10 @@ import sys
 
 DOCS = Path(__file__).resolve().parents[1] / 'docs/conductor'
 OUTPUT = DOCS / 'alchemy-slider-evidence.csv'
-EDIT_TABLES = ('source', 'engine', 'arp', 'analysis', 'symmetry', 'performance', 'tuning', 'playback', 'morph-filter', 'master-modulation', 'follower', 'global-arp')
+EDIT_TABLES = (
+    'source', 'engine', 'arp', 'analysis', 'symmetry', 'performance', 'tuning', 'playback',
+    'morph-filter', 'master-modulation', 'follower', 'global-arp', 'oscillator', 'sync', 'pitch-sampler',
+)
 
 
 def read_table(name):
@@ -21,6 +24,29 @@ def observation(value, tick):
     if not re.fullmatch(r'0|[1-9][0-9]{0,4}', tick) or int(tick) > 10000 or Decimal(value) * 10000 != int(tick):
         raise ValueError('Slider does not match the patch value')
     return tick
+
+
+def controls_label(label, path):
+    # Logic abbreviates some automation names and omits the source letter
+    # on all twelve filter banks. Bind the Controls row to the actual source.
+    source = re.fullmatch(r'source\.([a-d])\.(.+)', path)
+    if not source:
+        return label
+    letter, field = source.groups()
+    if re.fullmatch(r'filter\.[123]\.(cutoff|resonance|drive)', field):
+        return label.replace('Filt ', 'Filter ') + ' ' + letter.upper()
+    aliases = {
+        'level': 'Volume',
+        'noise.high_pass': 'Noise Low Cut',
+        'noise.low_pass': 'Noise High Cut',
+        'granular.random_pan': 'Granular Random Pan',
+        'granular.random_time': 'Granular Random Time',
+        'formant.analysis.key_tracking': 'Formant Ana Key Track',
+        'formant.analysis.centre': 'Formant Ana Center',
+        'formant.synthesis.centre': 'Formant Synth Center',
+        'formant.synthesis.select': 'Formant Synth Vowel',
+    }
+    return aliases[field] + ' ' + letter.upper() if field in aliases else label
 
 
 def combine(inventory, tables):
@@ -52,6 +78,8 @@ def combine(inventory, tables):
             label, path, edits, _ = by_id[key]
             if (row['Logic name'], row['Patch parameter']) != (label, path):
                 raise ValueError('Changed binding for ' + path)
+            if row.get('Controls label') != controls_label(label, path):
+                raise ValueError('Changed Controls label for ' + path)
             by_id[key][3] = observation(row['Edited value'], row['Reopened slider'])
             edits.append(name)
     for key, (label, path, edits, tick) in sorted(by_id.items()):

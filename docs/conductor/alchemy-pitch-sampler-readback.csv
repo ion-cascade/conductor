@@ -1,0 +1,13 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+3290,Pitch Amount A,source.a.pitch_correction.amount,Pitch Amount A,0.251,2510
+3291,Pitch Amount B,source.b.pitch_correction.amount,Pitch Amount B,0.336,3360
+3292,Pitch Amount C,source.c.pitch_correction.amount,Pitch Amount C,0.424,4240
+3293,Pitch Amount D,source.d.pitch_correction.amount,Pitch Amount D,0.538,5380
+3294,Pitch Speed A,source.a.pitch_correction.speed,Pitch Speed A,0.604,6040
+3295,Pitch Speed B,source.b.pitch_correction.speed,Pitch Speed B,0.678,6780
+3296,Pitch Speed C,source.c.pitch_correction.speed,Pitch Speed C,0.711,7110
+3297,Pitch Speed D,source.d.pitch_correction.speed,Pitch Speed D,0.852,8520
+3352,Sampler Vol A,source.a.sampler.level,Sampler Vol A,0.728,7280
+3353,Sampler Vol B,source.b.sampler.level,Sampler Vol B,0.796,7960
+3354,Sampler Vol C,source.c.sampler.level,Sampler Vol C,0.819,8190
+3355,Sampler Vol D,source.d.sampler.level,Sampler Vol D,0.863,8630
