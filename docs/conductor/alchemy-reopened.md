@@ -104,6 +104,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Dreamy Bells** · Mallets, v166 — 1,150 parameters and 46 routes matched. Solos measured −29.702 and −29.702 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
+| **Caught In A Deep Thought** · Mallets, v166 — 1,150 parameters and 43 routes matched. Solos measured −27.132 and −27.129 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
 | **Mallet Sticks** · Mallets, v166 — 1,062 parameters and 27 routes matched. Solos measured −39.346 and −39.329 dBFS RMS. Both peaked at 310 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
 | **Baroque** · Mallets, v166 — 1,683 parameters and 33 routes matched. Solos measured −46.009 and −46.085 dBFS RMS. Both peaked at 530 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **Chrysalis** · Mallets, v166 — 1,869 parameters and 49 routes matched. Solos measured −40.200 and −39.684 dBFS RMS. Peaks moved from 840 to 130 Hz. The comparison failed for dominant frequency. <!-- audio Failed --> |

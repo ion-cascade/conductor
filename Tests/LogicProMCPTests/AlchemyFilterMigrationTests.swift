@@ -76,6 +76,10 @@ struct AlchemyFilterMigrationTests {
     }
 
     @Test(arguments: [
+        ("Mallets", "Caught In A Deep Thought", "SF3", 0, ["36", "34", "4", "4"],
+         ["0.2650", "0.3350", "0.0000", "0.0000"], "0.8675"),
+        ("Mallets", "Dreamy Bells", "SF3", 0, ["36", "34", "4", "4"],
+         ["0.2650", "0.3350", "0.0000", "0.0000"], "0.8675"),
         ("Keyboard", "Ice Water Keys", "SF2", 1, ["4", "36", "4", "4"],
          ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
         ("Bass", "Water Shredder", "SF3", 2, ["4", "21", "36", "21"],
@@ -99,7 +103,7 @@ struct AlchemyFilterMigrationTests {
         #expect(rows == expected)
 
         var swapped = types
-        swapped.swapAt(0, source)
+        swapped.swapAt((source + 1) % 4, source)
         var newer = versions
         newer[source] = "1"
         for (key, values) in [("Type", swapped), ("Ver", newer), ("Ver", Array(versions.dropLast())),
@@ -111,6 +115,28 @@ struct AlchemyFilterMigrationTests {
                 try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
             }
             #expect(invalid == before)
+        }
+    }
+
+    @Test(arguments: ["Caught In A Deep Thought", "Dreamy Bells"])
+    func malletMapConversionRequiresTheExactFirstCurve(name: String) throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Mallets", name: name))
+        let axis = "0.00000000\t1.00000000\t"
+        let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
+        let initial = header + [axis, "0.63366336\t0.50000000\t"]
+        let saved = header + ["0.04090464\t0.95909536\t", "0.50000000\t0.50000000\t"]
+        let others = (2...11).flatMap { ["<modmap>", "map-\($0)"] }
+        let prefix = ["<mseg>", "MsgTrig = 2"]
+        let rows = prefix + initial + others
+        let converted = try AlchemyInstalledPreset.installedCurves(rows, revision: revision)
+        #expect(converted == prefix + saved + others + saved)
+        let untouched = try AlchemyInstalledPreset.installedCurves(rows, revision: "unknown")
+        #expect(untouched == rows)
+        for invalid in [prefix + saved + others, rows + saved, prefix + initial, [String]()] {
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                _ = try AlchemyInstalledPreset.installedCurves(invalid, revision: revision)
+            }
         }
     }
 }

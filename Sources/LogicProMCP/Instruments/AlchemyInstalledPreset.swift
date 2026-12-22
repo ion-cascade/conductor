@@ -43,6 +43,8 @@ struct AlchemyInstalledPreset {
     private static let staccatoArps = "ea9c42d662772629094f1f6abf19ab91215a9de1b385fb22cb26d5b0b4320b3c"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
+    private static let caughtInADeepThought = "bf10f62e1c032aaff185186d7de64b2e9708e035397a2bc17e73ee65bed7f973"
+    private static let dreamyBells = "d01db5e4e66eb8fb4212294a3c08fe3a600f224d5746bb3c5e444470d975c9a7"
     private static let iceWaterKeys = "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58"
     private static let waterShredder = "07866261f6e3bd1895c95078585281e3753d6e2e294944815dff73c728e86c90"
     private static let crowGirls = "e1db018b10d79f72d2e4689b6885e02a60d1048c2760152a3a87b705de648159"
@@ -105,6 +107,14 @@ struct AlchemyInstalledPreset {
     }
 
     private static let sourceFilters: [String: [SourceFilter]] = [
+        caughtInADeepThought: [
+            SourceFilter(slot: "SF3", types: ["36", "34", "4", "4"],
+                         installed: ["0.2650", "0.3350", "0.0000", "0.0000"], saved: [0: "0.8675"])
+        ],
+        dreamyBells: [
+            SourceFilter(slot: "SF3", types: ["36", "34", "4", "4"],
+                         installed: ["0.2650", "0.3350", "0.0000", "0.0000"], saved: [0: "0.8675"])
+        ],
         iceWaterKeys: [
             SourceFilter(slot: "SF2", types: ["4", "36", "4", "4"],
                          installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [1: "1.0000"])
@@ -419,6 +429,10 @@ struct AlchemyInstalledPreset {
             "428dc355c622087fdabf902e95502d8ea681a5f07d2d4c50d179241c47583ba5",
         "691700b617f7bf3716eaaa05b1c36c44905c8541f3fbcd1479a4ca883941ab55":
             "67667fb1ab7b5f9a5ee9f39f29f10f238afb19249b237f14d98ec4d2c6768427",
+        caughtInADeepThought:
+            "c3758d586992675351cec9b6bf9dd3f6ddadd220dfdab7cf3504087a0fe5419c",
+        dreamyBells:
+            "75c594e25c4b73c9da54f9b8cec9fb2f0272a31ccf203edaa9e5a5fa74d6fad0",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -561,6 +575,24 @@ struct AlchemyInstalledPreset {
         return rows
     }
 
+    // These two legacy mallet patches use the same original curve. Logic
+    // rewrites map 1 and appends its duplicate as map 12. Keep maps 2–11
+    // and all MSEGs intact. Native data is never normalized.
+    static func installedCurves(_ rows: [String], revision: String) throws -> [String] {
+        guard revision == caughtInADeepThought || revision == dreamyBells else { return rows }
+        let axis = "0.00000000\t1.00000000\t"
+        let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
+        let original = header + [axis, "0.63366336\t0.50000000\t"]
+        let saved = header + ["0.04090464\t0.95909536\t", "0.50000000\t0.50000000\t"]
+        let starts = rows.indices.filter { rows[$0] == "<modmap>" }
+        guard measuredSounds[revision] != nil, starts.count == 11, let first = starts.first,
+              rows[first..<starts[1]].elementsEqual(original) else { throw Failure.invalidPreset }
+        var result = rows
+        result.replaceSubrange(first..<starts[1], with: saved)
+        result.append(contentsOf: saved)
+        return result
+    }
+
     // SHA-256 of the ordered installed ZnLoopXE rows joined by LF. Only
     // measured revisions with identical input rows and a native sound pin
     // qualify. The native export is always compared without conversion.
@@ -626,7 +658,7 @@ struct AlchemyInstalledPreset {
         guard let legacySlots = Self.legacyEffectSlots(lines) else { throw Failure.invalidPreset }
         self.legacySlots = legacySlots
         guard let curves = Self.curveRows(lines, legacy: legacy) else { throw Failure.invalidPreset }
-        self.curves = curves
+        self.curves = try Self.installedCurves(curves, revision: hash)
         guard let steps = AlchemyFactorySteps(lines) else { throw Failure.invalidPreset }
         self.steps = steps
         guard let markers = AlchemyFactoryMarkers(lines) else { throw Failure.invalidPreset }
