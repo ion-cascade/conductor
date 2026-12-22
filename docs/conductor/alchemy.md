@@ -415,6 +415,33 @@ Send these values in the `changes` object of `edit_alchemy_patch`.
 
 `AcoQual` sets processing quality, `AcoVar` changes the reverb colour and `AcoSize` sets the room size. Use numbers from 0 to 1 with up to three decimal places. Logic stores these as fixed settings, so they cannot be modulation destinations. Check the [reverb test results](alchemy-qualification.md#acoustic-reverb) before comparing bounces.
 
+### Change a rack filter
+
+Load **Swampy Lead** and call `get_alchemy_state`. Its filter sits in rack 1, slot 2. On another patch, copy the prefix from the returned `FilType` parameter. If it’s missing, this patch doesn’t support a type change.
+
+For a comparison, start with type 4. Send these values in the `changes` object of `edit_alchemy_patch` and play a few notes.
+
+```json
+{
+  "effects.1.2.type_5.FilCut": 0.55,
+  "effects.1.2.type_5.FilRes": 0.8
+}
+```
+
+Use the latest instrument reference and snapshot to change just the type. Play the same notes again.
+
+```json
+{
+  "effects.1.2.type_5.FilType": 21
+}
+```
+
+Set `FilType` back to 4 to hear the first sound again. To restore the factory cutoff and resonance on Swampy Lead, set `FilCut` to 1 and `FilRes` to 0.
+
+Conductor offers types 4 and 21 for version 0 rack filters. The type takes an integer and cannot be modulated. The filter version and Fat setting stay untouched. Delay and source filters use separate type tables.
+
+**Mac mini check.** With source C’s fixed-phase oscillator isolated and the other rack effects bypassed, switching from type 4 to 21 moved the dominant band from 70 to 390 Hz. Both settings produced identical audio before and after reopening. Returning to type 4 restored the original samples exactly. The experimental Fat switch changed the saved value but produced identical samples in all six renders, so Conductor leaves it unavailable.
+
 ### Edit a stereo delay
 
 On an initialized patch, insert `Delay/Slapback.dly` in rack 1, slot 1 using the example above. Read the patch again. If you use a different slot, copy its exact parameter names from the result.

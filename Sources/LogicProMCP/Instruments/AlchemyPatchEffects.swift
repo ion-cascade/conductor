@@ -61,6 +61,10 @@ extension AlchemyPatch {
                     lines, index: row, key: names[2], kind: .decimalToggle, modulatable: false
                 )
             }
+            if type == 5, controls == 4, lines[rows[start + 3]] == "ExtraData = n/a",
+               lines[rows[start + 5]] == "NonAutomatableParams = 3" {
+                try bindRackFilter(lines, rows: rows[(start + 6)..<end], prefix: prefix + "type_5.", into: &fields)
+            }
             if type == 11, controls == 17, lines[rows[start + 5]] == "NonAutomatableParams = 3" {
                 let block = rows[(start + 6)..<end]
                 try bindAcousticSetup(lines, rows: block, prefix: prefix + "type_11.", into: &fields)
@@ -70,6 +74,29 @@ extension AlchemyPatch {
                 try bindDelaySetup(lines, rows: block, prefix: prefix + "type_1.", into: &fields)
             }
         }
+    }
+
+    private static func bindRackFilter(_ lines: [String], rows: ArraySlice<Int>, prefix: String,
+                                       into fields: inout [String: Field]) throws {
+        let keys = ["FilCut", "FilRes", "FilDrive", "FilMix", "FilType", "FilVer", "FilFat"]
+        guard rows.count >= keys.count,
+              zip(rows, keys).allSatisfy({ lines[$0].hasPrefix($1 + " = ") }),
+              !rows.dropFirst(keys.count).contains(where: { row in
+                  keys.contains { lines[row].hasPrefix($0 + " = ") }
+              }) else { throw Failure.unsupportedLayout("rack_filter") }
+        let setup = Array(rows.dropFirst(4).prefix(3))
+        guard setup.allSatisfy({ !lines.indices.contains($0 + 1) || !lines[$0 + 1].hasPrefix(" ") })
+        else { throw Failure.unsupportedLayout("rack_filter") }
+        // Rack filters have their own type table. Preserve other revisions
+        // and unqualified types without offering a type change.
+        let types = [4, 21]
+        // FilFat survived reopening but had no effect on a fixed-phase
+        // bounce. Leave it untouched, including when a preset enables it.
+        guard lines[setup[1]] == "FilVer = 0.000",
+              ["FilFat = 0.000", "FilFat = 1.000"].contains(lines[setup[2]]),
+              types.contains(where: { lines[setup[0]] == "FilType = \($0)" }) else { return }
+        fields[prefix + "FilType"] = try Field(lines, index: setup[0], key: "FilType",
+                                               kind: .index(types), modulatable: false)
     }
 
     private static func bindAcousticSetup(_ lines: [String], rows: ArraySlice<Int>, prefix: String,
