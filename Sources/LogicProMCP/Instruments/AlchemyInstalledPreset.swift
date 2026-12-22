@@ -370,6 +370,8 @@ struct AlchemyInstalledPreset {
             "3ac42a7d49f42cbb87ada6b5ade28965a08aef8420420bf2a3d66c1277dd0dcc",
         "19eaf9b0d858573ff8eeeca3649c5f861546a587fb69f1888aa530f0faa993a3":
             "ff052e7d4b7184e99bf67656f82789fab83938c0750aab4c4f1f7ba9a3412d23",
+        "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58":
+            "116be03aee715f896e2f61d65b8c3cebe30e3e5fd12a5710916e9ae4416e19b7",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -633,6 +635,15 @@ struct AlchemyInstalledPreset {
                   expected["NmViPad1"] == ["5"], expected["NmViPad2"] == ["8"]
             else { throw Failure.invalidPreset }
             for key in ["NmViPho4", "NmViPad1", "NmViPad2"] { expected[key] = ["4"] }
+        }
+        // Ice Water Keys converts filter 2 on source B alone. Its rack
+        // filter also changes resonance, covered by the full native sound.
+        if hash == "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58" {
+            guard expectedSound != nil, expected["SF2Type"] == ["4", "36", "4", "4"],
+                  var values = expected["SF2Res"], values == ["0.0000", "0.0000", "0.0000", "0.0000"]
+            else { throw Failure.invalidPreset }
+            values[1] = "1.0000"
+            expected["SF2Res"] = values
         }
         // Water Shredder migrates only source C's third filter resonance.
         // Keep every other occurrence and require the full measured sound.

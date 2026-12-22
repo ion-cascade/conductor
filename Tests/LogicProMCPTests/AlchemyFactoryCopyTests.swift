@@ -85,6 +85,20 @@ struct AlchemyFactoryCopyTests {
                 #expect(changedRoute.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(changedRoute))
             }
+            if name == "Ice Water Keys" {
+                let rows = patch.lines.filter { $0.hasPrefix("SF2Res = ") }
+                #expect(rows == ["SF2Res = 0.0000", "SF2Res = 1.0000", "SF2Res = 0.0000", "SF2Res = 0.0000"])
+                for (saved, original) in [("FilRes = 0.8600", "FilRes = 0.2800"),
+                                          ("SF2Res = 1.0000", "SF2Res = 0.0000")] {
+                    var lines = patch.lines
+                    let index = try #require(lines.firstIndex(of: saved))
+                    lines[index] = original
+                    let reverted = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                    let result = try AlchemySampleReadback.observe(reverted, exportedAt: nil)
+                    #expect(result.sourceDigests == observed.sourceDigests)
+                    #expect(!candidate.matches(result))
+                }
+            }
             var altered = patch
             let level = try #require(altered.fields["arp.level"]?.decoded as? Double)
             try altered.apply(changes: ["arp.level": level < 0.5 ? 0.75 : 0.25])

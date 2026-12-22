@@ -80,6 +80,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Ice Water Keys** · Keyboard, v166 — 1,091 parameters and 27 routes matched. Solos measured −31.943 and −31.572 dBFS RMS. Both peaked at 70 Hz. The first load failed verification. Logic changed source B’s second filter resonance from 0 to 1 and the effects rack filter resonance from 0.2800 to 0.8600. Both independent exports matched the 67 saved values and three presence indicators. <!-- audio Solo passed --> |
 | **Ice Piano** · Keyboard, v166 — 1,108 parameters and 38 routes matched. Solos measured −30.631 and −30.200 dBFS RMS. Both peaked at 1,040 Hz. <!-- audio Solo passed --> |
 | **Groundwater** · Keyboard, v166 — 1,091 parameters and 41 routes matched. Solos measured −37.973 and −37.961 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Fractal Strum** · Keyboard, v166 — 1,312 parameters and 31 routes matched. Solos measured −36.196 and −36.542 dBFS RMS. The dominant band moved from 130 to 70 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
