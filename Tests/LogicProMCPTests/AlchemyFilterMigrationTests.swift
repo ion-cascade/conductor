@@ -226,9 +226,10 @@ struct AlchemyFilterMigrationTests {
         try checkSingleMap(revision, axisAfterLoad: "0.01625782\t0.98374218\t", duplicates: true)
     }
 
-    @Test func dreamtimePluckReplacesOneMapWithoutAppendingAnother() throws {
+    @Test(arguments: ["Dreamtime Pluck", "Monet's Garden"])
+    func guitarReplacesOneMapWithoutAppendingAnother(name: String) throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
-            origin: "factory", category: "z_Legacy/Guitars", name: "Dreamtime Pluck"))
+            origin: "factory", category: "z_Legacy/Guitars", name: name))
         try checkSingleMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
     }
 

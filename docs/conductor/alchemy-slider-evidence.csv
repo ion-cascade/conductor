@@ -33,18 +33,18 @@ Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed sl
 143,Tune Fine B,source.b.tune_fine,Edited,tuning,3200
 144,Tune Fine C,source.c.tune_fine,Edited,tuning,5400
 145,Tune Fine D,source.d.tune_fine,Edited,tuning,7100
-146,Position A,source.a.position,Value only,automation,0
-147,Position B,source.b.position,Value only,automation,0
-148,Position C,source.c.position,Value only,automation,0
-149,Position D,source.d.position,Value only,automation,0
-150,Speed A,source.a.stretch,Value only,automation,5000
-151,Speed B,source.b.stretch,Value only,automation,5000
-152,Speed C,source.c.stretch,Value only,automation,5000
-153,Speed D,source.d.stretch,Value only,automation,5000
-154,FX Send A,source.a.filter_mix,Value only,automation,0
-155,FX Send B,source.b.filter_mix,Value only,automation,0
-156,FX Send C,source.c.filter_mix,Value only,automation,0
-157,FX Send D,source.d.filter_mix,Value only,automation,0
+146,Position A,source.a.position,Edited,playback,310
+147,Position B,source.b.position,Edited,playback,570
+148,Position C,source.c.position,Edited,playback,840
+149,Position D,source.d.position,Edited,playback,1120
+150,Speed A,source.a.stretch,Edited,playback,4310
+151,Speed B,source.b.stretch,Edited,playback,4890
+152,Speed C,source.c.stretch,Edited,playback,5430
+153,Speed D,source.d.stretch,Edited,playback,5910
+154,FX Send A,source.a.filter_mix,Edited,playback,1520
+155,FX Send B,source.b.filter_mix,Edited,playback,2690
+156,FX Send C,source.c.filter_mix,Edited,playback,3760
+157,FX Send D,source.d.filter_mix,Edited,playback,4930
 158,Additive Volume A,source.a.additive.level,Edited,engine,3143
 159,Additive Volume B,source.b.additive.level,Edited,engine,3454
 160,Additive Volume C,source.c.additive.level,Edited,engine,3765

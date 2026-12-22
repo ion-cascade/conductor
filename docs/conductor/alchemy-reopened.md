@@ -83,6 +83,11 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Monet's Garden** · Guitars, v166 — 1,346 parameters and 33 routes matched. Both exports retained one modulation map with endpoints 0.00000006 and 0.99999994. Solos measured −34.076 and −33.962 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Harmonies** · Guitars, v166 — 1,028 parameters and 30 routes matched. Both solos had identical PCM at −39.342 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Harmonic Heaven** · Guitars, v166 — 2,691 parameters and 38 routes matched. Solos measured −39.292 and −39.315 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Granular Tremolo Chorus** · Guitars, v166 — 1,274 parameters and 30 routes matched. Solos measured −38.551 and −38.789 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Freshman Burns** · Guitars, v166 — 1,416 parameters and 24 routes matched. Both solos had identical PCM at −30.223 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Dreamtime Pluck** · Guitars, v166 — 2,288 parameters and 31 routes matched. Logic retained one modulation map. Both exports placed its endpoints at 0.00000006 and 0.99999994. Solos measured −37.446 and −37.474 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Dream and Mirage** · Guitars, v166 — 1,611 parameters and 33 routes matched. Solos measured −34.095 and −33.913 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Distorted Tremolo** · Guitars, v166 — 1,331 parameters and 24 routes matched. Both solos had identical PCM at −26.559 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

@@ -9,7 +9,7 @@ import sys
 
 DOCS = Path(__file__).resolve().parents[1] / 'docs/conductor'
 OUTPUT = DOCS / 'alchemy-slider-evidence.csv'
-EDIT_TABLES = ('source', 'engine', 'arp', 'analysis', 'symmetry', 'performance', 'tuning')
+EDIT_TABLES = ('source', 'engine', 'arp', 'analysis', 'symmetry', 'performance', 'tuning', 'playback')
 
 
 def read_table(name):

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**189 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**194 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **178** passed both checks in Editor.
+- **183** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **241** still need individual tests.
+- **236** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -162,13 +162,13 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Distorted Tremolo` · v166 · M2 | Match · Solo |
 | `Dream and Mirage` · v166 · M2 | Match · Solo |
 | `Dreamtime Pluck` · v166 · M2 | Match · Solo |
-| `Freshman Burns` · v166 · M2 | Pending |
-| `Granular Tremolo Chorus` · v166 · M2 | Pending |
-| `Harmonic Heaven` · v166 · M2 | Pending |
-| `Harmonies` · v166 · M2 | Pending |
+| `Freshman Burns` · v166 · M2 | Match · Solo |
+| `Granular Tremolo Chorus` · v166 · M2 | Match · Solo |
+| `Harmonic Heaven` · v166 · M2 | Match · Solo |
+| `Harmonies` · v166 · M2 | Match · Solo |
 | `Hybrid Guitar Piano` · v163 · M2 | Match · Solo |
 | `Mirror Guitar` · v163 · M2 | Match · Solo |
-| `Monet's Garden` · v166 · M2 | Pending |
+| `Monet's Garden` · v166 · M2 | Match · Solo |
 | `Multi String Pluck` · v166 · M2 | Pending |
 | `Octave Strums` · v166 · M2 | Match · Solo |
 | `Oriental Nights` · v166 · M2 | Pending |
