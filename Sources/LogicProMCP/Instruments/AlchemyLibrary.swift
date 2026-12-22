@@ -3,6 +3,7 @@ import Darwin
 import Foundation
 
 /// Discovery uses metadata except to confirm duplicate built-in initializers.
+/// Verify known factory files on the requested page before reporting prior tests.
 /// The caller must select one revision returned by
 /// list(), never a title or filesystem path supplied to a Logic open panel.
 struct AlchemyLibrary {
@@ -85,27 +86,29 @@ struct AlchemyLibrary {
         var name: String { url.deletingPathExtension().lastPathComponent }
         func summary(in library: AlchemyLibrary) -> [String: String] {
             var result = ["preset_id": id, "name": name, "category": category, "origin": origin]
-            if origin != "user" {
-                result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
-                    ? "verified_revision_after_initialize" : "browse_only"
-                if let revision = AlchemyInstalledRevisions.digest(origin: origin, category: category, name: name) {
-                    // Only open known problem entries on this page. Check the
-                    // bytes before attributing a Logic issue to a replacement.
-                    if AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision) {
-                        result["load_policy"] = "browse_only"
-                        let current = try? library.read(self)
-                        if current.map({ AlchemyLibrary.digest($0.data) }) != revision {
-                            result["load_block_reason"] = "unverified_factory_revision"
-                        } else if AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil {
-                            result["load_policy"] = "keep_controls_view_after_initialize"
-                            result["required_reopen_view"] = "controls"
-                        } else {
-                            result["load_block_reason"] = "factory_crossfade_not_preserved"
-                        }
-                    } else if result["load_policy"] == "browse_only" {
-                        result["load_policy"] = "check_revision_and_media_after_initialize"
-                    }
+            guard origin != "user" else { return result }
+            result["load_policy"] = "browse_only"
+            guard let revision = AlchemyInstalledRevisions.digest(origin: origin, category: category, name: name)
+            else { return result }
+            // A title or a path cannot establish that historical checks apply.
+            // The dispatcher still revalidates the selected file and its media.
+            guard let current = try? library.read(self), AlchemyLibrary.digest(current.data) == revision else {
+                result["load_block_reason"] = "unverified_factory_revision"
+                return result
+            }
+            let checks = AlchemyFactoryChecks.byRevision[revision]
+            result["editor_reopen_check"] = checks?.editor ?? "pending"
+            result["factory_audio_check"] = checks?.audio ?? "pending"
+            if AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision) {
+                if AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil {
+                    result["load_policy"] = "keep_controls_view_after_initialize"
+                    result["required_reopen_view"] = "controls"
+                } else {
+                    result["load_block_reason"] = "factory_crossfade_not_preserved"
                 }
+            } else {
+                result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
+                    ? "verified_revision_after_initialize" : "check_revision_and_media_after_initialize"
             }
             return result
         }

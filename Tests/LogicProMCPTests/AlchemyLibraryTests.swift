@@ -29,6 +29,24 @@ struct AlchemyLibraryTests {
         return url
     }
 
+    @Test(arguments: ["Analog Glide Lead", "Hydro Sub"])
+    func factoryChecksNeverFollowAReplacedPresetOrUserCopy(name: String) throws {
+        try fixture { library, root in
+            try install(root, "\(factory)/z_Legacy/Bass/\(name).acp", preset)
+            try install(root, "\(user)/Bass/\(name).acp", preset)
+            let result = try library.list(query: name)
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 2)
+            for row in rows {
+                #expect(row["editor_reopen_check"] == nil)
+                #expect(row["factory_audio_check"] == nil)
+                let factoryRow = row["origin"] == "factory"
+                #expect(row["load_policy"] == (factoryRow ? "browse_only" : nil))
+                #expect(row["load_block_reason"] == (factoryRow ? "unverified_factory_revision" : nil))
+            }
+        }
+    }
+
     @Test func controlsRecallRejectsSubstitutionAtTheSameLocation() throws {
         try fixture { library, root in
             try install(root, "\(factory)/z_Legacy/Rhythmic/Streaming Strummer.acp", preset)
@@ -72,7 +90,16 @@ struct AlchemyLibraryTests {
             let result = try library.list(query: "factory", offset: offset, limit: 100)
             let page = try #require(result["presets"] as? [[String: String]])
             for row in page where row["origin"] == "factory" {
+                let category = try #require(row["category"])
+                let name = try #require(row["name"])
+                let revision = try #require(AlchemyInstalledRevisions.digest(
+                    origin: "factory", category: category, name: name))
+                let expected = AlchemyFactoryChecks.byRevision[revision]
+                #expect(row["editor_reopen_check"] == (expected?.editor ?? "pending"))
+                #expect(row["factory_audio_check"] == (expected?.audio ?? "pending"))
                 if row["load_policy"] == "keep_controls_view_after_initialize" {
+                    #expect(row["editor_reopen_check"] == "changed")
+                    #expect(["controls_passed", "controls_exact"].contains(row["factory_audio_check"] ?? ""))
                     #expect(row["required_reopen_view"] == "controls")
                     #expect(row["load_block_reason"] == nil)
                     controls.insert(try #require(row["name"]))
@@ -164,7 +191,10 @@ struct AlchemyLibraryTests {
                 let file = try library.load(id: id)
                 if file.url == original {
                     #expect(file.category.isEmpty)
-                    #expect(row["load_policy"] == "check_revision_and_media_after_initialize")
+                    #expect(row["load_policy"] == "browse_only")
+                    #expect(row["load_block_reason"] == "unverified_factory_revision")
+                    #expect(row["editor_reopen_check"] == nil)
+                    #expect(row["factory_audio_check"] == nil)
                     try (preset + Data([10])).write(to: original, options: .atomic)
                     #expect(throws: Failure.stalePreset) { try library.load(id: id) }
                 } else {

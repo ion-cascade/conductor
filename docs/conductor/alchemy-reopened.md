@@ -10,6 +10,14 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Split Personality** · Arpeggiated, v166 — 1,067 parameters and 28 routes matched. Solos measured −26.550 and −26.592 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Shifting Pattern Machine** · Arpeggiated, v166 — 1,307 parameters and 33 routes matched. Solos measured −38.595 and −38.439 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Seahorse** · Arpeggiated, v166 — 1,077 parameters and 40 routes matched. Solos measured −36.772 and −36.803 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **River Silk** · Arpeggiated, v166 — 1,097 parameters and 35 routes matched. Solos measured −33.806 and −33.806 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Rain In Heaven** · Arpeggiated, v166 — 2,835 parameters and 36 routes matched. Solos measured −40.463 and −40.463 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Meanwhile Motif** · Arpeggiated, v166 — 1,170 parameters and 32 routes matched. Solos measured −31.763 and −31.776 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
+| **Ice Arps** · Arpeggiated, v166 — 1,058 parameters and 24 routes matched. Solos measured −31.499 and −31.495 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Having A Splashing Time** · Arpeggiated, v166 — 1,114 parameters and 28 routes matched. Both solos had identical PCM at −43.240 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Happy Splashes** · Arpeggiated, v166 — 1,084 parameters and 31 routes matched. Solos measured −29.066 and −29.108 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Ha-Ha Vocals** · Arpeggiated, v166 — 1,522 parameters and 29 routes matched. Both solos had identical PCM at −46.891 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Gamelan Jam** · Arpeggiated, v166 — 1,362 parameters and 25 routes matched. Solos measured −32.528 and −31.900 dBFS RMS. Both peaked at 120 Hz. <!-- audio Solo passed --> |

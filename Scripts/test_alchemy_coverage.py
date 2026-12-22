@@ -17,6 +17,23 @@ class FactoryIndex(unittest.TestCase):
         cls.rows = list(coverage['from_page'](cls.page))
         cls.report = (coverage['DOCS'] / coverage['RESULTS']).read_text()
 
+    def test_factory_list_uses_the_checked_revision_and_view(self):
+        statuses = {}
+        render(self.rows, self.report, statuses=statuses)
+        revisions, _ = coverage['reference_tables']()
+        def lookup(group, name):
+            path = "factory/" + coverage["relative"](group, name)
+            return statuses[revisions[hashlib.sha256(path.encode()).hexdigest()]]
+        self.assertEqual(lookup("Arpeggiated", "Happy Splashes"), ("matched", "solo_passed"))
+        self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "retest_passed"))
+        self.assertEqual(lookup("Bass", "Hydro Sub"), ("matched", "failed"))
+        self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "not_rendered"))
+        self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "failed"))
+        self.assertIn(lookup("Drums", "Pebble Snare")[1], ("controls_passed", "controls_exact"))
+        self.assertEqual(coverage['swift_results'](statuses),
+                         (coverage['SOURCE'] / 'AlchemyFactoryChecks.swift').read_text())
+        self.assertEqual(len(statuses), len(self.rows) - self.page.count(' | Pending |'))
+
     def test_release_check_rejects_each_factory_gap(self):
         check = coverage['require_factory_complete']
         check(458, 0, 0, 0)
