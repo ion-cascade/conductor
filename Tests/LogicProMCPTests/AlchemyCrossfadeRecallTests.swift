@@ -5,6 +5,29 @@ import Testing
 struct AlchemyCrossfadeRecallTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"]
 
+    @Test(.enabled(if: directory != nil))
+    func emptyFluteZoneStillAffectsRecall() throws {
+        let root = URL(fileURLWithPath: try #require(Self.directory))
+        let library = AlchemyLibrary()
+        let entry = try #require(try library.catalog().first { $0.origin == "factory" && $0.name == "Space Pan Flute" })
+        let preset = try AlchemyInstalledPreset(library.read(entry), home: library.home)
+        #expect(preset.losesCrossfadeOnReopen)
+        let initial = try AlchemyPatch(data: Data(contentsOf: root.appendingPathComponent("flute133118.acp")))
+        let reopened = try AlchemyPatch(data: Data(contentsOf: root.appendingPathComponent("flute133back118.acp")))
+        #expect(AlchemyInstalledPreset.losesCrossfadeOnReopen(initial))
+        #expect(!AlchemyInstalledPreset.losesCrossfadeOnReopen(reopened))
+        #expect(initial.fields["source.a.zone.1.loop_crossfade"] == nil)
+        var rows = initial.lines
+        let zone = try #require(rows.firstIndex(of: "<zone>"))
+        let next = try #require(rows[(zone + 1)...].firstIndex { $0.hasPrefix("<") })
+        let section = rows[(zone + 1)..<next]
+        #expect(section.contains("ZnFile = "))
+        let flag = try #require(section.firstIndex(of: "ZnLoopXE = 1"))
+        rows[flag] = "ZnLoopXE = 0"
+        let changed = try AlchemyPatch(data: Data(rows.joined(separator: initial.newline).utf8))
+        #expect(changed.soundFingerprint == reopened.soundFingerprint)
+    }
+
     @Test(.enabled(if: directory != nil), arguments: ["seq", "vinylmallet"])
     func nativeCopyStillLosesTheFirstFlag(stem: String) throws {
         let root = URL(fileURLWithPath: try #require(Self.directory), isDirectory: true)

@@ -187,6 +187,7 @@ struct AlchemyPatch: Sendable {
             },
             "read_only_performance": AlchemyFactoryPerformance(lines, installed: false)?.header ?? [:],
             "read_only_compatibility": AlchemyFactoryCompatibility(lines)?.report ?? [:],
+            "read_only_spectral_noise_gain": AlchemySpectralGain(lines)?.values ?? [:],
             "read_only_pairs": readOnlyPairs,
             "parameters": fields.mapValues { $0.decoded },
             "units": fields.mapValues { $0.kind.unit },

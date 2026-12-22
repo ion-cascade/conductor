@@ -70,6 +70,12 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
         flags = first.get('read_only_compatibility')
         require(isinstance(flags, dict) and flags and same_json(flags, second.get('read_only_compatibility')),
                 'Missing or changed playback compatibility rows')
+    if 'read_only_spectral_noise_gain' in first or 'read_only_spectral_noise_gain' in second:
+        gains = first.get('read_only_spectral_noise_gain')
+        require(isinstance(gains, dict) and set(gains) == set('abcd')
+                and all(value in ('0', '1') for value in gains.values())
+                and same_json(gains, second.get('read_only_spectral_noise_gain')),
+                'Missing or changed spectral noise gain flags')
     if 'read_only_performance' in first or 'read_only_performance' in second:
         header = first.get('read_only_performance')
         require(isinstance(header, dict) and set(header) == {'PerNum', 'PerCur', 'PerOctav', 'PerModWl', 'PerTime'}

@@ -73,6 +73,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[River Spray](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,044 parameters and 38 routes matched. Solos measured −38.339 and −38.268 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Old Dreams](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,111 parameters and 37 routes matched. Solos measured −31.810 and −31.815 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Splashy Keys** · Keyboard, v162 — 1,095 parameters and 57 routes matched. Solos measured −35.105 and −35.050 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Aquatic Mallets** · Keyboard, v166 — 773 parameters matched. Mix passed. <!-- audio Mix passed --> |
@@ -91,6 +92,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Orbital Engines](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 991 parameters and 28 routes matched. Solos measured −51.648 and −51.695 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[Oceanic Gliss Pad](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,057 parameters and 28 routes matched. Solos measured −38.038 and −38.022 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Gliding Through Space](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,017 parameters and 25 routes matched. Solos measured −46.254 and −46.064 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Positronic Consciousness](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,214 parameters and 38 routes matched. Solos measured −53.614 and −53.587 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Cloud Chamber** · Pad, v163 — 1,093 parameters and 29 routes matched. Solos measured −49.718 and −49.522 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
@@ -140,6 +143,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Water Helicopter](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,106 parameters and 42 routes matched. Solos measured −30.377 and −30.313 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **[Rainy Day Requiem](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,072 parameters and 36 routes matched. Solos measured −34.185 and −34.211 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **[Piranha Echo Lead](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,074 parameters and 52 routes matched. Solos measured −31.490 and −31.478 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **[Melodious Vowel Piano-Duo](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,288 parameters and 40 routes matched. Solos measured −33.793 and −34.923 dBFS RMS. Both peaked at 130 Hz. The comparison failed for level. <!-- audio Failed --> |
 | **Amphibian** · Synth, v166 — 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Aquatic Resonator** · Synth, v166 — 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |

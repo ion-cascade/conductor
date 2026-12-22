@@ -15,6 +15,7 @@ struct AlchemyInstalledPreset {
     private let exactLoopEnds: [Int: Double]
     private let markers: AlchemyFactoryMarkers
     private let compatibility: AlchemyFactoryCompatibility
+    private let spectralGain: AlchemySpectralGain
     private let performance: AlchemyFactoryPerformance
     private let playback: AlchemyFactoryMap
     private let paths: [String]
@@ -245,6 +246,18 @@ struct AlchemyInstalledPreset {
             "5223dde419ad53cf76da23c8dee16a40c12bbc23e50ab9456cf38649b5940183",
         "bd956e6af4cf16f3fbc9fd7dcf1fc6e88beea4e3283f3e50a9a50d9e582a4f55":
             "14a5a2744d59006fb16fff75b1c925725b514a64f7bb7eaa21635b8d951ed70b",
+        "7fe3de199b84e6656ee04943e812219a40349b6d509f80cf3131a06f8f64cfd5":
+            "0061492b5c4d6fe239f88cf7821abb23d9e915281dd98c7cc581e1f73aa78e8e",
+        "4c2e5137b7113307edebc62afe499cd9a096e3b02567c20a4a3fc73db72b4532":
+            "5be3667b6d45953ac7f506d844c78540ec77e81363cff6aa695661786923375b",
+        "e8315005a4754ba38b5553656fd383e20c0bbaf8005ac2b3d2bd01eda78761ba":
+            "37121700adcfbbd79103f075e329b7124c83796d6bd76aa3575dad7174f87d0e",
+        "bf2b39fb0161baa0a16f17f1fcc1448d41c7252b11d442bf7cb6a279a39c87f6":
+            "171d0dbb4564494400d3de3687bd4bbe8380dfd12234284de3873d0382f0db69",
+        "94b320a01a5304b6fbd3ed82e75c91563d29aff5fbfa02ed71614167be035875":
+            "3ccbe81f07f058653af4736fdb319e0f4569c3dbcee61d43191087b537953642",
+        "c2de2bf62a51d1d3278bd38be732f22cca0fb59610953424be26e0441dd79ddc":
+            "5edf6ce031592cedf60597bc3104cd353f7798d55507aad4e7e0b3f6729e0bcd",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -478,6 +491,8 @@ struct AlchemyInstalledPreset {
         }
         guard let compatibility = AlchemyFactoryCompatibility(compatibilityRows, installed: true) else { throw Failure.invalidPreset }
         self.compatibility = compatibility
+        guard let gain = AlchemySpectralGain(lines, installed: true) else { throw Failure.invalidPreset }
+        self.spectralGain = gain
         var expected = Self.collect(lines)
         // Logic 13.0.1 converts the second filter resonance for these
         // exact installed revisions. Require both the observed
@@ -565,6 +580,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b":
+            "87aff37290349fd8b97191433efdb840bf1954387a610a59812226a644a9e20e",
         "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e":
             "74070c748694db95cd4c79a97c207351abc60810d8418101f03580b78d7f20d7",
         "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354":
@@ -647,6 +664,7 @@ struct AlchemyInstalledPreset {
               Self.curveRows(patch.lines, legacy: false) == curves,
               AlchemyFactoryPerformance(patch.lines, installed: false) == performance,
               AlchemyFactoryCompatibility(patch.lines) == compatibility,
+              spectralGain.matchesNative(patch.lines),
               matchesPlayback(in: patch.lines),
               let native = AlchemyFactoryMarkers(patch.lines) else { return false }
         if let morphSlices {

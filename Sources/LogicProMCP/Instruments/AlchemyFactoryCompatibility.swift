@@ -63,3 +63,38 @@ struct AlchemyFactoryCompatibility: Equatable {
         rows = collected
     }
 }
+
+/// Preserve the saved flags. Spectral mode and source enablement alone
+/// cannot predict them. Some authenticated library files predate all four.
+struct AlchemySpectralGain: Equatable {
+    let values: [String: String]
+
+    init?(_ lines: [String], installed: Bool = false) {
+        let sources = ["a", "b", "c", "d"]
+        var found = false
+        var inside = false
+        var flags = [String: String]()
+        for line in lines {
+            if line.first == "<" {
+                inside = line == "<extensions>"
+                if inside {
+                    guard !found else { return nil }
+                    found = true
+                }
+                continue
+            }
+            guard line.first == "S", line.prefix(while: { $0 != " " }).hasSuffix("LegacySpectralNoiseGain") else { continue }
+            let index = flags.count
+            guard inside, index < sources.count, let bit = line.last, bit == "0" || bit == "1",
+                  line == "S\(index + 1)LegacySpectralNoiseGain = \(bit)" else { return nil }
+            flags[sources[index]] = String(bit)
+        }
+        guard flags.count == sources.count || (installed && flags.isEmpty) else { return nil }
+        values = flags
+    }
+
+    func matchesNative(_ lines: [String]) -> Bool {
+        guard let native = Self(lines) else { return false }
+        return values.isEmpty || values == native.values
+    }
+}

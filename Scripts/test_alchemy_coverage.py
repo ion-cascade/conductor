@@ -100,6 +100,7 @@ class FactoryIndex(unittest.TestCase):
         self.assertIn('[Changed]', result('Organic Android'))
         self.assertIn('[Failed]', result('Organic Android'))
         self.assertNotIn('Exact', result('Organic Android'))
+        self.assertIn('[Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo', result('Space Pan Flute'))
         self.assertIn('Changed', result('Ta Ta Arps'))
         self.assertIn('Exact', result('Ta Ta Arps'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))

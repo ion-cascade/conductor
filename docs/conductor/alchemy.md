@@ -27,6 +27,8 @@ Send the following requests to `logic_plugins`. Replace each placeholder with th
 
 This opens the editor if needed and leaves it visible. Conductor uses Logic’s **Save A Copy As** to read a fresh patch. Let the file panels finish. Check `preset`, `initialized`, `parameters`, `units` and `choices` before editing.
 
+**Check spectral noise gain.** `read_only_spectral_noise_gain` returns the four saved flags by source. For example, Old Dreams returned `{"a":"1","b":"1","c":"1","d":"0"}`. Compare all four after reopening. An empty object means the layout could not be verified. These values are read-only.
+
 **Compare legacy settings.** After reopening, compare `read_only_compatibility` with the original response. Each native key maps to an array of strings. For example, `"LegLfRGS": ["0", "1"]` gives the first and second LFO values in order. Source arrays run from A to D. An empty object means Conductor could not verify the layout. Leave these [playback settings](alchemy-qualification.md#playback-compatibility) out of edits.
 
 **Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five fields out of edits.

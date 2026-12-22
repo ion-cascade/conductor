@@ -21,6 +21,7 @@ REFUSED = {
     'Rock Kicks': (CROSSFADE, 'Solo'),
     'Sequential Acoustic Morphs': (MORPH, 'Exact'),
     'Sequential Acoustics': (CROSSFADE, 'Exact'),
+    'Space Pan Flute': (CROSSFADE, 'Solo'),
     'Streaming Strummer': (CROSSFADE, 'Exact'),
     'Ta Ta Arps': (CROSSFADE, 'Exact'),
     'Those Insects': (CROSSFADE, 'Solo'),

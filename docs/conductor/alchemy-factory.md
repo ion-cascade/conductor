@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**98 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 10 other presets lost a crossfade. 350 await individual checks.
+**104 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 11 other presets lost a crossfade. 343 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -189,7 +189,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Pluck Me` · v166 · M2 | Match · Solo |
 | `Raining Electric Piano` · v166 · M2 | Pending |
 | `Reservoir Rhodes` · v166 · M0 | Pending |
-| `River Spray` · v163 · M2 | Pending |
+| `River Spray` · v163 · M2 | Match · Solo |
 | `Servo-Assisted` · v166 · M2 | Pending |
 | `Splashy Keys` · v162 · M2 | Match · Solo |
 | `Steampunk Piano` · v166 · M2 | Pending |
@@ -280,11 +280,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Moving Through Clouds` · v166 · M2 | Pending |
 | `Noisy Organic Pad` · v166 · M2 | Pending |
 | `Ocean Dawning` · v166 · M2 | Pending |
-| `Oceanic Gliss Pad` · v163 · M2 | Pending |
+| `Oceanic Gliss Pad` · v163 · M2 | Match · Solo |
 | `Oceanic Interference` · v166 · M3 | Match · Solo |
 | `Oculus Euchronia` · v166 · M2 | Pending |
 | `Open Wormhole` · v166 · M2 | Pending |
-| `Orbital Engines` · v163 · M2 | Pending |
+| `Orbital Engines` · v163 · M2 | Match · Solo |
 | `Positronic Consciousness` · v163 · M2 | Match · Solo |
 | `Retrotronics` · v166 · M2 | Pending |
 | `Rippling Chaos` · v166 · M2 | Pending |
@@ -423,9 +423,9 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Guitar Vox` · v166 · M2 | Pending |
 | `Melodious Vowel Piano-Duo` · v163 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
 | `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
-| `Piranha Echo Lead` · v163 · M2 | Pending |
+| `Piranha Echo Lead` · v163 · M2 | Match · Solo |
 | `Plastic Pizzicato` · v166 · M2 | Pending |
-| `Rainy Day Requiem` · v163 · M2 | Pending |
+| `Rainy Day Requiem` · v163 · M2 | Match · Solo |
 | `Rainy Paradise` · v166 · M2 | Pending |
 | `Restrained Lead` · v166 · M2 | Pending |
 | `Sharp Start Synth` · v166 · M2 | Pending |
@@ -433,7 +433,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Synth String Section` · v166 · M2 | Pending |
 | `The Wet Wall` · v166 · M2 | Pending |
 | `Thunder Line` · v163 · M2 | Match · Solo |
-| `Water Helicopter` · v163 · M2 | Pending |
+| `Water Helicopter` · v163 · M2 | Match · Solo |
 | `Watery Keys Falloff` · v166 · M2 | Pending |
 | `Wet Bar` · v166 · M2 | Pending |
 
@@ -528,7 +528,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Flute Noise` · v166 · M2 | Pending |
 | `Flute Phonics` · v166 · M2 | Pending |
 | `Nightfall` · v166 · M2 | Pending |
-| `Space Pan Flute` · v163 · M2 | Pending |
+| `Space Pan Flute` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo |
 | `Sweet Flute Pad` · v166 · M2 | Pending |
 
 ## Bundled

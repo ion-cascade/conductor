@@ -69,6 +69,22 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(a, b, *self.references)
 
+    def test_spectral_noise_gain_flags_when_reported(self):
+        compare = pair['compare_state']
+        flags = dict(a='1', b='1', c='1', d='0')
+        first = dict(self.first, read_only_spectral_noise_gain=flags)
+        second = dict(self.second, read_only_spectral_noise_gain=flags)
+        compare(first, second, *self.references)
+        for a, b in [(self.first, second), (first, self.second),
+                     (first, dict(second, read_only_spectral_noise_gain=dict(flags, a='0')))]:
+            with self.assertRaises(ValueError):
+                compare(a, b, *self.references)
+        for bad in [{}, None, list(flags.values()), dict(flags, d=True), dict(flags, a=1),
+                    dict(flags, a='2'), dict(flags, e='0'), dict(a='1', b='1', c='1')]:
+            with self.assertRaises(ValueError):
+                compare(dict(first, read_only_spectral_noise_gain=bad),
+                        dict(second, read_only_spectral_noise_gain=bad), *self.references)
+
     def test_performance_header_and_both_morph_rows_survive_reopen(self):
         header = dict(PerNum='8', PerCur='0', PerOctav='0', PerModWl='2', PerTime='0.000')
         flags = dict(LegLogN=['0.000'], LegXfad=['0.000'])
