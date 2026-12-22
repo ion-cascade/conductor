@@ -26,6 +26,34 @@ struct AlchemyControlsPageTests {
         #expect(visited == [80, 81, 82])
     }
 
+    @Test func aliasedVisibleRowsAreRefusedBeforeReadingAnyCell() throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        let page = [20, 21, 22]
+        var visited = [Int]()
+        for duplicate in [0, 19, 23, 39] {
+            for alias in page {
+                var rows = Array(0..<40)
+                rows[duplicate] = alias
+                #expect(throws: AlchemyNative.Failure.self) {
+                    try Controls.visitPage(rows, page: page, remaining: 21..<22, equal: ==) {
+                        index, _ in visited.append(index)
+                    }
+                }
+                #expect(throws: AlchemyNative.Failure.self) {
+                    try Controls.visibleTargets(rows, page: page, count: 40, indices: [21], equal: ==)
+                }
+            }
+        }
+        #expect(visited.isEmpty)
+        // Duplicates within the visible slice must also fail, even when
+        // the requested row itself is unambiguous.
+        #expect(throws: AlchemyNative.Failure.self) {
+            try AlchemyNative.viewportRange([0, 1, 2, 2], [1, 2, 2], equal: ==)
+        }
+        // An unrelated offscreen duplicate cannot alias this page.
+        #expect(try AlchemyNative.viewportRange([0, 0, 1, 2], [1, 2], equal: ==) == 2..<4)
+    }
+
     @MainActor @Test func overlappingPagesReadEachRequestedCellOnce() throws {
         typealias Controls = AlchemyNative.CombinedControls
         let rows = Array(0..<1114)

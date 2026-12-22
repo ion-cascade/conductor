@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**210 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**214 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **199** passed both checks in Editor.
+- **203** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **28** kept the saved patch in Editor but failed the audio comparison.
+- **29** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **217** still need individual tests.
+- **212** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -234,11 +234,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Pizzicato Wet Cave` · v166 · M2 | Match · Solo |
 | `Prismatic Bell` · v166 · M3 | Match · Solo |
 | `Raufarholshellir Crystals` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
-| `Rusty Water Contraption` · v166 · M2 | Pending |
-| `Scarlett Bell` · v166 · M2 | Pending |
-| `Trembles` · v166 · M2 | Pending |
-| `Tuned Gongs` · v166 · M2 | Pending |
-| `Warm Bell Pad` · v166 · M2 | Pending |
+| `Rusty Water Contraption` · v166 · M2 | Match · Solo |
+| `Scarlett Bell` · v166 · M2 | Match · Solo |
+| `Trembles` · v166 · M2 | Match · Solo |
+| `Tuned Gongs` · v166 · M2 | Match · Solo |
+| `Warm Bell Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
 | `Water Drop Sticks` · v166 · M2 | Pending |
 | `Watery Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
 | `Woodblock Space` · v166 · M2 | Pending |

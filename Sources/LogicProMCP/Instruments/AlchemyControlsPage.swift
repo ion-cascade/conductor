@@ -41,7 +41,7 @@ extension AlchemyNative {
 
         let original = try page()
         if original.contains(row) {
-            return try readVisibleControls(expected: table, containing: row)
+            return try readVisibleControls(expected: (table, bar, rows), containing: row)
         }
         func frame(_ node: AXUIElement) throws -> CGRect {
             guard let point = AXHelpers.getPosition(node, runtime: ax),
@@ -76,7 +76,7 @@ extension AlchemyNative {
             guard try page().contains(row), try confirmed(target) else {
                 throw Failure.unavailable("controls_row_unconfirmed")
             }
-            result = .success(try readVisibleControls(expected: table, containing: row))
+            result = .success(try readVisibleControls(expected: (table, bar, rows), containing: row))
         } catch {
             result = .failure(error)
         }

@@ -148,6 +148,11 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Warm Bell Pad** · Mallets, v166 — 1,042 parameters and 28 routes matched. Solos measured −38.397 and −39.585 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Tuned Gongs** · Mallets, v166 — 1,667 parameters and 27 routes matched. Solos measured −33.289 and −33.010 dBFS RMS. Both peaked at 180 Hz. <!-- audio Solo passed --> |
+| **Trembles** · Mallets, v166 — 1,119 parameters and 24 routes matched. Solos measured −53.559 and −53.344 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
+| **Scarlett Bell** · Mallets, v166 — 1,666 parameters and 39 routes matched. Solos measured −43.236 and −43.384 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Rusty Water Contraption** · Mallets, v166 — 1,065 parameters and 44 routes matched. Solos measured −30.045 and −29.340 dBFS RMS. Both peaked at 170 Hz. <!-- audio Solo passed --> |
 | **Raufarholshellir Crystals** · Mallets, v166 — 1,716 parameters and 38 routes matched. Solos measured −36.316 and −35.119 dBFS RMS. Both peaked at 340 Hz. The audio comparison failed on level. The reopened bounce was 1.196 dB louder overall. Comparing one-second stereo RMS windows, it was 2.589 dB quieter in the second window and 4.183 dB louder in the seventh. <!-- audio Failed --> |
 | **Pizzicato Wet Cave** · Mallets, v166 — 1,114 parameters and 37 routes matched. Solos measured −41.662 and −41.716 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |
 | **Oil Can Keys** · Mallets, v166 — 1,069 parameters and 42 routes matched. Solos measured −31.146 and −31.430 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

@@ -165,21 +165,39 @@ extension AlchemyNative {
               zip(rows.dropFirst(start), page).allSatisfy({ equal($0, $1) }) else {
             throw Failure.unavailable("controls_viewport")
         }
+        // A contiguous slice alone cannot exclude the same row
+        // identity at another index in the table. Reject aliases
+        // even in the leading and trailing rows before inspecting cells.
+        for (offset, row) in page.enumerated() {
+            let index = start + offset
+            guard !rows.prefix(index).contains(where: { equal($0, row) }),
+                  !rows.dropFirst(index + 1).contains(where: { equal($0, row) }) else {
+                throw Failure.unavailable("controls_viewport")
+            }
+        }
         return start..<(start + page.count)
     }
 
     // Logic has aborted while setting AXValue on its table scrollbar.
     // Only read the live viewport. Explicit reveals use the enclosing area.
-    func readVisibleControls(expected: AXUIElement? = nil, containing target: Int? = nil) throws -> (rows: [[String: Any]], total: Int) {
+    func readVisibleControls(expected: (table: AXUIElement, bar: AXUIElement, rows: [AXUIElement])? = nil,
+                             containing target: Int? = nil) throws -> (rows: [[String: Any]], total: Int) {
         let controls = CombinedControls(self)
         let ax = runtime.ax
-        let (table, _) = try controls.table()
-        if let expected, !CFEqual(expected, table) { throw Failure.unavailable("controls_table_changed") }
+        let (table, bar) = try controls.table()
         guard let initial: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
               (1...2048).contains(initial.count) else { throw Failure.unavailable("controls_rows") }
+        if let expected {
+            guard CFEqual(expected.table, table), CFEqual(expected.bar, bar),
+                  expected.rows.count == initial.count,
+                  zip(expected.rows, initial).allSatisfy({ CFEqual($0, $1) }) else {
+                throw Failure.unavailable("controls_table_changed")
+            }
+        }
         var result = [[String: Any]]()
         func viewport() throws -> [AXUIElement] {
-            guard holdsTarget(), CFEqual(try controls.table().0, table),
+            let live = try controls.table()
+            guard CFEqual(live.0, table), CFEqual(live.1, bar),
                   let page: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax)
             else { throw Failure.unavailable("controls_viewport_changed") }
             return page
