@@ -85,6 +85,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Chiming Bells** · Mallets, v166 — 1,034 parameters and 28 routes matched. Solos measured −33.173 and −33.137 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Balinese Dawn** · Mallets, v166 — 934 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **[Prismatic Bell](alchemy-qualification.md#master-pan-and-modulation)** · Mallets, v166 — 1,512 parameters and 53 routes matched. The corrected load passed at −38.070 and −37.920 dBFS RMS, both at 260 Hz. <!-- audio Solo passed --> |
 

@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**104 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 11 other presets lost a crossfade. 343 await individual checks.
+**105 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 11 other presets lost a crossfade. 342 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -211,7 +211,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Bellophon` · v166 · M2 | Pending |
 | `Bendy Bowl` · v166 · M2 | Pending |
 | `Caught In A Deep Thought` · v166 · M2 | Pending |
-| `Chiming Bells` · v166 · M2 | Pending |
+| `Chiming Bells` · v166 · M2 | Match · Solo |
 | `Chrysalis` · v166 · M1 | Pending |
 | `Clockwork Piano` · v166 · M2 | Pending |
 | `Dreamy Bells` · v166 · M2 | Pending |

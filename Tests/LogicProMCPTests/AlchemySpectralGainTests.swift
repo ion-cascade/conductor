@@ -60,12 +60,19 @@ struct AlchemySpectralGainTests {
     @Test(.enabled(if: directory != nil))
     func independentNativeGainReports() throws {
         let directory = URL(fileURLWithPath: try #require(Self.directory))
-        for (stem, bits) in [("dream133", "1110"), ("mirror132", "0000"), ("uninterrupted129", "0000")] {
+        for (stem, bits) in [("dream133", "1110"), ("mirror132", "0000"), ("uninterrupted129", "0000"),
+                             ("chime135", "0010")] {
             let values = Dictionary(uniqueKeysWithValues: zip(["a", "b", "c", "d"], bits.map(String.init)))
             for suffix in ["118.acp", "back118.acp"] {
                 let patch = try AlchemyPatch(data: Data(contentsOf: directory.appendingPathComponent(stem + suffix)))
                 let result = try #require(patch.report()["read_only_spectral_noise_gain"] as? [String: String])
                 #expect(result == values)
+                if stem == "chime135" {
+                    #expect(patch.fields["performance.mod_wheel_target"]?.decoded as? Int == 3)
+                    let native = try #require(AlchemySpectralGain(patch.lines))
+                    let wrong = patch.lines.map { $0 == "S3LegacySpectralNoiseGain = 1" ? "S3LegacySpectralNoiseGain = 0" : $0 }
+                    #expect(!native.matchesNative(wrong))
+                }
             }
         }
     }
