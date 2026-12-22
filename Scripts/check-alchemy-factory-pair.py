@@ -263,6 +263,15 @@ def differences(a, b):
     return failures
 
 
+def check_lead_solo(request, action, enabled, p, lead):
+    require(request['params']['enabled'] is enabled and action['requested'] is enabled
+            and action['observed'] is enabled and action['observed_before'] is (not enabled)
+            and action['target_ref'] == request['params']['target_ref'] == lead
+            and request['params']['project_ref'] == p['project_ref'] and same_json(action['track'], 1)
+            and action['state'] == 'A' and action['verified'] is True and action['success'] is True
+            and action['verification_source'] == 'ax_value', 'Unverified lead solo transition')
+
+
 def check_session_logs(logs, states, project):
     """Check the two solo transitions and actual MCP sequence around a render pair."""
     expected = [
@@ -304,13 +313,7 @@ def check_session_logs(logs, states, project):
                 require(action['state'] == 'A' and action['success'] is True and action['verified'] is True
                         and action['document_path'] == project, 'Unverified project save')
             if request['command'] == 'solo':
-                enabled = i == 0
-                require(request['params']['enabled'] is enabled and action['requested'] is enabled
-                        and action['observed'] is enabled and action['observed_before'] is (not enabled)
-                        and action['target_ref'] == request['params']['target_ref'] == lead
-                        and request['params']['project_ref'] == p['project_ref'] and same_json(action['track'], 1)
-                        and action['state'] == 'A' and action['verified'] is True and action['success'] is True
-                        and action['verification_source'] == 'ax_value', 'Unverified lead solo transition')
+                check_lead_solo(request, action, i == 0, p, lead)
         if i in (1, 5):
             for command, action in zip(sequence[:-1], actions[:-1]):
                 require(action['operation'] == 'plugin.' + command and action['success'] is True

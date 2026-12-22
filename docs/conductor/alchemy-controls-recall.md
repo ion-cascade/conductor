@@ -37,3 +37,22 @@ Organic Android passed in Controls after an earlier failure in Editor. Both new 
 **Why the view matters.** On a separate copy of Streaming Strummer, reopening in Controls preserved all 1,045 parameters. Changing only the view to Editor at 100% turned off `source.a.zone.1.loop_crossfade`. No other exposed parameter changed. Matching audio alone would have missed the fault.
 
 To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-pair.py) with `--controls-recall --controls-exports first.acp reopened.acp` and the [six session logs](alchemy-qualification.md#what-the-audio-checks-measure). It requires explicit consent in the load request, distinct references after reconnecting, two distinctly named, independent exports in Controls with the affected flag enabled, matching sound and media, verified solo transitions and two separate renders.
+
+## Checking consecutive bounces
+
+**Vocal Percussion can cross the frequency limit without reopening.** The comparison identifies the strongest spectral band. It cannot establish whether tuning changed. In the longer control the same project and track references stayed valid. No document open request was sent. The first two bounces peaked at 1,050 and 1,030 Hz.
+
+- **Standard export.** Two of three pairs failed. Peaks in order were 1,030, 1,050 and 1,050 Hz.
+- **Three bounces with the document held open.** All three pairs passed. Peaks were 1,040, 1,040 and 1,030 Hz.
+- **Eight bounces with the document held open.** Sixteen of 28 pairs failed. Peaks were 1,050, 1,030, 1,050, 1,030, 1,030, 1,030, 1,050 and 1,050 Hz.
+
+Each series ran on a single connection. The Mac mini read the same eight notes before each bounce. Four native reads per series matched all 1,103 parameters, routing, samples and sound fingerprint. Standard export requests the project through Launch Services before verifying its path. The temporary diagnostic build instead required the already open test document, verified the same path and recorded `opened: false`. It did not change the audio checks. The cause of the variation remains open in [#73](https://github.com/ion-cascade/conductor/issues/73).
+
+Use the [series checker](../../Scripts/check-alchemy-render-series.py) with the Conductor Echo fixture. Capture solo on and save in a separate connection. On one connection inspect the session, read Alchemy with `open_editor`, then read with `close_editor`. For each bounce inspect again, read the lead MIDI and run the [eight-second export](alchemy-qualification.md#what-the-audio-checks-measure). Repeat the opening inspection and two reads, then save. Capture solo off and save separately.
+
+```sh
+python3 Scripts/check-alchemy-render-series.py session.jsonl first.wav second.wav third.wav \
+  --solo-logs solo-on.jsonl solo-off.jsonl
+```
+
+Supply two to eight WAVs in export order with their original evidence filenames. Use `--existing` only for logs from the diagnostic build. The checker compares every pair and exits with status 1 if any comparison fails. Even a passing series does not prove recall after reopening.
