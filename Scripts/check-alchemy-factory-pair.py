@@ -79,13 +79,20 @@ def native_copy(path, *, allow_empty_tags=False):
 
 def controls_copy(path, zone):
     rows, markers, fingerprint, name = native_copy(path)
-    zones = [m for m in markers if rows[m] == '<zone>']
-    require(0 < zone <= len(zones), 'Missing zone')
+    # Zone numbers restart at each source. Never take the flag from B–D
+    # when the recorded zone is absent from A.
+    sources = [m for m in markers if rows[m] == '<source>']
+    require(sources, 'Missing source A')
+    end = sources[1] if len(sources) > 1 else len(rows)
+    zones = [m for m in markers if sources[0] < m < end and rows[m] == '<zone>']
+    require(0 < zone <= len(zones), 'Missing zone in source A')
     start = zones[zone-1]
     require(start < markers[-1], 'Truncated zone')
     section = rows[start+1:next(m for m in markers if m > start)]
     require([s for s in section if s.startswith('ZnLoopXE = ')] == ['ZnLoopXE = 1'], 'Missing native crossfade')
-    return fingerprint, 'ZnFile = ' in section, name
+    files = [s for s in section if s.startswith('ZnFile = ')]
+    require(len(files) == 1, 'Missing or ambiguous zone file')
+    return fingerprint, files[0] == 'ZnFile = ', name
 
 
 def check_controls_copies(first, second, copies):

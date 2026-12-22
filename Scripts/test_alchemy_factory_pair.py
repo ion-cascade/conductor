@@ -172,6 +172,22 @@ class FactoryPair(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         check(state, state, paths)
 
+    def test_crossfade_cannot_come_from_a_different_source(self):
+        from tempfile import TemporaryDirectory
+        header = ("<alchemypreset>\nName = First\nVersion = 166\nProduct = Alchemy\n"
+                  "Attribs = 4015,5116\n")
+        zone = "<zone>\nZnFile = tone.wav\nZnLoopXE = 1\n"
+        source = "<source>\n"
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "probe.acp"
+            for sections, target in [(source + source + zone, 1), (zone + source, 1),
+                                     (source + zone * 18 + source + zone, 19),
+                                     (source + zone.replace("ZnFile = tone.wav\n", ""), 1),
+                                     (source + zone.replace("ZnFile", "ZnFile = a.wav\nZnFile"), 1)]:
+                path.write_text(header + sections + "<extensions>")
+                with self.subTest(sections=sections), self.assertRaises(ValueError):
+                    pair["controls_copy"](path, target)
+
     def test_stale_or_unverified_reads(self):
         compare = pair['compare_state']
         compare(self.first, self.second, *self.references)
