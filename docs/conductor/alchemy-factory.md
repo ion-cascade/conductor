@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**176 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**180 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **165** passed both checks in Editor.
+- **169** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **254** still need individual tests.
+- **250** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -436,12 +436,12 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Restrained Lead` · v166 · M2 | Match · Solo |
 | `Sharp Start Synth` · v166 · M2 | Match · Solo |
 | `Swampy Lead` · v166 · M2 | Match · Solo |
-| `Synth String Section` · v166 · M2 | Pending |
-| `The Wet Wall` · v166 · M2 | Pending |
+| `Synth String Section` · v166 · M2 | Match · Solo |
+| `The Wet Wall` · v166 · M2 | Match · Solo |
 | `Thunder Line` · v163 · M2 | Match · Solo |
 | `Water Helicopter` · v163 · M2 | Match · Solo |
-| `Watery Keys Falloff` · v166 · M2 | Pending |
-| `Wet Bar` · v166 · M2 | Pending |
+| `Watery Keys Falloff` · v166 · M2 | Match · Solo |
+| `Wet Bar` · v166 · M2 | Match · Solo |
 
 ## Vocals
 

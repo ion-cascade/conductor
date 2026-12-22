@@ -214,6 +214,10 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Wet Bar** · Synth, v166 — 1,086 parameters and 35 routes matched. Solos measured −41.847 and −41.847 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Watery Keys Falloff** · Synth, v166 — 1,050 parameters and 25 routes matched. Solos measured −36.989 and −36.989 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **The Wet Wall** · Synth, v166 — 1,053 parameters and 42 routes matched. Solos measured −30.290 and −30.192 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Synth String Section** · Synth, v166 — 1,020 parameters and 25 routes matched. Solos measured −50.345 and −50.630 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Swampy Lead** · Synth, v166 — 1,091 parameters and 49 routes matched. Solos measured −30.088 and −29.890 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Sharp Start Synth** · Synth, v166 — 1,109 parameters and 30 routes matched. Solos measured −34.273 and −33.768 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Restrained Lead** · Synth, v166 — 1,993 parameters and 69 routes matched. Solos measured −56.094 and −56.095 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
