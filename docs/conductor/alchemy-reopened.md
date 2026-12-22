@@ -28,6 +28,10 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Industrial Fluids** · Bass, v166 — 1,097 parameters and 35 routes matched. Solos measured −29.274 and −29.560 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Finders Keepers** · Bass, v166 — 1,035 parameters and 25 routes matched. Solos measured −36.575 and −36.632 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Disturbed Drone** · Bass, v166 — 1,122 parameters and 42 routes matched. Solos measured −27.120 and −27.211 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Deep Jab** · Bass, v166 — 1,103 parameters and 25 routes matched. Solos measured −32.787 and −32.747 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
 | **Analog Glide Lead** · Bass, v166 — 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
 | **Aquifer Blockage** · Bass, v166 — 1,058 parameters and 29 routes matched. Solos measured −30.154 and −30.248 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Bamboo Slurp** · Bass, v166 — 1,069 parameters and 39 routes matched. Solos measured −28.070 and −28.131 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
