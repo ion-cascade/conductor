@@ -7,7 +7,7 @@ struct AlchemyRequest {
     private static let extra: [String: Set<String>] = [
         "get_alchemy_state": ["open_editor", "close_editor", "include_controls"], "list_alchemy_presets": ["query", "offset", "limit"],
         "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
-        "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id"],
+        "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id", "keep_controls_view"],
         "import_alchemy_audio": ["path", "source", "mode", "zones", "formant_analysis"],
     ]
     static let commands = Set(extra.keys)
@@ -15,6 +15,7 @@ struct AlchemyRequest {
     let open: Bool
     let close: Bool
     let includeControls: Bool
+    let keepControlsView: Bool
     let strings: [String: String]
     var formantAnalysis: Bool?
     var zones = [AlchemyPatch.ZoneInput]()
@@ -29,7 +30,7 @@ struct AlchemyRequest {
         if writing {
             specific.insert("close_editor")
             required.formUnion(["instrument_ref", "expected_snapshot"])
-            required.formUnion(specific.subtracting(["changes", "close_editor", "confirmed", "zones", "formant_analysis"]))
+            required.formUnion(specific.subtracting(["changes", "close_editor", "keep_controls_view", "confirmed", "zones", "formant_analysis"]))
             if command == "import_alchemy_audio", params["zones"] != nil { required.remove("path") }
         }
         let keys = Set(params.keys)
@@ -48,6 +49,8 @@ struct AlchemyRequest {
         }
         guard let a = flag("open_editor"), let b = flag("close_editor"), !(a && b) else { return nil }
         guard let controls = flag("include_controls") else { return nil }
+        guard let keep = flag("keep_controls_view") else { return nil }
+        keepControlsView = keep
         includeControls = controls
         open = a
         close = b
@@ -288,7 +291,8 @@ extension PluginsDispatcher {
                                       reason: "unverified_factory_revision")
                     }
                     let candidate = try AlchemyInstalledPreset(selected, home: library.home)
-                    guard !candidate.losesCrossfadeOnReopen else {
+                    guard !candidate.losesCrossfadeOnReopen ||
+                            (request.keepControlsView && candidate.controlsRecallSound != nil) else {
                         return refuse(.invalidParams, "Logic clears this preset’s source A loop crossfade on reopening. Select another preset.",
                                       reason: "factory_crossfade_not_preserved")
                     }
@@ -297,6 +301,10 @@ extension PluginsDispatcher {
                                       reason: "unverified_factory_slices")
                     }
                     installed = candidate
+                }
+                if request.keepControlsView && installed?.controlsRecallSound == nil {
+                    return refuse(.invalidParams, "Only use keep_controls_view for a listed Controls recall preset.",
+                                  reason: "controls_recall_unavailable")
                 }
                 preset = selected
             }
@@ -401,7 +409,11 @@ extension PluginsDispatcher {
                                       reason: "initialization_required", restored: native.panelRestored)
                     }
                     try library.requireCurrent(preset)
-                    try await native.loadInstalled(installed)
+                    if request.keepControlsView {
+                        try await native.loadForControlsRecall(installed)
+                    } else {
+                        try await native.loadInstalled(installed)
+                    }
                 } else if let profile = AlchemyFactoryProfile.resolve(preset) {
                     guard before.isInitialized else {
                         return refuse(.invalidParams, "Start from an initialized instance for factory sound recall.",
@@ -555,7 +567,8 @@ extension PluginsDispatcher {
                 if command == "initialize_alchemy" {
                     guard observation.isInitialized else { throw AlchemyNative.Failure.unavailable("initialization_changed") }
                 } else if let installed {
-                    guard installed.matches(after) else {
+                    guard installed.matches(after),
+                          !request.keepControlsView || installed.controlsRecallSound == observation.soundFingerprint else {
                         throw AlchemyNative.Failure.unavailable("factory_readback_mismatch")
                     }
                 } else if let factory {
@@ -664,6 +677,13 @@ extension PluginsDispatcher {
             }
             let setting = try native.presetName()
             let finalLayout = native.editorLayout()
+            if request.keepControlsView {
+                guard finalLayout?.title == "Controls" else {
+                    throw AlchemyNative.Failure.unavailable("controls_recall_view")
+                }
+                extras["recall_method"] = "factory_controls_view"
+                extras["required_reopen_view"] = "controls"
+            }
             let preserved = originalLayout != nil && originalLayout == finalLayout
             if let originalLayout { extras["editor_layout_before"] = originalLayout.report }
             if let finalLayout { extras["editor_layout"] = finalLayout.report }

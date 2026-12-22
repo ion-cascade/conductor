@@ -152,10 +152,26 @@ def crossfade_losses():
     return dict(pairs)
 
 
+def controls_recall_sounds():
+    source = (SOURCE / 'AlchemyInstalledPreset.swift').read_text()
+    block = source.split('static func controlsRecallSound(revision:', 1)[1].split('return crossfadeLoss[revision]', 1)[0]
+    revisions = re.findall(r'"([0-9a-f]{64})"', block)
+    losses = crossfade_losses()
+    if not revisions or len(revisions) != len(set(revisions)) or not set(revisions) <= losses.keys():
+        raise ValueError('Unknown Controls recall revision')
+    return {key: losses[key] for key in revisions}
+
+
 def render(rows, results):
     revisions, sounds = reference_tables()
     pins = set(sounds)
     losses = set(crossfade_losses())
+    controls = controls_recall_sounds()
+    guide = (DOCS / 'alchemy-controls-recall.md').read_text()
+    recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| Exact \|$', guide, re.M)
+    evidence_by_name = {name: sound for name, count, sound in recorded if int(count) > 0}
+    if len(evidence_by_name) != len(recorded) or len(recorded) != len(controls):
+        raise ValueError('Missing or duplicate Controls evidence')
     if not conversion_rows().keys() <= pins - losses:
         raise ValueError('Crossfade conversion without a verified sound')
     matches = evidence(results)
@@ -192,12 +208,16 @@ def render(rows, results):
             losses.remove(revisions[key])
             link, audio = REFUSED[name]
             state = f'[Changed]({link})'
+            if revisions[key] in controls:
+                if evidence_by_name.pop(name, None) != controls[revisions[key]][:16]:
+                    raise ValueError('Wrong Controls evidence for ' + name)
+                audio += ' · [Controls passed](alchemy-controls-recall.md)'
             if audio == 'Failed':
                 audio = f'[Failed]({link})'
         audio = audio.removesuffix(' passed')
         result = 'Pending' if state == 'Pending' else f'{state} · {audio}'
         groups.setdefault(group, []).append((name, f'| `{name}` · v{version} · M{mode} | {result} |'))
-    if losses or not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
+    if evidence_by_name or losses or not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
         raise ValueError('Missing revision, fingerprint or native result')
     order = sorted(groups, key=lambda g: (g == 'Bundled', g))
     links = ' · '.join(f'[{g}](#{g.lower()})' for g in order)
@@ -205,7 +225,8 @@ def render(rows, results):
         '# Alchemy factory presets', '',
         f'**{len(matches)} of {len(seen)} presets matched after reopening.** '
         f'{failures} of those failed the audio comparison. '
-        f'{len(REFUSED)} other presets lost a crossfade. {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
+        f'{len(REFUSED)} other presets lost a crossfade in Editor. '
+        f'[Controls view](alchemy-controls-recall.md) preserved it for {len(controls)} of them. {len(seen)-len(matches)-len(REFUSED)} await individual checks.', '',
         'Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. '
         'The labels v and M give the installed file version and morph mode.', '', links, '',
         f'**Reopen** shows [native state]({RESULTS}). '

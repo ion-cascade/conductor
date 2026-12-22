@@ -592,7 +592,8 @@ extension OperationRegistry {
             "plugins.initialize_alchemy": alchemyWrite(["confirmed": .enforced(.boolean, .bool(true))]),
             "plugins.load_alchemy_preset": alchemyWrite([
                 "preset_id": .enforced(.string, .string("acp_" + String(repeating: "a", count: 64))),
-            ]),
+                "keep_controls_view": .enforced(.boolean, .bool(false)),
+            ], optional: ["keep_controls_view"]),
             "plugins.edit_alchemy_patch": alchemyWrite([
                 "changes": .enforced(.object, .object(["filter.1.cutoff": .double(0.5)])),
             ]),

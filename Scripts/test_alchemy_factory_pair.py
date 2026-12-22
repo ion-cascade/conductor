@@ -21,6 +21,29 @@ class FactoryPair(unittest.TestCase):
         location = hashlib.sha256(b'factory/z_Legacy/Pad/Example.acp').hexdigest()
         self.references = ({location: 'a'*64}, {'a'*64: 'b'*64})
 
+    def test_controls_recall_requires_both_views_and_the_enabled_flag(self):
+        first, second = deepcopy(self.first), deepcopy(self.second)
+        first.update(recall_method='factory_controls_view', required_reopen_view='controls')
+        flag = 'source.a.zone.1.loop_crossfade'
+        for state in (first, second):
+            state.update(editor_layout={'view': 'controls'}, parameters={flag: True})
+        compare = pair['compare_state']
+        compare(first, second, *self.references, controls_recall=True)
+        with self.assertRaises(ValueError):
+            compare(first, second, *self.references)
+        for target in (first, second):
+            for edit in [dict(editor_layout={'view': 'editor'}), dict(parameters={flag: 1}),
+                         dict(parameters={flag: False}), dict(parameters={})]:
+                with self.assertRaises(ValueError):
+                    compare(dict(first, **edit) if target is first else first,
+                            dict(second, **edit) if target is second else second,
+                            *self.references, controls_recall=True)
+        for field in ('recall_method', 'required_reopen_view'):
+            changed = dict(first)
+            del changed[field]
+            with self.assertRaises(ValueError):
+                compare(changed, second, *self.references, controls_recall=True)
+
     def test_stale_or_unverified_reads(self):
         compare = pair['compare_state']
         compare(self.first, self.second, *self.references)

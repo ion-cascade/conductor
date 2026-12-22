@@ -629,6 +629,23 @@ struct AlchemyInstalledPreset {
             "19981770fb3e6247c24eca8ae07da84136517db1829303778bdb5bfcaeab8460"
     ]
 
+    // Editor construction can clear a zone crossfade. Only these exact
+    // factory revisions have a separate Controls-view recall path.
+    static func controlsRecallSound(revision: String) -> String? {
+        switch revision {
+        case "e73db286f2f6f94efe637ade3b47e6acd5c1f8072cf8833c7b1e5f9bd3bec787",
+             "66ccf5418dd17fa0d52032c6bcf28eec6daadc587fa3e1a0f068cb04dcfc5f2f",
+             "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca":
+            return crossfadeLoss[revision]
+        default:
+            return nil
+        }
+    }
+
+    var controlsRecallSound: String? {
+        Self.controlsRecallSound(revision: AlchemyLibrary.digest(preset.data))
+    }
+
     static func losesCrossfadeOnReopen(revision: String) -> Bool {
         crossfadeLoss[revision] != nil
     }

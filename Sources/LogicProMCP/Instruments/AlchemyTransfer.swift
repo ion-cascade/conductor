@@ -40,6 +40,32 @@ extension AlchemyNative {
         try await loadData(patch.data, named: name)
     }
 
+    // Only on an initialized instance. Directly loading in Controls drops
+    // delay settings, macro labels and routes. Reopening in Editor can
+    // instead clear the first loop crossfade.
+    func loadForControlsRecall(_ selected: AlchemyInstalledPreset) async throws {
+        let initial = try viewTitle()
+        let restored = controlsRestored
+        if initial == "Controls" {
+            controlsRestored = false
+            try await switchView(from: initial, to: "Editor")
+        }
+        let zoom = try viewTitle()
+        guard Self.editorZoomTitles.contains(zoom) else {
+            throw Failure.unavailable("controls_recall_view")
+        }
+        try await loadInstalled(selected)
+        guard try viewTitle() == zoom, holdsTarget() else {
+            throw Failure.unavailable("controls_recall_view")
+        }
+        controlsRestored = false
+        try await switchView(from: zoom, to: "Controls")
+        guard try viewTitle() == "Controls", try presetName() == selected.preset.name else {
+            throw Failure.unavailable("controls_recall_view")
+        }
+        controlsRestored = restored && initial == "Controls"
+    }
+
     func loadInstalled(_ selected: AlchemyInstalledPreset) async throws {
         guard selected.mediaUnchanged() else { throw AlchemySampleReadback.Failure.identity }
         try await loadData(selected.preset.data, named: selected.preset.name, installed: selected)

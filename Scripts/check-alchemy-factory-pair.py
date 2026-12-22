@@ -23,7 +23,15 @@ def same_json(left, right):
     return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
 
 
-def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
+def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
+    if controls_recall:
+        require(not crossfade_loss and first.get('recall_method') == 'factory_controls_view'
+                and first.get('required_reopen_view') == 'controls'
+                and all(s.get('editor_layout', {}).get('view') == 'controls'
+                        and s['parameters'].get('source.a.zone.1.loop_crossfade') is True
+                        for s in (first, second)), 'Unverified Controls recall')
+    else:
+        require(first.get('recall_method') != 'factory_controls_view', 'Use --controls-recall')
     for state, command, write in [(first, 'load_alchemy_preset', True), (second, 'get_alchemy_state', False)]:
         require(state['state'] == 'A' and state['success'] is True and state['verified'] is True
                 and state['operation'] == 'plugin.' + command and state['write_attempted'] is write
@@ -230,6 +238,10 @@ def check_session_logs(logs, states, project):
         require(lead and session['host_observation']['logic_build'] and
                 (not sessions or session['host_observation'] == sessions[0]['host_observation']), 'Changed Logic build')
         for request, action in zip(args[1:], actions):
+            if request['command'] == 'load_alchemy_preset' and states[0].get('recall_method') == 'factory_controls_view':
+                require(request['params'].get('keep_controls_view') is True
+                        and request['params']['preset_id'] == states[0]['loaded_preset']['preset_id'],
+                        'Missing explicit Controls-view request')
             if request['command'] == 'save':
                 require(action['state'] == 'A' and action['success'] is True and action['verified'] is True
                         and action['document_path'] == project, 'Unverified project save')
@@ -272,7 +284,10 @@ def main():
         parser.add_argument(stage, nargs=3, type=Path, metavar='FILE')
     parser.add_argument('--session-logs', type=Path, nargs=6, metavar='JSONL',
                         help='Solo on, load, project cycle, ready, reopened read and solo off logs')
-    parser.add_argument('--crossfade-loss', action='store_true',
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--controls-recall', action='store_true',
+                      help='Check a Controls-only factory recall, including the opt-in and original fingerprint.')
+    mode.add_argument('--crossfade-loss', action='store_true',
                         help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
     parser.add_argument('--near-silent', action='store_true',
                         help='Audit two near-silent export failures. Always returns 1 for a confirmed pair.')
@@ -283,7 +298,11 @@ def main():
     first, second = states = [json.loads(s.read_text()) for s, _, _ in pairs]
     if args.crossfade_loss:
         pins = coverage['crossfade_losses']()
-    compare_state(first, second, revisions, pins, crossfade_loss=args.crossfade_loss)
+    if args.controls_recall:
+        require(args.session_logs, 'Controls recall requires the complete session logs')
+        pins = coverage['controls_recall_sounds']()
+    compare_state(first, second, revisions, pins, crossfade_loss=args.crossfade_loss,
+                  controls_recall=args.controls_recall)
     (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav,
                                                       near_silent=args.near_silent)
                           for state, (_, log, wav) in zip(states, pairs)]

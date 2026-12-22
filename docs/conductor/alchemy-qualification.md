@@ -408,7 +408,7 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 
 ### Factory loop crossfades
 
-**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. All eleven affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
+**Check the listing first.** See [Controls recall](alchemy-controls-recall.md) for the revisions that now offer an opt-in. In the earlier Mac mini test, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. All eleven affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. Check the current policy before initializing the destination. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
 
 Logic can clear a zone’s loop crossfade after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
 

@@ -94,8 +94,14 @@ struct AlchemyLibrary {
                     if AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision) {
                         result["load_policy"] = "browse_only"
                         let current = try? library.read(self)
-                        result["load_block_reason"] = current.map { AlchemyLibrary.digest($0.data) } == revision
-                            ? "factory_crossfade_not_preserved" : "unverified_factory_revision"
+                        if current.map({ AlchemyLibrary.digest($0.data) }) != revision {
+                            result["load_block_reason"] = "unverified_factory_revision"
+                        } else if AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil {
+                            result["load_policy"] = "keep_controls_view_after_initialize"
+                            result["required_reopen_view"] = "controls"
+                        } else {
+                            result["load_block_reason"] = "factory_crossfade_not_preserved"
+                        }
                     } else if result["load_policy"] == "browse_only" {
                         result["load_policy"] = "check_revision_and_media_after_initialize"
                     }

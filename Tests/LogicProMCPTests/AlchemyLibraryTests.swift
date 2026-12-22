@@ -29,6 +29,18 @@ struct AlchemyLibraryTests {
         return url
     }
 
+    @Test func controlsRecallRejectsSubstitutionAtTheSameLocation() throws {
+        try fixture { library, root in
+            try install(root, "\(factory)/z_Legacy/Rhythmic/Streaming Strummer.acp", preset)
+            let result = try library.list(query: "Streaming Strummer")
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 1)
+            #expect(rows[0]["load_policy"] == "browse_only")
+            #expect(rows[0]["load_block_reason"] == "unverified_factory_revision")
+            #expect(rows[0]["required_reopen_view"] == nil)
+        }
+    }
+
     @Test func crossfadeWarningDoesNotFollowTheTitle() throws {
         try fixture { library, root in
             try install(root, "\(factory)/z_Legacy/Drums/Pebble Snare.acp", preset)
@@ -54,12 +66,17 @@ struct AlchemyLibraryTests {
     func listWarnsBeforeInitializingKnownCrossfadeLosses() throws {
         let library = AlchemyLibrary()
         var blocked = Set<String>()
+        var controls = Set<String>()
         var offset = 0
         repeat {
             let result = try library.list(query: "factory", offset: offset, limit: 100)
             let page = try #require(result["presets"] as? [[String: String]])
             for row in page where row["origin"] == "factory" {
-                if let reason = row["load_block_reason"] {
+                if row["load_policy"] == "keep_controls_view_after_initialize" {
+                    #expect(row["required_reopen_view"] == "controls")
+                    #expect(row["load_block_reason"] == nil)
+                    controls.insert(try #require(row["name"]))
+                } else if let reason = row["load_block_reason"] {
                     #expect(reason == "factory_crossfade_not_preserved")
                     #expect(row["load_policy"] == "browse_only")
                     blocked.insert(try #require(row["name"]))
@@ -71,9 +88,9 @@ struct AlchemyLibraryTests {
             try #require(next > offset)
             offset = next
         } while true
+        #expect(controls == ["Sequential Acoustics", "Streaming Strummer", "Sequential Acoustic Morphs"])
         #expect(blocked == ["Organic Android", "Pebble Snare", "Rock Kicks", "Vocal Percussion",
-                            "Those Insects", "Sequential Acoustics", "Streaming Strummer",
-                            "Sequential Acoustic Morphs", "Old Vinyl Piano Mallet", "Space Pan Flute", "Ta Ta Arps"])
+                            "Those Insects", "Old Vinyl Piano Mallet", "Space Pan Flute", "Ta Ta Arps"])
     }
 
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {

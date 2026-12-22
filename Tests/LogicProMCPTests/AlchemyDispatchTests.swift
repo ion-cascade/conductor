@@ -47,6 +47,23 @@ struct AlchemyDispatchTests {
         }
     }
 
+    @Test func factoryControlsViewRequiresAnExplicitBooleanOnLoad() {
+        var params = edit
+        params["preset_id"] = "acp_qa"
+        #expect(AlchemyRequest("load_alchemy_preset", params)?.keepControlsView == false)
+        params["keep_controls_view"] = true
+        #expect(LogicProServer.strictParamValidationResult(
+            tool: "logic_plugins", command: "load_alchemy_preset", params: params
+        ) == nil)
+        #expect(AlchemyRequest("load_alchemy_preset", params)?.keepControlsView == true)
+        params["close_editor"] = true
+        #expect(AlchemyRequest("load_alchemy_preset", params)?.close == true)
+        params["keep_controls_view"] = "true"
+        #expect(AlchemyRequest("load_alchemy_preset", params) == nil)
+        #expect(AlchemyRequest("get_alchemy_state", read.merging(["keep_controls_view": true]) { _, v in v }) == nil)
+        #expect(AlchemyRequest("load_alchemy_preset", edit.merging(["keep_controls_view": true]) { _, v in v }) == nil)
+    }
+
     @Test func controlsInventoryRequiresExplicitReadOnlyOptIn() throws {
         #expect(AlchemyRequest("get_alchemy_state", read)?.includeControls == false)
         var params = read

@@ -25,6 +25,16 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(sum(row[3] == '3' for row in self.rows), 23)
         self.assertIn('](alchemy-factory.md)', self.report)
 
+    def test_controls_pass_requires_matching_native_evidence(self):
+        from unittest.mock import patch
+        pins = coverage['controls_recall_sounds']()
+        self.assertEqual(self.page.count('[Controls passed]'), len(pins))
+        key = next(iter(pins))
+        for variant in [{**pins, key: '0'*64}, {k: v for k, v in pins.items() if k != key}]:
+            with patch.dict(render.__globals__, controls_recall_sounds=lambda: variant):
+                with self.assertRaisesRegex(ValueError, 'Controls evidence'):
+                    render(self.rows, self.report)
+
     def test_legacy_crossfade_rows_preserve_order_and_boundaries(self):
         check = coverage['check_crossfades']
         rows = [b'ZnLoopXE = 0', b'ZnLoopXE = 255', b'ZnLoopXE = 2']

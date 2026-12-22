@@ -831,7 +831,7 @@ enum OperationRegistry {
          ["instrument_ref", "expected_snapshot", "confirmed", "close_editor"]),
         (.pluginsLoadAlchemyPreset, "load_alchemy_preset", Mutability.mutating, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
-         ["instrument_ref", "expected_snapshot", "preset_id", "close_editor"]),
+         ["instrument_ref", "expected_snapshot", "preset_id", "keep_controls_view", "close_editor"]),
         (.pluginsEditAlchemyPatch, "edit_alchemy_patch", Mutability.mutating, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
          ["instrument_ref", "expected_snapshot", "changes", "close_editor"]),

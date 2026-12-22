@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**109 of 458 presets matched after reopening.** 12 of those failed the audio comparison. 11 other presets lost a crossfade. 338 await individual checks.
+**109 of 458 presets matched after reopening.** 12 of those failed the audio comparison. 11 other presets lost a crossfade in Editor. [Controls view](alchemy-controls-recall.md) preserved it for 3 of them. 338 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -346,12 +346,12 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Robotic Groove` · v166 · M2 | Pending |
-| `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact |
-| `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
+| `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
+| `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Spring Boing` · v166 · M2 | Pending |
 | `Steam Pressure` · v166 · M2 | Pending |
 | `Strange Geology` · v166 · M2 | Pending |
-| `Streaming Strummer` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
+| `Streaming Strummer` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Stutter Mechanoid` · v166 · M2 | Pending |
 | `Suspense` · v166 · M2 | Pending |
 | `Techno Tock` · v166 · M2 | Pending |

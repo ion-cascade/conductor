@@ -5,6 +5,29 @@ import Testing
 struct AlchemyCrossfadeRecallTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"]
 
+    @Test(.enabled(if: directory != nil), arguments: ["strum138", "acfix138", "morph138"])
+    func controlsViewKeepsTheFactoryLoop(stem: String) throws {
+        let root = URL(fileURLWithPath: try #require(Self.directory), isDirectory: true)
+        let cases = [
+            "strum138": ("Streaming Strummer", "fade1217raw"),
+            "acfix138": ("Sequential Acoustics", "fade1216raw"),
+            "morph138": ("Sequential Acoustic Morphs", "seqraw"),
+        ]
+        let (title, baseline) = try #require(cases[stem])
+        let library = AlchemyLibrary()
+        let entry = try #require(try library.catalog().first { $0.origin == "factory" && $0.name == title })
+        let preset = try AlchemyInstalledPreset(library.read(entry), home: library.home)
+        let expected = try #require(preset.controlsRecallSound)
+        #expect(preset.losesCrossfadeOnReopen)
+        for key in [baseline, stem, stem + "back"] {
+            let url = root.appendingPathComponent(key + "118.acp")
+            let patch = try AlchemyPatch(data: Data(contentsOf: url))
+            #expect(patch.soundFingerprint == expected)
+            #expect(patch.fields["source.a.zone.1.loop_crossfade"]?.decoded as? Bool == true)
+            #expect(AlchemyInstalledPreset.losesCrossfadeOnReopen(patch))
+        }
+    }
+
     @Test(.enabled(if: directory != nil))
     func emptyFluteZoneStillAffectsRecall() throws {
         let root = URL(fileURLWithPath: try #require(Self.directory))
