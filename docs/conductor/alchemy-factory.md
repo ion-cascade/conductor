@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**164 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**168 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **153** passed both checks in Editor.
+- **157** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **266** still need individual tests.
+- **262** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -419,11 +419,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | --- | --- |
 | `Amphibian` · v166 · M2 | Match · Solo |
 | `Aqua Mallet` · v166 · M2 | Match · Solo |
-| `Aqua Zither` · v166 · M2 | Pending |
+| `Aqua Zither` · v166 · M2 | Match · Solo |
 | `Aquatic Resonator` · v166 · M2 | Match · Solo |
-| `Breath of Inspiration` · v166 · M2 | Pending |
-| `Chordal Perks` · v166 · M2 | Pending |
-| `Eastern Dream Vox` · v166 · M2 | Pending |
+| `Breath of Inspiration` · v166 · M2 | Match · Solo |
+| `Chordal Perks` · v166 · M2 | Match · Solo |
+| `Eastern Dream Vox` · v166 · M2 | Match · Solo |
 | `Gliding Synth Lead` · v166 · M2 | Pending |
 | `Glowing Synth Lead` · v166 · M2 | Pending |
 | `Guitar Vox` · v166 · M2 | Pending |

@@ -214,6 +214,10 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Eastern Dream Vox** · Synth, v166 — 1,062 parameters and 32 routes matched. Solos measured −27.250 and −27.442 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Chordal Perks** · Synth, v166 — 1,004 parameters and 36 routes matched. Solos measured −36.913 and −36.797 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Breath of Inspiration** · Synth, v166 — 1,087 parameters and 31 routes matched. Solos measured −33.402 and −34.192 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Aqua Zither** · Synth, v166 — 1,098 parameters and 40 routes matched. Solos measured −30.698 and −30.647 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Water Helicopter](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,106 parameters and 42 routes matched. Solos measured −30.377 and −30.313 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Rainy Day Requiem](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,072 parameters and 36 routes matched. Solos measured −34.185 and −34.211 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Piranha Echo Lead](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,074 parameters and 52 routes matched. Solos measured −31.490 and −31.478 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
