@@ -1,18 +1,18 @@
 # Alchemy factory presets
 
-**254 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**265 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **243** passed both checks in Editor.
+- **254** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **32** kept the saved patch in Editor but failed the audio comparison.
+- **33** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **169** still need individual tests.
+- **157** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
 [Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
-**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. Controls passed marks a separate successful run with the instance kept in Controls. Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
 
 **Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). When Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.
 
@@ -25,7 +25,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Angle Of Elevation` · v166 · M2 | Match · Solo |
 | `Another Time-Lapse` · v166 · M2 | Match · Mix |
 | `Antique Oriental` · v166 · M2 | Match · Solo |
-| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered |
+| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered · [Controls failed](alchemy-controls-recall.md#arp-psychedelic-chord) (dominant frequency) |
 | `Arp Voyage` · v166 · M2 | Match · Retest |
 | `Chained Mail` · v166 · M2 | Match · Solo |
 | `Chimes Of Our Life` · v166 · M2 | Match · Solo |
@@ -133,19 +133,19 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Rock Percussion` · v166 · M2 | Match · Solo |
 | `Seaweed Glitch Kit` · v163 · M2 | Match · Solo |
-| `Snap Snare` · v166 · M2 | Pending |
-| `Splash Snare` · v166 · M2 | Pending |
-| `Steam Machine Kit` · v166 · M2 | Pending |
-| `Thunder Drum Kit` · v166 · M2 | Pending |
-| `Tin Can Hit` · v166 · M2 | Pending |
-| `Travelling Gong` · v166 · M2 | Pending |
-| `Tremolo Snare` · v166 · M2 | Pending |
-| `Trompong` · v166 · M2 | Pending |
-| `Underground Reservoir Tank FX Kit` · v166 · M2 | Pending |
-| `Warning Bell` · v166 · M2 | Pending |
+| `Snap Snare` · v166 · M2 | Match · Solo |
+| `Splash Snare` · v166 · M2 | Match · Solo |
+| `Steam Machine Kit` · v166 · M2 | Match · Solo |
+| `Thunder Drum Kit` · v166 · M2 | Match · Solo |
+| `Tin Can Hit` · v166 · M2 | Match · Solo |
+| `Travelling Gong` · v166 · M2 | Match · Solo |
+| `Tremolo Snare` · v166 · M2 | Match · Solo |
+| `Trompong` · v166 · M2 | Match · Solo |
+| `Underground Reservoir Tank FX Kit` · v166 · M2 | Match · Solo |
+| `Warning Bell` · v166 · M2 | Match · Solo |
 | `Water Jug Drums` · v166 · M2 | Match · Solo |
-| `Whip Kit` · v166 · M2 | Pending |
-| `Woosh Snaps` · v166 · M2 | Pending |
+| `Whip Kit` · v166 · M2 | Match · Solo |
+| `Woosh Snaps` · v166 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
 
 ## Guitars
 
@@ -515,8 +515,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Serpent Singers` · v166 · M2 | Pending |
 | `Slavic Lands` · v166 · M2 | Pending |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
-| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered |
-| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) |
+| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls failed](alchemy-controls-recall.md#the-sad-choir) (level) |
+| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#vocal-percussion) (dominant frequency) |
 
 ## Woodwinds
 

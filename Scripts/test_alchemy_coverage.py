@@ -30,9 +30,28 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "not_rendered"))
         self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "failed"))
         self.assertIn(lookup("Drums", "Pebble Snare")[1], ("controls_passed", "controls_exact"))
-        self.assertEqual(coverage['swift_results'](statuses),
+        self.assertEqual(coverage['swift_results'](statuses, coverage['load_records'](coverage['RECORDS'].read_text())),
                          (coverage['SOURCE'] / 'AlchemyFactoryChecks.swift').read_text())
         self.assertEqual(len(statuses), len(self.rows) - self.page.count(' | Pending |'))
+
+    def test_controls_failures_are_separate_from_editor_results(self):
+        records = coverage['load_records'](coverage['RECORDS'].read_text())
+        statuses = {}
+        page = render(self.rows, self.report, records=records, statuses=statuses)
+        swift = coverage['swift_results'](statuses, records)
+        for name, editor, reason, label in [
+                ('Arp Psychedelic Chord', 'not_rendered', 'peak', 'dominant frequency'),
+                ('The Sad Choir', 'not_rendered', 'rms', 'level'),
+                ('Vocal Percussion', 'failed', 'peak', 'dominant frequency')]:
+            rev = records[name]['revision']
+            self.assertEqual(statuses[rev], ('changed', editor))
+            self.assertIn(f'"{rev}": "{reason}"', swift)
+            row = next(r for r in page.splitlines() if r.startswith(f'| `{name}` ·'))
+            anchor = name.lower().replace(' ', '-')
+            self.assertIn(f'[Controls failed](alchemy-controls-recall.md#{anchor}) ({label})', row)
+        records['The Sad Choir']['failed_audio_checks'] = ['peak']
+        with self.assertRaisesRegex(ValueError, 'comparison disagrees'):
+            render(self.rows, self.report, records=records)
 
     def test_release_check_rejects_each_factory_gap(self):
         check = coverage['require_factory_complete']

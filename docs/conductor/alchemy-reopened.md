@@ -103,6 +103,18 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 
 | Preset recall |
 | --- |
+| **Woosh Snaps** · Drums, v166 — 2,231 parameters and 29 routes matched. Solos measured −49.441 and −48.440 dBFS RMS. The dominant band moved from 1,780 to 1,800 Hz. The audio comparison failed on level, dominant frequency. <!-- audio Failed --> |
+| **Whip Kit** · Drums, v166 — 2,173 parameters and 26 routes matched. Both solos had identical PCM at −44.488 dBFS RMS. Both peaked at 10 Hz. <!-- audio Solo passed --> |
+| **Warning Bell** · Drums, v166 — 1,105 parameters and 31 routes matched. Both solos had identical PCM at −30.532 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Underground Reservoir Tank FX Kit** · Drums, v166 — 1,981 parameters and 30 routes matched. Both solos had identical PCM at −50.239 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+| **Trompong** · Drums, v166 — 1,098 parameters and 27 routes matched. Solos measured −30.280 and −30.634 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Tremolo Snare** · Drums, v166 — 1,044 parameters and 30 routes matched. Solos measured −34.218 and −34.487 dBFS RMS. The dominant band moved from 90 to 80 Hz. <!-- audio Solo passed --> |
+| **Travelling Gong** · Drums, v166 — 1,220 parameters and 31 routes matched. Both solos had identical PCM at −27.070 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
+| **Tin Can Hit** · Drums, v166 — 1,074 parameters and 24 routes matched. Solos measured −36.130 and −36.042 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
+| **Thunder Drum Kit** · Drums, v166 — 2,370 parameters and 25 routes matched. Both solos had identical PCM at −34.389 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Steam Machine Kit** · Drums, v166 — 2,190 parameters and 34 routes matched. Solos measured −60.605 and −60.342 dBFS RMS. Both peaked at 1,160 Hz. <!-- audio Solo passed --> |
+| **Splash Snare** · Drums, v166 — 1,355 parameters and 24 routes matched. Solos measured −40.525 and −40.295 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Snap Snare** · Drums, v166 — 1,034 parameters and 31 routes matched. Solos measured −34.915 and −34.983 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
 | **Rock Percussion** · Drums, v166 — 1,585 parameters and 22 routes matched. Solos measured −48.922 and −48.729 dBFS RMS. Both peaked at 6,690 Hz. <!-- audio Solo passed --> |
 | **Metallic Impact** · Drums, v166 — 1,101 parameters and 28 routes matched. Solos measured −25.330 and −25.308 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Massive Gong** · Drums, v166 — 1,073 parameters and 25 routes matched. Both solos had identical PCM at −28.805 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |

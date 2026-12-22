@@ -99,6 +99,18 @@ struct AlchemyLibrary {
             let checks = AlchemyFactoryChecks.byRevision[revision]
             result["editor_reopen_check"] = checks?.editor ?? "pending"
             result["factory_audio_check"] = checks?.audio ?? "pending"
+            // A failed Controls comparison is distinct from an Editor run
+            // stopped before rendering. Neither result grants load authority.
+            if let reasons = AlchemyFactoryChecks.failedAudioChecks[revision] {
+                if checks?.editor == "changed" {
+                    result["controls_audio_check"] = "failed"
+                    result["controls_audio_failures"] = reasons
+                } else {
+                    result["editor_audio_failures"] = reasons
+                }
+            } else if checks?.audio == "controls_exact" || checks?.audio == "controls_passed" {
+                result["controls_audio_check"] = checks?.audio == "controls_exact" ? "exact" : "passed"
+            }
             if AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision) {
                 if AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil {
                     result["load_policy"] = "keep_controls_view_after_initialize"

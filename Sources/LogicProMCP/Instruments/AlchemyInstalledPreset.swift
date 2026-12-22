@@ -39,6 +39,7 @@ struct AlchemyInstalledPreset {
     private static let hybridCrossfades = "fd34b08ab931f26f9cde7da9e0c1f11364893b0cd625693b1cc9f5e1a46697f8"
     private static let mirrorCrossfades = "92c5aefc7b2039982daa947b0aaf1f3626a9b48836bb87b67ede3e5c4769116f"
     private static let melodiousCrossfades = "85ca1042cecae0287e45576099a79d195f8feef100505e2db1f627119bd05ef8"
+    private static let reservoirTank = "b9151f4c9a9671da6ffefd17f5492c3987cea42efde46b52f2ebc642514aac1e"
     private static let bellVox = "285ad1f6faf1c4763cdac8d6c08b3f37d6eb3e72a9462b09017b614e48ba5231"
     private static let staccatoArps = "ea9c42d662772629094f1f6abf19ab91215a9de1b385fb22cb26d5b0b4320b3c"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
@@ -671,6 +672,18 @@ struct AlchemyInstalledPreset {
         "fdd7587e4139056c0d08eadc025c65cf9e8b83c76433a3544ec6e2ec18d4c77c": "0e9da49c64458ed347a57722030207d1927c02c5ed162303e1d7ff6b9afab9bf",
         "d3ce16111f7dcfb2dd3d0748e71e6b134005fc17c8360755b9a52bc9d77b5f7d": "0d89a4a03931a58cd8383a2f9a400e9a81177b10e9823eef17c28df40ad144ec",
         "3b97ab532bd4363b54dfd7725b1b67ee2709492728af2cfd64d7050a27f183ce": "a4f9038d615c32b26d0c0ff9ce65cc03162175e4a62e2e979615fe11cb5111bd",
+        "83feab097694f0f16fe4b7fcb200ff33241b9a6674d2bd7b21e1312dcb2e20b1": "a1fece2a34daaad5be7ceb409660ae99c72d8c4f42781c04368b3230ac2925a5",
+        "3141b3d102fd193beca6d0a73c352d804d27edfd98d52deaa296ac59bab4dfe7": "cda2a1a8109bdfe942a254a3bf7b9584182061318fdb83cf279388855529609a",
+        "38d50cb6bb409e006d57ccc018b6ea92d5aeb701316a9167d9f1796ee862c128": "0589f61ac0080d872211360549a8e1f47fb917aba7951bff26af6d91faa0668c",
+        "02542a897d3a99c8452932c53cf4e290aa087a82cbfb06a80ae627e1bd7fb2bd": "713e74f9aef787d0bf7b41362bdb3b6cb2e9ad8ecc779f0bd9992ca92f934d18",
+        "767b0c9418ce0550fafd036118f4bc3abab816f502e40b7008ed544b93f3d747": "d3a6e20a7659e6ae930e0b6ae4713abcd54ad2dc1e240e2131c9d0ec19b852ca",
+        "62af56ce03419a6f521ddf91a4f11fb197c28a15328445c0bba7084d6d8db60d": "2f7d624cafce7751d0c4b066d7968e4ce1a2f8670013329a3ea966ec9286a760",
+        "1bc94afb4c06c9de8a3e39c1214cfc5a91498915679ef96325aab0b0c5b56c81": "84ac7ebcd85fd7287a4d96dc2e93ffb8163773bf9f4b7793654f6b3b1d5fa141",
+        "2968fa238783a96bd5471c5b03dc52ef8b24f36b18c2e61fc800788f91ffc5e7": "09e8008c636b37c687aeb3b0b3e54a7e47779b5ea4632f28c3893c1d68dc610d",
+        "b9151f4c9a9671da6ffefd17f5492c3987cea42efde46b52f2ebc642514aac1e": "9464a4daa4eac917b5ce7d774b56dbc0df0e813fe19105c54d90d7f053d9ae27",
+        "f879ffe10ecde5e2c3486f30ef0b66779968e530033fbdf5a609c6febfcb8b3d": "dc8a76000e214cba735d326cf30d68df37d4550f6a0675b394697f2d5c3a0383",
+        "97d19b0a6fbea578e7f58087dabd6906a731cca193f606a86f9baa55f355c255": "5bb3d03be2e60921cc5929038208f19da69088d9facbed4511811bf1e81ee215",
+        "7e1309ee8ffdb4817688097bd82e3a83af163a98533e3503aa97d4457f96a98b": "9715444505ab3d05e83c8ce40ecd9c8af22b83e470ba40702a95e89d6d589aa8",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -960,6 +973,12 @@ struct AlchemyInstalledPreset {
                   markers.zones[5].warp.times.suffix(2).elementsEqual([4.50439930, 4.50442171])
             else { throw Failure.invalidPreset }
             exactLoopEnds = [2: 4.23630381, 5: 4.50442171]
+        } else if hash == Self.reservoirTank {
+            // Zone 28 reaches the final marker in both native tables.
+            guard expectedSound != nil, markers.zones.count == 53,
+                  markers.zones[27].warp.times == [0, 0.01160998, 0.32657596, 4.86172342, 4.86174583]
+            else { throw Failure.invalidPreset }
+            exactLoopEnds = [27: 4.86174583]
         } else {
             exactLoopEnds = [:]
         }

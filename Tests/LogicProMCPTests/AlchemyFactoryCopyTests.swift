@@ -58,6 +58,10 @@ struct AlchemyFactoryCopyTests {
             try #require(patch.soundFingerprint == sound)
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: url)
             try #require(candidate.matches(observed))
+            if name == "Underground Reservoir Tank FX Kit" {
+                try checkFactoryLoopEnds(patch, candidate, zones: 53, sliceCount: 5,
+                    endpoints: [(27, 4.86172342, 4.86174583)])
+            }
             if let source = ["Hold Me": "5", "Hit Me": "0", "Sound Cloud": "11"][name] {
                 let row = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000 0.0000 1"))
                 try #require(row + 4 < patch.lines.count)

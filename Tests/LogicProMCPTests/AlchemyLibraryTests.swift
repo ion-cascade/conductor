@@ -40,6 +40,9 @@ struct AlchemyLibraryTests {
             for row in rows {
                 #expect(row["editor_reopen_check"] == nil)
                 #expect(row["factory_audio_check"] == nil)
+                #expect(row["controls_audio_check"] == nil)
+                #expect(row["controls_audio_failures"] == nil)
+                #expect(row["editor_audio_failures"] == nil)
                 let factoryRow = row["origin"] == "factory"
                 #expect(row["load_policy"] == (factoryRow ? "browse_only" : nil))
                 #expect(row["load_block_reason"] == (factoryRow ? "unverified_factory_revision" : nil))
@@ -100,14 +103,25 @@ struct AlchemyLibraryTests {
                 if row["load_policy"] == "keep_controls_view_after_initialize" {
                     #expect(row["editor_reopen_check"] == "changed")
                     #expect(["controls_passed", "controls_exact"].contains(row["factory_audio_check"] ?? ""))
+                    let verdict = expected?.audio == "controls_exact" ? "exact" : "passed"
+                    #expect(row["controls_audio_check"] == verdict)
+                    #expect(row["controls_audio_failures"] == nil)
+                    #expect(row["editor_audio_failures"] == nil)
                     #expect(row["required_reopen_view"] == "controls")
                     #expect(row["load_block_reason"] == nil)
                     controls.insert(try #require(row["name"]))
                 } else if let reason = row["load_block_reason"] {
                     #expect(reason == "factory_crossfade_not_preserved")
                     #expect(row["load_policy"] == "browse_only")
+                    #expect(row["controls_audio_check"] == "failed")
+                    #expect(row["controls_audio_failures"] == (name == "The Sad Choir" ? "rms" : "peak"))
+                    #expect(row["editor_audio_failures"] == nil)
                     blocked.insert(try #require(row["name"]))
                 } else {
+                    #expect(row["controls_audio_check"] == nil)
+                    #expect(row["controls_audio_failures"] == nil)
+                    #expect(row["editor_audio_failures"] == AlchemyFactoryChecks.failedAudioChecks[revision])
+                    if name == "Longevity" { #expect(row["editor_audio_failures"] == "rms,centroid") }
                     #expect(row["load_policy"] != "browse_only")
                 }
             }

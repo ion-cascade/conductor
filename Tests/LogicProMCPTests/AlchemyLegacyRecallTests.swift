@@ -165,7 +165,8 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
                 }
             }
             if name == "Bell Vox" {
-                try checkBellVoxLoopEnds(patch, selected)
+                try checkFactoryLoopEnds(patch, selected, zones: 36, sliceCount: 7,
+                    endpoints: [(2, 4.23628139, 4.23630381), (5, 4.5043993, 4.50442171)])
             }
             if name == "Quicksilver Multi SFX" {
                 var rows = patch.lines
@@ -213,16 +214,17 @@ private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: Stri
     }
 }
 
-private func checkBellVoxLoopEnds(_ patch: AlchemyPatch, _ selected: AlchemyInstalledPreset) throws {
+func checkFactoryLoopEnds(_ patch: AlchemyPatch, _ selected: AlchemyInstalledPreset,
+                          zones: Int, sliceCount: Int, endpoints: [(Int, Double, Double)]) throws {
     let warps = patch.lines.indices.filter { patch.lines[$0] == "ZnWarpMk = 4 1" }
-    let slices = patch.lines.indices.filter { patch.lines[$0] == "ZnSlceMk = 7 1" }
-    try #require(warps.count == 36 && slices.count == 36)
-    for (index, original, final) in [(2, 4.23628139, 4.23630381), (5, 4.5043993, 4.50442171)] {
+    let slices = patch.lines.indices.filter { patch.lines[$0] == "ZnSlceMk = \(sliceCount) 1" }
+    try #require(warps.count == zones && slices.count == zones)
+    for (index, original, final) in endpoints {
         for time in [original, final.nextDown] {
             // Alter both tables together so their internal agreement cannot
             // hide a wrong end point.
             var rows = patch.lines
-            for (row, column) in [(warps[index] + 1, 2), (slices[index] + 1, 5)] {
+            for (row, column) in [(warps[index] + 1, 2), (slices[index] + 1, sliceCount - 2)] {
                 var cells = rows[row].split(whereSeparator: { $0.isWhitespace }).map(String.init)
                 try #require(cells.count == column + 2)
                 try #require(Double(cells[column]) == final && Double(cells[column + 1]) == final)
