@@ -103,6 +103,11 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 
 | Preset recall |
 | --- |
+| **Rock Percussion** · Drums, v166 — 1,585 parameters and 22 routes matched. Solos measured −48.922 and −48.729 dBFS RMS. Both peaked at 6,690 Hz. <!-- audio Solo passed --> |
+| **Metallic Impact** · Drums, v166 — 1,101 parameters and 28 routes matched. Solos measured −25.330 and −25.308 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Massive Gong** · Drums, v166 — 1,073 parameters and 25 routes matched. Both solos had identical PCM at −28.805 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
+| **Low Long Drums** · Drums, v166 — 1,033 parameters and 31 routes matched. Solos measured −27.068 and −26.095 dBFS RMS. The dominant band moved from 30 to 40 Hz. <!-- audio Solo passed --> |
+| **Longevity** · Drums, v166 — 1,341 parameters and 24 routes matched. Solos measured −56.011 and −54.466 dBFS RMS. Both peaked at 190 Hz. The audio comparison failed on level, spectral centroid. Centroids measured 594.0 and 1210.1 Hz. <!-- audio Failed --> |
 | **Icelandic Choir SFX Kit** · Drums, v166 — 2,228 parameters and 32 routes matched. Both solos had identical PCM at −38.129 dBFS RMS. Both peaked at 910 Hz. <!-- audio Solo passed --> |
 | **Ice Fractures Kit** · Drums, v166 — 2,252 parameters and 33 routes matched. Both solos had identical PCM at −35.842 dBFS RMS. Both peaked at 1,150 Hz. <!-- audio Solo passed --> |
 | **Explore Top Drawer** · Drums, v166 — 1,039 parameters and 23 routes matched. Solos measured −55.832 and −55.802 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
@@ -118,6 +123,10 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 | **[Metallic Percussion](alchemy-legacy-recall.md#version-162)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. <!-- audio Failed --> |
 | **[Dirty Quantum Water Jug](alchemy-qualification.md#delay-filter-fat-switches)** · Drums, v166 — 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. <!-- audio Solo passed --> |
 | **Gesture Drums** · Drums, v166 — 699 parameters matched. Mix passed. <!-- audio Mix passed --> |
+
+**Longevity repeatability.** Three further standard exports varied by 2.77 dB. Each requested a project open, so we also tested four consecutive exports in a diagnostic build that kept the same project and track references. The eight MIDI notes, 1,341 parameters, 24 routes and sound fingerprint stayed fixed. All four peaked at 190 Hz. Levels ranged from −56.923 to −55.314 dBFS RMS. The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagged five of six pairs for spectral centroid and three of those for level.
+
+We then changed only `source.a.granular.random_time` from 0.03 to 0. The same four-export test ranged from −52.061 to −50.038 dBFS RMS. Five of six pairs again failed for spectral centroid, including three that also failed for level. The variation occurs without reopening and persists with random timing disabled. Its cause remains unresolved. The factory audio check still fails.
 
 ## Guitars
 

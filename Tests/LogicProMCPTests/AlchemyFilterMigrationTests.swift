@@ -272,6 +272,22 @@ struct AlchemyFilterMigrationTests {
         }
     }
 
+    @Test func rockPercussionPreservesFirstMapAndAppendsSecond() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Drums", name: "Rock Percussion"))
+        let axis = "0.00000000\t1.00000000\t"
+        let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
+        let initial = header + [axis, "0.89999998\t0.50000000\t"]
+        let appended = header + ["0.00014585\t0.99985415\t", "0.50000000\t0.50000000\t"]
+        let output = try AlchemyInstalledPreset.installedCurves(initial, revision: revision)
+        #expect(output == initial + appended)
+        for changed in [appended, output, initial + initial] {
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                _ = try AlchemyInstalledPreset.installedCurves(changed, revision: revision)
+            }
+        }
+    }
+
     @Test func happySplashesReplacesBothAxesBeforeDuplicatingTheMap() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Arpeggiated", name: "Happy Splashes"))

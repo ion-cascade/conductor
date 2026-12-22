@@ -48,6 +48,7 @@ struct AlchemyInstalledPreset {
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
+    private static let rockPercussion = "3b97ab532bd4363b54dfd7725b1b67ee2709492728af2cfd64d7050a27f183ce"
     private static let iceFracturesKit = "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3"
     private static let happySplashes = "f3fdfd971c147ace761094711b5a3bd8773bacf629ed8ee10c19399ee23ec0f3"
     private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
@@ -665,6 +666,11 @@ struct AlchemyInstalledPreset {
         "63d3db87e53f89188e6723e8b09e0d6b1a2f1173d350c369c6fc9047be01dba2": "63fd82d1bee436988d9ccebf60d87fc7d184a55742ef919b7b054f5ca86b4f39",
         "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3": "3ed7878e10448d30301b2621159087c9c36c420dea6764b54dfb6941b5762a64",
         "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d": "bfcb5290efb11ee2ef0102ee46a8e620370300004d8a986fcd65993b035ddd09",
+        "f9fadfa067b724ade6acdc5c0f101f55c4757ffa9de14f78ead3395c1f56d559": "4a501c24d466ed8e1ad3355a7b874bf2021c69baeb659dd4f961a3f8d6197258",
+        "99eb19fdabfbd133372c4ae5b0cb677534395b83f0ed7e410c1aedcf48f75540": "2b7cf6d2d96b1044eb8fadda40abf7bf9f9c11e51ecafd9276f534876c1b6692",
+        "fdd7587e4139056c0d08eadc025c65cf9e8b83c76433a3544ec6e2ec18d4c77c": "0e9da49c64458ed347a57722030207d1927c02c5ed162303e1d7ff6b9afab9bf",
+        "d3ce16111f7dcfb2dd3d0748e71e6b134005fc17c8360755b9a52bc9d77b5f7d": "0d89a4a03931a58cd8383a2f9a400e9a81177b10e9823eef17c28df40ad144ec",
+        "3b97ab532bd4363b54dfd7725b1b67ee2709492728af2cfd64d7050a27f183ce": "a4f9038d615c32b26d0c0ff9ce65cc03162175e4a62e2e979615fe11cb5111bd",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -830,6 +836,11 @@ struct AlchemyInstalledPreset {
             var result = rows
             result.replaceSubrange(first..<(first + 8), with: saved)
             return result
+        case rockPercussion:
+            appendCopy = true
+            count = 1
+            originalShape = "0.89999998\t0.50000000\t"
+            savedAxis = "0.00014585\t0.99985415\t"
         case caughtInADeepThought, dreamyBells:
             appendCopy = true
             count = 11
@@ -865,7 +876,8 @@ struct AlchemyInstalledPreset {
         let end = starts.dropFirst().first ?? rows.endIndex
         guard rows[first..<end].elementsEqual(original) else { throw Failure.invalidPreset }
         var result = rows
-        result.replaceSubrange(first..<end, with: saved)
+        // Rock Percussion keeps its original curve and routes to a new map.
+        if revision != rockPercussion { result.replaceSubrange(first..<end, with: saved) }
         if appendCopy { result.append(contentsOf: saved) }
         return result
     }

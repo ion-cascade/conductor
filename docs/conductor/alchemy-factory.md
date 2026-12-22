@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**250 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**254 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **239** passed both checks in Editor.
+- **243** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **31** kept the saved patch in Editor but failed the audio comparison.
+- **32** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **174** still need individual tests.
+- **169** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -123,15 +123,15 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Ice Fractures Kit` · v166 · M2 | Match · Solo |
 | `Icelandic Choir SFX Kit` · v166 · M2 | Match · Solo |
 | `Knocking Percussion` · v163 · M2 | Match · Solo |
-| `Longevity` · v166 · M2 | Pending |
-| `Low Long Drums` · v166 · M2 | Pending |
-| `Massive Gong` · v166 · M2 | Pending |
-| `Metallic Impact` · v166 · M2 | Pending |
+| `Longevity` · v166 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
+| `Low Long Drums` · v166 · M2 | Match · Solo |
+| `Massive Gong` · v166 · M2 | Match · Solo |
+| `Metallic Impact` · v166 · M2 | Match · Solo |
 | `Metallic Percussion` · v162 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
 | `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Quicksilver Multi SFX` · v163 · M2 | Match · Solo |
 | `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Rock Percussion` · v166 · M2 | Pending |
+| `Rock Percussion` · v166 · M2 | Match · Solo |
 | `Seaweed Glitch Kit` · v163 · M2 | Match · Solo |
 | `Snap Snare` · v166 · M2 | Pending |
 | `Splash Snare` · v166 · M2 | Pending |
