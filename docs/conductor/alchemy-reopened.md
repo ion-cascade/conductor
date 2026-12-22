@@ -155,6 +155,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Water Gear** · Rhythmic, v166 — 1,063 parameters and 47 routes matched. Solos measured −32.682 and −31.961 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1400.0 and 1198.8 Hz. <!-- audio Failed --> |
+| **Thumping Loop** · Rhythmic, v166 — 1,136 parameters and 32 routes matched. Both solos had identical PCM at −30.695 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Messages From Space** · Rhythmic, v166 — 1,110 parameters and 32 routes matched. Solos measured −34.885 and −34.953 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **Marching Forward** · Rhythmic, v166 — 1,110 parameters and 37 routes matched. Solos measured −36.098 and −36.426 dBFS RMS. The dominant band moved from 30 to 60 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Robotic Groove** · Rhythmic, v166 — 1,107 parameters and 32 routes matched. Solos measured −38.836 and −38.858 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
@@ -180,6 +182,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Distant Battle Horn** · Soundscapes, v166 — 1,121 parameters and 31 routes matched. Solos measured −35.670 and −35.048 dBFS RMS. The dominant band moved from 110 to 160 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Deep Space Drone** · Soundscapes, v166 — 1,965 parameters and 33 routes matched. Solos measured −58.067 and −58.169 dBFS RMS. Both peaked at 1,090 Hz. <!-- audio Solo passed --> |
 | **Hit Me** · Soundscapes, v166 — 1,044 parameters and 28 routes matched. Solos measured −20.433 and −20.441 dBFS RMS. Both peaked at 20 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. Its modulation depth changed from 1 to 0.25. [Logic quit during project restoration](https://github.com/ion-cascade/conductor/issues/80) after both renders. <!-- audio Solo passed --> |
 | **Air and Water** · Soundscapes, v166 — 1230 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Crypt Crawlers** · Soundscapes, v166 — 1,263 parameters and two read-only pairs matched. Solo passed at −49.238 and −49.180 dBFS RMS. <!-- audio Solo passed --> |

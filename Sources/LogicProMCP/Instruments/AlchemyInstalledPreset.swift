@@ -143,6 +143,22 @@ struct AlchemyInstalledPreset {
             SourceFilter(slot: "SF1", types: ["36", "4", "4", "4"],
                          installed: ["1.0000", "1.0000", "0.0000", "0.0000"], saved: [0: "0.5000"])
         ],
+        "72e32d4a1842987a8158515fccab1834c46b3d2b29a0805ec53a3783466bdab9": [
+            SourceFilter(slot: "SF1", types: ["4", "4", "36", "4"],
+                         installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [2: "1.0000"])
+        ],
+        "c10a8e33c0c629f6c78eeeae9f498d4aa9a2fd96e767673516d14df2a39f9e94": [
+            SourceFilter(slot: "SF2", types: ["4", "21", "36", "4"],
+                         installed: ["0.0000", "0.0000", "0.3050 0.0000 1", "0.0000"], saved: [2: "0.8475 0.0000 1"])
+        ],
+        "773bb84648f9c8696fc4aa84d7c68bc3f44cf16427c8a5c215cc8177bd5581bf": [
+            SourceFilter(slot: "SF1", types: ["36", "36", "4", "4"],
+                         installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [0: "1.0000", 1: "1.0000"])
+        ],
+        "22dc88e78698dc3713e7903dbc9045c56d468222a4b49f655bfc9f0dbaaba19a": [
+            SourceFilter(slot: "SF2", types: ["36", "4", "4", "4"],
+                         installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [0: "1.0000"])
+        ],
         iceWaterKeys: [
             SourceFilter(slot: "SF2", types: ["4", "36", "4", "4"],
                          installed: ["0.0000", "0.0000", "0.0000", "0.0000"], saved: [1: "1.0000"])
@@ -488,6 +504,14 @@ struct AlchemyInstalledPreset {
             "92eabcf83d01e56facf1f05d73cbece1339098e92562eaa3211902e9deb4e546",
         "d41e4ea24f76bbe973ed7a3927c341d48d299fbfd4e3ee06d67dda6b1e4ef78f":
             "58628166633e96695b9f599a85d2004c7ad9b8434a40ea4f10250611b8f4553f",
+        "72e32d4a1842987a8158515fccab1834c46b3d2b29a0805ec53a3783466bdab9":
+            "48e8bafb01a804d4011f74b67dbab83a548bdcac1ebfcd0478d5dc2cc72f1c89",
+        "c10a8e33c0c629f6c78eeeae9f498d4aa9a2fd96e767673516d14df2a39f9e94":
+            "529e97a85a308f66a91c584ba0a5a010bca28f941c776260c796bd99dc236da3",
+        "773bb84648f9c8696fc4aa84d7c68bc3f44cf16427c8a5c215cc8177bd5581bf":
+            "4e825bd359cac19a6c9c0ab44ee22e1cee92178e8f5c87e577f1ad07adb6955b",
+        "22dc88e78698dc3713e7903dbc9045c56d468222a4b49f655bfc9f0dbaaba19a":
+            "0eee4bc09fab4e3dc462cbd14c0d2107531892d6784891fc147116863bc186c4",
     ]
 
     let preset: AlchemyLibrary.Preset

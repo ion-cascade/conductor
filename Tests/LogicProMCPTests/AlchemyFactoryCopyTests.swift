@@ -85,6 +85,19 @@ struct AlchemyFactoryCopyTests {
                 #expect(changedRoute.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(changedRoute))
             }
+            if name == "Water Gear" {
+                // Logic converts both resonance and modulation depth for source C.
+                var lines = patch.lines
+                let index = try #require(lines.firstIndex(of: "SF2Res = 0.8475 0.0000 1"))
+                try #require(index + 4 < lines.count)
+                try #require(Array(lines[(index + 1)...(index + 4)]) ==
+                    ["  Type = 4", "  Id = 0", "  ModMap = 0", "  Depth = 0.4200"])
+                lines[index + 4] = "  Depth = 0.6600"
+                let reverted = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                let result = try AlchemySampleReadback.observe(reverted, exportedAt: nil)
+                #expect(result.sourceDigests == observed.sourceDigests)
+                #expect(!candidate.matches(result))
+            }
             if name == "Messages From Space" {
                 // A and B both start at 1. Only A uses the migrated filter.
                 var lines = patch.lines
@@ -104,6 +117,10 @@ struct AlchemyFactoryCopyTests {
             switch name {
             case "Ice Water Keys":
                 conversions = [("FilRes = 0.8600", "FilRes = 0.2800"), ("SF2Res = 1.0000", "SF2Res = 0.0000")]
+            case "Thumping Loop":
+                conversions = [("FilRes = 1.0000", "FilRes = 0.0000"), ("SF1Res = 1.0000", "SF1Res = 0.0000")]
+            case "Distant Battle Horn":
+                conversions = [("FilRes = 1.0000", "FilRes = 0.0000"), ("SF2Res = 1.0000", "SF2Res = 0.0000")]
             case "Moon Water Keys":
                 conversions = [("FilRes = 0.7400", "FilRes = 0.5200")]
             default:

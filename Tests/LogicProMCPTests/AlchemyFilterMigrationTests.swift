@@ -84,6 +84,12 @@ struct AlchemyFilterMigrationTests {
          ["0.0000", "0.0550", "0.0000", "0.0000"], "0.9725"),
         ("Rhythmic", "Messages From Space", "SF1", 0, ["36", "4", "4", "4"],
          ["1.0000", "1.0000", "0.0000", "0.0000"], "0.5000"),
+        ("Rhythmic", "Thumping Loop", "SF1", 2, ["4", "4", "36", "4"],
+         ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
+        ("Rhythmic", "Water Gear", "SF2", 2, ["4", "21", "36", "4"],
+         ["0.0000", "0.0000", "0.3050 0.0000 1", "0.0000"], "0.8475 0.0000 1"),
+        ("Soundscapes", "Distant Battle Horn", "SF2", 0, ["36", "4", "4", "4"],
+         ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
         ("Mallets", "Watery Bells", "SF1", 0, ["36", "4", "4", "4"],
          ["0.0000 0.0000 1", "0.0000", "0.0000", "0.0000"], "1.0000 0.0000 1"),
         ("Keyboard", "Watery Electric Piano", "SF1", 1, ["4", "36", "4", "4"],
@@ -127,6 +133,29 @@ struct AlchemyFilterMigrationTests {
                 try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
             }
             #expect(invalid == before)
+        }
+    }
+
+    @Test func pairedSourceFiltersRequireBothLegacyRows() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Soundscapes", name: "Deep Space Drone"))
+        let input = ["SF1Type": ["36", "36", "4", "4"], "SF1Res": Array(repeating: "0.0000", count: 4),
+                     "SF1Ver": ["0", "0", "0", "0"], "SF2Res": ["0.5000", "0.5000", "0.0000", "0.0000"]]
+        var expected = input
+        expected["SF1Res"] = ["1.0000", "1.0000", "0.0000", "0.0000"]
+        var rows = input
+        try AlchemyInstalledPreset.migrateSourceResonance(in: &rows, revision: revision)
+        #expect(rows == expected)
+        for source in 0...1 {
+            for (key, value) in [("SF1Type", "4"), ("SF1Res", "1.0000"), ("SF1Ver", "1")] {
+                var invalid = input
+                invalid[key]?[source] = value
+                let before = invalid
+                #expect(throws: AlchemyLibrary.Failure.self) {
+                    try AlchemyInstalledPreset.migrateSourceResonance(in: &invalid, revision: revision)
+                }
+                #expect(invalid == before)
+            }
         }
     }
 
