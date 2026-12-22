@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**154 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**158 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **143** passed both checks in Editor.
+- **147** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **23** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **278** still need individual tests.
+- **274** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -81,10 +81,10 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Hydro Sub` · v166 · M2 | Pending |
 | `Hypnotizing Lead` · v166 · M2 | Pending |
 | `Industrial Fluids` · v166 · M2 | Match · Solo |
-| `Iron Conqueror` · v166 · M2 | Pending |
-| `Jug Bass` · v166 · M2 | Pending |
-| `Liquid Buzz` · v166 · M2 | Pending |
-| `Liquid Glide Bass` · v166 · M2 | Pending |
+| `Iron Conqueror` · v166 · M2 | Match · Solo |
+| `Jug Bass` · v166 · M2 | Match · Solo |
+| `Liquid Buzz` · v166 · M2 | Match · Solo |
+| `Liquid Glide Bass` · v166 · M2 | Match · Solo |
 | `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Power Drone` · v163 · M2 | Match · Solo |
 | `Rainy Tape Bass` · v166 · M2 | Pending |

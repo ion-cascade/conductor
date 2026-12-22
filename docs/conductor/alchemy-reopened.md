@@ -28,6 +28,10 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Liquid Glide Bass** · Bass, v166 — 990 parameters and 28 routes matched. Solos measured −15.617 and −15.624 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Liquid Buzz** · Bass, v166 — 1,041 parameters and 42 routes matched. Solos measured −23.453 and −23.406 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Jug Bass** · Bass, v166 — 1,034 parameters and 29 routes matched. Solos measured −25.293 and −25.451 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Iron Conqueror** · Bass, v166 — 1,259 parameters and 27 routes matched. Solos measured −31.192 and −32.072 dBFS RMS. The dominant band moved from 20 to 30 Hz. <!-- audio Solo passed --> |
 | **Industrial Fluids** · Bass, v166 — 1,097 parameters and 35 routes matched. Solos measured −29.274 and −29.560 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Finders Keepers** · Bass, v166 — 1,035 parameters and 25 routes matched. Solos measured −36.575 and −36.632 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Disturbed Drone** · Bass, v166 — 1,122 parameters and 42 routes matched. Solos measured −27.120 and −27.211 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
