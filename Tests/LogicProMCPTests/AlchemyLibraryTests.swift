@@ -29,6 +29,53 @@ struct AlchemyLibraryTests {
         return url
     }
 
+    @Test func crossfadeWarningDoesNotFollowTheTitle() throws {
+        try fixture { library, root in
+            try install(root, "\(factory)/z_Legacy/Drums/Pebble Snare.acp", preset)
+            try install(root, "\(factory)/z_Legacy/Other/Pebble Snare.acp", preset)
+            try install(root, "\(user)/Drums/Pebble Snare.acp", preset)
+            let result = try library.list(query: "Pebble Snare")
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 3)
+            for row in rows {
+                if row["origin"] == "user" {
+                    #expect(row["load_policy"] == nil)
+                    #expect(row["load_block_reason"] == nil)
+                } else {
+                    #expect(row["load_policy"] == "browse_only")
+                    let expected = row["category"] == "z_Legacy/Drums" ? "unverified_factory_revision" : nil
+                    #expect(row["load_block_reason"] == expected)
+                }
+            }
+        }
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"] != nil))
+    func listWarnsBeforeInitializingKnownCrossfadeLosses() throws {
+        let library = AlchemyLibrary()
+        var blocked = Set<String>()
+        var offset = 0
+        repeat {
+            let result = try library.list(query: "factory", offset: offset, limit: 100)
+            let page = try #require(result["presets"] as? [[String: String]])
+            for row in page where row["origin"] == "factory" {
+                if let reason = row["load_block_reason"] {
+                    #expect(reason == "factory_crossfade_not_preserved")
+                    #expect(row["load_policy"] == "browse_only")
+                    blocked.insert(try #require(row["name"]))
+                } else {
+                    #expect(row["load_policy"] != "browse_only")
+                }
+            }
+            guard let next = result["next_offset"] as? Int else { break }
+            try #require(next > offset)
+            offset = next
+        } while true
+        #expect(blocked == ["Organic Android", "Pebble Snare", "Rock Kicks", "Vocal Percussion",
+                            "Those Insects", "Sequential Acoustics", "Streaming Strummer",
+                            "Sequential Acoustic Morphs", "Old Vinyl Piano Mallet"])
+    }
+
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {
         try fixture { library, root in
             let original = try install(root, "\(factory)/z_Legacy/Keys/Sound.acp", preset)

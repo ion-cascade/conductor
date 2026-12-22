@@ -10,6 +10,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Secret Light](alchemy-qualification.md#detecting-a-host-exit)** · Arpeggiated, v163 — 1,192 parameters and 42 routes matched. Both solos measured −28.491 dBFS RMS and peaked at 260 Hz on the uninterrupted run. Logic crashed during an earlier read. <!-- audio Solo passed --> |
+| **Rain on Windscreen** · Arpeggiated, v163 — 1,134 parameters and 35 routes matched. Both solos had identical PCM at −24.939 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Another Time-Lapse** · Arpeggiated, v166 — 785 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **Arp Voyage** · Arpeggiated, v166 — 826 parameters matched on retest. Initial mix and solo flagged. All ten new solo renders peaked at 130 Hz. <!-- audio Retest passed --> |
 | **Chimes Of Our Life** · Arpeggiated, v166 — 1,028 parameters and 36 routes matched. Both solos peaked at 130 Hz. Levels were −28.426 and −28.569 dBFS RMS. The audio comparison passed with different PCM bytes. <!-- audio Solo passed --> |
@@ -82,6 +84,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Cloud Chamber** · Pad, v163 — 1,093 parameters and 29 routes matched. Solos measured −49.718 and −49.522 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Carrier Wave Goodbye](alchemy-qualification.md#reopened-presets)** · Pad, v162 — 1,189 parameters and 38 routes matched. Both solos had identical PCM at −49.617 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[90s Luscious Pad](alchemy-qualification.md#morph-preset-markers)** · Pad, v166 — 1,046 parameters and 37 routes matched. Solo passed at −33.351 and −33.598 dBFS RMS. <!-- audio Solo passed --> |
 | **Ashes Of Time** · Pad, v166 — 1,313 parameters and the filter 2 cutoff pair matched. Solo passed at −37.655 and −36.946 dBFS RMS. <!-- audio Solo passed --> |

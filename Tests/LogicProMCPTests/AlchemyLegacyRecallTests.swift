@@ -20,27 +20,8 @@ import Testing
     }
 }
 
-/// Check independent Save A Copy As exports against every installed v162
-/// revision, including other categories. Keep the sound files on the Mac.
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_162"] != nil))
 func legacy162RecallMatchesOnlySelectedRevision() throws {
-    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_162"])
-    let directory = URL(fileURLWithPath: path, isDirectory: true)
-    let library = AlchemyLibrary()
-    var candidates = [String: AlchemyInstalledPreset]()
-    var expected = [String: String]()
-    for entry in try library.catalog() where entry.origin == "factory" {
-        let preset = try library.read(entry)
-        let header = String(decoding: preset.data.prefix(256), as: UTF8.self)
-        guard header.split(whereSeparator: { $0.isNewline }).contains("Version = 162") else { continue }
-        try #require(candidates[entry.name] == nil)
-        candidates[entry.name] = try AlchemyInstalledPreset(preset, home: library.home)
-        expected[entry.name] = AlchemyInstalledPreset.measuredSounds[AlchemyLibrary.digest(preset.data)]
-    }
-    try #require(candidates.count == 17)
-    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
-    defer { try? FileManager.default.removeItem(at: scratch) }
     let fixtures = [
         "Metallic Percussion": "metal126",
         "Splashy Keys": "splash126",
@@ -54,8 +35,41 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
         "Guitar Machine Chaos": "chaos127",
         "Molecular Vibration": "molecule127"
     ]
+    try checkLegacyCopies(version: 162, count: 17, fixtures: fixtures)
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_163"] != nil))
+func legacy163RecallMatchesOnlySelectedRevision() throws {
+    try checkLegacyCopies(version: 163, count: 31, fixtures: [
+        "Secret Light": "uninterrupted129",
+        "Thunder Line": "thunderraw",
+        "Rain on Windscreen": "rain129",
+        "Cloud Chamber": "cloud129"
+    ])
+}
+
+/// Check both independent exports against all installed revisions of the
+/// same version, including other categories. Keep sound files on the Mac.
+private func checkLegacyCopies(version: Int, count: Int, fixtures: [String: String]) throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_\(version)"])
+    let directory = URL(fileURLWithPath: path, isDirectory: true)
+    let library = AlchemyLibrary()
+    var candidates = [String: AlchemyInstalledPreset]()
+    var expected = [String: String]()
+    for entry in try library.catalog() where entry.origin == "factory" {
+        let preset = try library.read(entry)
+        let header = String(decoding: preset.data.prefix(256), as: UTF8.self)
+        guard header.split(whereSeparator: { $0.isNewline }).contains("Version = \(version)") else { continue }
+        try #require(candidates[entry.name] == nil)
+        candidates[entry.name] = try AlchemyInstalledPreset(preset, home: library.home)
+        expected[entry.name] = AlchemyInstalledPreset.measuredSounds[AlchemyLibrary.digest(preset.data)]
+    }
+    try #require(candidates.count == count)
+    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: scratch) }
     for (name, stem) in fixtures {
-        let fingerprint = expected[name]
+        let fingerprint = try #require(expected[name])
         let selected = try #require(candidates[name])
         var copies = Set<Data>()
         for suffix in ["118", "back118"] {
@@ -73,12 +87,24 @@ func legacy162RecallMatchesOnlySelectedRevision() throws {
                     #expect(!selected.matchesControls(in: wrong))
                 }
             }
-            if name == "Endless Didgeridoo 04" {
+            if name == "Endless Didgeridoo 04" || name == "Cloud Chamber" {
                 var lines = patch.lines
                 let i = try #require(lines.firstIndex(of: "LegAdGai = 0"))
                 lines[i] = "LegAdGai = 1"
                 let wrong = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
                 #expect(!selected.matchesControls(in: wrong))
+            }
+            if name == "Rain on Windscreen" {
+                let indices = patch.lines.indices.filter { patch.lines[$0].hasPrefix("ArpCur = ") }
+                try #require(indices.count == 5)
+                for (position, index) in indices.enumerated() {
+                    var lines = patch.lines
+                    let original = position == 0 ? "0.0667" : "0.0000"
+                    try #require(lines[index] == "ArpCur = " + original)
+                    lines[index] = position == 0 ? "ArpCur = 0.0450" : "ArpCur = 0.0667"
+                    let wrong = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                    #expect(!selected.matchesControls(in: wrong))
+                }
             }
             if name == "Arcadia" {
                 // Mutate the actual stored rows. This also covers disabled

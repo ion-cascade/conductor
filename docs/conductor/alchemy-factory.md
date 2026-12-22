@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**82 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 367 await individual checks.
+**85 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 364 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -45,10 +45,10 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Percussion Hit Loops` · v163 · M2 | Match · Mix |
 | `Power Chords` · v166 · M3 | Match · Solo |
 | `Rain In Heaven` · v166 · M2 | Pending |
-| `Rain on Windscreen` · v163 · M2 | Pending |
+| `Rain on Windscreen` · v163 · M2 | Match · Solo |
 | `River Silk` · v166 · M2 | Pending |
 | `Seahorse` · v166 · M2 | Pending |
-| `Secret Light` · v163 · M2 | Pending |
+| `Secret Light` · v163 · M2 | Match · Solo |
 | `Shifting Pattern Machine` · v166 · M2 | Pending |
 | `Split Personality` · v166 · M2 | Pending |
 | `Spring Splash` · v166 · M2 | Pending |
@@ -256,7 +256,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Catalyst` · v166 · M2 | Pending |
 | `Cirrus Clouds` · v166 · M2 | Pending |
 | `Cistern Strings` · v166 · M2 | Pending |
-| `Cloud Chamber` · v163 · M2 | Pending |
+| `Cloud Chamber` · v163 · M2 | Match · Solo |
 | `Darkness Beyond` · v166 · M2 | Pending |
 | `Distant Ocean Pad` · v166 · M2 | Pending |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |

@@ -83,14 +83,22 @@ struct AlchemyLibrary {
 
         var category: String { (relative as NSString).deletingLastPathComponent }
         var name: String { url.deletingPathExtension().lastPathComponent }
-        var summary: [String: String] {
+        func summary(in library: AlchemyLibrary) -> [String: String] {
             var result = ["preset_id": id, "name": name, "category": category, "origin": origin]
             if origin != "user" {
                 result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
                     ? "verified_revision_after_initialize" : "browse_only"
-                if result["load_policy"] == "browse_only",
-                   AlchemyInstalledRevisions.digest(origin: origin, category: category, name: name) != nil {
-                    result["load_policy"] = "check_revision_and_media_after_initialize"
+                if let revision = AlchemyInstalledRevisions.digest(origin: origin, category: category, name: name) {
+                    // Only open known problem entries on this page. Check the
+                    // bytes before attributing a Logic issue to a replacement.
+                    if AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision) {
+                        result["load_policy"] = "browse_only"
+                        let current = try? library.read(self)
+                        result["load_block_reason"] = current.map { AlchemyLibrary.digest($0.data) } == revision
+                            ? "factory_crossfade_not_preserved" : "unverified_factory_revision"
+                    } else if result["load_policy"] == "browse_only" {
+                        result["load_policy"] = "check_revision_and_media_after_initialize"
+                    }
                 }
             }
             return result
@@ -113,7 +121,7 @@ struct AlchemyLibrary {
         }
         let page = entries.dropFirst(min(offset, entries.count)).prefix(limit)
         var result: [String: Any] = [
-            "presets": page.map(\.summary), "offset": offset, "total": entries.count
+            "presets": page.map { $0.summary(in: self) }, "offset": offset, "total": entries.count
         ]
         if offset < entries.count, offset + page.count < entries.count {
             result["next_offset"] = offset + page.count

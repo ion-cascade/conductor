@@ -24,6 +24,8 @@ struct AlchemyInstalledPreset {
     private let mixedWarpLoops: Bool
 
     private static let didgeridooFour = "20536ee695ba54d1990f113a7c280cf6cc62e7a295bce1d9bbbc27a0ebc9ef15"
+    private static let cloudChamber = "1c11d648164053860ad63e3d1dd9158226782a798f4503febe9ecefd8778fb05"
+    private static let rainOnWindscreen = "03ab0a3b7b7f70b28833200d17f013b778ba492104b4344f85d2c6e46f79149c"
     private static let powerDrone = "b9c27cb307215160be4c1bce7acbf7d3faa0df64e64bed6b4c11ac59bddbd8c8"
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
@@ -109,6 +111,10 @@ struct AlchemyInstalledPreset {
             "cf2f9c574b8cb768dfbf50c53b2fcffc8645e600832cd710d56e7968b973f290",
         didgeridooFour:
             "2bbb9e4247c4ea3257359809c194ea1837673c2a1622b37ab98ceed9d8e9a31c",
+        cloudChamber:
+            "682ad0ccc44036f1f0eac88c97fa828a8db2435368fad7cf5ab0176eb443357f",
+        rainOnWindscreen:
+            "3b8d3b5677e2b6cde0b49503d2a0c3bef91943685401776f737e58899b2e8d7d",
         powerDrone:
             "414bd3f31cfb84af8577d047bbfca92d141779ce83413d314b040845f4751ec3",
         "f64029d920ee812420b8a7c48c84b3f6c821c5a35f4853d6644cb348c44c2c32":
@@ -201,6 +207,8 @@ struct AlchemyInstalledPreset {
             "c294fcce9d00ac252e427fda62f522654199e00d5a4fa5e67afbeb3ae31b5443",
         "862c023f24cb5e53096184e66901e0d3b1df900e4174a7b84edd3dbda3182dc5":
             "a9d77d0936a14b188c08faac0ace35657841e2917d4dc995085c64d328b11f31",
+        "407008e22de212af7c627822107c2d2a65ef1862af0fb53f24a3787a5d57046b":
+            "84cb8156681d1182ecb7530f4649ebb52f310dc42f9a7087c4e761ed3860d8c1",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -391,10 +399,10 @@ struct AlchemyInstalledPreset {
         self.playback = playback
         guard let performance = AlchemyFactoryPerformance(lines, installed: true) else { throw Failure.invalidPreset }
         self.performance = performance
-        // Logic clears the installed gain flag for these two revisions.
+        // Logic clears the installed gain flag for these three revisions.
         // Change only the installed expectation, never the observed copy.
         var compatibilityRows = lines
-        if hash == Self.powerDrone || hash == Self.didgeridooFour {
+        if [Self.powerDrone, Self.didgeridooFour, Self.cloudChamber].contains(hash) {
             let indices = lines.indices.filter { lines[$0].hasPrefix("LegAdGai = ") }
             guard expectedSound != nil, indices.count == 1, let i = indices.first,
                   lines[i] == "LegAdGai = 1" else { throw Failure.invalidPreset }
@@ -435,6 +443,16 @@ struct AlchemyInstalledPreset {
             else { throw Failure.invalidPreset }
             resonance[2] = "0.5000"
             expected["SF3Res"] = resonance
+        }
+        // Logic snaps only the global pattern in this installed revision.
+        // Keep the four source values exact and never round native reads.
+        if hash == Self.rainOnWindscreen {
+            guard expectedSound != nil,
+                  var positions = expected["ArpCur"],
+                  positions == ["0.0450", "0.0000", "0.0000", "0.0000", "0.0000"]
+            else { throw Failure.invalidPreset }
+            positions[0] = "0.0667"
+            expected["ArpCur"] = positions
         }
         controls = expected
         guard controls["Pan"] != nil, controls["SOn"]?.count == 4, controls.count >= 50 else { throw Failure.invalidPreset }
@@ -499,8 +517,12 @@ struct AlchemyInstalledPreset {
             "19981770fb3e6247c24eca8ae07da84136517db1829303778bdb5bfcaeab8460"
     ]
 
+    static func losesCrossfadeOnReopen(revision: String) -> Bool {
+        crossfadeLoss[revision] != nil
+    }
+
     var losesCrossfadeOnReopen: Bool {
-        Self.crossfadeLoss[AlchemyLibrary.digest(preset.data)] != nil
+        Self.losesCrossfadeOnReopen(revision: AlchemyLibrary.digest(preset.data))
     }
 
     static func losesCrossfadeOnReopen(_ copy: AlchemyPatch) -> Bool {

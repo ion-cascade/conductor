@@ -269,7 +269,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 82 presets opened, saved, reopened and rendered in Logic. For 81 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 85 presets opened, saved, reopened and rendered in Logic. For 84 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -402,6 +402,8 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 
 ### Factory loop crossfades
 
+**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. Exactly the nine affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
+
 Logic can clear `source.a.zone.1.loop_crossfade` after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
 
 Among 456 installed factory presets, 21 enable this flag. Ten of those have looping off. The [morph mode 3 checks](#morph-preset-markers) found that Power Chords retained the flag while Old Vinyl Piano Mallet and Sequential Acoustic Morphs lost it. Both changed sounds produced sample-identical bounces. All seven mode 2 presets with looping off lost only the first crossfade flag. The other exposed parameters, routes and sample identities matched their immediate reads.
@@ -493,6 +495,17 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 | Guitar Machine Chaos | `chaos127118.acp` | `chaos127back118.acp` |
 | Molecular Vibration | `molecule127118.acp` | `molecule127back118.acp` |
 | Endless Didgeridoo 04 | `didgefour128118.acp` | `didgefour128back118.acp` |
+
+**Rain on Windscreen.** Only this factory file had a pattern position between the 16 supported steps. Logic changed the global position from 0.0450 to 0.0667 and retained all four source positions at 0. The initial load failed verification. The test process exited during the reopened read. A new connection recovered the sound before any further edit. Both independent copies matched. The verifier now requires the original five positions, the exact revision and the measured sound fingerprint. It compares native values without rounding. A separate fresh load on the corrected build retained 1,134 parameters and 35 routes across reopening and reconnecting. The eight-note solos had identical PCM at −24.939 dBFS RMS.
+
+**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 240 substitutions, eight altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
+
+| Preset | Initial copy | Reopened copy |
+| --- | --- | --- |
+| Cloud Chamber | `cloud129118.acp` | `cloud129back118.acp` |
+| Rain on Windscreen | `rain129118.acp` | `rain129back118.acp` |
+| Secret Light | `uninterrupted129118.acp` | `uninterrupted129back118.acp` |
+| Thunder Line | `thunderraw118.acp` | `thunderrawback118.acp` |
 
 **Update the index.** After recording the [native results](alchemy-reopened.md) and checking their fingerprints against independent exports, run `python3 Scripts/check-alchemy-coverage.py --installed --update` on the qualification Mac. This refreshes the index and the summaries here and in the compatibility guide. Omit `--update` to check for drift without writing.
 
@@ -1042,7 +1055,9 @@ On the Mac mini, all 458 installed entries passed the layout check, including 1,
 
 **Power Drone.** The expanded comparison initially rejected the native copy. Logic cleared `LegAdGai` from 1 to 0. Both earlier native reads matched the full measured sound. Changing the exported value back to 1 fails verification.
 
-**Endless Didgeridoo 04.** The first load returned `factory_readback_mismatch`. Both diagnostic exports showed the same change from 1 to 0. Conductor requires the exact installed revision and measured sound for each of these two presets. Changing either Didgeridoo export back to 1 failed verification. A fresh load matched all 1,019 parameters and 26 routes on reopening. Both solo exports peaked at 30 Hz and differed by 0.025 dB RMS. Cloud Chamber also stores 1 and remains unverified.
+**Endless Didgeridoo 04.** The first load returned `factory_readback_mismatch`. Both diagnostic exports showed the same change from 1 to 0. Conductor requires the exact installed revision and measured sound for each conversion. Changing either Didgeridoo export back to 1 failed verification. A fresh load matched all 1,019 parameters and 26 routes on reopening. Both solo exports peaked at 30 Hz and differed by 0.025 dB RMS.
+
+**Cloud Chamber.** The first load failed verification. A fresh read and independent exports before and after reopening showed that Logic changed `LegAdGai` from 1 to 0. Both diagnostic renders peaked at 260 Hz. On the corrected build, a fresh load preserved 1,093 parameters and 29 routes after reopening and reconnecting. All 31 compatibility values matched the independent exports. The two new solo bounces differed by 0.196 dB RMS and both peaked at 260 Hz.
 
 ### Legacy effect slots
 
@@ -1150,6 +1165,12 @@ The corrected build opened the two-zone sampler editor twice in the same Logic p
 This session exceeded the previous abort’s uptime. It used a different patch and did not scroll Controls. Both [crash investigations](https://github.com/ion-cascade/conductor/issues/80) remain open.
 
 ### Detecting a host exit
+
+**Secret Light host exit ([#80](https://github.com/ion-cascade/conductor/issues/80)).** Logic Pro 13.0.1 aborted on the Mac mini after 10 hours 47 minutes of uptime. The first bounce succeeded. After reopening and reconnecting, the project and tracks were available. Logic exited while opening the editor for `get_alchemy_state`. The main thread shows AttributeGraph table growth, SwiftUI layout, window placement and `CreatePluginWindowFromPlugID`. This identifies the call path. The cause remains unresolved.
+
+Conductor returned `logic_host_exited` with `verified`, `write_attempted`, `safe_to_retry` and `ui_restored` all false. We relaunched Logic with the saved fixture, acknowledged the built-in audio notice and connected a fresh test relay. No load or edit was replayed during recovery. The new references, 1,192 parameters, 42 routes, source identities, sound fingerprint and eight MIDI notes were checked. The two renders peaked at 260 Hz and differed by less than 0.001 dB RMS. This was a recovery test. The crash remains a release blocker.
+
+**Separate Secret Light run.** The fresh Logic process completed initialization, load, save, reopen, reconnect, native readback and both solo bounces without interruption. All 39 compatibility values matched both independent copies. The PCM differed, but both recordings measured −28.491 dBFS RMS to three decimal places and peaked at 260 Hz. The index uses this run for the preset result.
 
 **Process lifetime.** On the Mac mini, a disposable child exited while its process ID was still present. The previous detector reported it as running. The updated detector recognized the exit before the parent collected the child. Both builds recognized the live Logic process. This test isolated a recovery defect without crashing Logic. The cause of the Alchemy abort remains open.
 
