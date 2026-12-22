@@ -73,7 +73,7 @@ struct AlchemyLibraryTests {
         } while true
         #expect(blocked == ["Organic Android", "Pebble Snare", "Rock Kicks", "Vocal Percussion",
                             "Those Insects", "Sequential Acoustics", "Streaming Strummer",
-                            "Sequential Acoustic Morphs", "Old Vinyl Piano Mallet"])
+                            "Sequential Acoustic Morphs", "Old Vinyl Piano Mallet", "Ta Ta Arps"])
     }
 
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {

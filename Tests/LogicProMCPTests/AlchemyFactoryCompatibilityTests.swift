@@ -9,6 +9,7 @@ struct AlchemyFactoryCompatibilityTests {
             Array(repeating: "<source>", count: 4) + ["<lfo>", "<lfo>"]
         var rows = sections.flatMap { header in
             [header] + AlchemyFactoryCompatibility.layouts[header]!.map {
+                ["LegLogN", "LegXfad"].contains($0) ? $0 + " = 0.000" :
                 $0 == "SIntKSw" ? "SIntKSw = 0.0000" : $0 + " = 0"
             }
         }
@@ -16,7 +17,19 @@ struct AlchemyFactoryCompatibilityTests {
         let expected = try #require(AlchemyFactoryCompatibility(rows))
         #expect(expected.report["LegLfRGS"] == ["0", "1"])
         #expect(expected.report["SIntKSw"] == Array(repeating: "0.0000", count: 4))
-        #expect(expected.report.count == 18)
+        #expect(expected.report.count == 20)
+        let legacy = rows.filter { !$0.hasPrefix("LegLogN = ") && !$0.hasPrefix("LegXfad = ") }
+        #expect(AlchemyFactoryCompatibility(legacy) == nil)
+        #expect(AlchemyFactoryCompatibility(legacy, installed: true) == expected)
+        for key in ["LegLogN", "LegXfad"] {
+            #expect(expected.report[key] == ["0.000"])
+            let incomplete = rows.filter { !$0.hasPrefix(key + " = ") }
+            #expect(AlchemyFactoryCompatibility(incomplete, installed: true) == nil)
+            #expect(AlchemyFactoryCompatibility(legacy + [key + " = 0.000"], installed: true) == nil)
+            let altered = rows.map { $0 == key + " = 0.000" ? key + " = 0.001" : $0 }
+            #expect(AlchemyFactoryCompatibility(altered) != expected)
+            #expect(AlchemyFactoryCompatibility(altered, installed: true) != expected)
+        }
         var moved = rows
         moved.swapAt(rows.count - 1, rows.count - 4)
         #expect(AlchemyFactoryCompatibility(moved) != expected)
@@ -43,13 +56,21 @@ struct AlchemyFactoryCompatibilityTests {
         let entries = try library.catalog().filter { $0.origin != "user" }
         try #require(entries.count == 458)
         var lfos = 0
+        var missingMorphPair = 0
         for entry in entries {
             let data = try library.read(entry).data
             let rows = String(decoding: data, as: UTF8.self).split(whereSeparator: { $0.isNewline }).map(String.init)
-            try #require(AlchemyFactoryCompatibility(rows) != nil, "Unexpected rows in \(entry.name)")
+            let expected = try #require(AlchemyFactoryCompatibility(rows, installed: true))
+            if !rows.contains("LegLogN = 0.000") {
+                missingMorphPair += 1
+                #expect(AlchemyFactoryCompatibility(rows) == nil)
+            }
+            #expect(expected.report["LegLogN"] == ["0.000"])
+            #expect(expected.report["LegXfad"] == ["0.000"])
             lfos += rows.filter { $0 == "<lfo>" }.count
         }
         #expect(lfos == 1592)
+        #expect(missingMorphPair == 56)
     }
 
     @Test(.enabled(if: fixtures != nil))
@@ -88,7 +109,7 @@ struct AlchemyFactoryCompatibilityTests {
                 let original = try #require(AlchemyFactoryCompatibility(patch.lines))
                 let reported = try #require(patch.report()["read_only_compatibility"] as? [String: [String]])
                 #expect(reported == original.report)
-                #expect(reported.count == 18)
+                #expect(reported.count == 20)
                 for index in patch.lines.indices {
                     let row = patch.lines[index]
                     let key = String(row.prefix { $0 != " " })
@@ -105,7 +126,7 @@ struct AlchemyFactoryCompatibilityTests {
             }
         }
         print("Alchemy compatibility mutations", mutations)
-        #expect(mutations == 376)
+        #expect(mutations == 400)
     }
 }
 #endif

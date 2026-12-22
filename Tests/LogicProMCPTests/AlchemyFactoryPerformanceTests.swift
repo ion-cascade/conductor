@@ -19,6 +19,14 @@ struct AlchemyFactoryPerformanceTests {
         for i in 10...17 { rows[i].removeLast() }
         rows[19].removeLast()
         #expect(AlchemyFactoryPerformance(rows, installed: false) == expected)
+        #expect(expected.header == ["PerNum": "8", "PerCur": "0", "PerOctav": "0",
+                                    "PerModWl": "6", "PerTime": "0.000"])
+        for (index, value) in [(3, "PerCur = "), (5, "PerModWl = 0"), (6, "PerModWl = NaN"),
+                               (7, "PerTime = 0.00x"), (22, "PerTime = 0.000")] {
+            var changed = rows
+            changed[index] = value
+            #expect(AlchemyFactoryPerformance(changed, installed: false) == nil)
+        }
         var bundled = rows
         bundled[2] = "PerNum = 7"
         let other = try #require(AlchemyFactoryPerformance(bundled, installed: false))
@@ -45,14 +53,19 @@ struct AlchemyFactoryPerformanceTests {
         let entries = try library.catalog().filter { $0.origin != "user" }
         try #require(entries.count == 458)
         var converted = 0
+        var wheelValues = Set<String>()
         for entry in entries {
             let data = try library.read(entry).data
             let lines = String(decoding: data, as: UTF8.self).split(whereSeparator: { $0.isNewline }).map(String.init)
-            let valid = AlchemyFactoryPerformance(lines, installed: true) != nil
-            try #require(valid, "Performance bank for \(entry.name)")
+            let bank = try #require(AlchemyFactoryPerformance(lines, installed: true))
+            #expect(bank.header["PerCur"] == "0")
+            #expect(bank.header["PerOctav"] == "0")
+            #expect(bank.header["PerTime"] == "0.000")
+            wheelValues.insert(try #require(bank.header["PerModWl"]))
             if lines.contains("SnapUpd = 0") { converted += 1 }
         }
         #expect(converted == 304)
+        #expect(wheelValues.count == 22)
     }
 
     @Test(.enabled(if: directory != nil))
@@ -69,6 +82,9 @@ struct AlchemyFactoryPerformanceTests {
             let accepted = installed.matchesControls(in: patch)
             try #require(accepted, "Original export of \(title)")
             let bank = try #require(AlchemyFactoryPerformance(patch.lines, installed: false))
+            let reported = try #require(patch.report()["read_only_performance"] as? [String: String])
+            #expect(reported == bank.header)
+            #expect(reported.count == 5)
             let start = try #require(patch.lines.firstIndex(of: "<perform>"))
             let end = try #require(patch.lines.firstIndex(of: "<filters>"))
             let indices = ((start + 1)..<end).filter { !patch.lines[$0].isEmpty }

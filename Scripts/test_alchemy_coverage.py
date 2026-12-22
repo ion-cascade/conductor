@@ -100,6 +100,8 @@ class FactoryIndex(unittest.TestCase):
         self.assertIn('[Changed]', result('Organic Android'))
         self.assertIn('[Failed]', result('Organic Android'))
         self.assertNotIn('Exact', result('Organic Android'))
+        self.assertIn('Changed', result('Ta Ta Arps'))
+        self.assertIn('Exact', result('Ta Ta Arps'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))
         self.assertIn('Snapshot · Retest', result('Analog Glide Lead'))
 
@@ -116,6 +118,9 @@ class FactoryIndex(unittest.TestCase):
         compat = (coverage['DOCS'] / 'compatibility.md').read_text()
         update = coverage['summaries']
         self.assertEqual(update(self.report, guide, compat), (guide, compat))
+        stale = re.sub(r'Of those \d+ presets,', 'Of those 0 presets,', compat)
+        self.assertNotEqual(stale, compat)
+        self.assertEqual(update(self.report, guide, stale), (guide, compat))
         added = self.report + '\n| **New voice** · Woodwinds, v162 — Level failed. <!-- audio Failed --> |\n'
         q, c = update(added, guide, compat)
         count = len(coverage['evidence'](self.report))

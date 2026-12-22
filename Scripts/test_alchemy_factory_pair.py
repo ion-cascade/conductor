@@ -69,6 +69,28 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(a, b, *self.references)
 
+    def test_performance_header_and_both_morph_rows_survive_reopen(self):
+        header = dict(PerNum='8', PerCur='0', PerOctav='0', PerModWl='2', PerTime='0.000')
+        flags = dict(LegLogN=['0.000'], LegXfad=['0.000'])
+        first = dict(self.first, read_only_performance=header, read_only_compatibility=flags)
+        second = dict(self.second, read_only_performance=header, read_only_compatibility=flags)
+        compare = pair['compare_state']
+        compare(first, second, *self.references)
+        for key in header:
+            altered = dict(header, **{key: header[key] + '0'})
+            with self.assertRaises(ValueError):
+                compare(first, dict(second, read_only_performance=altered), *self.references)
+        for change in [dict(read_only_performance=value) for value in
+                       [{}, dict(header, PerNum='9'), dict(header, PerCur=0), dict(header, PerTime='NaN')]] + [
+                           dict(read_only_compatibility={key: ['0.000']}) for key in flags]:
+            with self.assertRaises(ValueError):
+                compare(dict(first, **change), dict(second, **change), *self.references)
+        for target in (first, second):
+            without = target.copy()
+            del without['read_only_performance']
+            with self.assertRaises(ValueError):
+                compare(without if target is first else first, without if target is second else second, *self.references)
+
     def test_matching_but_inconsistent_media(self):
         for edit in [dict(source_digests={}), dict(source_digests={'a': 'd'*64}), dict(sample_digest='e'*64)]:
             with self.assertRaises(ValueError):

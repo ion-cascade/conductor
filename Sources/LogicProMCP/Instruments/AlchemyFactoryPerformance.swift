@@ -4,6 +4,8 @@ import Foundation
 /// keys also carry XY captions, so retain row order and the original spelling.
 struct AlchemyFactoryPerformance: Equatable {
     private let rows: [String]
+    let header: [String: String]
+    private static let positions = ["PerNum": 0, "PerCur": 1, "PerOctav": 3, "PerModWl": 4, "PerTime": 5]
 
     init?(_ lines: [String], installed: Bool) {
         guard let start = lines.firstIndex(of: "<perform>"),
@@ -13,9 +15,23 @@ struct AlchemyFactoryPerformance: Equatable {
         // Both headers occur with 214 rows. Keep the actual value in
         // the comparison so a change from one to the other still fails.
         guard bank.count == 214, bank[0] == "PerNum = 7" || bank[0] == "PerNum = 8",
-              !bank.dropFirst().contains(where: { $0.hasPrefix("PerNum = ") }),
               bank[2] == "SnapUpd = 1" || (installed && bank[2] == "SnapUpd = 0"),
               lines[..<start].filter({ $0.hasPrefix("SnapUpd = ") }) == [bank[2]] else { return nil }
+
+        // Preserve the exact saved text. Never infer ranges or the meaning
+        // of the wheel index from the installed presets.
+        var values = [String: String]()
+        for (index, row) in bank.enumerated() {
+            let name = String(row.prefix { $0 != " " })
+            guard let position = Self.positions[name] else { continue }
+            let prefix = name + " = "
+            guard position == index, row.hasPrefix(prefix) else { return nil }
+            let value = String(row.dropFirst(prefix.count))
+            guard Double(value)?.isFinite == true else { return nil }
+            values[name] = value
+        }
+        guard values.count == Self.positions.count else { return nil }
+        header = values
 
         // Both copies are enabled in Logic 13.0.1 exports. Convert only
         // authenticated installed files, never a mismatching native read.

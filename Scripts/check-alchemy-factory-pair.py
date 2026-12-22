@@ -70,6 +70,17 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False):
         flags = first.get('read_only_compatibility')
         require(isinstance(flags, dict) and flags and same_json(flags, second.get('read_only_compatibility')),
                 'Missing or changed playback compatibility rows')
+    if 'read_only_performance' in first or 'read_only_performance' in second:
+        header = first.get('read_only_performance')
+        require(isinstance(header, dict) and set(header) == {'PerNum', 'PerCur', 'PerOctav', 'PerModWl', 'PerTime'}
+                and header['PerNum'] in ('7', '8')
+                and all(isinstance(value, str) and re.fullmatch(r'-?[0-9]+(?:\.[0-9]+)?', value)
+                        for value in header.values())
+                and same_json(header, second.get('read_only_performance')),
+                'Missing or changed performance header')
+        flags = first.get('read_only_compatibility')
+        require(isinstance(flags, dict) and flags.get('LegLogN') == ['0.000'] and flags.get('LegXfad') == ['0.000'],
+                'Missing native morph values')
     for key in ('preset', 'routes', 'samples', 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
         require(key in first and key in second and same_json(first[key], second[key]),
                 'Reopened state differs in ' + key)

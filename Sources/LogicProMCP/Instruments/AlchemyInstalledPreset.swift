@@ -420,7 +420,7 @@ struct AlchemyInstalledPreset {
                   lines[i] == "LegAdGai = 1" else { throw Failure.invalidPreset }
             compatibilityRows[i] = "LegAdGai = 0"
         }
-        guard let compatibility = AlchemyFactoryCompatibility(compatibilityRows) else { throw Failure.invalidPreset }
+        guard let compatibility = AlchemyFactoryCompatibility(compatibilityRows, installed: true) else { throw Failure.invalidPreset }
         self.compatibility = compatibility
         var expected = Self.collect(lines)
         // Logic 13.0.1 converts the second filter resonance for these
@@ -509,6 +509,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e":
+            "74070c748694db95cd4c79a97c207351abc60810d8418101f03580b78d7f20d7",
         "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354":
             "6736709552e7bfc9543d97a015e05fbc6968018a99798413e940a740cb2b2209",
         "4bd48db71cbbb5a69011bec53de75ff5173a02078e2c1761c93def0338f942ca":

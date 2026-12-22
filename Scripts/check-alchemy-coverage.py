@@ -22,6 +22,7 @@ REFUSED = {
     'Sequential Acoustic Morphs': (MORPH, 'Exact'),
     'Sequential Acoustics': (CROSSFADE, 'Exact'),
     'Streaming Strummer': (CROSSFADE, 'Exact'),
+    'Ta Ta Arps': (CROSSFADE, 'Exact'),
     'Those Insects': (CROSSFADE, 'Solo'),
     'Vocal Percussion': (CROSSFADE, 'Failed'),
 }
@@ -252,6 +253,7 @@ def summaries(results, qualification, compatibility):
         r'(?<=Analog Glide Lead against its original snapshot\. )'
         r'(?:[^.\n]+ failed the audio comparison|All matched presets passed the audio comparison)\.',
         sentence)
+    compatibility = replace(compatibility, r'Of those \d+ presets,', f'Of those {len(REFUSED)} presets,')
     return qualification, compatibility
 
 

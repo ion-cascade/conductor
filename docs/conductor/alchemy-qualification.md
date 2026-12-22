@@ -402,11 +402,11 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 
 ### Factory loop crossfades
 
-**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. Exactly the nine affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
+**Check the listing first.** On the Mac mini, five read-only `list_alchemy_presets` requests with `query: "factory"` returned all 456 names once. The original nine affected revisions had `load_policy` set to `browse_only` with `load_block_reason` set to `factory_crossfade_not_preserved`. This lets a caller avoid initializing the instrument for a blocked sound. A test with a replacement at the same location returned `unverified_factory_revision`. A user patch and a different category with the same title did not inherit the warning.
 
-Logic can clear `source.a.zone.1.loop_crossfade` after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
+Logic can clear a zone’s loop crossfade after a project is saved and reopened. Conductor refuses the affected factory revisions and native copies that match their original sound fingerprints. Reopening a project with an existing instance can still change its state. Conductor does not repair that change.
 
-Among 456 installed factory presets, 21 enable this flag. Ten of those have looping off. The [morph mode 3 checks](#morph-preset-markers) found that Power Chords retained the flag while Old Vinyl Piano Mallet and Sequential Acoustic Morphs lost it. Both changed sounds produced sample-identical bounces. All seven mode 2 presets with looping off lost only the first crossfade flag. The other exposed parameters, routes and sample identities matched their immediate reads.
+Among 456 installed factory presets, 21 enable `source.a.zone.1.loop_crossfade`. Ten of those have looping off. The [morph mode 3 checks](#morph-preset-markers) found that Power Chords retained the flag while Old Vinyl Piano Mallet and Sequential Acoustic Morphs lost it. Both changed sounds produced sample-identical bounces. All seven mode 2 presets with looping off lost only the first crossfade flag. The other exposed parameters, routes and sample identities matched their immediate reads.
 
 * **Organic Android** (`fade1211`). Failed level and dominant frequency. −38.620 to −40.256 dBFS RMS, 390 to 200 Hz.
 * **Pebble Snare** (`fade1212`). Initial verification failed. A fresh read showed the flag on, then off after reopening. Audio passed within tolerance. −37.028 to −37.150 dBFS RMS, both at 130 Hz.
@@ -415,6 +415,8 @@ Among 456 installed factory presets, 21 enable this flag. Ten of those have loop
 * **Those Insects** (`fade1215`). Audio passed within tolerance. −32.599 to −32.367 dBFS RMS, both at 19,670 Hz.
 * **Sequential Acoustics** (`fade1216`). Audio samples matched exactly at −28.393 dBFS RMS with a 100 Hz peak.
 * **Streaming Strummer** (`fade1217`). Audio samples matched exactly at −31.259 dBFS RMS with a 100 Hz peak.
+
+**Ta Ta Arps.** The first loss outside zone 1 occurred on source A, zone 17. A read after the initial load mismatch showed `source.a.zone.17.loop_crossfade` enabled. Two fresh reads after reopening showed it disabled. The other 1,913 parameters, 26 routes and sample identities matched. Both bounces had identical PCM at −36.177 dBFS RMS and peaked at 120 Hz. Compare `tata132118.acp` with `tata132back118.acp`. This failed recall even though the bounces matched.
 
 In Pebble Snare, Logic converted legacy values 164 and 243 in the next two zones to 1. For both Pebble Snare and Vocal Percussion we took fresh reads without repeating the write. Neither pair establishes a verified factory load. Audio differences alone do not establish that the changed flag caused them.
 
@@ -1016,9 +1018,11 @@ To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-
 
 ### Playback compatibility
 
-`read_only_compatibility` reports nine preset flags, two arpeggiator flags, two morph flags and two flags per LFO. Conductor also compares three values per source (`SMorph`, `SIntKSw` and `SPCorMd`). All 456 factory sounds stored the same three values across A–D. Their editing behavior remains under review. The separate `LegLogN` and `LegXfad` rows were absent from 56 factory files. Logic added both when exporting Arcadia. They remain outside this comparison.
+**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. These are observed values. The meaning and supported editing range of each field remain under review.
 
-On the Mac mini, all 458 installed entries passed the layout check, including 1,592 LFO sections. We checked two independent exports each of Arcadia, Carrier Wave Goodbye, Guitar Machine Chaos, Metallic Percussion, Molecular Vibration and Splashy Keys. Changing one value at a time failed all 376 comparisons. This checks saved state. Metallic Percussion’s level difference remains unresolved.
+`read_only_compatibility` reports nine preset flags, two arpeggiator flags, two morph flags and two flags per LFO. Conductor also compares three values per source (`SMorph`, `SIntKSw` and `SPCorMd`). All 456 factory sounds stored the same three values across A–D. Their editing behavior remains under review. The separate `LegLogN` and `LegXfad` rows were absent from 56 factory files. Logic wrote both as `0.000` in the exported copies. Only an authenticated installed file may omit the complete pair. Conductor requires both values in order in native readback.
+
+On the Mac mini, all 458 installed entries passed the layout check, including 1,592 LFO sections. We checked two independent exports each of Arcadia, Carrier Wave Goodbye, Guitar Machine Chaos, Metallic Percussion, Molecular Vibration and Splashy Keys. Changing one value at a time failed all 400 comparisons. This checks saved state. Metallic Percussion’s level difference remains unresolved.
 
 **Power Drone.** The expanded comparison initially rejected the native copy. Logic cleared `LegAdGai` from 1 to 0. Both earlier native reads matched the full measured sound. Changing the exported value back to 1 fails verification.
 

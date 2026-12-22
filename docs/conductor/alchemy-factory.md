@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**88 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 9 other presets lost a crossfade. 361 await individual checks.
+**88 of 458 presets matched after reopening.** 9 of those failed the audio comparison. 10 other presets lost a crossfade. 360 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -54,7 +54,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Spring Splash` · v166 · M2 | Pending |
 | `Square Bell Patterns` · v166 · M2 | Pending |
 | `Staccato Arps` · v163 · M0 | Match · Solo |
-| `Ta Ta Arps` · v163 · M2 | Pending |
+| `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact |
 | `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 | `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 

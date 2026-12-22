@@ -43,15 +43,16 @@ struct AlchemyCrossfadeRecallTests {
     }
 
     @Test(.enabled(if: directory != nil), arguments: [
-        ("Organic Android", "fade1211"),
-        ("Pebble Snare", "fade1212"),
-        ("Rock Kicks", "fade1213"),
-        ("Vocal Percussion", "fade1214"),
-        ("Those Insects", "fade1215"),
-        ("Sequential Acoustics", "fade1216"),
-        ("Streaming Strummer", "fade1217")
+        ("Organic Android", "fade1211raw", 1),
+        ("Pebble Snare", "fade1212raw", 1),
+        ("Rock Kicks", "fade1213raw", 1),
+        ("Vocal Percussion", "fade1214raw", 1),
+        ("Those Insects", "fade1215raw", 1),
+        ("Sequential Acoustics", "fade1216raw", 1),
+        ("Streaming Strummer", "fade1217raw", 1),
+        ("Ta Ta Arps", "tata132", 17)
     ])
-    func factoryExportLosesOnlyTheFirstFlag(name: String, stem: String) throws {
+    func factoryExportLosesOnlyTheRecordedFlag(name: String, stem: String, zone: Int) throws {
         let root = URL(fileURLWithPath: try #require(Self.directory), isDirectory: true)
         let library = AlchemyLibrary()
         let entries = try library.catalog().filter { $0.origin == "factory" && $0.name == name }
@@ -59,9 +60,9 @@ struct AlchemyCrossfadeRecallTests {
         let file = try library.read(entries[0])
         let candidate = try AlchemyInstalledPreset(file, home: library.home)
         try #require(candidate.losesCrossfadeOnReopen)
-        let key = "source.a.zone.1.loop_crossfade"
-        let initialURL = root.appendingPathComponent(stem + "raw118.acp")
-        let reopenedURL = root.appendingPathComponent(stem + "rawback118.acp")
+        let key = "source.a.zone.\(zone).loop_crossfade"
+        let initialURL = root.appendingPathComponent(stem + "118.acp")
+        let reopenedURL = root.appendingPathComponent(stem + "back118.acp")
         let initial = try AlchemyPatch(data: Data(contentsOf: initialURL))
         let reopened = try AlchemyPatch(data: Data(contentsOf: reopenedURL))
         try #require(AlchemyInstalledPreset.losesCrossfadeOnReopen(initial))

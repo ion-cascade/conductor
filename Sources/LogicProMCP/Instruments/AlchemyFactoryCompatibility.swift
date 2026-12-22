@@ -6,7 +6,7 @@ struct AlchemyFactoryCompatibility: Equatable {
         "<alchemypreset>": ["LegSpGai", "LegBtRed", "LegPorta", "LegClip", "LegSpVol",
                             "LegArpSu", "LegAdGai", "LegGrFB", "LegEfAmp"],
         "<arp>": ["LegArpKl", "LegV1Arp"],
-        "<morph>": ["LegMorph", "LegPchMr"],
+        "<morph>": ["LegLogN", "LegXfad", "LegMorph", "LegPchMr"],
         "<source>": ["SMorph", "SIntKSw", "SPCorMd"],
         "<lfo>": ["LegLfoRG", "LegLfRGS"]
     ]
@@ -24,7 +24,7 @@ struct AlchemyFactoryCompatibility: Equatable {
         return result
     }
 
-    init?(_ lines: [String]) {
+    init?(_ lines: [String], installed: Bool = false) {
         var positions = [String: Int]()
         var remaining = ArraySlice<String>()
         var collected = [String]()
@@ -42,9 +42,17 @@ struct AlchemyFactoryCompatibility: Equatable {
                   let end = line.firstIndex(of: " ") else { continue }
             let key = String(line[..<end])
             guard Self.keys.contains(key) else { continue }
+            // Logic emits both decimal rows when loading an older preset.
+            // Only an authenticated input may omit the complete pair.
+            if installed, key == "LegMorph", remaining.first == "LegLogN" {
+                collected += ["LegLogN = 0.000", "LegXfad = 0.000"]
+                remaining = remaining.dropFirst(2)
+            }
             guard remaining.popFirst() == key else { return nil }
             if key == "SIntKSw" {
                 guard line == "SIntKSw = 0.0000" else { return nil }
+            } else if key == "LegLogN" || key == "LegXfad" {
+                guard line == key + " = 0.000" else { return nil }
             } else {
                 guard line == key + " = 0" || line == key + " = 1" else { return nil }
             }
