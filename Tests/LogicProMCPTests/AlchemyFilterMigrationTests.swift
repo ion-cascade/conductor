@@ -80,6 +80,10 @@ struct AlchemyFilterMigrationTests {
          ["0.2650", "0.3350", "0.0000", "0.0000"], "0.8675"),
         ("Mallets", "Dreamy Bells", "SF3", 0, ["36", "34", "4", "4"],
          ["0.2650", "0.3350", "0.0000", "0.0000"], "0.8675"),
+        ("Keyboard", "Watery Electric Piano", "SF1", 1, ["4", "36", "4", "4"],
+         ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
+        ("Arpeggiated", "Arp Psychedelic Chord", "SF1", 0, ["36", "4", "28", "4"],
+         ["0.0000", "0.0000", "0.6800", "0.0000"], "1.0000"),
         ("Keyboard", "Ice Water Keys", "SF2", 1, ["4", "36", "4", "4"],
          ["0.0000", "0.0000", "0.0000", "0.0000"], "1.0000"),
         ("Bass", "Water Shredder", "SF3", 2, ["4", "21", "36", "21"],
@@ -93,7 +97,7 @@ struct AlchemyFilterMigrationTests {
             origin: "factory", category: "z_Legacy/" + bank, name: name))
         let versions = Array(repeating: "0", count: 4)
         let input = [slot + "Type": types, slot + "Res": installed, slot + "Ver": versions,
-                     "SF1Res": installed, "FilRes": ["0.2800"]]
+                     (slot == "SF1" ? "SF2Res" : "SF1Res"): installed, "FilRes": ["0.2800"]]
         var rows = input
         try AlchemyInstalledPreset.migrateSourceResonance(in: &rows, revision: String(repeating: "0", count: 64))
         #expect(rows == input)

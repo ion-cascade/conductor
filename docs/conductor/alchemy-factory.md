@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**143 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**144 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **132** passed both checks in Editor.
+- **133** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **18** kept the saved patch in Editor but failed the audio comparison.
-- **1** changed in Editor with no passing Controls result.
-- **296** still need individual tests.
+- **2** changed in Editor with no passing Controls result.
+- **294** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -25,7 +25,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Angle Of Elevation` · v166 · M2 | Pending |
 | `Another Time-Lapse` · v166 · M2 | Match · Mix |
 | `Antique Oriental` · v166 · M2 | Pending |
-| `Arp Psychedelic Chord` · v166 · M2 | Pending |
+| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered |
 | `Arp Voyage` · v166 · M2 | Match · Retest |
 | `Chained Mail` · v166 · M2 | Pending |
 | `Chimes Of Our Life` · v166 · M2 | Match · Solo |
@@ -206,7 +206,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Tin Piano` · v166 · M2 | Match · Solo |
 | `Water Jug Clockwork` · v166 · M2 | Match · Solo |
 | `Water Keys` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
-| `Watery Electric Piano` · v166 · M2 | Pending |
+| `Watery Electric Piano` · v166 · M2 | Match · Solo |
 
 ## Mallets
 

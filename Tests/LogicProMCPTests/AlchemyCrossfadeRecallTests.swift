@@ -6,6 +6,7 @@ struct AlchemyCrossfadeRecallTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"]
 
     @Test(.enabled(if: directory != nil), arguments: [
+        ("Arp Psychedelic Chord", "s154cc20863bfc0c", "chord157", 58),
         ("Endless Strummer", "f147f6ee91716cb6", "endless149", 1),
         ("Streaming Strummer", "fade1217raw", "strum138", 1),
         ("Sequential Acoustics", "fade1216raw", "acfix138", 1),
@@ -106,6 +107,7 @@ struct AlchemyCrossfadeRecallTests {
     }
 
     @Test(.enabled(if: directory != nil), arguments: [
+        ("Arp Psychedelic Chord", "s154cc20863bfc0c", 58),
         ("Endless Strummer", "f147f6ee91716cb6", 1),
         ("Organic Android", "fade1211raw", 1),
         ("Pebble Snare", "fade1212raw", 1),

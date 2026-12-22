@@ -23,9 +23,10 @@ def same_json(left, right):
     return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
 
 
-# The original Editor failure affected zone 17 on Ta Ta Arps and an
-# unpopulated zone on Space Pan Flute. Use file identity, never a title.
+# Select the affected source A zone by installed revision, never by title.
 ARP_REVISION = '1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e'
+CHORD_REVISION = 'cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0'
+CROSSFADE_ZONES = {ARP_REVISION: 17, CHORD_REVISION: 58}
 FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
 
 
@@ -80,7 +81,7 @@ def check_controls_copies(first, second, copies):
     revision = first['loaded_preset']['sha256']
     names = set()
     for path, state in zip(copies, (first, second)):
-        sound, empty, name = controls_copy(path, 17 if revision == ARP_REVISION else 1)
+        sound, empty, name = controls_copy(path, CROSSFADE_ZONES.get(revision, 1))
         require(name not in names, 'Reused copy name')
         names.add(name)
         require(empty == (revision == FLUTE_REVISION) and sound == state['sound_fingerprint'],
@@ -113,7 +114,7 @@ def check_midi_copies(states, copies):
 def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
     if controls_recall:
         revision = first['loaded_preset']['sha256']
-        flag = 'source.a.zone.17.loop_crossfade' if revision == ARP_REVISION else 'source.a.zone.1.loop_crossfade'
+        flag = f'source.a.zone.{CROSSFADE_ZONES.get(revision, 1)}.loop_crossfade'
         require(not crossfade_loss and first.get('recall_method') == 'factory_controls_view'
                 and first.get('required_reopen_view') == 'controls'
                 and all(s.get('editor_layout', {}).get('view') == 'controls'
@@ -144,12 +145,12 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
         require(all(isinstance(x[key], str) and x[key] for x in (first, second))
                 and first[key] != second[key], 'Stale ' + key)
     if crossfade_loss:
-        flag = 'source.a.zone.1.loop_crossfade'
+        flag = f"source.a.zone.{CROSSFADE_ZONES.get(preset['sha256'], 1)}.loop_crossfade"
         require(first['parameters'].get(flag) is True and second['parameters'].get(flag) is False
                 and same_json(second['parameters'], {**first['parameters'], flag: False})
                 and re.fullmatch('[a-f0-9]{64}', second['sound_fingerprint'])
                 and first['sound_fingerprint'] != second['sound_fingerprint'],
-                'Expected only the first loop crossfade to be lost')
+                'Expected only the recorded loop crossfade to be lost')
     else:
         require(first['sound_fingerprint'] == second['sound_fingerprint']
                 and same_json(first['parameters'], second['parameters']), 'Reopened sound differs')

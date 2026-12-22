@@ -96,12 +96,42 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(changed, second, *self.references, controls_recall=True)
 
+    def test_chord_recall_requires_zone_58_even_when_zone_one_is_enabled(self):
+        revision = pair['CHORD_REVISION']
+        self.first['loaded_preset']['sha256'] = revision
+        self.first.update(recall_method='factory_controls_view', required_reopen_view='controls')
+        refs = ({next(iter(self.references[0])): revision}, {revision: 'b'*64})
+        flag = 'source.a.zone.58.loop_crossfade'
+        for state in (self.first, self.second):
+            state.update(editor_layout={'view': 'controls'},
+                         parameters={'source.a.zone.1.loop_crossfade': True, flag: False})
+        with self.assertRaises(ValueError):
+            pair['compare_state'](self.first, self.second, *refs, controls_recall=True)
+        for state in (self.first, self.second):
+            state['parameters'][flag] = True
+        pair['compare_state'](self.first, self.second, *refs, controls_recall=True)
+
+    def test_chord_loss_only_accepts_the_recorded_zone(self):
+        revision = pair['CHORD_REVISION']
+        self.first['loaded_preset']['sha256'] = revision
+        refs = ({next(iter(self.references[0])): revision}, {revision: 'b'*64})
+        self.second['sound_fingerprint'] = 'c'*64
+        self.first['parameters'] = {f'source.a.zone.{n}.loop_crossfade': True for n in (1, 17, 58)}
+        for n in (1, 17, 58):
+            self.second['parameters'] = {**self.first['parameters'], f'source.a.zone.{n}.loop_crossfade': False}
+            if n == 58:
+                pair['compare_state'](self.first, self.second, *refs, crossfade_loss=True)
+            else:
+                with self.assertRaises(ValueError):
+                    pair['compare_state'](self.first, self.second, *refs, crossfade_loss=True)
+
     def test_independent_controls_exports_check_the_affected_zone(self):
         from tempfile import TemporaryDirectory
         header = "<alchemypreset>\nVersion = 166\nProduct = Alchemy\nAttribs = 4015,5116\n<source>\n"
         with TemporaryDirectory() as directory:
             paths = [Path(directory) / name for name in ('before.acp', 'after.acp')]
-            for revision, number, file in [(pair['ARP_REVISION'], 17, 'tone.wav'),
+            for revision, number, file in [(pair['CHORD_REVISION'], 58, 'tone.wav'),
+                                           (pair['ARP_REVISION'], 17, 'tone.wav'),
                                            (pair['FLUTE_REVISION'], 1, '')]:
                 prefix = header + '<zone>\nZnLoopXE = 0\n' * (number - 1)
                 data = prefix + f'<zone>\nZnFile = {file}\nZnLoopXE = 1\n<extensions>'

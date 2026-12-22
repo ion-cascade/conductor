@@ -15,6 +15,7 @@ ISSUE = 'https://github.com/ion-cascade/conductor/issues/'
 MORPH = QUAL + '#morph-preset-markers'
 CROSSFADE = QUAL + '#factory-loop-crossfades'
 REFUSED = {
+    'Arp Psychedelic Chord': ('alchemy-controls-recall.md#arp-psychedelic-chord', 'Not rendered'),
     'Endless Strummer': ('alchemy-controls-recall.md#endless-strummer', 'Not rendered'),
     'Old Vinyl Piano Mallet': (MORPH, 'Exact'),
     'Organic Android': (CROSSFADE, 'Failed'),
