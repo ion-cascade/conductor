@@ -4,7 +4,8 @@ Supply a JSON object keyed by base, type and reset. Each value contains two
 arrays (before and after reopening), each listing state JSON, ACP copy,
 render JSONL and WAV paths in that order. For the historical Fat experiment,
 use --negative and replace the type key with fat. For --extended, replace type
-with type36, type29, type28 and type34. Paths are relative to cwd.
+with type36, type29, type28 and type34. To check all six types together,
+add --reference with the original type 21 manifest. Paths are relative to cwd.
 """
 import argparse
 import json
@@ -53,10 +54,27 @@ def check_receipt(project, expected, peak, metrics):
     require(abs(metrics["peak_dbfs"] - peak) <= .001, "Bounce peak differs from receipt")
 
 
-def check(manifest, negative=False, *, extended=False):
+def compare_types(reference, current, reference_sound, current_sound):
+    require(reference_sound == current_sound, "Different baseline sound")
+    require(reference["base"][0]["pcm"] == current["base"][0]["pcm"], "Different baseline PCM")
+    check_pcm({**current, "type": reference["type"]}, False)
+
+
+def check(manifest, negative=False, *, extended=False, reference_manifest=None):
+    require(reference_manifest is None or extended, "Reference requires the extended comparison")
     require(not (extended and negative), "Conflicting comparisons")
     plan = EXTENDED if extended else FAT if negative else TYPE
     require(set(manifest) == set(plan), "Incomplete comparison")
+    reports, baseline = check_plan(manifest, plan, negative)
+    if reference_manifest is not None:
+        require(isinstance(reference_manifest, dict) and set(reference_manifest) == set(TYPE),
+                "Incomplete type 21 reference")
+        reference, original = check_plan(reference_manifest, TYPE, False)
+        compare_types(reference, reports, original, baseline)
+    return reports
+
+
+def check_plan(manifest, plan, negative):
     identities = set()
     runs = set()
     reports = {}
@@ -64,6 +82,7 @@ def check(manifest, negative=False, *, extended=False):
     for name, (number, fat) in plan.items():
         require(len(manifest[name]) == 2, "Expected before and after reopening")
         audio = []
+        states, copies = [], []
         for reopened, paths in enumerate(manifest[name]):
             result, native, log, wav = map(Path, paths)
             for path in (result, native, log, wav):
@@ -77,6 +96,8 @@ def check(manifest, negative=False, *, extended=False):
             require(state["operation"] == "plugin." + operation and state["state"] == "A"
                     and state["success"] is True and state["verified"] is True
                     and state["write_attempted"] is write, "Unexpected readback")
+            states.append(state)
+            copies.append(native)
             fingerprint = pair["native_copy"](native)[2]
             require(fingerprint == state["sound_fingerprint"], "Wrong native copy")
             review["compare_readback"](native.read_bytes(), state)
@@ -104,7 +125,8 @@ def check(manifest, negative=False, *, extended=False):
             if negative:
                 expected[PREFIX + "FilFat"] = fat
             require(pair["same_json"](params, expected), "Unexpected parameter change")
-            for key in ("routes", "sample_digest", "source_digests", "read_only_saved_settings"):
+            for key in ("routes", "sample_digest", "source_digests", "read_only_saved_settings",
+                        "read_only_midi_extensions"):
                 require(pair["same_json"](baseline[key], state[key]), "Changed " + key)
             if reopened:
                 require(before["sound_fingerprint"] == fingerprint, "Changed sound on reopen")
@@ -123,10 +145,11 @@ def check(manifest, negative=False, *, extended=False):
             metrics = pair["audio"](wav)
             check_receipt(project, original_project, peak, metrics)
             audio.append(metrics)
+        pair["check_midi_copies"](states, copies)
         require(not pair["differences"](*audio), "Bounce changed on reopen for " + name)
         reports[name] = audio
     check_pcm(reports, negative)
-    return reports
+    return reports, baseline["sound_fingerprint"]
 
 
 if __name__ == "__main__":
@@ -135,5 +158,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--negative", action="store_true")
     mode.add_argument("--extended", action="store_true")
+    parser.add_argument("--reference", type=Path, help="Original type 21 manifest for --extended")
     args = parser.parse_args()
-    print(json.dumps(check(json.loads(args.manifest.read_text()), args.negative, extended=args.extended), indent=2))
+    reference = None
+    if args.reference:
+        if not args.extended:
+            parser.error("--reference requires --extended")
+        reference = json.loads(args.reference.read_text())
+        require(isinstance(reference, dict), "Invalid type 21 reference")
+    print(json.dumps(check(json.loads(args.manifest.read_text()), args.negative, extended=args.extended,
+                           reference_manifest=reference), indent=2))

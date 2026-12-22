@@ -55,6 +55,23 @@ class RackFilterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Incomplete comparison"):
             checker["check"]({k: [] for k in plan if k != "type28"}, extended=True)
 
+    def test_extended_types_share_the_original_sound_but_never_duplicate_type_21(self):
+        def renders(value):
+            return [{"pcm": value}, {"pcm": value}]
+        compare = checker["compare_types"]
+        reference = {name: renders(n) for name, (n, _) in checker["TYPE"].items()}
+        current = {name: renders(n) for name, (n, _) in checker["EXTENDED"].items()}
+        compare(reference, current, "a", "a")
+        with self.assertRaisesRegex(ValueError, "baseline sound"):
+            compare(reference, current, "a", "b")
+        with self.assertRaisesRegex(ValueError, "baseline PCM"):
+            compare(reference, dict(current, base=renders(0), reset=renders(0)), "a", "a")
+        for key in ("type28", "type29", "type34", "type36"):
+            with self.assertRaisesRegex(ValueError, "Indistinguishable"):
+                compare(reference, {**current, key: renders(21)}, "a", "a")
+        with self.assertRaisesRegex(ValueError, "Reference requires"):
+            checker["check"]({}, reference_manifest={})
+
     def test_render_receipt_requires_same_path_and_measured_peak(self):
         check = checker["check_receipt"]
         original = "/first/Conductor Echo.logicx"

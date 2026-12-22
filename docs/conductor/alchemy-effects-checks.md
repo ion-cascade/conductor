@@ -47,7 +47,15 @@ The first group used master volume 0.63. For the second group we used 0.5, enabl
 
 **Fat switch.** In a separate six-render test, switching Fat on and back off changed native state but left every sample unchanged. Conductor preserves that field.
 
-**Repeat the checks.** Run `python3 Scripts/check-alchemy-rack-filter.py MANIFEST` with the original type 21 comparison. Use `--extended` for the four additional types or `--negative` for Fat. Each manifest pairs the MCP state, independent Logic export, render log and WAV before and after reopening. The [checker](../../Scripts/check-alchemy-rack-filter.py) defines the file order.
+**Check all six types together.** Use the four additional types as the main manifest and the original type 21 comparison as the reference. From the repository root, set the paths to your two manifests.
+
+```sh
+python3 Scripts/check-alchemy-rack-filter.py \
+  extra.json --extended \
+  --reference original.json
+```
+
+The [checker](../../Scripts/check-alchemy-rack-filter.py) requires matching baseline fingerprints and PCM across both comparisons. Each manifest pairs the MCP state, independent Logic export, render log and WAV before and after reopening. The saved MIDI settings must match the native copies. To check one manifest, use `original.json` alone, `extra.json --extended` or `fat.json --negative` for Fat.
 
 ## Phat switches
 
