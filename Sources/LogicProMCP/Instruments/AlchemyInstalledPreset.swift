@@ -47,6 +47,7 @@ struct AlchemyInstalledPreset {
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
+    private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
     private static let iceFracturesKit = "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3"
     private static let happySplashes = "f3fdfd971c147ace761094711b5a3bd8773bacf629ed8ee10c19399ee23ec0f3"
     private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
@@ -663,6 +664,7 @@ struct AlchemyInstalledPreset {
         "ac52c56a24f186dcb8e2bdfb92c1cf91fc2b592c135e15b71da7341a842ad774": "4525956dc86ac595218070d481f109dd8cd72ab042197136553723b0a98771fc",
         "63d3db87e53f89188e6723e8b09e0d6b1a2f1173d350c369c6fc9047be01dba2": "63fd82d1bee436988d9ccebf60d87fc7d184a55742ef919b7b054f5ca86b4f39",
         "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3": "3ed7878e10448d30301b2621159087c9c36c420dea6764b54dfb6941b5762a64",
+        "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d": "bfcb5290efb11ee2ef0102ee46a8e620370300004d8a986fcd65993b035ddd09",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -814,16 +816,20 @@ struct AlchemyInstalledPreset {
         let savedAxis: String
         let midpoint = "0.50000000\t0.50000000\t"
         switch revision {
-        case iceFracturesKit:
-            // Logic preserves all nine original maps and appends a tenth.
-            // Compare the entire ordered input before predicting the addition.
+        case iceFracturesKit, icelandicChoirKit:
+            // Both kits ship the same nine maps. Logic appends the new map
+            // for Ice Fractures but replaces map one for Icelandic Choir.
             guard measuredSounds[revision] != nil, let first = rows.firstIndex(of: "<modmap>"),
                   rows[first...].count == 72,
                   AlchemyLibrary.digest(Data(rows[first...].joined(separator: "\n").utf8))
                     == "958a01d5e1f1eaf316d9cbf7673f1ebc0fda3f13db3439a7e3e1f479aa6ad864"
             else { throw Failure.invalidPreset }
-            return rows + ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2",
-                           "0.00000000\t1.00000000\t", "0.06364095\t0.93635905\t", midpoint]
+            let saved = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2",
+                         "0.00000000\t1.00000000\t", "0.06364095\t0.93635905\t", midpoint]
+            if revision == iceFracturesKit { return rows + saved }
+            var result = rows
+            result.replaceSubrange(first..<(first + 8), with: saved)
+            return result
         case caughtInADeepThought, dreamyBells:
             appendCopy = true
             count = 11

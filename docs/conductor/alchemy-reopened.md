@@ -103,6 +103,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 
 | Preset recall |
 | --- |
+| **Icelandic Choir SFX Kit** · Drums, v166 — 2,228 parameters and 32 routes matched. Both solos had identical PCM at −38.129 dBFS RMS. Both peaked at 910 Hz. <!-- audio Solo passed --> |
 | **Ice Fractures Kit** · Drums, v166 — 2,252 parameters and 33 routes matched. Both solos had identical PCM at −35.842 dBFS RMS. Both peaked at 1,150 Hz. <!-- audio Solo passed --> |
 | **Explore Top Drawer** · Drums, v166 — 1,039 parameters and 23 routes matched. Solos measured −55.832 and −55.802 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Delay Percussion** · Drums, v166 — 1,033 parameters and 31 routes matched. Solos measured −32.399 and −32.512 dBFS RMS. Both peaked at 530 Hz. <!-- audio Solo passed --> |

@@ -249,6 +249,29 @@ struct AlchemyFilterMigrationTests {
         }
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"] != nil))
+    func icelandicChoirReplacesOnlyFirstMap() throws {
+        let library = AlchemyLibrary()
+        let entries = try library.catalog().filter {
+            $0.origin == "factory" && $0.category == "z_Legacy/Drums" && $0.name == "Icelandic Choir SFX Kit"
+        }
+        try #require(entries.count == 1)
+        let file = try library.read(entries[0])
+        let revision = AlchemyLibrary.digest(file.data)
+        let lines = String(decoding: file.data, as: UTF8.self).components(separatedBy: .newlines)
+        let rows = try #require(AlchemyInstalledPreset.curveRows(lines, legacy: true))
+        let result = try AlchemyInstalledPreset.installedCurves(rows, revision: revision)
+        let start = try #require(rows.firstIndex(of: "<modmap>"))
+        #expect(result.count == rows.count)
+        #expect(result.prefix(start) == rows.prefix(start))
+        #expect(result.dropFirst(start + 8) == rows.dropFirst(start + 8))
+        #expect(result[start + 4] == "MmpMap = 2 2")
+        #expect(result[start + 6] == "0.06364095\t0.93635905\t")
+        #expect(throws: AlchemyLibrary.Failure.self) {
+            _ = try AlchemyInstalledPreset.installedCurves(result, revision: revision)
+        }
+    }
+
     @Test func happySplashesReplacesBothAxesBeforeDuplicatingTheMap() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Arpeggiated", name: "Happy Splashes"))

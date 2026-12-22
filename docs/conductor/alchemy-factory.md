@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**249 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**250 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **238** passed both checks in Editor.
+- **239** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **31** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **175** still need individual tests.
+- **174** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -121,7 +121,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Explore Top Drawer` · v166 · M2 | Match · Solo |
 | `Gesture Drums` · v166 · M2 | Match · Mix |
 | `Ice Fractures Kit` · v166 · M2 | Match · Solo |
-| `Icelandic Choir SFX Kit` · v166 · M2 | Pending |
+| `Icelandic Choir SFX Kit` · v166 · M2 | Match · Solo |
 | `Knocking Percussion` · v163 · M2 | Match · Solo |
 | `Longevity` · v166 · M2 | Pending |
 | `Low Long Drums` · v166 · M2 | Pending |
