@@ -65,6 +65,10 @@ extension AlchemyPatch {
     }
 
     struct ZoneInput: Decodable, Sendable {
+        // Allow one sample per MIDI key while keeping the existing total
+        // input byte limit and decoded audio budget independent of map size.
+        static let countRange = 2...128
+
         let path: String
         let key: Int
         let lowKey: Int
@@ -90,7 +94,7 @@ extension AlchemyPatch {
         }
 
         static func validated(_ entries: [ZoneInput]) -> Bool {
-            guard (2...16).contains(entries.count), entries.allSatisfy(\.valid) else { return false }
+            guard countRange.contains(entries.count), entries.allSatisfy(\.valid) else { return false }
             return entries.indices.allSatisfy { i in
                 !entries.prefix(i).contains(where: entries[i].overlaps)
             }

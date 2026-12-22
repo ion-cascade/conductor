@@ -87,6 +87,46 @@ struct AlchemySampleReadbackTests {
         try file.write(from: buffer)
     }
 
+    @Test func fullKeyboardVerifiesLastCompanionAndRetainsAllInputRevisions() throws {
+        try fixture { home, original, export, first in
+            let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+            var samples = [try library.sample(path: original.path)]
+            try audio(first)
+            var rows = try patch(source: original.path, zone: first.path).lines
+            let count = try #require(rows.firstIndex(of: "ZnNum = 1"))
+            let zone = try #require(rows.firstIndex(of: "<zone>"))
+            rows[count] = "ZnNum = 128"
+            var mapped = [String]()
+            for key in 1...127 {
+                let url = home.appendingPathComponent("Music/Key-\(key).wav")
+                let copy = first.deletingLastPathComponent().appendingPathComponent("Key-\(key).caf")
+                try audio(url, frames: 512 + key)
+                try audio(copy, frames: 512 + key)
+                samples.append(try library.sample(path: url.path))
+                mapped += ["<zone>", "ZnFile = " + copy.path]
+            }
+            rows.insert(contentsOf: mapped, at: zone + 6)
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            try native.data.write(to: export)
+            let read = try AlchemySampleExpectation.withVerifiedInputs(samples[...]) {
+                try Readback.observe(native, exportedAt: export, home: home)
+            }
+            #expect(read.patch.samplePaths == [original.path] + samples.map { $0.url.path })
+            let end = samples[127]
+            #expect(throws: Readback.Failure.identity) {
+                try AlchemySampleExpectation.withVerifiedInputs(samples[...]) {
+                    try end.data.write(to: end.url, options: .atomic)
+                }
+            }
+            let last = first.deletingLastPathComponent().appendingPathComponent("Key-127.caf")
+            try FileManager.default.removeItem(at: last)
+            try audio(last, frames: 639, changed: true)
+            #expect(throws: Readback.Failure.mismatch) {
+                try Readback.observe(native, exportedAt: export, home: home)
+            }
+        }
+    }
+
     @Test func everyZoneCompanionMustMatchItsIndependentOriginal() throws {
         try fixture { home, original, export, first in
             let second = first.deletingLastPathComponent().appendingPathComponent("High.caf")

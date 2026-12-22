@@ -87,7 +87,7 @@ struct AlchemyRequest {
             }
             if let raw = params["zones"] {
                 guard params["path"] == nil, mode == "sampler" || mode == "granular",
-                      case .array(let rows) = raw, (2...16).contains(rows.count) else { return nil }
+                      case .array(let rows) = raw, AlchemyPatch.ZoneInput.countRange.contains(rows.count) else { return nil }
                 let keys = Set(AlchemyPatch.ZoneInput.CodingKeys.allCases.map(\.rawValue))
                 for row in rows {
                     guard case .object(let fields) = row, Set(fields.keys) == keys,

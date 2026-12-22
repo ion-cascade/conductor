@@ -92,6 +92,12 @@ struct AlchemyDispatchTests {
             params.merge(extra) { _, next in next }
             return AlchemyRequest("import_alchemy_audio", params)
         }
+        let full = (0...127).map { zone($0, $0, extra: ["path": .string("tone-\($0).wav")]) }
+        #expect(parse(full)?.zones.count == 128)
+        #expect(parse(Array(full.prefix(17)))?.zones.count == 17)
+        #expect(parse(Array(full.dropLast()) + [zone(126, 127)]) == nil)
+        // The final key has two disjoint velocity layers, for 129 zones.
+        #expect(parse(Array(full.dropLast()) + [zone(127, 127, 0, 63), zone(127, 127, 64, 127)]) == nil)
         let keys = [zone(0, 63), zone(64, 127)]
         #expect(parse(keys)?.zones.count == 2)
         #expect(parse([zone(0, 127, 0, 64), zone(0, 127, 65, 127)])?.zones.count == 2)

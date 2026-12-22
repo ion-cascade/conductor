@@ -387,7 +387,8 @@ enum AlchemySampleReadback {
                             // Every companion must independently match a WAV.
                             // The first one also identifies the map's root.
                             let stem = zone.deletingPathExtension().lastPathComponent
-                            guard zones <= 16, !stem.isEmpty, !stem.hasPrefix("."),
+                            guard AlchemyPatch.ZoneInput.countRange.contains(zones),
+                                  !stem.isEmpty, !stem.hasPrefix("."),
                                   !stem.contains(":"), !stem.contains("\\"),
                                   companions.insert(stem.lowercased()).inserted,
                                   source.pathExtension == "wav" else { throw Failure.layout }

@@ -667,7 +667,7 @@ Use an absolute path on the Mac under your own Music folder. Choose a local mono
 
 **Sampler and granular** accept WAV or AIFF. Set `mode` to `sampler` for sample playback or `granular` for grain controls. Use an empty, single whole-file zone. The import switches off the source’s oscillator, noise, additive and spectral engines. An existing managed analysis blocks this operation.
 
-For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV files directly inside your Music folder, up to 32 MiB combined. Use lowercase `.wav` extensions. Ranges include both endpoints. Two zones can share a key only when their velocity ranges are disjoint.
+For a map, replace the single `path` with `zones`. Supply 2–128 distinct WAV files directly inside your Music folder, up to 32 MiB combined. Use lowercase `.wav` extensions. Ranges include both endpoints. Two zones can share a key only when their velocity ranges are disjoint.
 
 ```json
 {
@@ -679,6 +679,12 @@ For a map, replace the single `path` with `zones`. Supply 2–16 distinct WAV fi
 ```
 
 **After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
+
+**128-key test on Logic Pro 13.0.1.** We assigned a different half-second WAV to each MIDI key on source A. In both sampler and granular mode, all 128 key and velocity ranges, decoded samples, 3,374 parameters and four routes matched after saving, reopening and reconnecting. Conductor rejected a 129th zone before writing.
+
+We also saved each map as a user preset, reset Alchemy, loaded the saved preset and repeated the reopen check. All four sampler bounces were sample-identical at −29.304 dBFS RMS. The four granular bounces varied from −31.840 to −31.063 dBFS RMS. All six granular pairs passed the level, peak frequency and spectral centroid checks.
+
+The four-bar audio check played eight notes on key 48 at velocity 80. It verified the expected 720 Hz tone on that key. The other 127 keys were checked by native readback only.
 
 ### Play a sample on release
 
