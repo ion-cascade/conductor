@@ -161,3 +161,27 @@ struct AlchemyDispatchTests {
     #expect(!AlchemySlot.unique([0: "", 1: name], index: 1, name: name))
     #expect(!AlchemySlot.unique(nil, index: 0, name: name))
 }
+
+extension AlchemyDispatchTests {
+    @Test func controlsRowOptsIntoOneReadOnlyPage() {
+        var params = read
+        for i in [0, 612, 2047] {
+            params["controls_row"] = .int(i)
+            let request = AlchemyRequest("get_alchemy_state", params)
+            #expect(request?.includeControls == true)
+            #expect(request?.controlsRow == i)
+        }
+        params["include_controls"] = false
+        #expect(AlchemyRequest("get_alchemy_state", params) == nil)
+        params["include_controls"] = true
+        #expect(AlchemyRequest("get_alchemy_state", params)?.controlsRow == 2047)
+        for bad in [Value.int(-1), .int(2048), .bool(true), .string("12"), .double(2.5)] {
+            params["controls_row"] = bad
+            #expect(AlchemyRequest("get_alchemy_state", params) == nil)
+        }
+        var write = edit
+        write["controls_row"] = 1
+        write["confirmed"] = true
+        #expect(AlchemyRequest("initialize_alchemy", write) == nil)
+    }
+}

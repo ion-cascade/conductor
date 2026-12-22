@@ -2,7 +2,7 @@
 
 Use the [slider evidence table](alchemy-slider-evidence.csv) to look up a Logic ID or patch parameter. An **Edited** entry requires an intentional change and a matching native slider after reopening. All 564 listed entries now meet that standard. The index counts each Logic ID once, even when more than one test covers it.
 
-These checks use Logic Pro 13.0.1 on the Mac mini. For the last 44 edits, Conductor wrote the patch and a separate diagnostic read visible rows in Logic. That diagnostic could inspect sections beyond the server’s 320-row search limit. The results do not establish unrestricted Controls browsing through MCP.
+These checks use Logic Pro 13.0.1 on the Mac mini. For the last 44 edits, Conductor wrote the patch and a separate diagnostic read visible rows in Logic. That diagnostic could inspect sections beyond the 320-row search limit for edits. A [separate MCP check](alchemy-qualification.md#native-controls-and-analysis) verified individual page reads through the last row of an 810-row table.
 
 [Return to qualification and host limitations](alchemy-qualification.md#native-controls-and-analysis).
 

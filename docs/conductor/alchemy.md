@@ -75,7 +75,13 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 
 **If Open is unconfirmed.** When you see `editor_open_unconfirmed`, check Logic for a dialog or a newly opened editor. Leave the plug-in preference unchanged. If the correct editor is already open, request fresh state without `open_editor`. Conductor [checks the Open action](alchemy-qualification.md#opening-and-closing-the-editor) before taking responsibility for a window.
 
-**Read Logic’s Controls view.** Add `"include_controls": true` to inspect the currently visible rows only. Conductor temporarily switches to Controls if needed, reads up to 64 visible rows without scrolling and restores the editor zoom. It refuses a larger or changing viewport. Check `controls_scope` (`visible_rows`), `controls_total` and `controls_complete` before interpreting a missing row. The native patch parameter read is independent of this view. Each row in `controls_view` contains the label, display value and native control elements when Logic provides them. Row numbers can change when the patch changes. Only IDs in the patch editing contract are valid for writes.
+### Read the Controls view
+
+Add `"include_controls": true` to `get_alchemy_state` to inspect the current page without scrolling. Conductor temporarily switches to Controls when needed and restores the editor zoom. Each entry in `controls_view` has a zero-based row number and the elements Logic exposes, including labels and values.
+
+**Inspect an offscreen row.** Use `"controls_row": 203` to request the page containing row 203. This option implies `include_controls` and conflicts with an explicit `false`. Conductor reveals one page, checks that the row is visible and restores the previous position. The row must exist in this patch. A `controls_range` refusal means the requested index was outside the current table. If restoration is unconfirmed, check the editor before continuing.
+
+Both requests return at most 64 visible rows. Check `controls_total`, `controls_scope` (`visible_rows`) and `controls_complete` for coverage. Compare labels and patch identity across reads because enabling a source or engine can renumber rows. Never use a row number as a write target. The native patch parameter read is independent of the visible page.
 
 **Use the latest response for every write.** Copy its `instrument_ref` and pass its `snapshot_hash` as `expected_snapshot`. Each successful state read or write replaces the previous binding. If the editor closed, [read fresh state](#finish-and-check-the-result) before another write. Read again after manual edits, switching tracks, reopening the project or reconnecting.
 

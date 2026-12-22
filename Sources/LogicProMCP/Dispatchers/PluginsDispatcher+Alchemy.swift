@@ -5,7 +5,7 @@ import MCP
 struct AlchemyRequest {
     static let reads: Set<String> = ["get_alchemy_state", "list_alchemy_presets"]
     private static let extra: [String: Set<String>] = [
-        "get_alchemy_state": ["open_editor", "close_editor", "include_controls"], "list_alchemy_presets": ["query", "offset", "limit"],
+        "get_alchemy_state": ["open_editor", "close_editor", "include_controls", "controls_row"], "list_alchemy_presets": ["query", "offset", "limit"],
         "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
         "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id", "keep_controls_view"],
         "import_alchemy_audio": ["path", "source", "mode", "zones", "formant_analysis"],
@@ -15,6 +15,7 @@ struct AlchemyRequest {
     let open: Bool
     let close: Bool
     let includeControls: Bool
+    var controlsRow: Int?
     let keepControlsView: Bool
     let strings: [String: String]
     var formantAnalysis: Bool?
@@ -51,7 +52,12 @@ struct AlchemyRequest {
         guard let controls = flag("include_controls") else { return nil }
         guard let keep = flag("keep_controls_view") else { return nil }
         keepControlsView = keep
-        includeControls = controls
+        if let row = params["controls_row"] {
+            guard case .int(let index) = row, (0..<2048).contains(index),
+                  controls || params["include_controls"] == nil else { return nil }
+            controlsRow = index
+        }
+        includeControls = controls || controlsRow != nil
         open = a
         close = b
         switch command {
@@ -673,7 +679,8 @@ extension PluginsDispatcher {
                   native.holdsTarget() else { throw AlchemyNative.Failure.unavailable("target_changed") }
             if request.includeControls {
                 let original = try native.presetName()
-                let page = try await native.controlsInventory()
+                let page = try await native.controlsInventory(revealing: request.controlsRow)
+                if let row = request.controlsRow { extras["controls_row"] = row }
                 extras["controls_view"] = page.rows
                 extras["controls_scope"] = "visible_rows"
                 extras["controls_total"] = page.total

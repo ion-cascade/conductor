@@ -38,7 +38,7 @@ extension AlchemyNative {
         return EditorLayout(title: title, origin: origin, size: size)
     }
 
-    func controlsInventory() async throws -> (rows: [[String: Any]], total: Int) {
+    func controlsInventory(revealing row: Int? = nil) async throws -> (rows: [[String: Any]], total: Int) {
         guard holdsTarget() else { throw Failure.unavailable("controls_context") }
         let original = try viewTitle()
         let change = original != "Controls"
@@ -51,7 +51,11 @@ extension AlchemyNative {
         let result: (rows: [[String: Any]], total: Int)
         do {
             if change { try await switchView(from: original, to: "Controls") }
-            result = try readVisibleControls()
+            if let row {
+                result = try await readControlsPage(row)
+            } else {
+                result = try readVisibleControls()
+            }
         } catch {
             if change, holdsTarget(), (try? viewTitle()) == "Controls" {
                 try? await switchView(from: "Controls", to: original)
@@ -165,11 +169,12 @@ extension AlchemyNative {
     }
 
     // Logic has aborted while setting AXValue on its table scrollbar.
-    // A diagnostic read must never page, even to restore a scroll position.
-    private func readVisibleControls() throws -> (rows: [[String: Any]], total: Int) {
+    // Only read the live viewport. Explicit reveals use the enclosing area.
+    func readVisibleControls(expected: AXUIElement? = nil, containing target: Int? = nil) throws -> (rows: [[String: Any]], total: Int) {
         let controls = CombinedControls(self)
         let ax = runtime.ax
         let (table, _) = try controls.table()
+        if let expected, !CFEqual(expected, table) { throw Failure.unavailable("controls_table_changed") }
         guard let initial: [AXUIElement] = AXHelpers.getAttribute(table, kAXRowsAttribute, runtime: ax),
               (1...2048).contains(initial.count) else { throw Failure.unavailable("controls_rows") }
         var result = [[String: Any]]()
@@ -181,8 +186,16 @@ extension AlchemyNative {
         }
         let page = try viewport()
         let range = try Self.viewportRange(initial, page, equal: { CFEqual($0, $1) })
+        if let target {
+            _ = try CombinedControls.visibleTargets(initial, page: page, count: initial.count,
+                                                    indices: [target], equal: { CFEqual($0, $1) })
+        }
         for (index, row) in zip(range, page) {
             try Task.checkCancellation()
+            try controls.inspectVisibleTable(table)
+            guard let live: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
+                  live.count == page.count, zip(page, live).allSatisfy({ CFEqual($0, $1) })
+            else { throw Failure.unavailable("controls_viewport_changed") }
             let cells = try children(row)
             guard cells.count == 1, let cell = cells.first, AXHelpers.getRole(cell, runtime: ax) == kAXCellRole else {
                 throw Failure.unavailable("controls_cell")

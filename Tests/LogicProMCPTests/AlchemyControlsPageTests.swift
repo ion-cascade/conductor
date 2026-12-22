@@ -46,3 +46,21 @@ struct AlchemyControlsPageTests {
         }
     }
 }
+
+extension AlchemyControlsPageTests {
+    @Test func revealUsesWholeRowsAndClampsEnds() throws {
+        let position = AlchemyNative.controlsPosition
+        #expect(try position(128, 659, 22423, 752) == 4250.0 / 21671.0)
+        #expect(try position(607, 675, 22967, 752) == 20536.0 / 22215.0)
+        #expect(try position(0, 659, 22423, 752) == 0)
+        #expect(try position(658, 659, 22423, 752) == 21658.0 / 21671.0)
+        #expect(try position(809, 810, 27557, 752) == 26792.0 / 26805.0)
+        #expect(try position(99, 100, 3400, 680) == 1)
+        for row in [-1, 659, Int.max] {
+            #expect(throws: AlchemyNative.Failure.self) { try position(row, 659, 22423, 752) }
+        }
+        for height in [0.0, 752, .infinity, .nan] {
+            #expect(throws: AlchemyNative.Failure.self) { try position(1, 659, height, 752) }
+        }
+    }
+}

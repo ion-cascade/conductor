@@ -584,7 +584,8 @@ extension OperationRegistry {
                 "limit": .enforced(.jsonInteger, .int(50)),
             ], required: []),
             "plugins.get_alchemy_state": .init(params: [
-                "include_controls": .enforced(.boolean, .bool(false)),
+                "include_controls": .enforced(.boolean, .bool(true)),
+                "controls_row": .enforced(.jsonInteger, .int(0)),
                 "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,
                 "open_editor": .enforced(.boolean, .bool(true)),
                 "close_editor": .enforced(.boolean, .bool(false)),
