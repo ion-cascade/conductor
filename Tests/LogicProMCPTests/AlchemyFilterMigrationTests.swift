@@ -221,6 +221,36 @@ struct AlchemyFilterMigrationTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"] != nil))
+    func europaMigrationPreservesMiddleMapsAndRequiresTheOriginalSix() throws {
+        let library = AlchemyLibrary()
+        let entries = try library.catalog().filter {
+            $0.origin == "factory" && $0.category == "z_Legacy/Soundscapes" && $0.name == "Europa X-12"
+        }
+        try #require(entries.count == 1)
+        let file = try library.read(entries[0])
+        let revision = AlchemyLibrary.digest(file.data)
+        let lines = String(decoding: file.data, as: UTF8.self).components(separatedBy: .newlines)
+        let rows = try #require(AlchemyInstalledPreset.curveRows(lines, legacy: true))
+        let start = try #require(rows.firstIndex(of: "<modmap>"))
+        try #require(rows.count == start + 48)
+        let result = try AlchemyInstalledPreset.installedCurves(rows, revision: revision)
+        try #require(result.count == start + 64)
+        #expect(result.prefix(start) == rows.prefix(start))
+        #expect(result[(start + 8)..<rows.count] == rows[(start + 8)...])
+        #expect(result[start..<(start + 8)] == result[rows.count..<(rows.count + 8)])
+        #expect(result[start + 6] == "0.00000006\t0.99999994\t")
+        #expect(result[result.count - 2] == "0.02473634\t0.97526366\t")
+        #expect(try AlchemyInstalledPreset.installedCurves(rows, revision: "other") == rows)
+        for i in 0..<6 {
+            var changed = rows
+            changed[start + i * 8 + 3] = "MmpMode = 9"
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                _ = try AlchemyInstalledPreset.installedCurves(changed, revision: revision)
+            }
+        }
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"] != nil))
     func iceFracturesRequiresAllNineOriginalMaps() throws {
         let library = AlchemyLibrary()
         let entries = try library.catalog().filter {

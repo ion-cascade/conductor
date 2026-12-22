@@ -299,6 +299,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Europa X-12** · Soundscapes, v166 — 2,052 parameters and 95 routes matched. Solos measured −52.074 and −52.033 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Endless Optimism** · Soundscapes, v166 — 1,199 parameters and 45 routes matched. Solos measured −40.839 and −41.668 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Drifting Embers** · Soundscapes, v166 — 1,092 parameters and 34 routes matched. Solos measured −35.997 and −34.885 dBFS RMS. Both peaked at 30 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Dissonant Voices** · Soundscapes, v166 — 1,108 parameters and 51 routes matched. Solos measured −48.752 and −48.484 dBFS RMS. The dominant band moved from 140 to 410 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
@@ -319,6 +320,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **[Waves of Enlightenment](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,102 parameters and 37 routes matched. Both bounces peaked at 200 Hz. <!-- audio Solo passed --> |
 | **[Weather Pipes](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,076 parameters and 38 routes matched. Solo passed at −47.337 and −47.346 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **[Dust of Yesteryear](alchemy-qualification.md#morph-preset-markers)** · Soundscapes, v166 — 1,145 parameters and 54 routes matched. Solo passed at −51.755 and −52.262 dBFS RMS. The peak moved from 470 to 480 Hz. <!-- audio Solo passed --> |
+
+**Europa X-12 maps.** Logic replaced the first of six modulation maps, repeated the new shape in map seven and added a different eighth map. The first load returned a readback mismatch. Independent exports confirmed the same conversion after reopening. Conductor checks the original six maps for this exact revision and preserves maps two through six. A fresh load and reopen matched both diagnostic copies.
 
 **Dissonant Voices repeatability.** The 140 Hz and 410 Hz bands were 0.19 dB apart in the first solo and 0.52 dB apart after reopening. In a separate [diagnostic run](../../Scripts/check-alchemy-render-series.py) after [host recovery](alchemy-qualification.md#detecting-a-host-exit), five bounces of the same eight notes peaked at 410, 410, 140, 140 and 410 Hz. We kept the document open. Project and track references stayed fixed and the native patch matched before and after. Six of ten comparisons failed the dominant band check. Reopening was unnecessary to reproduce the variation. The original pair remains a failure.
 

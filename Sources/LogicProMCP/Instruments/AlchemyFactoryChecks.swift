@@ -208,6 +208,7 @@ enum AlchemyFactoryChecks {
         "a2356eda8d1c5139d42ff58fdbed4973b41dd7fbbfb5753b353ab37154f54c50": ("matched", "solo_passed"),
         "a2b06f96894e13fb3d63f1f1797ce8d46977b52a0c490247e1f932bd80d9c2ec": ("matched", "solo_passed"),
         "a2d5f507e908f59d93350b40d2ef62838bfd4949e8834d09aa0d2eab3e35273c": ("matched", "solo_passed"),
+        "a37bad9a1c01ac75cc46db58e13e55a3de0e91619342cebd8dc6ffba03a59f4b": ("matched", "solo_passed"),
         "a3f25131e9863f2c8a47529fc140b3d9f41b8c8f1f79ac87d4c50e6e0f52f1fd": ("matched", "solo_passed"),
         "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c": ("matched", "solo_passed"),
         "a60cdbf407af7dc43d756af3e6f534381d206c209ecbdfe2de13bd470b0f65de": ("matched", "solo_passed"),

@@ -49,6 +49,7 @@ struct AlchemyInstalledPreset {
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
+    private static let europaX12 = "a37bad9a1c01ac75cc46db58e13e55a3de0e91619342cebd8dc6ffba03a59f4b"
     private static let rockPercussion = "3b97ab532bd4363b54dfd7725b1b67ee2709492728af2cfd64d7050a27f183ce"
     private static let iceFracturesKit = "414c0efeb3fb64ec6d3ae142b2e6e6fef973cdd5f3cc241bc688af4929895ff3"
     private static let happySplashes = "f3fdfd971c147ace761094711b5a3bd8773bacf629ed8ee10c19399ee23ec0f3"
@@ -693,6 +694,7 @@ struct AlchemyInstalledPreset {
         "45e725094bfcdfc4d8685c8d91b31a680a5ef37c6f4f04ecfc5de9b973876cb3": "6892ded434821a4caa14647b8af0df360912654df108157c0dabd781eb197683",
         "14b764ef8e5da2d95c391e6880d2f2c39bf5b820dc0a2296f855b343e1a53ef0": "49e337cbadd0f81723017115eff86a75097311f268f91bf041151659639054dc",
         "b3b08f8847351082039c9fdf946d23e04bd3cbd9e5bf1760b654ce373a8f632a": "5c3f7f8db04ba80d3de6e4e0f1c94b32ce1de7b4b68b9a8aff6fed90ebf7f3e3",
+        "a37bad9a1c01ac75cc46db58e13e55a3de0e91619342cebd8dc6ffba03a59f4b": "4bbedb8813a253d89087921244bb7ddccbd611ee695b97465af411f4e40a32f0",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -844,6 +846,22 @@ struct AlchemyInstalledPreset {
         let savedAxis: String
         let midpoint = "0.50000000\t0.50000000\t"
         switch revision {
+        case europaX12:
+            // Logic replaces map one, repeats that replacement as map
+            // seven and appends a different eighth map. Keep maps 2–6.
+            guard measuredSounds[revision] != nil, let first = rows.firstIndex(of: "<modmap>"),
+                  rows[first...].count == 48,
+                  AlchemyLibrary.digest(Data(rows[first...].joined(separator: "\n").utf8))
+                    == "18b6bf844fd2a1601a620750db936013d80f7f7be3197212cfd4bbcf7e1b6835"
+            else { throw Failure.invalidPreset }
+            let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0",
+                          "MmpMap = 2 2", "0.00000000\t1.00000000\t"]
+            let replacement = header + ["0.00000006\t0.99999994\t", midpoint]
+            var result = rows
+            result.replaceSubrange(first..<(first + 8), with: replacement)
+            result.append(contentsOf: replacement)
+            result.append(contentsOf: header + ["0.02473634\t0.97526366\t", midpoint])
+            return result
         case iceFracturesKit, icelandicChoirKit:
             // Both kits ship the same nine maps. Logic appends the new map
             // for Ice Fractures but replaces map one for Icelandic Choir.
