@@ -365,6 +365,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Girls Choir 02** · Vocals, v166 — 2,806 parameters and 32 routes matched. Both solos had identical PCM at −42.539 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Sound Cloud** · Vocals, v166 — 1,697 parameters and 30 routes matched. Both solos had identical PCM at −39.285 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. Its modulation depth changed from 1 to 0.25. <!-- audio Solo passed --> |
 | **Random Vowels** · Vocals, v166 — 2,348 parameters and 29 routes matched. Solos measured −31.534 and −30.590 dBFS RMS. Both peaked at 70 Hz. The comparison failed for spectral centroid. It fell from 1,267 to 1,066 Hz, outside the 15% limit. <!-- audio Failed --> |
 | **[Bell Vox](alchemy-legacy-recall.md#version-163)** · Vocals, v163 — 1,679 parameters and 30 routes matched. Both solos had identical PCM at −42.430 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**274 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**275 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **263** passed both checks in Editor.
+- **264** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **38** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **141** still need individual tests.
+- **140** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -484,7 +484,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Floating Dreams` · v166 · M2 | Pending |
 | `Ghosted` · v166 · M2 | Pending |
 | `Girls Choir 01` · v166 · M2 | Pending |
-| `Girls Choir 02` · v166 · M2 | Pending |
+| `Girls Choir 02` · v166 · M2 | Match · Solo |
 | `Girls Choir Phrase Morph` · v166 · M2 | Pending |
 | `Girls Choir-Aa` · v166 · M2 | Pending |
 | `Girls Choir-AyEeAhOh` · v166 · M2 | Pending |
