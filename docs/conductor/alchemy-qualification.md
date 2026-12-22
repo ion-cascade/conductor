@@ -270,7 +270,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 242 presets opened, saved, reopened and rendered in Logic. For 241 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 244 presets opened, saved, reopened and rendered in Logic. For 243 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -485,7 +485,17 @@ For the paired-value checks, set `CONDUCTOR_ALCHEMY_PAIRS` to a folder containin
 
 [Legacy preset checks](alchemy-legacy-recall.md) explain the conversions found in [version 162](alchemy-legacy-recall.md#version-162) and [version 163](alchemy-legacy-recall.md#version-163), with the independent exports and commands for testing each version.
 
-**Update the index.** After recording the [native results](alchemy-reopened.md) and checking their fingerprints against independent exports, run `python3 Scripts/check-alchemy-coverage.py --installed --update` on the qualification Mac. This refreshes the index and the summaries here and in the compatibility guide. Omit `--update` to check for drift without writing.
+**Check the evidence behind a result.** The [factory pair records](alchemy-factory-evidence.jsonl) contain the preset revision, sound fingerprint, hashes of both independent Logic exports and both PCM streams, and the measured levels and frequencies. The index checker recomputes the audio comparison and verifies the reported result against the native revision. It rejects missing sessions, duplicate entries, reused export hashes within a pair and changed pass labels. The hashes let us compare retained files without publishing audio, presets or private paths.
+
+The [65 earlier results](alchemy-factory-carried.jsonl) retain their outcomes from [the prior qualification record](https://github.com/ion-cascade/conductor/blob/be7f2d2b86fcf3466d0746c1f0aed0a900b19ec3/docs/conductor/alchemy-reopened.md). They predate the full session reports. Their original outcomes are checked separately. A new measured pair can supersede one of these results without changing its history.
+
+**Update the index.** Record the [native result](alchemy-reopened.md) and its verified fingerprint. Save the pair checker’s JSON output as `pair.json`, using both native exports and all six session logs as shown below. On the qualification Mac, run the following command to add the record and refresh the index and guide summaries.
+
+```sh
+python3 Scripts/check-alchemy-coverage.py --installed --update --record pair.json
+```
+
+Supply additional reports after `pair.json` to record a batch. Keep failed comparisons in the index. Run with just `--installed` to check the current records and installed library without writing.
 
 ## Two native sources on Source A pan
 

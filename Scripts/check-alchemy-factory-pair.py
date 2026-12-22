@@ -518,11 +518,13 @@ def main():
         pins = coverage['crossfade_losses']()
     compare_state(first, second, revisions, pins, crossfade_loss=args.crossfade_loss,
                   controls_recall=args.controls_recall)
+    require(not (args.native_exports and args.controls_exports), 'Supply only one native export pair')
+    exports = args.native_exports or args.controls_exports
+    export_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in exports or []]
     if args.controls_recall:
         check_controls_copies(first, second, args.controls_exports)
     if args.native_exports or 'read_only_midi_extensions' in first:
         require('read_only_midi_extensions' in first, 'These logs predate MIDI extension readback')
-        exports = args.native_exports or args.controls_exports
         check_midi_copies(states, exports)
         review = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py')))
         for path, state in zip(exports, states):
@@ -544,8 +546,13 @@ def main():
         require(failures, 'Blocked Controls revision requires a documented audio failure')
     if args.near_silent:
         failures.append("near_silent_output")
-    report = dict(preset=first['preset'], sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
+    report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
+                  sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
+    if exports:
+        require(export_hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in exports],
+                'Native exports changed during inspection')
+        report['native_exports'] = export_hashes
     if 'peak' in failures:
         report['peak_context'] = peak_context(first_power, reopened_power)
     print(json.dumps(report, indent=2))

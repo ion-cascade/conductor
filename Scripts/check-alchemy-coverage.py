@@ -1,6 +1,9 @@
 """Render factory qualification from installed names, pinned revisions and native evidence."""
 import argparse
 import hashlib
+import json
+import math
+import runpy
 from pathlib import Path
 import re
 import sys
@@ -165,6 +168,97 @@ def controls_recall_sounds():
     return {key: losses[key] for key in revisions}
 
 
+# These 65 measurements predate the complete session report format. Keep
+# their original revision, sound, result and Git provenance fixed. New
+# results must come from the pair checker, never from a Markdown label.
+RECORDS = DOCS / 'alchemy-factory-evidence.jsonl'
+CARRIED = DOCS / 'alchemy-factory-carried.jsonl'
+CARRIED_SHA256 = '81c2f29e796012b499f42b1dfc9cbb238738ab07f5bf9d6fa2088825ceb25539'
+
+
+def encode_records(records):
+    return ''.join(json.dumps(row, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n'
+                   for row in sorted(records, key=lambda r: r['preset']))
+
+
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('Duplicate field in factory evidence')
+    return fields
+
+
+def load_records(text, additions=()):
+    records = {}
+    for line in [*text.splitlines(), *additions]:
+        row = json.loads(line, object_pairs_hook=unique_fields)
+        if not isinstance(row, dict) or not isinstance(row.get('preset'), str) or not row['preset']:
+            raise ValueError('Missing preset in factory evidence')
+        name = row['preset']
+        if name in records:
+            raise ValueError('Duplicate factory evidence for ' + name)
+        row.pop('peak_context', None)  # Optional diagnostic, never a pass criterion.
+        records[name] = row
+    return records
+
+
+def check_records(records, expected):
+    carried = load_records(CARRIED.read_text())
+    if hashlib.sha256(encode_records(carried.values()).encode()).hexdigest() != CARRIED_SHA256:
+        raise ValueError('Changed historical factory evidence')
+    # A new measured pair can supersede a carried result without erasing it.
+    if any('carried_from' in row for row in records.values()):
+        raise ValueError('New factory evidence requires a measured pair')
+    combined = {**carried, **records}
+    if combined.keys() != expected.keys():
+        missing = ', '.join(sorted(combined.keys() ^ expected.keys()))
+        raise ValueError('Missing or unexpected factory evidence: ' + missing)
+    differences = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['differences']
+    used_exports = set()
+    for name, (revision, sound, outcome, controls) in expected.items():
+        record = combined[name]
+        if record.get('preset') != name or record.get('revision') != revision or record.get('sound') != sound:
+            raise ValueError('Factory evidence identity mismatch for ' + name)
+        if 'carried_from' in record:
+            if controls or record['outcome'] != outcome:
+                raise ValueError('Changed historical result for ' + name)
+            continue
+        if (set(record) != {'preset', 'revision', 'sound', 'native_match', 'session_logs_checked',
+                            'first', 'reopened', 'failed_audio_checks', 'native_exports'}
+                or record['native_match'] is not True or record['session_logs_checked'] is not True):
+            raise ValueError('Incomplete factory session for ' + name)
+        copies = record['native_exports']
+        if (not isinstance(copies, list) or len(copies) != 2
+                or not all(isinstance(d, str) and re.fullmatch('[a-f0-9]{64}', d) for d in copies)
+                or copies[0] == copies[1] or used_exports.intersection(copies)):
+            raise ValueError('Missing or reused native exports for ' + name)
+        used_exports.update(copies)
+        first, second = record['first'], record['reopened']
+        for m in (first, second):
+            if (not isinstance(m, dict) or set(m) != {'pcm', 'peak_dbfs', 'rms', 'peak', 'centroid'}
+                    or not isinstance(m['pcm'], str) or not re.fullmatch('[a-f0-9]{64}', m['pcm'])
+                    or not all(type(m[k]) in (int, float) and math.isfinite(m[k])
+                               for k in ('peak_dbfs', 'rms', 'peak', 'centroid'))
+                    or not m['rms'] <= m['peak_dbfs'] < 0
+                    or not 0 <= m['peak'] <= 24000 or m['peak'] % 10 or not 0 < m['centroid'] <= 24000):
+                raise ValueError('Invalid factory metrics for ' + name)
+        if first['pcm'] == second['pcm'] and first != second:
+            raise ValueError('Conflicting metrics for identical PCM: ' + name)
+        failures = differences(first, second)
+        # The exporter also checks silence ratio, which cannot be
+        # reconstructed from RMS. Retain that refusal even for louder peaks.
+        if min(first['peak_dbfs'], second['peak_dbfs']) <= -60 or (
+                isinstance(record['failed_audio_checks'], list) and 'near_silent_output' in record['failed_audio_checks']):
+            failures.append('near_silent_output')
+        if failures != record['failed_audio_checks']:
+            raise ValueError('Factory comparison disagrees with measurements for ' + name)
+        result = 'Failed' if failures else 'Solo passed'
+        if controls and not failures:
+            result = 'Exact' if first['pcm'] == second['pcm'] else 'Within limits'
+        if result != outcome:
+            raise ValueError('Factory outcome disagrees with evidence for ' + name)
+
+
 def require_factory_complete(total, pending, failed_audio, changed_without_recall):
     if total != 458 or pending or failed_audio or changed_without_recall:
         raise ValueError(f'Factory qualification incomplete. {total} of 458 revisions indexed, '
@@ -172,14 +266,16 @@ def require_factory_complete(total, pending, failed_audio, changed_without_recal
                          f'{changed_without_recall} changed without verified recall.')
 
 
-def render(rows, results, *, require_complete=False):
+def render(rows, results, *, require_complete=False, records=None):
+    expected_records = {}
     revisions, sounds = reference_tables()
     pins = set(sounds)
-    losses = set(crossfade_losses())
+    loss_sounds = crossfade_losses()
+    losses = set(loss_sounds)
     controls = controls_recall_sounds()
     guide = (DOCS / 'alchemy-controls-recall.md').read_text()
-    recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| (?:Exact|Within limits) \|$', guide, re.M)
-    evidence_by_name = {name: sound for name, count, sound in recorded if int(count) > 0}
+    recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| (Exact|Within limits) \|$', guide, re.M)
+    evidence_by_name = {name: (sound, result) for name, count, sound, result in recorded if int(count) > 0}
     if len(evidence_by_name) != len(recorded) or len(recorded) != len(controls):
         raise ValueError('Missing or duplicate Controls evidence')
     if not conversion_rows().keys() <= (pins - losses) | controls.keys():
@@ -200,6 +296,7 @@ def render(rows, results, *, require_complete=False):
         state, audio = 'Pending', 'Pending'
         if name in matches:
             bank, expected, audio = matches[name]
+            expected_records[name] = (revisions[key], sounds.get(revisions[key]), audio, False)
             if bank != group or expected != version:
                 raise ValueError('Wrong bank or version: ' + name)
             if revisions[key] in pins:
@@ -220,8 +317,11 @@ def render(rows, results, *, require_complete=False):
             state = f'[Changed]({link})'
             if audio == 'Failed':
                 audio = f'[Failed]({link})'
+            expected_records[name] = (revisions[key], loss_sounds[revisions[key]], 'Failed', True)
             if revisions[key] in controls:
-                if evidence_by_name.pop(name, None) != controls[revisions[key]][:16]:
+                evidence_sound, verdict = evidence_by_name.pop(name, (None, None))
+                expected_records[name] = (revisions[key], controls[revisions[key]], verdict, True)
+                if evidence_sound != controls[revisions[key]][:16]:
                     raise ValueError('Wrong Controls evidence for ' + name)
                 audio += ' · [Controls passed](alchemy-controls-recall.md)'
         audio = audio.removesuffix(' passed')
@@ -229,6 +329,7 @@ def render(rows, results, *, require_complete=False):
         groups.setdefault(group, []).append((name, f'| `{name}` · v{version} · M{mode} | {result} |'))
     if evidence_by_name or losses or not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
         raise ValueError('Missing revision, fingerprint or native result')
+    check_records(load_records(RECORDS.read_text()) if records is None else records, expected_records)
     order = sorted(groups, key=lambda g: (g == 'Bundled', g))
     links = ' · '.join(f'[{g}](#{g.lower()})' for g in order)
     editor_passed = len(matches) - failures
@@ -305,11 +406,16 @@ if __name__ == '__main__':
     actions.add_argument('--update', action='store_true', help='Refresh the index and derived guide summaries')
     actions.add_argument('--require-complete', action='store_true',
                          help='Fail if any of the 458 revisions lack passing native and audio evidence')
+    parser.add_argument('--record', type=Path, nargs='+', default=[], metavar='PAIR.json',
+                        help='With --update, add new checked factory pair reports')
     args = parser.parse_args()
+    if args.record and not args.update:
+        parser.error('--record requires --update')
     results = (DOCS / RESULTS).read_text()
     try:
+        records = load_records(RECORDS.read_text(), (p.read_text() for p in args.record))
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
-                       require_complete=args.require_complete)
+                       require_complete=args.require_complete, records=records)
     except ValueError as error:
         sys.exit(str(error))
     if args.render:
@@ -318,6 +424,8 @@ if __name__ == '__main__':
         guides = [DOCS / QUAL, DOCS / 'compatibility.md']
         pages = [PAGE, *guides]
         contents = [index, *summaries(results, *(p.read_text() for p in guides))]
+        if args.record:
+            RECORDS.write_text(encode_records(records.values()))
         for page, text in zip(pages, contents):
             if page.read_text() != text:
                 if not args.update:

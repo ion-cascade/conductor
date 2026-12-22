@@ -10,6 +10,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Distant Reflection** · Arpeggiated, v166 — 1,142 parameters and 34 routes matched. Solos measured −33.169 and −37.572 dBFS RMS. Both peaked at 1,050 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Destination** · Arpeggiated, v166 — 2,108 parameters and 38 routes matched. Solos measured −28.034 and −27.964 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Deep and Groovy Overdrive** · Arpeggiated, v166 — 2,211 parameters and 53 routes matched. Solos measured −24.612 and −24.716 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Dancing Horses** · Arpeggiated, v166 — 2,251 parameters and 38 routes matched. Solos measured −30.733 and −30.968 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Cutie Pie** · Arpeggiated, v166 — 1,088 parameters and 30 routes matched. Both solos had identical PCM at −30.273 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
@@ -31,6 +33,10 @@ These presets retained their native state after saving, reopening and reconnecti
 | **Tools Of Construction** · Arpeggiated, v166 — 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](alchemy-qualification.md#tools-of-construction-grain-timing). <!-- audio Failed --> |
 | **[Power Chords](alchemy-qualification.md#morph-preset-markers)** · Arpeggiated, v166 — 4,041 parameters and 29 routes matched. Direct load and solo passed at −20.886 and −20.957 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **[The Rhythms](alchemy-qualification.md#morph-preset-markers)** · Arpeggiated, v166 — 2,466 parameters and 29 routes matched. Solo level comparison failed by 1.602 dB at 660 Hz. <!-- audio Failed --> |
+
+**Distant Reflection repeatability.** The reopened solo was 4.403 dB quieter than the initial solo. We then kept the same project open and used a diagnostic build that omitted the open request. All four exports used the same project and track references and eight notes. All 1,142 parameters, 34 routes and the sound fingerprint matched before and after the series.
+
+The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. All peaked at 1,050 Hz. The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagged five pairs for level and two for spectral centroid, with one pair failing both. All six comparisons failed. This variation can occur without reopening. The cause is unresolved and the original failure stands.
 
 ## Bass
 

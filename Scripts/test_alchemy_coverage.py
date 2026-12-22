@@ -179,3 +179,74 @@ class FactoryIndex(unittest.TestCase):
             update(self.report, guide + guide, compat)
         with self.assertRaises(ValueError):
             update(self.report, guide, '')
+
+class FactorySessionEvidence(unittest.TestCase):
+    def setUp(self):
+        self.rows = list(coverage['from_page'](coverage['PAGE'].read_text()))
+        self.report = (coverage['DOCS'] / coverage['RESULTS']).read_text()
+        self.records = coverage['load_records'](coverage['RECORDS'].read_text())
+
+    def test_rejects_relabelled_failure_including_carried_rows(self):
+        for preset in ('Warm Bell Pad', 'Mud Flats'):
+            row = next(r for r in self.report.splitlines() if r.startswith('| **' + preset + '**'))
+            fake = row.replace('audio Failed', 'audio Solo passed')
+            self.assertNotEqual(fake, row)
+            with self.subTest(preset=preset), self.assertRaisesRegex(ValueError, preset):
+                render(self.rows, self.report.replace(row, fake))
+
+    def test_rejects_missing_editor_or_controls_measurements(self):
+        for preset in ('Dancing Horses', 'Endless Strummer', 'Vocal Percussion'):
+            changed = self.records.copy()
+            del changed[preset]
+            with self.subTest(preset=preset), self.assertRaisesRegex(ValueError, preset):
+                render(self.rows, self.report, records=changed)
+
+    def test_rejects_stale_or_incomplete_sessions(self):
+        name = 'Dancing Horses'
+        record = self.records[name]
+        for key, value in [('revision', '0'*64), ('sound', '0'*64), ('session_logs_checked', 1),
+                           ('native_match', False), ('carried_from', 'edited'), ('reopened', None),
+                           ('native_exports', []), ('native_exports', ['a'*64]*2),
+                           ('native_exports', self.records['Cutie Pie']['native_exports'])]:
+            changed = {**self.records, name: {**record, key: value}}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                render(self.rows, self.report, records=changed)
+
+    def test_recomputes_audio_and_keeps_silent_exports_failed(self):
+        for name in ('Warm Bell Pad', 'Gothic Bells', 'Water Keys', 'Drifting Choir',
+                     'Arp Psychedelic Chord', 'The Sad Choir'):
+            changed = {**self.records, name: {**self.records[name], 'failed_audio_checks': []}}
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'comparison disagrees'):
+                render(self.rows, self.report, records=changed)
+
+    def test_requires_usable_comparable_audio(self):
+        name = 'Cutie Pie'
+        record = self.records[name]
+        for field, bad in [('pcm', 'invalid'), ('peak', True), ('peak', 391), ('centroid', float('nan')),
+                           ('rms', 1), ('rms', record['first']['rms'] - 0.1)]:
+            changed = {**self.records, name: {**record, 'first': {**record['first'], field: bad}}}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, name):
+                render(self.rows, self.report, records=changed)
+
+    def test_new_report_import_matches_original_index(self):
+        import json
+        new = self.records.pop('Dancing Horses')
+        remaining = coverage['encode_records'](self.records.values())
+        merged = coverage['load_records'](remaining, [json.dumps(new, indent=2)])
+        self.assertEqual(render(self.rows, self.report, records=merged), coverage['PAGE'].read_text())
+
+    def test_refuses_duplicate_fields_and_repeated_imports(self):
+        row = coverage['encode_records']([self.records['Cutie Pie']])
+        with self.assertRaisesRegex(ValueError, 'Duplicate factory evidence'):
+            coverage['load_records'](row, [row])
+        with self.assertRaisesRegex(ValueError, 'Duplicate field'):
+            coverage['load_records']('{"preset":"one","preset":"two"}')
+
+    def test_carried_set_cannot_grow_by_copying_a_prior_result(self):
+        import unittest.mock
+        archive = coverage['CARRIED'].read_text()
+        changed = archive.replace('"preset":"#default"', '"preset":"extra"')
+        self.assertNotEqual(archive, changed)
+        with unittest.mock.patch.dict(render.__globals__, CARRIED=unittest.mock.Mock(read_text=lambda: changed)):
+            with self.assertRaisesRegex(ValueError, 'Changed historical factory evidence'):
+                render(self.rows, self.report)
