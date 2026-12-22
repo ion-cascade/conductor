@@ -1,6 +1,6 @@
 # Alchemy factory presets
 
-**94 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 10 other presets lost a crossfade. 354 await individual checks.
+**98 of 458 presets matched after reopening.** 10 of those failed the audio comparison. 10 other presets lost a crossfade. 350 await individual checks.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -185,7 +185,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Magical Box` · v166 · M2 | Pending |
 | `Moon Water Keys` · v166 · M2 | Pending |
 | `Musical Box` · v166 · M2 | Match · Solo |
-| `Old Dreams` · v163 · M2 | Pending |
+| `Old Dreams` · v163 · M2 | Match · Solo |
 | `Pluck Me` · v166 · M2 | Match · Solo |
 | `Raining Electric Piano` · v166 · M2 | Pending |
 | `Reservoir Rhodes` · v166 · M0 | Pending |
@@ -267,7 +267,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Fractal Wind` · v166 · M2 | Pending |
 | `Futuristic` · v166 · M2 | Pending |
 | `Glassy Sheen Pad` · v166 · M2 | Pending |
-| `Gliding Through Space` · v163 · M2 | Pending |
+| `Gliding Through Space` · v163 · M2 | Match · Solo |
 | `Glorious Sunrise` · v166 · M2 | Pending |
 | `Grey Worlds` · v166 · M2 | Pending |
 | `High Tension` · v166 · M2 | Pending |
@@ -317,7 +317,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Awaking` · v166 · M2 | Pending |
 | `Beautiful Layered Lead` · v166 · M2 | Pending |
 | `Bizarre Bits` · v166 · M2 | Pending |
-| `Broken Pawnshop Guitar` · v163 · M2 | Pending |
+| `Broken Pawnshop Guitar` · v163 · M2 | Match · Solo |
 | `Buss Bar` · v166 · M2 | Pending |
 | `C64 Multiplexer` · v166 · M2 | Pending |
 | `Clock Organ` · v166 · M2 | Pending |
@@ -360,7 +360,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Tribal House Atmosphere` · v166 · M2 | Pending |
 | `Unstoppable Loop` · v166 · M3 | Match · Solo |
 | `Vocoder Jangle` · v166 · M2 | Pending |
-| `War Of The Drums` · v163 · M2 | Pending |
+| `War Of The Drums` · v163 · M2 | Match · Solo |
 | `Water Gear` · v166 · M2 | Pending |
 | `Wishing Well` · v166 · M2 | Pending |
 

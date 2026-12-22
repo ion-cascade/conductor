@@ -63,7 +63,7 @@ On a fresh run with these checks enabled, both presets loaded with verified read
 
 **Melodious Vowel Piano-Duo.** The [reopened solo](alchemy-reopened.md#synth) differed by 1.130 dB, exceeding the 1 dB limit. Three consecutive renders without reopening measured −34.408, −34.714 and −33.560 dBFS RMS. All peaked at 130 Hz. Each render reacquired the same lead track and verified the eight notes. The sound fingerprint, parameters, routes and source digests matched before and after all three renders. The 1.154 dB spread shows variation within one session. Its cause remains unresolved and the reopened audio comparison still fails.
 
-**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 780 substitutions, 26 altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
+**Check version 163 copies.** Set `CONDUCTOR_ALCHEMY_163` to the directory containing these independent Logic exports and run `swift test --filter legacy163RecallMatchesOnlySelectedRevision`. Each export matched only its own preset among all 31 installed version 163 revisions. The verifier rejected 1020 substitutions, 34 altered limiter settings and both attempts to restore Cloud Chamber’s original gain flag. Changes to each of the five Rain on Windscreen pattern positions also failed on both copies.
 
 | Preset | Initial copy | Reopened copy |
 | --- | --- | --- |
@@ -79,4 +79,8 @@ On a fresh run with these checks enabled, both presets loaded with verified read
 | Mirror Guitar | `mirror132118.acp` | `mirror132back118.acp` |
 | Melodious Vowel Piano-Duo | `melodious132118.acp` | `melodious132back118.acp` |
 | Bell Vox | `vox132118.acp` | `vox132back118.acp` |
+| Gliding Through Space | `glide133118.acp` | `glide133back118.acp` |
+| Broken Pawnshop Guitar | `broken133118.acp` | `broken133back118.acp` |
+| War Of The Drums | `war133118.acp` | `war133back118.acp` |
+| Old Dreams | `dream133118.acp` | `dream133back118.acp` |
 | Thunder Line | `thunderraw118.acp` | `thunderrawback118.acp` |

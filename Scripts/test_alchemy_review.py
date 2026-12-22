@@ -42,7 +42,9 @@ class ReviewFields(unittest.TestCase):
                                    'MidiMonoPitchbendRange', 'PresetMilestone', 'S3LegacySpectralNoiseGain',
                                    'PerModWl', 'PerNum'})
         self.assertIn(f'{len(varying)} fields had multiple values', guide)
-        self.assertEqual([row[1] for row in rows if int(row[4]) > 1], ['PerModWl'])
+        self.assertEqual({row[1]: int(row[4]) for row in rows if int(row[4]) > 1},
+                         {'S1LegacySpectralNoiseGain': 2, 'S2LegacySpectralNoiseGain': 2,
+                          'S3LegacySpectralNoiseGain': 2, 'PerModWl': 9})
         self.assertEqual(sum(int(row[5]) == pairs for row in rows), 11)
         self.assertEqual(sum(int(row[6]) == pairs for row in rows), 58)
         self.assertEqual({row[1]: int(row[7]) for row in rows if int(row[7])},

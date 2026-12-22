@@ -73,6 +73,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Old Dreams](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,111 parameters and 37 routes matched. Solos measured −31.810 and −31.815 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Splashy Keys** · Keyboard, v162 — 1,095 parameters and 57 routes matched. Solos measured −35.105 and −35.050 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Aquatic Mallets** · Keyboard, v166 — 773 parameters matched. Mix passed. <!-- audio Mix passed --> |
 | **Musical Box** · Keyboard, v166 — 1,150 parameters and 27 routes matched. Both solos peaked at 260 Hz. Levels passed at −51.085 and −50.879 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
@@ -90,6 +91,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[Gliding Through Space](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,017 parameters and 25 routes matched. Solos measured −46.254 and −46.064 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Positronic Consciousness](alchemy-legacy-recall.md#version-163)** · Pad, v163 — 1,214 parameters and 38 routes matched. Solos measured −53.614 and −53.587 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Cloud Chamber** · Pad, v163 — 1,093 parameters and 29 routes matched. Solos measured −49.718 and −49.522 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Carrier Wave Goodbye](alchemy-legacy-recall.md#version-162)** · Pad, v162 — 1,189 parameters and 38 routes matched. Both solos had identical PCM at −49.617 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
@@ -108,6 +110,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **[War Of The Drums](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,193 parameters and 43 routes matched. Solos measured −37.500 and −37.360 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **[Broken Pawnshop Guitar](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,059 parameters and 54 routes matched. Solos measured −31.323 and −31.200 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **Molecular Vibration** · Rhythmic, v162 — 1,134 parameters and 68 routes matched. Solos measured −27.660 and −27.634 dBFS RMS. Both peaked at 800 Hz. <!-- audio Solo passed --> |
 | **Guitar Machine Chaos** · Rhythmic, v162 — 1,065 parameters and 50 routes matched. Both solos had identical PCM at −38.207 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **At The Ruins** · Rhythmic, v166 — 938 parameters matched after the reader fix. Fresh solo passed at −40.645 and −40.760 dBFS RMS. <!-- audio Solo passed --> |
