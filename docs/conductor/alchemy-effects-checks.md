@@ -31,31 +31,40 @@ The first group used master volume 0.63. For the second group we used 0.5, enabl
 
 **Test sound.** We isolated source C’s fixed-phase oscillator in Swampy Lead and bypassed the other rack effects. Rack 1, slot 2 had cutoff 0.45, resonance 0.95, drive 0.4 and mix 1. We changed only the version 0 filter type. For each setting, we played eight notes on key 48 at velocity 80, reopened the project and reconnected before repeating the bounce.
 
-**Results.** All 1,092 parameters and 49 routes matched on reopening. Each pair contained identical stereo PCM at 48 kHz and 24 bits over four bars. Type 21 comes from the earlier comparison, which used the same baseline and reset. All six types produced distinct audio. The table gives the RMS level in dBFS and the strongest frequency band in Hz. The last column shows the first eight characters of the PCM SHA-256.
+**Results.** All 1,092 parameters and 49 routes matched on reopening. Each pair contained identical stereo PCM at 48 kHz and 24 bits over four bars. The eight new types and six earlier results shared the same starting fingerprint and PCM. Each reset restored both. All 14 types produced distinct audio. The table gives the RMS level in dBFS and the strongest frequency band in Hz. The last column shows the first eight characters of the PCM SHA-256.
 
 | Type | dBFS | Hz | PCM |
 | --- | ---: | ---: | --- |
+| 0 | -25.084 | 70 | `1056b0f9` |
+| 1 | -18.299 | 330 | `0c6bfa06` |
 | 4 | -27.661 | 70 | `1009bb50` |
+| 10 | -16.451 | 330 | `c36619b4` |
+| 12 | -21.262 | 370 | `88adcd97` |
+| 13 | -25.278 | 390 | `964fb2ba` |
+| 15 | -16.778 | 330 | `a13e5ccc` |
+| 17 | -27.879 | 390 | `1e297688` |
 | 21 | -30.429 | 390 | `f761178b` |
-| 36 | -37.896 | 70 | `c75388e8` |
-| 29 | -28.007 | 1110 | `f3f9dc05` |
 | 28 | -26.128 | 200 | `858104ae` |
+| 29 | -28.007 | 1110 | `f3f9dc05` |
+| 33 | -8.636 | 70 | `bca42c5b` |
 | 34 | -36.442 | 70 | `fcb3575c` |
+| 36 | -37.896 | 70 | `c75388e8` |
 | Reset | -27.661 | 70 | `1009bb50` |
 
-**Coverage.** These six types account for 77 of 96 rack filter instances in 456 installed factory files. The other 14 version 0 instances and five version 1 instances retain their original type. A separate Swift test edited and reversed 48 saved copies from 24 presets byte for byte. Four version 1 copies refused the edit without changing the file. These file tests do not establish playback for each preset.
+**Coverage.** These 14 types cover all 91 version 0 rack filter instances in 456 installed factory files. The five version 1 instances retain their original type. A separate Swift test edited and reversed 60 saved copies from 30 presets byte for byte. Six version 1 copies refused the edit without changing the file. These file tests do not establish playback for each preset.
 
 **Fat switch.** In a separate six-render test, switching Fat on and back off changed native state but left every sample unchanged. Conductor preserves that field.
 
-**Check all six types together.** Use the four additional types as the main manifest and the original type 21 comparison as the reference. From the repository root, set the paths to your two manifests.
+**Check all 14 types together.** From the repository root, supply the four earlier additions, the original type 21 reference and the eight remaining types in that order.
 
 ```sh
 python3 Scripts/check-alchemy-rack-filter.py \
   extra.json --extended \
-  --reference original.json
+  --reference original.json \
+  --remaining remaining.json
 ```
 
-The [checker](../../Scripts/check-alchemy-rack-filter.py) requires matching baseline fingerprints and PCM across both comparisons. Each manifest pairs the MCP state, independent Logic export, render log and WAV before and after reopening. The saved MIDI settings must match the native copies. To check one manifest, use `original.json` alone, `extra.json --extended` or `fat.json --negative` for Fat.
+The [checker](../../Scripts/check-alchemy-rack-filter.py) requires matching baseline fingerprints and PCM across all three comparisons. Each manifest pairs the MCP state, independent Logic export, render log and WAV before and after reopening. The saved MIDI settings must match the native copies. To check one manifest, use `original.json` alone, `extra.json --extended` or `fat.json --negative` for Fat.
 
 ## Phat switches
 

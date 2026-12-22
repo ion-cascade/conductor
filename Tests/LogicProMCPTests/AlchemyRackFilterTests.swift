@@ -24,7 +24,7 @@ extension AlchemyPatchTests {
         for key in [other + "FilType", other + "FilFat", id + "FilVer"] {
             #expect(patch.fields[key] == nil)
         }
-        for (key, invalid) in [(id + "FilType", 17 as Any), (id + "FilFat", true),
+        for (key, invalid) in [(id + "FilType", 99 as Any), (id + "FilFat", true),
                                (id + "FilVer", true), (other + "FilType", 21)] {
             #expect(throws: Error.self) { try patch.apply(changes: [key: invalid, id + "FilRes": 0.9]) }
             #expect(patch.data == original)
@@ -35,7 +35,7 @@ extension AlchemyPatchTests {
         #expect(edited.fields[id + "FilFat"] == nil)
         try edited.apply(changes: [id + "FilType": 4])
         #expect(edited.data == original)
-        for type in [28, 29, 34, 36] {
+        for type in [0, 1, 10, 12, 13, 15, 17, 28, 29, 33, 34, 36] {
             try edited.apply(changes: [id + "FilType": type])
             var reloaded = try AlchemyPatch(data: edited.data)
             #expect(reloaded.fields[id + "FilType"]?.decoded as? Int == type)
@@ -45,7 +45,7 @@ extension AlchemyPatchTests {
             #expect(reloaded.data == original)
             edited = reloaded
         }
-        let unknown = input.replacingOccurrences(of: "FilType = 4", with: "FilType = 33")
+        let unknown = input.replacingOccurrences(of: "FilType = 4", with: "FilType = 99")
         let preserved = try AlchemyPatch(data: Data(unknown.utf8))
         #expect(preserved.fields[id + "FilType"] == nil)
         #expect(preserved.fields[id + "FilFat"] == nil)
@@ -77,6 +77,13 @@ struct AlchemyRackFilterTestsForCopies {
         let library = AlchemyLibrary()
         let entries = try library.catalog()
         let cases: [(String, Int, Int, Bool)] = [
+            ("British Overdrive", 4, 0, true),
+            ("Endless Optimism", 2, 0, false),
+            ("Monet's Garden", 1, 10, true),
+            ("Water Gear", 2, 12, true),
+            ("Glowing Synth Lead", 2, 13, true),
+            ("Alien Swarm", 2, 15, true),
+            ("Mountain Reeds", 2, 33, true),
             ("Cold Sweat", 2, 0, false),
             ("Deep Space Drone", 4, 17, false),
             ("Wow Bass", 4, 28, true),

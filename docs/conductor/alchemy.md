@@ -438,7 +438,7 @@ Use the latest instrument reference and snapshot to change just the type. Play t
 
 Set `FilType` back to 4 to hear the first sound again. To restore the factory cutoff and resonance on Swampy Lead, set `FilCut` to 1 and `FilRes` to 0.
 
-For version 0 rack filters, choose from [types 4, 21, 28, 29, 34 and 36](alchemy-effects-checks.md#rack-filter-types). The type takes an integer and cannot be modulated. The filter version and Fat setting stay untouched. Delay and source filters use separate type tables.
+For version 0 rack filters, choose from [types 0, 1, 4, 10, 12, 13, 15, 17, 21, 28, 29, 33, 34 and 36](alchemy-effects-checks.md#rack-filter-types). The type takes an integer and cannot be modulated. The filter version and Fat setting stay untouched. Delay and source filters use separate type tables.
 
 **Mac mini check.** With source C’s fixed-phase oscillator isolated and the other rack effects bypassed, switching from type 4 to 21 moved the dominant band from 70 to 390 Hz. Both settings produced identical audio before and after reopening. Returning to type 4 restored the original samples exactly. The experimental Fat switch changed the saved value but produced identical samples in all six renders, so Conductor leaves it unavailable.
 

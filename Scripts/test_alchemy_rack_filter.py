@@ -72,6 +72,26 @@ class RackFilterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Reference requires"):
             checker["check"]({}, reference_manifest={})
 
+    def test_all_version_zero_types_must_be_distinguishable_across_sessions(self):
+        def pair(n):
+            return [{"pcm": str(n)}, {"pcm": str(n)}]
+        def reports(plan):
+            return {name: pair(n) for name, (n, _) in checker[plan].items()}
+        compare = checker["compare_types"]
+        first = compare(reports("TYPE"), reports("EXTENDED"), "a", "a")
+        new = reports("REMAINING")
+        actual = compare(first, new, "a", "a")
+        self.assertEqual(set(actual), {"base", "reset", "type", "type0", "type1", "type10",
+                                      "type12", "type13", "type15", "type17", "type28", "type29",
+                                      "type33", "type34", "type36"})
+        for n in (4, 21, 28, 29, 34, 36):
+            with self.assertRaisesRegex(ValueError, "Indistinguishable"):
+                compare(first, dict(new, type0=pair(n)), "a", "a")
+        with self.assertRaisesRegex(ValueError, "Overlapping"):
+            compare(first, first, "a", "a")
+        with self.assertRaisesRegex(ValueError, "both earlier"):
+            checker["check"]({}, extended=True, remaining_manifest={})
+
     def test_render_receipt_requires_same_path_and_measured_peak(self):
         check = checker["check_receipt"]
         original = "/first/Conductor Echo.logicx"

@@ -5,7 +5,9 @@ arrays (before and after reopening), each listing state JSON, ACP copy,
 render JSONL and WAV paths in that order. For the historical Fat experiment,
 use --negative and replace the type key with fat. For --extended, replace type
 with type36, type29, type28 and type34. To check all six types together,
-add --reference with the original type 21 manifest. Paths are relative to cwd.
+add --reference with the original type 21 manifest. To include the eight
+remaining version 0 types, also supply --remaining with a third manifest.
+Paths are relative to cwd.
 """
 import argparse
 import json
@@ -19,6 +21,8 @@ PREFIX = "effects.1.2.type_5."
 TYPE = {"base": (4, False), "type": (21, False), "reset": (4, False)}
 EXTENDED = {"base": (4, False), **{f"type{n}": (n, False) for n in (36, 29, 28, 34)},
             "reset": (4, False)}
+REMAINING = {"base": (4, False), **{f"type{n}": (n, False) for n in (0, 1, 10, 12, 13, 15, 17, 33)},
+             "reset": (4, False)}
 FAT = {"base": (4, False), "fat": (4, True), "reset": (4, False)}
 
 
@@ -57,10 +61,15 @@ def check_receipt(project, expected, peak, metrics):
 def compare_types(reference, current, reference_sound, current_sound):
     require(reference_sound == current_sound, "Different baseline sound")
     require(reference["base"][0]["pcm"] == current["base"][0]["pcm"], "Different baseline PCM")
-    check_pcm({**current, "type": reference["type"]}, False)
+    require(set(reference) & set(current) == {"base", "reset"}, "Overlapping type comparisons")
+    combined = {**reference, **current}
+    check_pcm(combined, False)
+    return combined
 
 
-def check(manifest, negative=False, *, extended=False, reference_manifest=None):
+def check(manifest, negative=False, *, extended=False, reference_manifest=None, remaining_manifest=None):
+    require(remaining_manifest is None or (extended and reference_manifest is not None),
+            "Remaining types require both earlier comparisons")
     require(reference_manifest is None or extended, "Reference requires the extended comparison")
     require(not (extended and negative), "Conflicting comparisons")
     plan = EXTENDED if extended else FAT if negative else TYPE
@@ -70,7 +79,12 @@ def check(manifest, negative=False, *, extended=False, reference_manifest=None):
         require(isinstance(reference_manifest, dict) and set(reference_manifest) == set(TYPE),
                 "Incomplete type 21 reference")
         reference, original = check_plan(reference_manifest, TYPE, False)
-        compare_types(reference, reports, original, baseline)
+        combined = compare_types(reference, reports, original, baseline)
+        if remaining_manifest is not None:
+            require(isinstance(remaining_manifest, dict) and set(remaining_manifest) == set(REMAINING),
+                    "Incomplete remaining type comparison")
+            other, sound = check_plan(remaining_manifest, REMAINING, False)
+            return compare_types(combined, other, baseline, sound)
     return reports
 
 
@@ -159,7 +173,14 @@ if __name__ == "__main__":
     mode.add_argument("--negative", action="store_true")
     mode.add_argument("--extended", action="store_true")
     parser.add_argument("--reference", type=Path, help="Original type 21 manifest for --extended")
+    parser.add_argument("--remaining", type=Path, help="Eight additional types for --extended with --reference")
     args = parser.parse_args()
+    remaining = None
+    if args.remaining:
+        if not args.reference:
+            parser.error("--remaining requires --reference and --extended")
+        remaining = json.loads(args.remaining.read_text())
+        require(isinstance(remaining, dict), "Invalid remaining type comparison")
     reference = None
     if args.reference:
         if not args.extended:
@@ -167,4 +188,4 @@ if __name__ == "__main__":
         reference = json.loads(args.reference.read_text())
         require(isinstance(reference, dict), "Invalid type 21 reference")
     print(json.dumps(check(json.loads(args.manifest.read_text()), args.negative, extended=args.extended,
-                           reference_manifest=reference), indent=2))
+                           reference_manifest=reference, remaining_manifest=remaining), indent=2))
