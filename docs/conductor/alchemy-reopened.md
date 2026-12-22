@@ -79,6 +79,8 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Ice Piano** · Keyboard, v166 — 1,108 parameters and 38 routes matched. Solos measured −30.631 and −30.200 dBFS RMS. Both peaked at 1,040 Hz. <!-- audio Solo passed --> |
+| **Groundwater** · Keyboard, v166 — 1,091 parameters and 41 routes matched. Solos measured −37.973 and −37.961 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Fractal Strum** · Keyboard, v166 — 1,312 parameters and 31 routes matched. Solos measured −36.196 and −36.542 dBFS RMS. The dominant band moved from 130 to 70 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Reservoir Rhodes** · Keyboard, v166 — 1,162 parameters and 44 routes matched. Solos measured −39.382 and −38.863 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[River Spray](alchemy-legacy-recall.md#version-163)** · Keyboard, v163 — 1,044 parameters and 38 routes matched. Solos measured −38.339 and −38.268 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

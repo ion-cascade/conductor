@@ -1,0 +1,43 @@
+import Foundation
+import Testing
+@testable import LogicProMCP
+
+struct AlchemyFilterMigrationTests {
+    @Test(arguments: [
+        ("Arpeggiated", "Power Chords", "F2", false),
+        ("Arpeggiated", "The Rhythms", "F2", false),
+        ("Guitars", "Beyond Overdrive Lead", "F2", false),
+        ("Guitars", "Plucked Then Bowed Guitar", "F2", false),
+        ("Mallets", "Chrysalis", "F2", false),
+        ("Keyboard", "Reservoir Rhodes", "F1", true),
+        ("Pad", "Icarus", "F2", true)
+    ])
+    func filterConversionRequiresTheExactRevisionAndLayout(
+        bank: String, name: String, stem: String, modulated: Bool
+    ) throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/" + bank, name: name))
+        let suffix = modulated ? " 0.0000 1" : ""
+        let input = [stem + "Ver": ["0"], stem + "Type": ["36"], stem + "Res": ["0.0000" + suffix],
+                     "F1Cut": ["0.2300"], "F2Cut": ["0.4450"]]
+        var expected = input
+        expected[stem + "Res"] = ["1.0000" + suffix]
+        var observed = input
+        try AlchemyInstalledPreset.migrateFilterResonance(in: &observed, revision: revision)
+        #expect(observed == expected)
+        var unknown = input
+        try AlchemyInstalledPreset.migrateFilterResonance(in: &unknown, revision: String(repeating: "0", count: 64))
+        #expect(unknown == input)
+
+        for (key, values) in [("Type", ["35"]), ("Type", ["36", "36"]), ("Ver", ["1"]),
+                              ("Res", ["0.5000" + suffix]), ("Res", [modulated ? "0.0000" : "0.0000 0.0000 1"])] {
+            var rows = input
+            rows[stem + key] = values
+            let before = rows
+            #expect(throws: AlchemyLibrary.Failure.self) {
+                try AlchemyInstalledPreset.migrateFilterResonance(in: &rows, revision: revision)
+            }
+            #expect(rows == before)
+        }
+    }
+}

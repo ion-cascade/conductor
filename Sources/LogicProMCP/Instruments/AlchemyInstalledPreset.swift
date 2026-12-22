@@ -53,6 +53,29 @@ struct AlchemyInstalledPreset {
     private static let pluckedThenBowed = "ed03926d6e9ffec03871c0502f69f7a94cb212935329d4a0595ea670a0359f3e"
     private static let overdriveLead = "3d421b8d3a9f3b8072e5f36d9e4e22392c652bd5ecae12d18ee988ff89fd2496"
 
+    // Logic 13.0.1 converts the resonance of a particular legacy filter.
+    // Apply this only to the installed expectation. The measured sound also
+    // binds any changed route depths and newly added cutoff routes.
+    private static let resonanceMigrations: [String: (slot: String, modulated: Bool)] = [
+        overdriveLead: ("F2", false),
+        powerChords: ("F2", false),
+        rhythms: ("F2", false),
+        pluckedThenBowed: ("F2", false),
+        chrysalis: ("F2", false),
+        reservoirRhodes: ("F1", true),
+        icarus: ("F2", true)
+    ]
+
+    static func migrateFilterResonance(in expected: inout [String: [String]], revision: String) throws {
+        guard let migration = resonanceMigrations[revision] else { return }
+        let stem = migration.slot
+        let suffix = migration.modulated ? " 0.0000 1" : ""
+        guard measuredSounds[revision] != nil,
+              expected[stem + "Type"] == ["36"], expected[stem + "Ver"] == ["0"],
+              expected[stem + "Res"] == ["0.0000" + suffix] else { throw Failure.invalidPreset }
+        expected[stem + "Res"] = ["1.0000" + suffix]
+    }
+
     // Independent Logic 13.0.1 exports, identical on load and after reopening.
     // Keys are the installed file digests. Keep the source/media checks even
     // when the complete migrated sound is known.
@@ -307,6 +330,10 @@ struct AlchemyInstalledPreset {
             "b79d01708abc822d0b80d0dd9e848e080c1e4c2dddf6e920b9c3d98f2ac47e75",
         "a7ade4b2d79b10c7272d6b5b43f655c43a4aa1c3cb7bcf889f738c1b47510ddd":
             "f28d8397541fefd8c10068a99339335df677089177c0116520367be15c8d4e9c",
+        "fe38f261ef31756a3be1198b2931f950dd02ab74e981a75019e225d303565258":
+            "104a7f0ac1267caa612cbc1455951276788090fbfa2fe7bb61471824d1c8d5fe",
+        "4236901ccee58e7026063dfa7310457778f82c4ca425fb286beee82a18fd85b4":
+            "7aa80e641b3c935db2eb23cb9c8509a310845e2c2eb00d40f497c2bad02770f5",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -561,28 +588,7 @@ struct AlchemyInstalledPreset {
         guard let gain = AlchemySpectralGain(lines, installed: true) else { throw Failure.invalidPreset }
         self.spectralGain = gain
         var expected = Self.collect(lines)
-        // Logic 13.0.1 converts the second filter resonance for these
-        // exact installed revisions. Require both the observed
-        // conversion and the full migrated sound, never a range or wildcard.
-        if [Self.overdriveLead, Self.powerChords, Self.rhythms, Self.pluckedThenBowed, Self.chrysalis].contains(hash) {
-            guard expectedSound != nil, expected["F2Type"] == ["36"], expected["F2Ver"] == ["0"],
-                  expected["F2Res"] == ["0.0000"] else { throw Failure.invalidPreset }
-            expected["F2Res"] = ["1.0000"]
-        }
-        // Reservoir Rhodes migrates filter 1. The full sound fingerprint
-        // also binds the new modulation depth and filter 2 cutoff route.
-        if hash == Self.reservoirRhodes {
-            guard expectedSound != nil, expected["F1Type"] == ["36"], expected["F1Ver"] == ["0"],
-                  expected["F1Res"] == ["0.0000 0.0000 1"] else { throw Failure.invalidPreset }
-            expected["F1Res"] = ["1.0000 0.0000 1"]
-        }
-        // Icarus also uses filter type 36, with a modulated resonance.
-        // The migrated depth and added cutoff route are in the sound pin.
-        if expandsWarpLoops {
-            guard expectedSound != nil, expected["F2Type"] == ["36"],
-                  expected["F2Res"] == ["0.0000 0.0000 1"] else { throw Failure.invalidPreset }
-            expected["F2Res"] = ["1.0000 0.0000 1"]
-        }
+        try Self.migrateFilterResonance(in: &expected, revision: hash)
         // Only this revision exceeds the master limit in the stored
         // device voice counts. Logic preserves the four source counts.
         if hash == Self.impactAtmosphere {

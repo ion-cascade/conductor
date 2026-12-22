@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**121 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**123 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **111** passed both checks in Editor.
+- **113** passed both checks in Editor.
 - **10** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **15** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
-- **321** still need individual tests.
+- **319** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -185,8 +185,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | --- | --- |
 | `Aquatic Mallets` · v166 · M2 | Match · Mix |
 | `Fractal Strum` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
-| `Groundwater` · v166 · M2 | Pending |
-| `Ice Piano` · v166 · M2 | Pending |
+| `Groundwater` · v166 · M2 | Match · Solo |
+| `Ice Piano` · v166 · M2 | Match · Solo |
 | `Ice Water Keys` · v166 · M2 | Pending |
 | `Magical Box` · v166 · M2 | Pending |
 | `Moon Water Keys` · v166 · M2 | Pending |
