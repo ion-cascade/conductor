@@ -19,6 +19,7 @@ MORPH = QUAL + '#morph-preset-markers'
 CROSSFADE = QUAL + '#factory-loop-crossfades'
 REFUSED = {
     'Arp Psychedelic Chord': ('alchemy-controls-recall.md#arp-psychedelic-chord', 'Not rendered'),
+    'Contemporary Villain': (CROSSFADE, 'Solo'),
     'Endless Strummer': ('alchemy-controls-recall.md#endless-strummer', 'Not rendered'),
     'Old Vinyl Piano Mallet': (MORPH, 'Exact'),
     'Organic Android': (CROSSFADE, 'Failed'),
@@ -376,7 +377,7 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
             if revision in statuses:
                 raise ValueError('Ambiguous factory evidence: ' + name)
             if changed and revision not in controls:
-                audio = {'Failed': 'failed', 'Not rendered': 'not_rendered'}[REFUSED[name][1]]
+                audio = {'Failed': 'failed', 'Not rendered': 'not_rendered', 'Solo': 'solo_passed'}[REFUSED[name][1]]
             else:
                 audio = outcomes[verdict]
             statuses[revision] = ('changed' if changed else 'matched', audio)

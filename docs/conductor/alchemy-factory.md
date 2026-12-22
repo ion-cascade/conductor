@@ -5,8 +5,8 @@
 - **257** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **34** kept the saved patch in Editor but failed the audio comparison.
-- **3** changed in Editor with no passing Controls result.
-- **153** still need individual tests.
+- **4** changed in Editor with no passing Controls result.
+- **152** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -379,7 +379,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Blow Hole` · v166 · M2 | Match · Solo |
 | `Chantress` · v166 · M2 | Match · Solo |
 | `Cold Sweat` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Contemporary Villain` · v166 · M2 | Pending |
+| `Contemporary Villain` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls failed](alchemy-controls-recall.md#contemporary-villain) (level) |
 | `Crypt Crawlers` · v166 · M2 | Match · Solo |
 | `Crystal Shards` · v166 · M2 | Pending |
 | `Deep Space Drone` · v166 · M2 | Match · Solo |

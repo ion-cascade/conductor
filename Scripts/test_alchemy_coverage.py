@@ -41,6 +41,7 @@ class FactoryIndex(unittest.TestCase):
         swift = coverage['swift_results'](statuses, records)
         for name, editor, reason, label in [
                 ('Arp Psychedelic Chord', 'not_rendered', 'peak', 'dominant frequency'),
+                ('Contemporary Villain', 'solo_passed', 'rms', 'level'),
                 ('The Sad Choir', 'not_rendered', 'rms', 'level'),
                 ('Vocal Percussion', 'failed', 'peak', 'dominant frequency')]:
             rev = records[name]['revision']

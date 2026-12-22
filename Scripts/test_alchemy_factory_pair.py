@@ -152,6 +152,7 @@ class FactoryPair(unittest.TestCase):
         with TemporaryDirectory() as directory:
             paths = [Path(directory) / name for name in ('before.acp', 'after.acp')]
             for revision, number, file in [(pair['CHORD_REVISION'], 58, 'tone.wav'),
+                                           (pair['VILLAIN_REVISION'], 19, 'tone.wav'),
                                            (pair['ARP_REVISION'], 17, 'tone.wav'),
                                            (pair['FLUTE_REVISION'], 1, '')]:
                 prefix = header + '<zone>\nZnLoopXE = 0\n' * (number - 1)

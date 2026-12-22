@@ -1097,6 +1097,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "94edc9b5825ea621f1b9268a0a2150df5da2f019e5c5f8ead0527ff5880f3015":
+            "601ab902056891df5e2bf2ed86a14df5bb19a46c92250a922afa0511c33bad4b",
         "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9":
             "2a934388889b49ae76f3352f0fd434d04681dd82a5a78cea47b07d59a8fbf56d",
         "cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0":

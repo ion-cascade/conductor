@@ -29,13 +29,17 @@ Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Ea
 
 Organic Android passed in Controls after an earlier failure in Editor. Both new renders peaked at 390 Hz. This pair does not establish why the earlier renders differed.
 
-**Which zone changed in Editor?** Source A lost the flag on zone 58 for Arp Psychedelic Chord and zone 17 for Ta Ta Arps. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other eleven presets lost the first source A flag.
+**Which zone changed in Editor?** Source A lost the flag on zone 58 for Arp Psychedelic Chord, zone 19 for Contemporary Villain and zone 17 for Ta Ta Arps. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other eleven presets lost the first source A flag.
 
 **Factory conversions.** Old Vinyl Piano Mallet rounds the first 13 warp loops outwards to 44.1 kHz frames and leaves the last two unchanged. Logic maps 35 legacy values in Ta Ta Arps and two in Pebble Snare to an enabled crossfade. Vocal Percussion changes the master pan modulation source from ID 8 to ID 11. Each check requires the original file revision and the complete converted sound.
 
 **Why the view matters.** On a separate copy of Streaming Strummer, reopening in Controls preserved all 1,045 parameters. Changing only the view to Editor at 100% turned off `source.a.zone.1.loop_crossfade`. No other exposed parameter changed. Matching audio alone would have missed the fault.
 
 To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-pair.py) with `--controls-recall --controls-exports first.acp reopened.acp` and the [six session logs](alchemy-qualification.md#what-the-audio-checks-measure). It requires explicit consent in the load request, distinct references after reconnecting, two distinctly named, independent exports in Controls with the affected flag enabled, matching sound and media, verified solo transitions and two separate renders.
+
+### Contemporary Villain
+
+**Both load paths remain blocked.** The [Editor test](alchemy-qualification.md#factory-loop-crossfades) passed the audio comparison but lost a loop crossfade. Keeping the instance in Controls preserved the flag on source A, zone 19. All 1,692 parameters, 92 routes and the sound fingerprint matched after reopening and reconnecting. Both renders peaked at 70 Hz, but the RMS level moved from −58.541 to −57.086 dBFS. The 1.455 dB difference exceeds the 1 dB limit.
 
 ### Vocal Percussion
 
