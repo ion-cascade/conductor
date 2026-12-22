@@ -841,3 +841,40 @@ private func makeStatePollerAccessibilityRuntime(
     #expect(full.changedSections.contains(.mixer))
     #expect(await cache.getChannelStrips().count == 1)
 }
+
+@Test func testStatePollerWaitsForInitialHostIdentityBeforeReadingVisibleProject() async throws {
+    let probe = ProjectChooserPollProbe()
+    let cache = StateCache()
+    let registry = TargetRegistry()
+    let monitor = LogicHostLifetime(identify: { nil }) {
+        await registry.bumpProjectEpoch()
+        await cache.retireLogicHost()
+    }
+    let channel = AccessibilityChannel(runtime: makeStatePollerAccessibilityRuntime(
+        projectInfoResult: .success(#"{"name":"Unbound","sampleRate":44100,"bitDepth":24,"tempo":120,"timeSignature":"4/4","trackCount":1,"filePath":"/tmp/Unbound.logicx","lastUpdated":"2026-04-16T00:00:00Z"}"#),
+        onProjectInfoRead: { probe.recordProjectRead() }
+    ))
+    var runtime = StatePoller.Runtime(hasVisibleWindow: { true })
+    runtime.hostLifetime = monitor
+    let poller = StatePoller(axChannel: channel, cache: cache, runtime: runtime)
+    let receipt = await poller.refreshCoreNowReceipt()
+    #expect(!receipt.advanced)
+    #expect(probe.counts.project == 0)
+    #expect(await cache.getProject().filePath == nil)
+    let context = OperationTraceContext(mutationGateAcquired: true, ownsGate: { true })
+    do {
+        _ = try await OperationTraceContext.$current.withValue(context) {
+            try await poller.acquireSessionPopulation(request: .init(domains: [.tracks]), targetRegistry: registry)
+        }
+        Issue.record("Issued a population without a host identity")
+    } catch SessionPopulationObservation.AcquisitionError.ownershipLost {
+        // Missing identity does not prove a host exit.
+    }
+    #expect(await registry.currentProjectEpoch == 0)
+
+    let host = try #require(LogicHostIdentity.read(ProcessInfo.processInfo.processIdentifier))
+    await monitor.observe(host, previousExited: false)
+    _ = await poller.refreshCoreNowReceipt()
+    #expect(probe.counts.project == 1)
+    #expect(await cache.getProject().filePath == "/tmp/Unbound.logicx")
+}

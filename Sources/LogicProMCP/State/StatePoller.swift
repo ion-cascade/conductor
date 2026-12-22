@@ -344,6 +344,15 @@ actor StatePoller {
         }
     }
 
+    // A window can appear before the first process lookup succeeds. Reading
+    // it now would create references with no lifetime to retire on restart.
+    // An unobserved process alone is not evidence of a host exit.
+    private func canReadVisibleHost(_ host: LogicHostIdentity?) -> Bool {
+        guard runtime.hostLifetime != nil else { return true }
+        guard let host else { return false }
+        return host.matches(host.pid)
+    }
+
     private func captureSessionPopulation(
         request: SessionPopulationObservation.Request, targetRegistry: TargetRegistry?, host: LogicHostIdentity?
     ) async throws -> SessionPopulationObservation.Capture {
@@ -358,6 +367,7 @@ actor StatePoller {
         } else { navigationProject = nil }
         let population: SessionPopulationObservation.FreshPopulation
         if runtime.hasVisibleWindow() {
+            guard canReadVisibleHost(host) else { throw SessionPopulationObservation.AcquisitionError.ownershipLost }
             let focus = runtime.keyboardFocus
             let readFocusScope = AccessibilityChannel.OwnedTrackStackObservationNavigation.ReadFocusScope()
             let editingStopsRead: @Sendable () -> Bool = {
@@ -743,7 +753,7 @@ actor StatePoller {
     private func pollOnceReading(
         axChannel: AccessibilityChannel, cache: StateCache, yieldingToTextEditing: Bool
     ) async -> RefreshReceipt {
-        await runtime.hostLifetime?.reconcile()
+        let host = await runtime.hostLifetime?.reconcile()
         var cacheKeys: [ResourceCacheKey] = []
         if runtime.projectChooserVisible() {
             consecutiveWindowMisses = 0
@@ -774,6 +784,7 @@ actor StatePoller {
             }
             return await finishPoll(cacheKeys, yieldingToTextEditing: yieldingToTextEditing)
         }
+        guard canReadVisibleHost(host) else { return yieldCycle(cacheKeys) }
         consecutiveWindowMisses = 0
         // #432: sample the authoritative blocking-dialog signal once per
         // visible-window cycle and cache it, so the cache-only audit resource can

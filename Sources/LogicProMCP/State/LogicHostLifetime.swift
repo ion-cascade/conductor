@@ -43,7 +43,11 @@ actor LogicHostLifetime {
     private var retiring: Task<Void, Never>?
     private let retire: @Sendable () async -> Void
 
-    init(retire: @escaping @Sendable () async -> Void) {
+    private let identify: @Sendable () -> LogicHostIdentity?
+
+    init(identify: @escaping @Sendable () -> LogicHostIdentity? = { ProcessUtils.currentHostIdentity() },
+         retire: @escaping @Sendable () async -> Void) {
+        self.identify = identify
         self.retire = retire
     }
 
@@ -51,7 +55,7 @@ actor LogicHostLifetime {
     func reconcile() async -> LogicHostIdentity? {
         while let retiring { await retiring.value }
         if let previous, !previous.exited { return previous }
-        await observe(ProcessUtils.currentHostIdentity(), previousExited: previous != nil)
+        await observe(identify(), previousExited: previous != nil)
         while let retiring { await retiring.value }
         return previous
     }
