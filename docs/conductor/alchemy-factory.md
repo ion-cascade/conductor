@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**186 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**189 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **175** passed both checks in Editor.
+- **178** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **25** kept the saved patch in Editor but failed the audio comparison.
 - **3** changed in Editor with no passing Controls result.
-- **244** still need individual tests.
+- **241** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -159,9 +159,9 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Chorus Shimmers` · v166 · M2 | Match · Solo |
 | `Chorused Glisters` · v166 · M2 | Match · Solo |
 | `Crystal Steel` · v166 · M2 | Match · Solo |
-| `Distorted Tremolo` · v166 · M2 | Pending |
-| `Dream and Mirage` · v166 · M2 | Pending |
-| `Dreamtime Pluck` · v166 · M2 | Pending |
+| `Distorted Tremolo` · v166 · M2 | Match · Solo |
+| `Dream and Mirage` · v166 · M2 | Match · Solo |
+| `Dreamtime Pluck` · v166 · M2 | Match · Solo |
 | `Freshman Burns` · v166 · M2 | Pending |
 | `Granular Tremolo Chorus` · v166 · M2 | Pending |
 | `Harmonic Heaven` · v166 · M2 | Pending |

@@ -44,6 +44,7 @@ struct AlchemyInstalledPreset {
     private static let carrierWave = "2b320f11d013586b489da520ac18ded779ef7cc5ecbd58353eb4795eaed7b210"
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let caughtInADeepThought = "bf10f62e1c032aaff185186d7de64b2e9708e035397a2bc17e73ee65bed7f973"
+    private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let glidingSynthLead = "c6ae972f046d15ca9012eca5176b439709e91fafeb10391dc7edfbee53d20cf3"
     private static let dreamyBells = "d01db5e4e66eb8fb4212294a3c08fe3a600f224d5746bb3c5e444470d975c9a7"
     private static let iceWaterKeys = "67bb0b243634b4214c31169097d221bbd5ebc9da6468851d24bf0369ee38ac58"
@@ -589,6 +590,9 @@ struct AlchemyInstalledPreset {
         "df5417a1acf894758191463bfce54b3d25a181006a475eaffb65592cc303f167": "913a10acbf41fee1aef363e43bce80c7903e8909631ced0044e7f63c3d248cc4",
         "12907af2d6b1ae0e389bf5c32a760efbef48e3059b3186b752efc69062a16808": "f87c09d39cfdc53c83a0ffcdd033dfd3373791c5d95e6863b0b7cd52714277fb",
         "ea27f8f9f0acd9c1c93472f919aec85e9a655dcb19563796c0dc0e0ed7ac9592": "9b2e9658b07bfcbef4fa077f1c150b7ccdfe39c08add6075fb0b5fac74dcf1f6",
+        "c5545b358d81dd74c862cea1b215cdbc611ce5019457ae12d22e308500a204fe": "6a33cb5b03398635f318a24f153213f05544ecd1e5be72ad14ea25da0037d522",
+        "d2938d2f70c85db0342e95e3a8ff2bc43cf9a70e172ef96a46495da25993638e": "a07610dbe895c4187e1aa8d053369c29839352e83b951178a9036eac67b580c7",
+        "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9": "ebf4d0c0c6fdae4b481d5f5ebd91892446119fceb98d86e9a5876fbd84d298c0",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -731,7 +735,7 @@ struct AlchemyInstalledPreset {
         return rows
     }
 
-    // Logic replaces the first map and appends a copy on these exact
+    // Logic replaces the first map on these exact
     // revisions. Preserve the MSEGs and any intervening maps verbatim.
     static func installedCurves(_ rows: [String], revision: String) throws -> [String] {
         let count: Int
@@ -743,6 +747,10 @@ struct AlchemyInstalledPreset {
             count = 11
             originalShape = "0.63366336\t0.50000000\t"
             savedAxis = "0.04090464\t0.95909536\t"
+        case dreamtimePluck:
+            count = 1
+            originalShape = midpoint
+            savedAxis = "0.00000006\t0.99999994\t"
         case glidingSynthLead:
             count = 1
             originalShape = midpoint
@@ -761,7 +769,7 @@ struct AlchemyInstalledPreset {
         guard rows[first..<end].elementsEqual(original) else { throw Failure.invalidPreset }
         var result = rows
         result.replaceSubrange(first..<end, with: saved)
-        result.append(contentsOf: saved)
+        if revision != dreamtimePluck { result.append(contentsOf: saved) }
         return result
     }
 

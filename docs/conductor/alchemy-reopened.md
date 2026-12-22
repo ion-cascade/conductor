@@ -83,6 +83,9 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Dreamtime Pluck** · Guitars, v166 — 2,288 parameters and 31 routes matched. Logic retained one modulation map. Both exports placed its endpoints at 0.00000006 and 0.99999994. Solos measured −37.446 and −37.474 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Dream and Mirage** · Guitars, v166 — 1,611 parameters and 33 routes matched. Solos measured −34.095 and −33.913 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
+| **Distorted Tremolo** · Guitars, v166 — 1,331 parameters and 24 routes matched. Both solos had identical PCM at −26.559 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Crystal Steel** · Guitars, v166 — 1,300 parameters and 56 routes matched. Solos measured −27.988 and −27.974 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Chorused Glisters** · Guitars, v166 — 1,542 parameters and 28 routes matched. Both solos had identical PCM at −30.071 dBFS RMS. Both peaked at 390 Hz. Chorus Shimmers rendered the same PCM with this MIDI. The native patches differ in 16 parameters and three routes. <!-- audio Solo passed --> |
 | **Chorus Shimmers** · Guitars, v166 — 1,542 parameters and 31 routes matched. Both solos had identical PCM at −30.071 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |

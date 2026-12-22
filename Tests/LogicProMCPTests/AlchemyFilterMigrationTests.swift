@@ -223,13 +223,23 @@ struct AlchemyFilterMigrationTests {
     @Test func glidingLeadRequiresOneExactMapAndPreservesTheEnvelope() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Synth", name: "Gliding Synth Lead"))
+        try checkSingleMap(revision, axisAfterLoad: "0.01625782\t0.98374218\t", duplicates: true)
+    }
+
+    @Test func dreamtimePluckReplacesOneMapWithoutAppendingAnother() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Guitars", name: "Dreamtime Pluck"))
+        try checkSingleMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
+    }
+
+    private func checkSingleMap(_ revision: String, axisAfterLoad: String, duplicates: Bool) throws {
         let axis = "0.00000000\t1.00000000\t"
         let header = ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2", axis]
         let original = header + [axis, "0.50000000\t0.50000000\t"]
-        let saved = header + ["0.01625782\t0.98374218\t", "0.50000000\t0.50000000\t"]
+        let saved = header + [axisAfterLoad, "0.50000000\t0.50000000\t"]
         let prefix = ["<mseg>", "MsgTrig = 2"]
         let result = try AlchemyInstalledPreset.installedCurves(prefix + original, revision: revision)
-        #expect(result == prefix + saved + saved)
+        #expect(result == prefix + saved + (duplicates ? saved : []))
         for invalid in [prefix, prefix + saved, original + original, original + ["extra"],
                         header + [axis, "0.63366336\t0.50000000\t"]] {
             #expect(throws: AlchemyLibrary.Failure.self) {
