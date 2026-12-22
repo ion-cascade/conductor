@@ -299,6 +299,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Hush Voices** · Soundscapes, v166 — 1,898 parameters and 36 routes matched. Solos measured −51.463 and −51.329 dBFS RMS. The dominant band moved from 200 to 260 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Glass Grumbles** · Soundscapes, v166 — 1,027 parameters and 28 routes matched. Solos measured −35.897 and −36.208 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
 | **Flying Through Clouds** · Soundscapes, v166 — 1,462 parameters and 89 routes matched. Solos measured −66.868 and −68.288 dBFS RMS. The dominant band moved from 150 to 270 Hz. The audio comparison failed on level, dominant frequency. <!-- audio Failed --> |
 | **Europa X-12** · Soundscapes, v166 — 2,052 parameters and 95 routes matched. Solos measured −52.074 and −52.033 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Endless Optimism** · Soundscapes, v166 — 1,199 parameters and 45 routes matched. Solos measured −40.839 and −41.668 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
