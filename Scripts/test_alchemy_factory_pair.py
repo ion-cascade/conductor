@@ -125,6 +125,27 @@ class FactoryPair(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     pair['compare_state'](self.first, self.second, *refs, crossfade_loss=True)
 
+    def test_delayed_indexing_preserves_other_tags_and_sound_records(self):
+        from tempfile import TemporaryDirectory
+        header = '<alchemypreset>\nVersion = 166\nProduct = Alchemy\nAttribs = '
+        body = '\n<source>\nOpaque = 1\n<extensions>'
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'copy.acp'
+
+            def fingerprint(tags, sound=body):
+                path.write_text(header.replace('Version = ', 'Name = Example\nVersion = ') + tags + sound)
+                return pair['native_copy'](path)[2]
+
+            self.assertEqual(len(pair['PENDING_BROWSER_TAGS']), 2)
+            for tags in pair['PENDING_BROWSER_TAGS']:
+                indexed = '1,' + tags + ',30000,30026'
+                expected = hashlib.sha256((header + indexed + body).encode()).hexdigest()
+                for variant in [tags, tags + ',1', indexed]:
+                    self.assertEqual(fingerprint(variant), expected)
+                changed = tags[:-1] + '2'
+                self.assertEqual(fingerprint(changed), hashlib.sha256((header + changed + body).encode()).hexdigest())
+                self.assertNotEqual(fingerprint(tags, body.replace('Opaque = 1', 'Opaque = 2')), expected)
+
     def test_independent_controls_exports_check_the_affected_zone(self):
         from tempfile import TemporaryDirectory
         header = "<alchemypreset>\nVersion = 166\nProduct = Alchemy\nAttribs = 4015,5116\n<source>\n"

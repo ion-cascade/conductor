@@ -30,6 +30,14 @@ CROSSFADE_ZONES = {ARP_REVISION: 17, CHORD_REVISION: 58}
 FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
 
 
+# Logic indexes Filter Synth and Futuristic after export. Keep the same
+# exact-row exceptions as AlchemyPatch.fingerprint, including tag order.
+PENDING_BROWSER_TAGS = {
+    '4007,4013,5100,6000,6004,6008,6013,6017,7000,7001,7004,7013,8003,8014,11001',
+    '4009,5047,5049,6002,6008,6010,6012,6015,6020,7000,7001,7010,8008,8009,8011,8014,11001',
+}
+
+
 def native_copy(path, *, allow_empty_tags=False):
     """Read the independent Logic 13 factory export, including empty zones."""
     rows = path.read_text(encoding='utf-8').splitlines()
@@ -58,7 +66,10 @@ def native_copy(path, *, allow_empty_tags=False):
                 codes = codes[:-1]
             require(len(codes) >= 2 and all(re.fullmatch('[1-9][0-9]{3}|[12][0-9]{4}', c) for c in codes),
                     'Unrecognized browser tags')
-            row = 'Attribs = ' + ','.join(codes)
+            value = ','.join(codes)
+            if value in PENDING_BROWSER_TAGS:
+                value = '1,' + value + ',30000,30026'
+            row = 'Attribs = ' + value
         content.append(row)
     content.extend(rows[markers[1]:])
     fingerprint = hashlib.sha256('\n'.join(content).strip().encode()).hexdigest()
