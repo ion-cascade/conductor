@@ -104,6 +104,24 @@ extension AlchemyNative.CombinedControls {
         return CFEqual(current.0, expected.0) && CFEqual(current.1, expected.1)
     }
 
+    // Validate even the overlap and trailing rows before looking inside
+    // any cell. A partially rebuilt page can still contain the next row.
+    nonisolated static func visitPage<T>(_ rows: [T], page: [T], remaining: Range<Int>,
+                                         equal: (T, T) -> Bool,
+                                         visit: (Int, T) throws -> Void) throws -> Int {
+        let visible = try AlchemyNative.viewportRange(rows, page, equal: equal)
+        guard !remaining.isEmpty, remaining.upperBound <= rows.count,
+              visible.contains(remaining.lowerBound) else {
+            throw AlchemyNative.Failure.unavailable("controls_scroll_gap")
+        }
+        let end = min(visible.upperBound, remaining.upperBound)
+        for index in remaining.lowerBound..<end {
+            try Task.checkCancellation()
+            try visit(index, page[index - visible.lowerBound])
+        }
+        return end
+    }
+
     /// Requesting AXChildren of an offscreen cell can force AppKit to
     /// materialize a SwiftUI row. Page the table itself and require a
     /// continuous sequence of visible row identities. Never guess an index.
@@ -121,7 +139,7 @@ extension AlchemyNative.CombinedControls {
             return page
         }
         var next = range.lowerBound
-        var count = try visible().count
+        var count = try AlchemyNative.viewportRange(rows, visible(), equal: { CFEqual($0, $1) }).count
         while next < range.upperBound {
             try Task.checkCancellation()
             let position = Self.scrollPosition(next: next, count: count, total: rows.count)
@@ -132,16 +150,8 @@ extension AlchemyNative.CombinedControls {
             try inspectVisibleTable(retained)
             let page = try visible()
             count = page.count
-            guard let offset = page.firstIndex(where: { CFEqual($0, rows[next]) }) else {
-                throw AlchemyNative.Failure.unavailable("controls_scroll_gap")
-            }
-            for row in page.dropFirst(offset) {
-                if next == range.upperBound { break }
-                try Task.checkCancellation()
-                guard CFEqual(row, rows[next]) else { throw AlchemyNative.Failure.unavailable("controls_rows_changed") }
-                try visit(next, row)
-                next += 1
-            }
+            next = try Self.visitPage(rows, page: page, remaining: next..<range.upperBound,
+                                      equal: { CFEqual($0, $1) }, visit: visit)
             let current = try visible()
             guard current.count == page.count, zip(page, current).allSatisfy({ CFEqual($0, $1) }) else {
                 throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
