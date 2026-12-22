@@ -7,6 +7,33 @@ review = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py'))
 
 
 class ReviewFields(unittest.TestCase):
+    def test_rack_filter_setup_is_owned_by_one_slot_and_version(self):
+        def slot(rack, version):
+            return (f'EffectRack = {rack}\nEffectSlot = 1\nEffectType = 5\nExtraData = n/a\n'
+                    'AutomatableParams = 4\nNonAutomatableParams = 3\nFilCut = 0.4500 0.0000 1\n'
+                    '  Type = 6\nFilRes = 0.9500\nFilDrive = 0.4000\nFilMix = 1.0000\n'
+                    f'FilType = 0\nFilVer = {version}.000\nFilFat = 1.000\n')
+        data = ('<effects>\nNumEffects = 2\n' + slot(0, 0) + slot(3, 1) + '<other>\nFilType = 1\n').encode()
+        a, b = 'effects.1.2.type_5', 'effects.4.2.type_5'
+        settings = {a: dict(FilType='0', FilVer='0.000', FilFat='1.000'),
+                    b: dict(FilType='0', FilVer='1.000', FilFat='1.000')}
+        state = dict(rack_filter_settings=settings, parameters={a + '.FilType': 0})
+        check = review['check_rack_filters']
+        check(data, state)
+        check(data.replace(b'\n', b'\r\n'), state)
+        for before, after in [(b'EffectRack = 3', b'EffectRack = 0'), (b'FilType = 0', b'FilType = 00'),
+                              (b'FilVer = 1.000', b'FilVer = 0.000'), (b'FilFat = 1.000', b'FilFat = 1'),
+                              (b'AutomatableParams = 4', b'AutomatableParams = 7'),
+                              (b'NumEffects = 2', b'NumEffects = 1'), (b'FilCut', b'FilMix')]:
+            with self.assertRaises(ValueError):
+                check(data.replace(before, after), state)
+        for key, value in [(a + '.FilType', False), (b + '.FilType', 0),
+                           (a + '.FilVer', 0), (b + '.FilFat', True)]:
+            with self.assertRaisesRegex(ValueError, 'editable'):
+                check(data, dict(state, parameters={**state['parameters'], key: value}))
+        with self.assertRaisesRegex(ValueError, 'differ'):
+            check(data, dict(state, rack_filter_settings={a: settings[b], b: settings[a]}))
+
     def test_sections_repetition_order_and_precision(self):
         keys = {('perform', 'PerTime'), ('source', 'SMorph')}
         data = (b'<perform>\r\nPerTime = 0.000\r\n  SMorph = 3\r\nSMorph = 2\r\n'

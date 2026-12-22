@@ -4,7 +4,10 @@ extension AlchemyPatch {
     /// The effect type owns the meaning of the rows that follow. Bind the
     /// declared automation block and recognized type-specific settings.
     /// Preserve all other setup data, nested routing and rack order.
-    static func bindEffects(_ lines: [String], _ section: Section, into fields: inout [String: Field]) throws {
+    @discardableResult
+    static func bindEffects(_ lines: [String], _ section: Section,
+                            into fields: inout [String: Field]) throws -> [String: [String: String]] {
+        var filters = [String: [String: String]]()
         let rows = section.range.filter { !lines[$0].hasPrefix(" ") && lines[$0].contains(" = ") }
         func integer(_ position: Int, _ key: String) throws -> Int {
             guard rows.indices.contains(position), lines[rows[position]].hasPrefix(key + " = "),
@@ -35,6 +38,17 @@ extension AlchemyPatch {
             guard let switches = section.fields[key], switches.count == 5, fields[prefix + "enabled"] == nil
             else { throw Failure.unsupportedLayout(key) }
             fields[prefix + "enabled"] = try Field(lines, index: switches[rack], key: key, kind: .toggle, modulatable: false)
+            if type == 5 {
+                // A larger automation count would otherwise expose FilType, FilVer
+                // or FilFat as normalized controls, bypassing the version table.
+                guard lines[rows[start + 3]] == "ExtraData = n/a",
+                      lines[rows[start + 4]] == "AutomatableParams = 4",
+                      lines[rows[start + 5]] == "NonAutomatableParams = 3" else {
+                    throw Failure.unsupportedLayout("rack_filter")
+                }
+                let id = prefix + "type_5"
+                filters[id] = try bindRackFilter(lines, rows: rows[(start + 6)..<end], prefix: id + ".", into: &fields)
+            }
             for position in (start + 6)..<(start + 6 + controls) {
                 let row = rows[position]
                 guard let split = lines[row].range(of: " = ") else { throw Failure.unsupportedLayout("effect") }
@@ -61,10 +75,6 @@ extension AlchemyPatch {
                     lines, index: row, key: names[2], kind: .decimalToggle, modulatable: false
                 )
             }
-            if type == 5, controls == 4, lines[rows[start + 3]] == "ExtraData = n/a",
-               lines[rows[start + 5]] == "NonAutomatableParams = 3" {
-                try bindRackFilter(lines, rows: rows[(start + 6)..<end], prefix: prefix + "type_5.", into: &fields)
-            }
             if type == 11, controls == 17, lines[rows[start + 5]] == "NonAutomatableParams = 3" {
                 let block = rows[(start + 6)..<end]
                 try bindAcousticSetup(lines, rows: block, prefix: prefix + "type_11.", into: &fields)
@@ -74,10 +84,11 @@ extension AlchemyPatch {
                 try bindDelaySetup(lines, rows: block, prefix: prefix + "type_1.", into: &fields)
             }
         }
+        return filters
     }
 
     private static func bindRackFilter(_ lines: [String], rows: ArraySlice<Int>, prefix: String,
-                                       into fields: inout [String: Field]) throws {
+                                       into fields: inout [String: Field]) throws -> [String: String]? {
         let keys = ["FilCut", "FilRes", "FilDrive", "FilMix", "FilType", "FilVer", "FilFat"]
         guard rows.count >= keys.count,
               zip(rows, keys).allSatisfy({ lines[$0].hasPrefix($1 + " = ") }),
@@ -87,16 +98,23 @@ extension AlchemyPatch {
         let setup = Array(rows.dropFirst(4).prefix(3))
         guard setup.allSatisfy({ !lines.indices.contains($0 + 1) || !lines[$0 + 1].hasPrefix(" ") })
         else { throw Failure.unsupportedLayout("rack_filter") }
+        // Keep saved precision even for a filter with no editable type.
+        let type = String(lines[setup[0]].dropFirst("FilType = ".count))
+        let version = String(lines[setup[1]].dropFirst("FilVer = ".count))
+        let fat = String(lines[setup[2]].dropFirst("FilFat = ".count))
+        guard let number = Int(type), number >= 0, String(number) == type,
+              ["0.000", "1.000"].contains(version), ["0.000", "1.000"].contains(fat)
+        else { return nil }
+        let saved = ["FilType": type, "FilVer": version, "FilFat": fat]
         // Rack filters have their own type table. Preserve other revisions
         // and unqualified types without offering a type change.
         let types = [0, 1, 4, 10, 12, 13, 15, 17, 21, 28, 29, 33, 34, 36]
         // FilFat survived reopening but had no effect on a fixed-phase
         // bounce. Leave it untouched, including when a preset enables it.
-        guard lines[setup[1]] == "FilVer = 0.000",
-              ["FilFat = 0.000", "FilFat = 1.000"].contains(lines[setup[2]]),
-              types.contains(where: { lines[setup[0]] == "FilType = \($0)" }) else { return }
+        guard version == "0.000", types.contains(number) else { return saved }
         fields[prefix + "FilType"] = try Field(lines, index: setup[0], key: "FilType",
                                                kind: .index(types), modulatable: false)
+        return saved
     }
 
     private static func bindAcousticSetup(_ lines: [String], rows: ArraySlice<Int>, prefix: String,

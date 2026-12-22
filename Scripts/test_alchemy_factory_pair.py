@@ -21,6 +21,14 @@ class FactoryPair(unittest.TestCase):
         location = hashlib.sha256(b'factory/z_Legacy/Pad/Example.acp').hexdigest()
         self.references = ({location: 'a'*64}, {'a'*64: 'b'*64})
 
+    def test_rack_filter_readback_must_survive_reopening(self):
+        compare = pair['compare_state']
+        settings = {'effects.1.2.type_5': dict(FilType='0', FilVer='1.000', FilFat='0.000')}
+        a = dict(self.first, rack_filter_settings=settings, read_only_saved_settings={})
+        for b in (self.second, dict(self.second, rack_filter_settings={})):
+            with self.assertRaisesRegex(ValueError, 'rack filter settings'):
+                compare(a, b, *self.references)
+
     def test_midi_extensions_require_both_complete_native_reports(self):
         midi = dict(MidiMonoMode='1', MidiMonoPitchbendRange='48', MIDICtrlA='1', MIDICtrlB='3',
                     MIDICtrlC='73', MIDICtrlD='74', MIDICtrlBipolar='1', HasMidiCC74AutoAssignment='1')

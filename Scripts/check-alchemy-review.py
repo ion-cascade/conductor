@@ -56,8 +56,63 @@ def check_saved_settings(data, report):
             raise ValueError('Saved setting mismatch for ' + key)
 
 
+def rack_filter_rows(data):
+    """Read type 5 setup independently of the automation field count."""
+    sections = re.split(r'(?m)^<effects>\r?$', data.decode('utf-8'))
+    if len(sections) == 1:
+        return {}
+    if len(sections) != 2:
+        raise ValueError('Duplicate effects section')
+    body = re.split(r'(?m)^<', sections[1], maxsplit=1)[0]
+    rows = [row for row in body.splitlines() if row and not row.startswith(' ')]
+    starts = [i for i, row in enumerate(rows) if row.startswith('EffectRack = ')]
+    if [r for r in rows if r.startswith('NumEffects = ')] != [f'NumEffects = {len(starts)}']:
+        raise ValueError('Unexpected effect count')
+    result = {}
+    occupied = set()
+    for start, end in zip(starts, starts[1:] + [len(rows)]):
+        block = rows[start:end]
+        match = re.fullmatch(r'EffectRack = ([0-4])\nEffectSlot = ([0-9]|1[0-5])\nEffectType = (0|[1-9][0-9]*)',
+                             '\n'.join(block[:3]))
+        if not match or match.groups()[:2] in occupied:
+            raise ValueError('Ambiguous effect slot')
+        occupied.add(match.groups()[:2])
+        rack, slot, effect = map(int, match.groups())
+        if effect != 5:
+            continue
+        expected = ['FilCut', 'FilRes', 'FilDrive', 'FilMix', 'FilType', 'FilVer', 'FilFat']
+        if (block[3:6] != ['ExtraData = n/a', 'AutomatableParams = 4', 'NonAutomatableParams = 3']
+                or [r.partition(' = ')[0] for r in block[6:13]] != expected
+                or any(r.partition(' = ')[0] in expected for r in block[13:])):
+            raise ValueError('Unexpected rack filter layout')
+        settings = dict(r.split(' = ', 1) for r in block[10:13])
+        if (not re.fullmatch(r'0|[1-9][0-9]{0,18}', settings['FilType'])
+                or int(settings['FilType']) >= 2**63
+                or any(settings[key] not in ('0.000', '1.000') for key in ('FilVer', 'FilFat'))):
+            raise ValueError('Invalid native rack filter setup')
+        result[f'effects.{rack+1}.{slot+1}.type_5'] = settings
+    return result
+
+
+def check_rack_filters(data, state):
+    filters = rack_filter_rows(data)
+    if filters != state['rack_filter_settings']:
+        raise ValueError('Rack filter settings differ from native export')
+    expected = {}
+    for prefix, saved in filters.items():
+        number = int(saved['FilType'])
+        if saved['FilVer'] == '0.000' and number in (0, 1, 4, 10, 12, 13, 15, 17, 21, 28, 29, 33, 34, 36):
+            expected[prefix + '.FilType'] = number
+    edits = {k: v for k, v in state['parameters'].items()
+             if '.type_5.' in k and k.endswith(('.FilType', '.FilVer', '.FilFat'))}
+    if edits != expected or any(type(v) is not int for v in edits.values()):
+        raise ValueError('Unexpected editable rack filter settings')
+
+
 def compare_readback(data, state):
     """Check raw fields in their own sections, including repeated source rows."""
+    if 'rack_filter_settings' in state:
+        check_rack_filters(data, state)
     if 'read_only_saved_settings' in state:
         check_saved_settings(data, state['read_only_saved_settings'])
     groups = {

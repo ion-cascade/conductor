@@ -24,6 +24,7 @@ struct AlchemyPatch: Sendable {
     let sections: [Section]
     let fields: [String: Field]
     let filterProfiles: [String: FilterProfile]
+    let rackFilterSettings: [String: [String: String]]
     let readOnlyZoneValues: [String: Int]
     let readOnlyPairs: [String: [Double]]
     let snapshot: String
@@ -57,7 +58,10 @@ struct AlchemyPatch: Sendable {
         self.sections = sections
         var nativeKeys = [String: Int]()
         var profiles = [String: FilterProfile]()
-        let bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys, filterProfiles: &profiles)
+        var rackFilters = [String: [String: String]]()
+        let bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys,
+                                     filterProfiles: &profiles, rackFilters: &rackFilters)
+        self.rackFilterSettings = rackFilters
         self.filterProfiles = profiles
         self.readOnlyZoneValues = nativeKeys
         self.readOnlyPairs = bindings.compactMapValues(\.nativePair)
@@ -195,6 +199,7 @@ struct AlchemyPatch: Sendable {
             "source_send_destinations": Self.sendDestinations.enumerated().map { index, pair -> [String: Any] in
                 ["index": index, "left": pair.left, "right": pair.right]
             },
+            "rack_filter_settings": rackFilterSettings,
             "filter_versions": filterProfiles.mapValues { $0.version },
             "filter_fat_types": filterFatTypes,
             "read_only_zone_values": readOnlyZoneValues,

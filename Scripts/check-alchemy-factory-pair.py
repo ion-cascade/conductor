@@ -215,6 +215,11 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
                     and same_json(s.get('choices', {}).get(wheel), menu)
                     and s.get('units', {}).get(wheel) == 'native_index',
                     'Invalid or inconsistent modulation wheel assignment')
+    if 'rack_filter_settings' in first or 'rack_filter_settings' in second:
+        filters = first.get('rack_filter_settings')
+        require(isinstance(filters, dict) and 'read_only_saved_settings' in first
+                and same_json(filters, second.get('rack_filter_settings')),
+                'Missing or changed rack filter settings')
     if 'read_only_saved_settings' in first or 'read_only_saved_settings' in second:
         settings = first.get('read_only_saved_settings')
         require(isinstance(settings, dict) and len(settings) == 49

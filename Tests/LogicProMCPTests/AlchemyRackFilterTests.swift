@@ -18,6 +18,21 @@ extension AlchemyPatchTests {
         var patch = try AlchemyPatch(data: original)
         let id = "effects.1.2.type_5."
         let other = "effects.3.2.type_5."
+        let settings = try #require(patch.report()["rack_filter_settings"] as? [String: [String: String]])
+        #expect(settings == [
+            "effects.1.2.type_5": ["FilType": "4", "FilVer": "0.000", "FilFat": "0.000"],
+            "effects.3.2.type_5": ["FilType": "4", "FilVer": "1.000", "FilFat": "0.000"],
+        ])
+        for (key, replacement) in [
+            ("AutomatableParams = 4", "AutomatableParams = 7"),
+            ("NonAutomatableParams = 3", "NonAutomatableParams = 0"),
+            ("ExtraData = n/a", "ExtraData = unknown"),
+        ] {
+            let invalid = input.replacingOccurrences(of: key, with: replacement)
+            #expect(throws: AlchemyPatch.Failure.unsupportedLayout("rack_filter")) {
+                try AlchemyPatch(data: Data(invalid.utf8))
+            }
+        }
         #expect(patch.fields[other + "FilCut"]?.decoded as? Double == 0.5)
         #expect(patch.fields[id + "FilType"]?.modulatable == false)
         #expect(patch.fields[id + "FilFat"] == nil)
@@ -40,6 +55,8 @@ extension AlchemyPatchTests {
             var reloaded = try AlchemyPatch(data: edited.data)
             #expect(reloaded.fields[id + "FilType"]?.decoded as? Int == type)
             #expect(reloaded.fields[other + "FilType"] == nil)
+            #expect(reloaded.rackFilterSettings["effects.1.2.type_5"]?["FilType"] == String(type))
+            #expect(reloaded.rackFilterSettings["effects.3.2.type_5"] == settings["effects.3.2.type_5"])
             #expect(reloaded.lines.filter { $0.hasPrefix("FilType = ") } == ["FilType = \(type)", "FilType = 4"])
             try reloaded.apply(changes: [id + "FilType": 4])
             #expect(reloaded.data == original)
@@ -47,6 +64,7 @@ extension AlchemyPatchTests {
         }
         let unknown = input.replacingOccurrences(of: "FilType = 4", with: "FilType = 99")
         let preserved = try AlchemyPatch(data: Data(unknown.utf8))
+        #expect(preserved.rackFilterSettings["effects.1.2.type_5"]?["FilType"] == "99")
         #expect(preserved.fields[id + "FilType"] == nil)
         #expect(preserved.fields[id + "FilFat"] == nil)
         #expect(preserved.data == Data(unknown.utf8))
@@ -57,6 +75,7 @@ extension AlchemyPatchTests {
         #expect(enabled.data == Data(active.utf8))
         let malformed = input.replacingOccurrences(of: "FilFat = 0.000", with: "FilFat = 0.500")
         let unreadable = try AlchemyPatch(data: Data(malformed.utf8))
+        #expect(unreadable.rackFilterSettings.isEmpty)
         #expect(unreadable.fields[id + "FilType"] == nil)
         for replacement in ["", "FilFat = 0.000\r\n  Type = 6",
                             "FilFat = 0.000\r\nFilType = 4"] {
@@ -68,6 +87,46 @@ extension AlchemyPatchTests {
 
 #if DEBUG
 struct AlchemyRackFilterTestsForCopies {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FIXTURES"] != nil))
+    func installedRackFilterSettingsMatchTheirOwnSlots() throws {
+        let library = AlchemyLibrary()
+        let entries = try library.catalog().filter { $0.origin == "factory" }
+        try #require(entries.count == 456)
+        var versions = [String: Int]()
+        for entry in entries {
+            let file = try library.read(entry)
+            let lines = String(decoding: file.data, as: UTF8.self).split(
+                omittingEmptySubsequences: false, whereSeparator: { $0.isNewline }
+            ).map(String.init)
+            let sections = try AlchemyPatch.indexedSections(lines)
+            let section = try #require(sections.first { $0.kind == "effects" })
+            let types = section.fields["EffectType"] ?? []
+            let filters = types.filter { lines[$0] == "EffectType = 5" }
+            guard !filters.isEmpty else { continue }
+            var fields = [String: AlchemyPatch.Field]()
+            let report = try AlchemyPatch.bindEffects(lines, section, into: &fields)
+            try #require(report.count == filters.count)
+            for index in filters {
+                try #require(index >= section.range.lowerBound + 2)
+                let rack = try #require(Int(lines[index - 2].dropFirst("EffectRack = ".count)))
+                let slot = try #require(Int(lines[index - 1].dropFirst("EffectSlot = ".count)))
+                let id = "effects.\(rack + 1).\(slot + 1).type_5"
+                let saved = try #require(report[id])
+                let block = lines[(index + 1)..<section.range.upperBound].prefix { !$0.hasPrefix("EffectRack = ") }
+                for key in ["FilType", "FilVer", "FilFat"] {
+                    let value = try #require(saved[key])
+                    #expect(block.filter { $0.hasPrefix(key + " = ") } == [key + " = " + value])
+                }
+                let version = try #require(saved["FilVer"])
+                versions[version, default: 0] += 1
+                #expect(fields[id + ".FilVer"] == nil)
+                #expect(fields[id + ".FilFat"] == nil)
+                #expect((fields[id + ".FilType"] != nil) == (version == "0.000"))
+            }
+        }
+        #expect(versions == ["0.000": 91, "1.000": 5])
+    }
+
     /// Reparse both native exports. Each edit must change one line in
     /// the expected slot, then round trip to the exact original bytes.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"] != nil))
@@ -128,6 +187,10 @@ struct AlchemyRackFilterTestsForCopies {
                 try #require(indices.count == 1)
                 let index = indices[0]
                 try #require(patch.lines[index] == "FilType = \(type)")
+                let saved = try #require(patch.rackFilterSettings[String(key.dropLast(".FilType".count))])
+                #expect(saved["FilType"] == String(type))
+                #expect(saved["FilVer"] == (editable ? "0.000" : "1.000"))
+                #expect(saved["FilFat"] == "0.000")
                 if !editable {
                     #expect(patch.fields[key] == nil)
                     #expect(throws: Error.self) { try patch.apply(changes: [key: 4]) }
