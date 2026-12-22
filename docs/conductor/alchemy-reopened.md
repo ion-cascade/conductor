@@ -80,6 +80,10 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
+| **Water Keys** · Keyboard, v166 — 1,068 parameters and 29 routes matched. Solos measured −32.991 and −32.476 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 441.5 and 352.6 Hz. <!-- audio Failed --> |
+| **Water Jug Clockwork** · Keyboard, v166 — 1,086 parameters and 34 routes matched. Solos measured −34.617 and −34.617 dBFS RMS. Both peaked at 1,220 Hz. <!-- audio Solo passed --> |
+| **Tin Piano** · Keyboard, v166 — 1,425 parameters and 39 routes matched. Solos measured −46.805 and −46.967 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **The Wonder** · Keyboard, v166 — 1,344 parameters and 42 routes matched. Solos measured −35.536 and −35.522 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Sun Setting in Bora Bora** · Keyboard, v166 — 1,140 parameters and 30 routes matched. Both solos had identical PCM at −33.896 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Strings Of Distant Lands** · Keyboard, v166 — 1,110 parameters and 33 routes matched. Solos measured −26.584 and −26.747 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Steampunk Piano** · Keyboard, v166 — 1,107 parameters and 50 routes matched. Solos measured −30.299 and −30.238 dBFS RMS. Both peaked at 160 Hz. <!-- audio Solo passed --> |
