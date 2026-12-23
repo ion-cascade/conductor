@@ -55,6 +55,18 @@ struct ProjectLogic13Bounce {
         return .failure("pcm_bounce_not_ready:\(pending)")
     }
 
+    /// Reuse only an already focused, idle Logic 13 Arrange window. The
+    /// executor checks the front document independently through AppleScript.
+    static func activeHost(for path: String) -> LogicHostIdentity? {
+        guard let host = ProcessUtils.currentHostIdentity(),
+              case .ready(let driver) = readiness(projectPath: path, runtime: .production),
+              let url = URL(string: driver.document), url.isFileURL,
+              AppleScriptChannel.normalizedProjectPathStatic(path).utf8.elementsEqual(
+                AppleScriptChannel.normalizedProjectPathStatic(url.path).utf8),
+              host.matches(driver.pid) else { return nil }
+        return host
+    }
+
     private enum Readiness {
         case ready(ProjectLogic13Bounce)
         case refused(String)

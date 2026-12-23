@@ -90,7 +90,7 @@ Conductor now refuses the default load before writing. With `keep_controls_view`
 - **Three bounces with the document held open.** All three pairs passed. Peaks were 1,040, 1,040 and 1,030 Hz.
 - **Eight bounces with the document held open.** Sixteen of 28 pairs failed. Peaks were 1,050, 1,030, 1,050, 1,030, 1,030, 1,030, 1,050 and 1,050 Hz.
 
-Each series ran on a single connection. The Mac mini read the same eight notes before each bounce. Four native reads per series matched all 1,103 parameters, routing, samples and sound fingerprint. Standard export requests the project through Launch Services before verifying its path. The temporary diagnostic build instead required the already open test document, verified the same path and recorded `opened: false`. It did not change the audio checks. The cause of the variation remains open in [#73](https://github.com/ion-cascade/conductor/issues/73).
+Each series ran on a single connection. The Mac mini read the same eight notes before each bounce. Four native reads per series matched all 1,103 parameters, routing, samples and sound fingerprint. At the time of this test, standard export requested the project through Launch Services before verifying its path. The temporary diagnostic build instead required the already open test document, verified the same path and recorded `opened: false`. It did not change the audio checks. The cause of the variation remains open in [#73](https://github.com/ion-cascade/conductor/issues/73).
 
 Use the [series checker](../../Scripts/check-alchemy-render-series.py) with the Conductor Echo fixture. Capture solo on and save in a separate connection. On one connection inspect the session, read Alchemy with `open_editor`, then read with `close_editor`. For each bounce inspect again, read the lead MIDI and run the [eight-second export](alchemy-qualification.md#what-the-audio-checks-measure). Repeat the opening inspection and two reads, then save. Capture solo off and save separately.
 
@@ -99,6 +99,19 @@ python3 Scripts/check-alchemy-render-series.py session.jsonl first.wav second.wa
   --solo-logs solo-on.jsonl solo-off.jsonl
 ```
 
-Supply two to eight WAVs in export order with their original evidence filenames. Use `--existing` only for logs from the diagnostic build. The checker compares every pair and exits with status 1 if any comparison fails. Even a passing series does not prove recall after reopening.
+Supply two to eight WAVs in export order with their original evidence filenames. Use `--existing` when all exports report `opened: false` and the project, track and topology references stay fixed. The checker verifies the silent frame ratio as well as peak level against the native export receipt. The checker compares every pair and exits with status 1 if any comparison fails. Even a passing series does not prove recall after reopening.
 
 Add `--compare-factory` with `--existing` to [compare the size of each change](alchemy-qualification.md#variation-without-reopening) with the original failed pair. This requires the same preset, sound fingerprint and view, along with a measured level, frequency or centroid failure.
+
+## Repeated bounces in the development build
+
+For a single bounce with explicit `bounce_settings`, Conductor can reuse the focused, idle Logic 13 Arrange window. It checks the project path through Accessibility and AppleScript and verifies the same Logic process and focus again. If the second check fails, the run stops without opening a project or firing a bounce. A successful reuse reports `opened: false` and `identity_verified: true`. Read the MIDI target before each export. The bounce checks the requested range and the output file. Other projects and mixed artifact requests use the usual open route.
+
+**Square Bell Patterns.** On the Mac mini with Logic Pro 13.0.1, all ten explicit stereo PCM bounces reused the active project. The deliberate close, reopen and reconnect between runs issued new project, track and instrument references. Both independent preset exports agreed. All 1,081 settings, 32 routes and sample identities matched. The two main bounces both peaked at 130 Hz, at −35.312 and −35.356 dBFS RMS.
+
+| Four additional bounces on one connection | Dominant frequency in order | Pairs over 10 Hz apart | Pairs at least 70 Hz apart |
+| --- | --- | ---: | ---: |
+| Before closing | 70, 60, 130, 130 Hz | 4 of 6 | 2 of 6 |
+| After reconnecting | 130, 130, 60, 60 Hz | 4 of 6 | 4 of 6 |
+
+Each connection kept the same project and track references, project epoch and topology generation. Four native reads agreed within each series. The same eight MIDI notes preceded every bounce. The original 70 Hz difference can occur without reopening, so the latest passing pair does not resolve [the earlier failures](alchemy-qualification.md#square-bell-patterns).

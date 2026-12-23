@@ -616,7 +616,7 @@ Two independent load and reopen cycles failed the dominant frequency check in op
 | Original | 60 Hz led 130 Hz by 2.457 dB | 130 Hz led 60 Hz by 3.008 dB | −35.427 and −35.323 dBFS |
 | Repeat | 130 Hz led 60 Hz by 4.385 dB | 60 Hz led 130 Hz by 0.015 dB | −35.415 and −34.881 dBFS |
 
-Both frequencies were among the five strongest bins in all four solos. The winning bin changed, which does not establish a pitch shift. The 70 Hz difference exceeds the 10 Hz limit in both cycles. The cause of the changing balance remains open.
+Both frequencies were among the five strongest bins in all four solos. The winning bin changed, which does not establish a pitch shift. The 70 Hz difference exceeds the 10 Hz limit in both cycles. The cause of the changing balance remains open. [Reusing the active project](alchemy-controls-recall.md#repeated-bounces-in-the-development-build) reproduced the full 70 Hz difference both before and after reopening.
 
 ### Where the level changed
 

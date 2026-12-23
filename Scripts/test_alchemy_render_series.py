@@ -41,7 +41,8 @@ class RepeatSeries(unittest.TestCase):
                 add('read_track_notes', {}, **refs)
                 settings = dict(format='wav', sample_rate=48000, bit_depth=24, include_audio_tail=False,
                                 range=dict(start='1.1.1.1', end='5.1.1.1'))
-                add('export_run', dict(projects=[dict(opened=False)]), projects=[path], artifacts=['bounce'],
+                artifact = dict(evidence=dict(silence_ratio=0.25))
+                add('export_run', dict(projects=[dict(opened=False, artifacts=[artifact])]), projects=[path], artifacts=['bounce'],
                     collision_policy='fail_if_exists', confirmed=True, bounce_settings=settings)
         add('save', dict(document_path=path, state='A', success=True, verified=True))
         self.path = path
@@ -51,7 +52,7 @@ class RepeatSeries(unittest.TestCase):
             return self.path, wav, -6
 
         def audio(wav):
-            return dict(peak_dbfs=-6, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050}[wav], centroid=1200)
+            return dict(peak_dbfs=-6, silent_frames=96000, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050}[wav], centroid=1200)
 
         with patch.dict(audit['pair'], check_render=check, audio=audio):
             return audit['series'](rows, self.files, existing=True)
@@ -75,6 +76,14 @@ class RepeatSeries(unittest.TestCase):
             transition[2]['response']['result']['structuredContent'] = dict(result, **change)
             with self.assertRaises(ValueError):
                 check(transition, True, reference)
+
+    def test_rejects_wrong_silence_in_middle_of_series(self):
+        for ratio in [0.251, True, None]:
+            rows = deepcopy(self.rows)
+            project = rows[9]['response']['result']['structuredContent']['projects'][0]
+            project['artifacts'][0]['evidence']['silence_ratio'] = ratio
+            with self.assertRaisesRegex(ValueError, 'WAV silence'):
+                self.run_series(rows)
 
     def test_nonadjacent_failure(self):
         self.assertEqual(self.run_series(self.rows)['failures'], [dict(renders=[1, 3], checks=['peak'])])

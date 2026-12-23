@@ -129,6 +129,10 @@ def series(rows, files, *, existing=False):
         runs.add(run)
         audio = pair['audio'](wav)
         require(abs(audio['peak_dbfs'] - peak) <= .001, 'WAV peak differs from export')
+        evidence = export['projects'][0]['artifacts'][0]['evidence']
+        ratio = evidence['silence_ratio']
+        require(type(ratio) in (float, int) and ratio == pair['silence_ratio'](audio)
+                and not pair['near_silent'](audio), 'WAV silence differs from verified export')
         results.append(audio)
     save = bodies[-1]
     require(save['document_path'] == path and save['state'] == 'A' and save['success'] is True
@@ -144,7 +148,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('log', type=Path)
     parser.add_argument('wav', type=Path, nargs='+')
-    parser.add_argument('--existing', action='store_true', help='Require the diagnostic build without project.open')
+    parser.add_argument('--existing', action='store_true', help='Require every bounce to reuse the same open document and references')
     parser.add_argument('--compare-factory', action='store_true',
                         help='Compare an existing-document series with the measured factory failure')
     parser.add_argument('--solo-logs', required=True, type=Path, nargs=2, metavar=('ON', 'OFF'))
