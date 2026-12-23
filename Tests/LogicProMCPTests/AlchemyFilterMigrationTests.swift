@@ -402,6 +402,12 @@ struct AlchemyFilterMigrationTests {
         try checkFirstMap(revision, axisAfterLoad: "0.27659574\t0.72340429\t", duplicates: false, tail: tail)
     }
 
+    @Test func jupiterRedReplacesExactlyOneMap() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Pad", name: "Jupiter Red"))
+        try checkFirstMap(revision, axisAfterLoad: "0.01625782\t0.98374218\t", duplicates: false)
+    }
+
     @Test func orientalNightsKeepsTheSecondCurve() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Guitars", name: "Oriental Nights"))

@@ -106,6 +106,19 @@ struct AlchemyFactoryCopyTests {
                 #expect(result.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(result))
             }
+            if name == "Jupiter Red" {
+                let start = try #require(patch.lines.firstIndex(of: "SF1Cut = 0.6550 0.0000 2"))
+                let route = ["  Type = 1", "  Id = 4", "  ModMap = 1", "  Depth = 0.5000 0.0000 1",
+                             "    Type = 6", "    Id = 2", "    ModMap = 0", "    Depth = 0.6750"]
+                try #require(patch.lines.dropFirst(start + 1).starts(with: route))
+                var lines = patch.lines
+                lines[start + 3] = "  ModMap = 0"
+                let reverted = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(candidate.matchesControls(in: reverted))
+                let result = try AlchemySampleReadback.observe(reverted, exportedAt: nil)
+                #expect(result.sourceDigests == observed.sourceDigests)
+                #expect(!candidate.matches(result))
+            }
             if name == "Land Of Snow And Ice" {
                 let index = try #require(patch.lines.firstIndex(of: "Cont4Lbl = FX Pitch"))
                 for caption in [" FX Pitch", "FX  Pitch", "FX Pitch "] {

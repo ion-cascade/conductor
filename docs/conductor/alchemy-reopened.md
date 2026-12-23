@@ -246,6 +246,9 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Klystron** · Pad, v166 — 1,073 parameters and 35 routes matched. Solos measured −31.169 and −31.166 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Jupiter Red** · Pad, v166 — 1,143 parameters and 46 routes matched. Solos measured −41.125 and −40.978 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Ice Cutter** · Pad, v166 — 1,115 parameters and 28 routes matched. Both solos had identical PCM at −47.862 dBFS RMS. Both peaked at 780 Hz. <!-- audio Solo passed --> |
 | **High Tension** · Pad, v166 — 1,087 parameters and 37 routes matched. Both solos had identical PCM at −36.743 dBFS RMS. Both peaked at 310 Hz. <!-- audio Solo passed --> |
 | **Grey Worlds** · Pad, v166 — 1,487 parameters and 33 routes matched. Solos measured −57.015 and −57.599 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Glorious Sunrise** · Pad, v166 — 1,006 parameters and 41 routes matched. Solos measured −47.840 and −46.440 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |

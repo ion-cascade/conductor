@@ -49,6 +49,7 @@ struct AlchemyInstalledPreset {
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let springBoing = "e341ade7471967cfba21e234584ebe5ee36bd54fd2a1cd1acb6314eac54611ce"
     private static let beneathTheWaves = "5cdce46064c90618dc258d0963813251906acb9b1a4a39a68b80f16dd1f5d4b4"
+    private static let jupiterRed = "5c127322401dc0e3524258ccdecb7d97afcc3ff230db1f55b36858ee4ef4cf80"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
@@ -815,6 +816,9 @@ struct AlchemyInstalledPreset {
         "3c181bb96feaea9382aae01ddef0f060cd8e963cb77528c6f07bf5992788663a": "553f0f0179c5c77a5bba515223d6695f3e604ac4f31bec3407e15dfcb249839f",
         "baa3d2374adc7ac42ec255ad1d5046ce13104ccf90dc859bc0512a7a7ff0c8cd": "781f7ce44f8bd0f01fb071e6879ec252a7c6619af685e7021b27ce2a6325c060",
         "56819fd9afa5c32005e1d6b068547fed0064f5bd3e1a40b9798ad8009261a42b": "ddb004abf6f9b2cb897848008b2db2a253182ba1d3297fea2fad27bc92f0c978",
+        "3b0da052115fa52a16ade10df37c749ef18e82e466a3c0aafdd228f018898263": "a09b1f595225fea42cde51534bc36f205c825720730907aa20735c0bc022730e",
+        "5c127322401dc0e3524258ccdecb7d97afcc3ff230db1f55b36858ee4ef4cf80": "e3fa7cad70652d439699f91164a1b456ec8be9efc527cb6d471c5b9f0c58b081",
+        "9641df7fc9df2936a11bafbb8cb1f86461a8cf21e86fb60d77bc5c9525643185": "874b228a4f5a5860097ebde56940d49f2b2dd66666e644a1a8cbdbbf1a3163ce",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1033,6 +1037,11 @@ struct AlchemyInstalledPreset {
             count = 4
             originalShape = midpoint
             savedAxis = "0.27659574\t0.72340429\t"
+        case jupiterRed:
+            appendCopy = false
+            count = 1
+            originalShape = midpoint
+            savedAxis = "0.01625782\t0.98374218\t"
         case orientalNights:
             appendCopy = false
             count = 2
