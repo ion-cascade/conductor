@@ -379,6 +379,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Female Choir Morph** · Vocals, v166 — 1,584 parameters and 33 routes matched. Both solos had identical PCM at −42.554 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Epilogue** · Vocals, v166 — 2,034 parameters and 45 routes matched. Solos measured −47.977 and −47.811 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Disjointed** · Vocals, v166 — 2,444 parameters and 29 routes matched. Solos measured −40.436 and −39.330 dBFS RMS. Both peaked at 520 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Chordal Vox** · Vocals, v166 — 1,709 parameters and 24 routes matched. Both solos rounded to −36.341 dBFS RMS and peaked at 260 Hz. The difference signal measured −130.482 dBFS RMS. <!-- audio Solo passed --> |
+| **Choral Mist** · Vocals, v166 — 1,541 parameters and 30 routes matched. Both solos had identical PCM at −44.164 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Choir-Mixed-Oh** · Vocals, v166 — 1,345 parameters and 21 routes matched. Both solos had identical PCM at −47.945 dBFS RMS. Both peaked at 190 Hz. <!-- audio Solo passed --> |
+| **Choir-Mixed-Mm** · Vocals, v166 — 1,339 parameters and 20 routes matched. Both solos had identical PCM at −44.438 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
+| **Choir-Mixed-Ee** · Vocals, v166 — 1,347 parameters and 21 routes matched. Both solos had identical PCM at −46.903 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Choir-Male-Oo** · Vocals, v166 — 1,364 parameters and 28 routes matched. Both solos had identical PCM at −34.458 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Choir-Male-Oh** · Vocals, v166 — 1,668 parameters and 26 routes matched. Both solos had identical PCM at −38.152 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Choir-Male-Mm** · Vocals, v166 — 1,358 parameters and 27 routes matched. Both solos had identical PCM at −42.058 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
