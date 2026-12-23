@@ -14,19 +14,23 @@ STAGES = ['base', 'level', 'level_reopened', 'pan', 'pan_reopened', 'restored']
 VALUES = [(0.405, 0.5), (0.55, 0.5), (0.55, 0.5), (0.55, 0.25), (0.55, 0.25), (0.405, 0.5)]
 
 
-def mix_rows(data, level, pan):
+def source_rows(data, ordinal, controls):
     sources = data.split(b'\r\n<source>\r\n')
     require(len(sources) == 5, 'Expected four sources')
-    head, marker, rest = sources[3].partition(b'\r\n<')
+    head, marker, rest = sources[ordinal].partition(b'\r\n<')
     require(marker, 'Missing source boundary')
     lines = head.split(b'\r\n')
-    for key, value in [('SAmp', level), ('SPan', pan)]:
+    for key, value, suffix in controls:
         indices = [i for i, line in enumerate(lines) if line.startswith((key + ' = ').encode())]
-        require(len(indices) == 1 and lines[indices[0]] == f'{key} = {value:.4f} 0.0100'.encode(),
-                'Wrong or repeated source C mix row')
-        lines[indices[0]] = (key + " = 0.0000 0.0100").encode()
-    sources[3] = b'\r\n'.join(lines) + marker + rest
+        require(len(indices) == 1 and lines[indices[0]] == f'{key} = {value:.4f} {suffix:.4f}'.encode(),
+                'Wrong or repeated paired source row')
+        lines[indices[0]] = f'{key} = 0.0000 {suffix:.4f}'.encode()
+    sources[ordinal] = b'\r\n'.join(lines) + marker + rest
     return b'\r\n<source>\r\n'.join(sources)
+
+
+def mix_rows(data, level, pan):
+    return source_rows(data, 3, [('SAmp', level, .01), ('SPan', pan, .01)])
 
 
 def stereo(wav, digest):
@@ -68,8 +72,8 @@ def check_response(channels):
         require(6 < left - right < 8, 'Pan change missing or reversed')
 
 
-def audit(groups):
-    require(len(groups) == len(STAGES), 'Missing captures')
+def captures(groups, values, check, normalize):
+    require(len(groups) == len(values), 'Missing captures')
     for column in zip(*groups):
         require(len({(path.stat().st_dev, path.stat().st_ino) for path in column}) == len(groups), 'Reused input')
     states, metrics, channels = [], [], []
@@ -77,12 +81,12 @@ def audit(groups):
     for i, (state_file, copy, log, wav) in enumerate(groups):
         state = json.loads(state_file.read_text())
         states.append(state)
-        check_state(state, states[0], *VALUES[i])
+        check(state, states[0], *values[i])
         raw = copy.read_bytes()
         _, _, sound, title = pair['native_copy'](copy, allow_empty_tags=True)
         require(title == copy.stem and sound == state['sound_fingerprint'], 'Wrong independent export')
         review['compare_readback'](raw, state)
-        body = mix_rows(raw, *VALUES[i])
+        body = normalize(raw, *values[i])
         if i == 0:
             original = body
         else:
@@ -99,13 +103,22 @@ def audit(groups):
         metrics.append(m)
         channels.append(stereo(wav, m['pcm']))
     require(len(projects) == 1, 'Different projects')
-    for i in [1, 3]:
+    return states, metrics, channels
+
+
+def compare(states, metrics, indices):
+    for i in indices:
         require(all(states[i][k] != states[i+1][k] for k in ['project_ref', 'target_ref', 'instrument_ref']),
                 'Stale references')
         require(states[i]['sound_fingerprint'] == states[i+1]['sound_fingerprint']
                 and not pair['differences'](metrics[i], metrics[i+1]), 'Reopen mismatch')
     require(states[0]['sound_fingerprint'] == states[-1]['sound_fingerprint']
             and not pair['differences'](metrics[0], metrics[-1]), 'Restore mismatch')
+
+
+def audit(groups):
+    states, metrics, channels = captures(groups, VALUES, check_state, mix_rows)
+    compare(states, metrics, [1, 3])
     for a, b in [(0, 5), (1, 2), (3, 4)]:
         require(metrics[a]['pcm'] == metrics[b]['pcm'], 'Expected sample-identical PCM')
     check_response(channels)

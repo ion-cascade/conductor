@@ -38,3 +38,32 @@ class PairedMix(unittest.TestCase):
             changed[i] = replacement
             with self.assertRaises(ValueError):
                 mix['check_response'](changed)
+
+    def test_first_source_preserves_other_sections_and_rejects_a_different_suffix(self):
+        for key, suffix in [('SPan', .032), ('SGrDens', .5), ('SStrtch', .08)]:
+            target = f'{key} = 0.2500 {suffix:.4f}'.encode()
+            raw = self.marker.join([b'header', target+b'\r\n<zone>\r\n'+target, target, target, target])
+            replaced = mix['source_rows'](raw, 1, [(key, .25, suffix)])
+            self.assertEqual(replaced, raw.replace(b'0.2500', b'0.0000', 1))
+            for bad in [target + b' 1', target + b'\r\n' + target, target[:-1] + b'1', target[:-7]]:
+                with self.assertRaises(ValueError):
+                    mix['source_rows'](raw.replace(target, bad, 1), 1, [(key, .25, suffix)])
+
+
+class PairedSource(unittest.TestCase):
+    def test_granular_changes_and_sampler_control(self):
+        check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-paired-source.py')))['check_response']
+        dry = [{'pcm': 'a'}] * 4
+        wet = [{'pcm': p} for p in 'abba']
+        center = (-40, -40)
+        check('stretch', '1', dry, [center] * 4)
+        with self.assertRaises(ValueError):
+            check('stretch', '1', wet, [center] * 4)
+        for name, edit in [('pan', (-38, -45)), ('granular.density', (-36.3, -36.3)), ('stretch', (-36.5, -35.7))]:
+            levels = [center, edit, edit, center]
+            check(name, '0', wet, levels)
+            for bad in [dry, wet[:2] + dry[2:], wet[:3] + wet[1:2]]:
+                with self.assertRaises(ValueError):
+                    check(name, '0', bad, levels)
+            with self.assertRaises(ValueError):
+                check(name, '0', wet, [center] * 4)

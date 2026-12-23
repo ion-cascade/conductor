@@ -97,7 +97,19 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 {"changes": {"source.c.level.primary": 0.55, "source.c.pan.primary": 0.25}}
 ```
 
-Read back `source.c.level` and `source.c.pan` in `read_only_pairs`. Expect `[0.55, 0.01]` and `[0.25, 0.01]`. The second number stays fixed. Neither primary control accepts modulation. Other paired layouts remain read-only. See the [native checks](alchemy-qualification.md#factory-readback).
+Read back `source.c.level` and `source.c.pan` in `read_only_pairs`. Expect `[0.55, 0.01]` and `[0.25, 0.01]`. The second number stays fixed. Neither primary control accepts modulation. See the [native checks](alchemy-qualification.md#factory-readback).
+
+**Source A pairs.** Send only a returned `.primary` name. Check the original name in `read_only_pairs` after the edit. The filter and EQ pairs remain read-only.
+
+| Sound | Editable name | Tested change | Fixed second value |
+| --- | --- | --- | --- |
+| Atlantean Bells | `source.a.granular.density.primary` | 0.645 → 0.25 | 0.5 |
+| At The Ruins | `source.a.stretch.primary` | 0.06 → 0.45 | 0.08 |
+| Kaleidoscope Skies, nonlegacy copy only | `source.a.pan.primary` | 0.5 → 0.25 | 0.032 |
+
+Stretch persisted in the original sampler mode (`source.a.granular.mode` equal to `"1"`) with no change in the rendered sound. In granular mode (`"0"`) it changed playback. Switching mode changes the sound in its own right.
+
+**Kaleidoscope Skies limitation.** Leave the factory layout unchanged. The pan edit is unavailable while the legacy playback flag `LegSpVol` is set. Logic cleared that flag during two separate source isolation edits. Conductor reported a mismatch both times. Other edits can still encounter this mismatch. Stop and read fresh state if that happens. The pan comparison used a separate test copy where the flag was already zero.
 
 **Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). They cannot identify Alchemy’s internal Browse, Simple or Advanced tab.
 
@@ -1207,3 +1219,13 @@ Save and reopen the project, reconnect and reacquire the project and track refer
 If a result reports State B, Logic may have applied the change. Inspect Logic and read fresh state before deciding what to do. For State C, correct the reported requirement and refresh the binding. After a [connection interruption](remote-bridge.md#check-or-reconnect), never resend the last write automatically.
 
 If you see `logic_host_exited` during [session inspection or an Alchemy request](alchemy-qualification.md#detecting-a-host-exit), reopen the saved project. Get new project and track references, select the intended track and read Alchemy again. Check what survived before making another edit. See the [Mac mini recovery checks](alchemy-qualification.md#editor-crash-and-recovery).
+
+### Source A pair measurements
+
+The [source checker](../../Scripts/check-alchemy-paired-source.py) takes `granular.density`, `stretch` or `pan` and four groups of state JSON, independent ACP, render JSONL and WAV in baseline, edit, reopened edit and restore order. Each test isolated A with source morphing, random grain time and pan, and rack effects off. Each preserved all other values, media and routes. All four reopened edits and restores matched their respective PCM exactly.
+
+Atlantean Bells density 0.645 → 0.25 raised both channels by 3.73 dB (1,047 parameters, 27 routes). At The Ruins stretch 0.06 → 0.45 produced unchanged sampler PCM and raised granular playback by 3.44 and 4.30 dB (1,170 parameters, 34 routes). Only the mode differed between the two starting copies.
+
+Kaleidoscope Skies pan 0.5 → 0.25 gave 6.97 dB more on the left (1,233 parameters, 51 routes). That pass required a nonlegacy copy, zero depth from `native.5.11` to source A position, both main filters off and A filter 1 off.
+
+Before bypassing filters the two reopen comparisons failed at 140 → 390 Hz and 130 → 390 Hz. The second had zero position depth. Both factory isolation attempts returned a native mismatch as Logic cleared `LegSpVol`. A separate recovery bounce with stale MIDI references was excluded. These tests do not qualify the original factory audio.

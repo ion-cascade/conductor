@@ -46,7 +46,7 @@ extension AlchemyPatch {
         let modernSpectral = spectralFlags.count == 1 && lines[spectralFlags[0]] == "LegacySpectralFX = 0"
         var zone = 0
         for (position, section) in sections.enumerated() {
-            let pairedMix = section.kind == "source" && Field.hasPairedMix(lines, section)
+            let suffixes = Field.pairedSuffixes(lines, section)
             func add(_ id: String, _ key: String, _ kind: Kind = .normalized(4),
                      route: Bool = false, index: Int = 0, count: Int = 1) throws {
                 guard let positions = section.fields[key], positions.count == count,
@@ -55,7 +55,7 @@ extension AlchemyPatch {
                 }
                 result[id] = try Field(lines, index: positions[index], key: key,
                                        kind: kind, modulatable: route,
-                                       pairedMix: pairedMix && (key == "SAmp" || key == "SPan"))
+                                       fixedSuffix: suffixes[key])
             }
 
             func optional(_ id: String, _ key: String, _ kind: Kind = .normalized(4)) throws {
