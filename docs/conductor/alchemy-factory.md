@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**325 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**326 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
 - **313** passed both checks in Editor.
-- **12** passed both checks only in [Controls view](alchemy-controls-recall.md).
+- **13** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **43** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **85** still need individual tests.
+- **84** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -496,7 +496,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Girls Choir-Oo` · v166 · M2 | Match · Solo |
 | `Girls Choir-Staccato-Aa` · v166 · M2 | Match · Solo |
 | `Girls Choir-Staccato-Da` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Girls Choir-Staccato-Ee` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Ee` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Girls Choir-Staccato-La` · v166 · M2 | Pending |
 | `Girls Choir-Staccato-Oh` · v166 · M2 | Pending |
 | `Girls Choir-Staccato-Pa` · v166 · M2 | Pending |

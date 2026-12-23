@@ -22,6 +22,7 @@ REFUSED = {
     'Contemporary Villain': (CROSSFADE, 'Solo'),
     'Endless Strummer': ('alchemy-controls-recall.md#endless-strummer', 'Not rendered'),
     'Girls Choir-Staccato-Da': (CROSSFADE, 'Solo'),
+    'Girls Choir-Staccato-Ee': (CROSSFADE, 'Solo'),
     'Nitrogen Port': (CROSSFADE, 'Failed'),
     'Old Vinyl Piano Mallet': (MORPH, 'Exact'),
     'Organic Android': (CROSSFADE, 'Failed'),
