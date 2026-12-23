@@ -47,9 +47,9 @@ extension AlchemyNative {
     }
 
     func restoredExistingEditor(_ original: EditorLayout?) -> Bool {
-        guard !openedEditor else { return false }
+        guard originalFocusRestored else { return false }
         return Self.retainedLayoutMatches(original, panelsRestored: panelRestored,
-                                          holds: { self.holdsTarget() }, measure: { self.editorLayout() })
+                                          holds: { self.holdsTarget() && self.originalFocusRestored }, measure: { self.editorLayout() })
     }
 
     func controlsInventory(revealing row: Int? = nil) async throws -> (rows: [[String: Any]], total: Int) {

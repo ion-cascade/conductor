@@ -744,13 +744,14 @@ extension PluginsDispatcher {
             result["sample_digest"] = observedDigest
             result["source_digests"] = sourceDigests
             result.merge(extras) { _, value in value }
+            let restoredUI = !request.close && preserved && native.panelRestored && native.originalFocusRestored
             result.merge([
                 "operation": operation, "state": "A", "verified": true, "success": true,
                 "write_attempted": native.submitted || saved, "changed": before.snapshot != observation.snapshot,
                 "instrument": "Alchemy", "profile": "logic13.alchemy.acp.v166", "preset": setting,
                 "snapshot_hash": observation.snapshot, "instrument_ref": id, "project_ref": project, "target_ref": track,
                 "editor_opened": native.openedEditor, "editor_closed": request.close, "editor_retained": !request.close,
-                "ui_restored": !native.openedEditor && !request.close && preserved && native.panelRestored,
+                "ui_restored": restoredUI,
                 "verify_source": "native_alchemy_save_copy",
             ]) { _, value in value }
             let next: AlchemySession.Binding? = request.close ? nil : .init(
@@ -764,6 +765,7 @@ extension PluginsDispatcher {
                     if request.close { return native.confirmedClosed() }
                     return native.holdsTarget() && (try? native.presetName())?.utf8.elementsEqual(setting.utf8) == true
                         && native.editorLayout() == finalLayout && native.holdsTarget()
+                        && (!restoredUI || native.originalFocusRestored)
                 }) {
                 AlchemySession.current = next
             }

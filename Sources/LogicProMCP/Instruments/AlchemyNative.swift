@@ -8,6 +8,28 @@ final class AlchemyNative {
     private let settingsMenu = AlchemySettingsMenu()
     var filePanelRestored = true
     private var closeUnconfirmed = false
+    // Save A Copy As may return focus to Tracks. Compare the actual
+    // windows at the boundaries, including a verified editor rebind.
+    enum FocusOwner: Equatable {
+        case project, editor, peer(Int)
+
+        @MainActor static func current(app: AXUIElement, editor: AXUIElement, project: AXUIElement,
+                            peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Self? {
+            guard let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: ax)
+            else { return nil }
+            if CFEqual(focused, editor) { return .editor }
+            if CFEqual(focused, project) { return .project }
+            return peers.firstIndex(where: { CFEqual($0.window, focused) }).map(Self.peer)
+        }
+    }
+    private var initialFocus: FocusOwner?
+
+    var originalFocusRestored: Bool {
+        guard !openedEditor, let initialFocus else { return false }
+        return FocusOwner.current(app: app, editor: editor, project: slot.physical.window,
+                                  peers: peers, ax: runtime.ax) == initialFocus
+    }
+
     var controlsRestored = true
     var controlsScrollRestored = true
     var panelRestored: Bool { controlsRestored && controlsScrollRestored && settingsMenu.restored && filePanelRestored && !closeUnconfirmed }
@@ -159,17 +181,9 @@ final class AlchemyNative {
                 throw Failure.unavailable("editor_view_unknown")
             }
             let source = AlchemyNative(slot: slot, identity: identity, app: app, editor: editor, opened: opened, peers: peers)
-            if let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: runtime.ax),
-               !CFEqual(focused, editor), slot.isCurrent(), ProjectScore.foreground(pid, runtime: runtime),
-               OperationTraceContext.claimDeadlineEffect("alchemy_focus_editor", rejectTaskCancellationWithoutContext: true) {
-                _ = AXHelpers.performAction(editor, kAXRaiseAction, runtime: runtime.ax)
-                try await Task.sleep(for: .milliseconds(100))
-            }
-            guard source.holdsTarget() else { throw Failure.unavailable("editor_not_focused") }
-            let population = try source.children(editor)
-            guard !population.contains(where: { AXHelpers.getRole($0, runtime: runtime.ax) == kAXMenuRole }) else {
-                throw Failure.unavailable("preexisting_editor_menu")
-            }
+            // A matching title and View menu do not prove ownership. Verify
+            // the target, peers and absence of a menu before changing focus.
+            try await source.acquireFocus()
             return source
         } catch {
             // Once Open has been pressed, acquisition can be cancelled before
@@ -193,6 +207,43 @@ final class AlchemyNative {
             }
             throw error
         }
+    }
+
+    private func acquireFocus() async throws {
+        initialFocus = try await Self.focusEditor(app: app, editor: editor, project: slot.physical.window,
+                                   peers: peers, ax: runtime.ax, ready: {
+            guard self.holdsTarget(), let population = try? self.children(self.editor) else { return false }
+            for child in population {
+                guard let role = AXHelpers.getRole(child, runtime: self.runtime.ax) else { return false }
+                if role == kAXMenuRole { throw Failure.unavailable("preexisting_editor_menu") }
+            }
+            return self.identity.matches(self.runtime.logicProPID())
+        }, raise: {
+            guard self.identity.matches(self.runtime.logicProPID()),
+                  OperationTraceContext.claimDeadlineEffect("alchemy_focus_editor", rejectTaskCancellationWithoutContext: true)
+            else { throw Failure.unavailable("editor_not_focused") }
+            return AXHelpers.performAction(self.editor, kAXRaiseAction, runtime: self.runtime.ax)
+        })
+    }
+
+    /// Only transfer focus from the project or a known peer. A failed AX
+    /// action can still move focus, so observe the result without retrying.
+    @discardableResult
+    static func focusEditor(app: AXUIElement, editor: AXUIElement, project: AXUIElement,
+                            peers: [AlchemyPeer], ax: AXHelpers.Runtime, ready: () throws -> Bool,
+                            raise: () throws -> Bool,
+                            pause: () async throws -> Void = { try await Task.sleep(for: .milliseconds(100)) }) async throws -> FocusOwner {
+        func focus() -> FocusOwner? {
+            FocusOwner.current(app: app, editor: editor, project: project, peers: peers, ax: ax)
+        }
+        guard let initial = focus(), try ready(), focus() == initial else {
+            throw Failure.unavailable("editor_not_focused")
+        }
+        if initial == .editor { return initial }
+        _ = try raise()
+        try await pause()
+        guard try ready(), focus() == .editor else { throw Failure.unavailable("editor_not_focused") }
+        return initial
     }
 
     func holdsTarget(panel: Bool = false) -> Bool {

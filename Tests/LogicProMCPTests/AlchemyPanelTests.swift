@@ -658,3 +658,66 @@ func alchemyPanelKeepsThePreparedRevisionAcrossAcquisition(fault: String) async 
     #expect(!large.validPresetSize)
     #expect(throws: AlchemyLibrary.Failure.self) { try large.presetBytes() }
 }
+
+@MainActor @Test(arguments: ["focused", "project", "peer", "unreadable", "foreign", "changed", "lost",
+                            "linked", "lateInvalid", "failed", "failedButFocused", "menu"])
+func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async throws {
+    let b = FakeAXRuntimeBuilder()
+    let app = b.element(500), project = b.element(501), target = b.element(502)
+    let other = b.element(503), control = b.element(504)
+    let label = b.element(505), instrument = b.element(506), link = b.element(507)
+    b.setRole(control, kAXWindowRole)
+    b.setAttribute(control, kAXTitleAttribute, "Control")
+    b.setRole(label, kAXStaticTextRole)
+    b.setAttribute(label, kAXValueAttribute, "Control")
+    b.setRole(instrument, kAXStaticTextRole)
+    b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+    b.setRole(link, kAXCheckBoxRole)
+    b.setAttribute(link, kAXDescriptionAttribute, "link")
+    b.setAttribute(link, kAXValueAttribute, 0)
+    b.setChildren(control, [label, instrument, link])
+    let ax = b.makeAXRuntime()
+    let peer = try AlchemyPeer(control, excluding: "Lead", ax: ax)
+    func focus(_ window: AXUIElement) { b.setAttribute(app, kAXFocusedWindowAttribute, window) }
+    switch scenario {
+    case "focused": focus(target)
+    case "peer": focus(control)
+    case "foreign": focus(other)
+    case "unreadable": break
+    default: focus(project)
+    }
+    var raises = 0
+    let expected = ["focused", "project", "peer", "failedButFocused"].contains(scenario)
+    do {
+        let initial = try await AlchemyNative.focusEditor(app: app, editor: target, project: project, peers: [peer], ax: ax,
+            ready: {
+                if scenario == "changed" { focus(control) }
+                if scenario == "menu" { throw AlchemyNative.Failure.unavailable("preexisting_editor_menu") }
+                if scenario == "linked" { b.setAttribute(link, kAXValueAttribute, 1) }
+                let visible = try? AlchemyPeer.withoutPeers([peer], in: [project, target, control], target: "Lead", ax: ax)
+                return visible?.count == 2 && (scenario != "lateInvalid" || raises == 0)
+            }, raise: {
+                raises += 1
+                if scenario != "failed" { focus(target) }
+                return !scenario.hasPrefix("failed")
+            }, pause: {
+                if scenario == "lost" { focus(other) }
+            })
+        #expect(expected)
+        let owner: AlchemyNative.FocusOwner = scenario == "focused" ? .editor : scenario == "peer" ? .peer(0) : .project
+        #expect(initial == owner)
+        func restored() -> Bool {
+            AlchemyNative.FocusOwner.current(app: app, editor: target, project: project, peers: [peer], ax: ax) == initial
+        }
+        #expect(restored() == (scenario == "focused"))
+        focus(other)
+        #expect(!restored())
+        focus(scenario == "focused" ? target : scenario == "peer" ? control : project)
+        #expect(restored())
+    } catch AlchemyNative.Failure.unavailable(let reason) {
+        #expect(!expected)
+        #expect(reason == (scenario == "menu" ? "preexisting_editor_menu" : "editor_not_focused"))
+    }
+    let shouldRaise = ["project", "peer", "lost", "lateInvalid", "failed", "failedButFocused"].contains(scenario)
+    #expect(raises == (shouldRaise ? 1 : 0))
+}
