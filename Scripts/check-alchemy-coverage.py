@@ -21,6 +21,7 @@ REFUSED = {
     'Arp Psychedelic Chord': ('alchemy-controls-recall.md#arp-psychedelic-chord', 'Not rendered'),
     'Contemporary Villain': (CROSSFADE, 'Solo'),
     'Endless Strummer': ('alchemy-controls-recall.md#endless-strummer', 'Not rendered'),
+    'Girls Choir-Staccato-Da': (CROSSFADE, 'Solo'),
     'Nitrogen Port': (CROSSFADE, 'Failed'),
     'Old Vinyl Piano Mallet': (MORPH, 'Exact'),
     'Organic Android': (CROSSFADE, 'Failed'),

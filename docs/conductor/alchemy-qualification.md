@@ -286,7 +286,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 350 presets opened, saved, reopened and rendered in Logic. For 349 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 356 presets opened, saved, reopened and rendered in Logic. For 355 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -424,6 +424,8 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | Sequential Acoustic Morphs | `seqraw118.acp` | `seqrawback118.acp` |
 
 ### Factory loop crossfades
+
+**Girls Choir-Staccato-Da.** In Editor, reopening disabled the source A zone 17 crossfade. Independent patch exports confirmed that only one of 480 loop fields changed, even though the two solo renders had identical PCM. The default load refused before writing. With [Controls recall](alchemy-controls-recall.md), all 2,803 parameters and the enabled crossfade survived reopening and reconnecting. Both Controls renders matched sample for sample. Switching the reopened instance to Editor at 100% disabled only that crossfade again.
 
 **Nitrogen Port.** Editor lost the loop crossfade on source A, zone 17 after reopening. The other 2,345 parameters and all 103 routes matched. Both renders failed the near-silence check, with peaks of −57.158 and −60.469 dBFS and RMS levels of −72.842 and −74.836 dBFS. The eight notes lasted half a second each. The attack value was 0.865, but the test does not establish the cause of the low output. See the [Controls comparison](alchemy-controls-recall.md#nitrogen-port).
 

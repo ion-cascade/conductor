@@ -379,6 +379,12 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Girls Choir-Staccato-Aa** · Vocals, v166 — 2,857 parameters and 31 routes matched. Both solos had identical PCM at −33.944 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Oo** · Vocals, v166 — 2,739 parameters and 29 routes matched. Both solos had identical PCM at −34.307 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Oh** · Vocals, v166 — 2,685 parameters and 29 routes matched. Both solos had identical PCM at −33.482 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Morph Cloud** · Vocals, v166 — 1,731 parameters and 36 routes matched. Both solos had identical PCM at −39.250 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Mm** · Vocals, v166 — 2,739 parameters and 29 routes matched. Both solos had identical PCM at −34.031 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Eh** · Vocals, v166 — 2,793 parameters and 29 routes matched. Both solos had identical PCM at −37.150 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Ee** · Vocals, v166 — 2,685 parameters and 29 routes matched. Both solos had identical PCM at −38.066 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-AyEeAhOh** · Vocals, v166 — 1,713 parameters and 36 routes matched. Both solos had identical PCM at −30.877 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Aa** · Vocals, v166 — 2,901 parameters and 29 routes matched. Both solos had identical PCM at −35.381 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

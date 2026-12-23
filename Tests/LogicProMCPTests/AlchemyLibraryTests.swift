@@ -137,6 +137,7 @@ struct AlchemyLibraryTests {
         } while true
         #expect(controls == [
             "Endless Strummer",
+            "Girls Choir-Staccato-Da",
             "Old Vinyl Piano Mallet",
             "Organic Android",
             "Pebble Snare",
