@@ -38,6 +38,23 @@ class ReleaseSelectionTests(unittest.TestCase):
             install.install(self.root, source, None)
         self.assertIn("--disable-automatic-resolution", build.call_args.args[0])
 
+    def test_managed_doctor_selects_bridge_or_requested_client(self):
+        self.stage("1.18.0")
+        launcher = str(self.root / "conductor")
+        release = self.root.resolve() / "releases/1.18.0"
+        binary = str(release / "bin/LogicProMCP")
+        for flags, expected in [([], "custom"), (["--client", "claude-code"], "claude-code")]:
+            with self.subTest(client=expected), patch.object(install, "__file__", launcher), \
+                    patch.object(sys, "platform", "darwin"), patch.object(sys, "argv", [launcher, "doctor", *flags]), \
+                    patch.object(os, "execve", side_effect=SystemExit) as execute:
+                with self.assertRaises(SystemExit):
+                    install.main()
+                path, args, env = execute.call_args.args
+                self.assertEqual(path, binary)
+                self.assertEqual(args, [binary, "doctor", "--client", expected])
+                self.assertEqual(env["LOGIC_MCP_EXECUTABLE"], binary)
+                self.assertEqual(env["LOGIC_PRO_MCP_SHARE_DIR"], str(release / "share"))
+
     def test_first_install_update_and_previous_release(self):
         self.stage("0.5.0")
         self.stage("1.0.0")

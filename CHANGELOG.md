@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Expand Alchemy editing across sources, filters, modulation, performance controls, effects and sample maps. Add native readback for more synthesis configurations and preserve independent source identities during supported recall.
 - Check installed revisions and audio evidence before factory loads. Of 458 settings, 381 passed in Editor and 16 require Controls. The other 61 are browse-only, including Analog Glide Lead and Glorious Sunrise, previously loadable in 1.17.
 - Verify MIDI placement when Arrange loses keyboard focus and reuse the focused project for eligible stereo PCM bounces.
+- Use the shared bridge profile for the managed setup check. Use `doctor --client claude-code` to check Claude Code registration. Align the Logic version check with the 13.0.1 qualification host.
 - Keep the server running when a relay disconnects. Detect Logic process replacement, reject stale references and avoid replaying writes.
 - **Known limitation.** Logic Pro 13.0.1 can abort during project or plug-in opening and Controls traversal. Save a copy first. See the [recovery steps](docs/conductor/compatibility.md#alchemy-in-118) and [1.19.0 follow-up](https://github.com/ion-cascade/conductor/milestone/24).
 
