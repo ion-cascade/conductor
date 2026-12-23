@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**393 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**398 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **377** passed both checks in Editor.
+- **382** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **54** kept the saved patch in Editor but failed the audio comparison.
+- **55** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **6** still need individual tests.
+- **0** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -302,16 +302,16 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Space Walk` · v166 · M2 | Match · Solo |
 | `Sparse Beauty` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `Steam Choir` · v166 · M2 | Match · Solo |
-| `Sympathetic` · v166 · M2 | Pending |
-| `Tesla Waves` · v166 · M2 | Pending |
+| `Sympathetic` · v166 · M2 | Match · Solo |
+| `Tesla Waves` · v166 · M2 | Match · Solo |
 | `The Cave` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `The Retreat` · v166 · M3 | Match · Solo |
 | `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Through the Void` · v166 · M3 | Match · Solo |
-| `Vortex Distortion` · v166 · M2 | Pending |
-| `Water Comb` · v166 · M2 | Pending |
-| `Whistle Birth` · v166 · M2 | Pending |
-| `Winds Of Change` · v166 · M2 | Pending |
+| `Vortex Distortion` · v166 · M2 | Match · Solo |
+| `Water Comb` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Whistle Birth` · v166 · M2 | Match · Solo |
+| `Winds Of Change` · v166 · M2 | Match · Solo |
 
 ## Rhythmic
 

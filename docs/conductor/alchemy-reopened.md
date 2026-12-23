@@ -246,6 +246,12 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Winds Of Change** · Pad, v166 — 1,084 parameters and 50 routes matched. Solos measured −47.717 and −47.551 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Whistle Birth** · Pad, v166 — 1,096 parameters and 33 routes matched. Solos measured −32.240 and −31.621 dBFS RMS. Both peaked at 400 Hz. <!-- audio Solo passed --> |
+| **Water Comb** · Pad, v166 — 1,012 parameters and 24 routes matched. Solos measured −29.503 and −31.442 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Vortex Distortion** · Pad, v166 — 1,046 parameters and 33 routes matched. Both solos had identical PCM at −39.856 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Tesla Waves** · Pad, v166 — 1,084 parameters and 34 routes matched. Solos measured −39.511 and −39.506 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Sympathetic** · Pad, v166 — 1,113 parameters and 35 routes matched. Both solos had identical PCM at −34.235 dBFS RMS. Both peaked at 2,220 Hz. <!-- audio Solo passed --> |
 | **Steam Choir** · Pad, v166 — 1,241 parameters and 29 routes matched. Both solos had identical PCM at −37.620 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Sparse Beauty** · Pad, v166 — 1,293 parameters and 36 routes matched. Solos measured −39.719 and −38.131 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
 | **Space Walk** · Pad, v166 — 1,087 parameters and 37 routes matched. Solos measured −48.107 and −48.201 dBFS RMS. Both peaked at 1,050 Hz. <!-- audio Solo passed --> |
