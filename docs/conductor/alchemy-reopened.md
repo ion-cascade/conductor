@@ -299,6 +299,9 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Scorch Marks** · Soundscapes, v166 — 1,181 parameters and 65 routes matched. Solos measured −43.508 and −46.388 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level, spectral centroid. Centroids measured 877.0 and 734.7 Hz. Four consecutive solos without reopening, with matching MIDI and unchanged native state before and after, ranged from 736.7 to 959.2 Hz and −43.959 to −43.048 dBFS RMS. The spectral variation recurred. The larger level drop remains unexplained. <!-- audio Failed --> |
+| **Persian Shack** · Soundscapes, v166 — 1,454 parameters and 40 routes matched. Both solos had identical PCM at −37.044 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Obscured Voices** · Soundscapes, v166 — 1,190 parameters and 34 routes matched. Solos measured −51.294 and −51.370 dBFS RMS. The dominant band moved from 200 to 190 Hz. <!-- audio Solo passed --> |
 | **Metal Pipes** · Soundscapes, v166 — 1,043 parameters and 25 routes matched. Solos measured −33.475 and −33.319 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Hush Voices** · Soundscapes, v166 — 1,898 parameters and 36 routes matched. Solos measured −51.463 and −51.329 dBFS RMS. The dominant band moved from 200 to 260 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Glass Grumbles** · Soundscapes, v166 — 1,027 parameters and 28 routes matched. Solos measured −35.897 and −36.208 dBFS RMS. Both peaked at 200 Hz. <!-- audio Solo passed --> |
