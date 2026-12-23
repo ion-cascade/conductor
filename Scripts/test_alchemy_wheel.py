@@ -24,6 +24,25 @@ class AlchemyWheel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     wheel['target'](wrong, i, size)
 
+    def test_polarity_is_a_boolean_on_the_macro_one_route(self):
+        key, target = wheel['POLARITY'], wheel['TARGET']
+        params = {f'performance.macro.{n}': 0 for n in range(1, 9)}
+        params[target] = 0
+        for flag in (False, True):
+            state = dict(parameters={**params, key: flag}, read_only_performance={'PerModWl': '0'},
+                         choices={target: list(range(16)) + [17]}, units={key: 'bool', target: 'native_index'},
+                         route_destinations=[], read_only_midi_extensions={'MIDICtrlBipolar': str(int(flag))})
+            wheel['check_polarity'](state, flag)
+            for group, field, value in [('parameters', key, int(flag)), ('units', key, 'normalized'),
+                                        ('choices', key, []), ('parameters', target, 1),
+                                        ('read_only_midi_extensions', 'MIDICtrlBipolar', str(int(not flag)))]:
+                wrong = deepcopy(state)
+                wrong[group][field] = value
+                with self.assertRaises(ValueError):
+                    wheel['check_polarity'](wrong, flag)
+            with self.assertRaises(ValueError):
+                wheel['check_polarity'](dict(state, route_destinations=[key]), flag)
+
     def test_native_17_is_not_a_contiguous_menu(self):
         key = wheel['TARGET']
         params = {f'performance.macro.{n}': 0 for n in range(1, 9)}

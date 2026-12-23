@@ -197,25 +197,75 @@ def verify_refusals(root, reference):
     require(closed['editor_closed'] is True and saved['verified'] is True, 'Missing refusal cleanup')
 
 
-def verify_assignment_changes(root):
-    """Isolate native 17 on a fixed macro-1 route, then restore the original response."""
+POLARITY = 'midi.controller_bipolar'
+
+
+def check_polarity(state, enabled):
+    target(state, 0, 17)
+    require(state['parameters'].get(POLARITY) is enabled
+            and state['units'].get(POLARITY) == 'bool'
+            and POLARITY not in state['choices'] and POLARITY not in state['route_destinations']
+            and state['read_only_midi_extensions']['MIDICtrlBipolar'] == str(int(enabled)),
+            'Wrong controller polarity')
+
+
+def polarity_copy(path, patch, enabled):
+    """Normalize only the expected bipolar row before comparing saved sound data."""
+    rows, markers, sound, name = pair['native_copy'](path, allow_empty_tags=True)
+    require(name == path.stem and sound == patch['sound_fingerprint'], 'Unexpected polarity copy')
+    body = rows[markers[1]:]
+    indices = [i for i, row in enumerate(body) if row.startswith('MIDICtrlBipolar = ')]
+    require(len(indices) == 1 and body[indices[0]] == 'MIDICtrlBipolar = ' + str(int(enabled))
+            and next(r for r in reversed(body[:indices[0]]) if r.startswith('<')) == '<extensions>',
+            'Wrong native bipolar row')
+    body[indices[0]] = 'MIDICtrlBipolar = 1'
+    return '\n'.join(body).rstrip()
+
+
+def verify_assignment_changes(root, *, polarity=False):
+    """Change one setting on a fixed macro-1 route, then restore it."""
     runs = []
     baseline = None
     previous = None
-    for stem, index, expected in [('neutral290', 17, CENTER), ('normal290', 0, PAN)]:
+    copies = []
+    cases = [('low299', 0, PAN), ('high299', 0, PAN)] if polarity else [('neutral290', 17, CENTER), ('normal290', 0, PAN)]
+    for stage, (stem, index, expected) in enumerate(cases):
+        enabled = bool(stage)
         for suffix in ('', 'back'):
             label = stem + suffix
             commands = ['get_alchemy_state'] + ([] if suffix else ['edit_alchemy_patch']) + ['get_alchemy_state', 'save']
             info, *actions, patch, closed, saved = session(root, label, commands)
-            target(patch, index, 17)
+            if polarity:
+                check_polarity(patch, enabled)
+                copies.append(polarity_copy(root.parent / (label + '118.acp'), patch, enabled))
+                require(patch['read_only_midi_extensions']['MIDICtrlA'] == '1', 'Wrong CC assignment')
+                if suffix:
+                    require(same(previous['read_only_midi_extensions'], patch['read_only_midi_extensions']),
+                            'MIDI assignments changed after reopening')
+            else:
+                target(patch, index, 17)
             if not suffix:
                 prior, = actions
-                target(prior, 17 - index, 17)
+                if polarity:
+                    check_polarity(prior, not enabled)
+                    log, = root.glob(label + '-[0-9]*.jsonl')
+                    request = json.loads(log.read_text().splitlines()[3])['request']['params']['arguments']['params']
+                    require(same(request['changes'], {POLARITY: enabled})
+                            and request['expected_snapshot'] == prior['snapshot_hash']
+                            and all(request[k] == prior[k] for k in ('target_ref', 'instrument_ref', 'project_ref')),
+                            'Unexpected polarity request or stale authority')
+                    require(same(patch['parameters'], {**prior['parameters'], POLARITY: enabled})
+                            and same(patch['read_only_midi_extensions'],
+                                     {**prior['read_only_midi_extensions'], 'MIDICtrlBipolar': str(int(enabled))})
+                            and same(patch['read_only_performance'], prior['read_only_performance'])
+                            and prior['sound_fingerprint'] != patch['sound_fingerprint'], 'Unexpected polarity edit')
+                else:
+                    target(prior, 17 - index, 17)
+                    require(same(patch['parameters'], {**prior['parameters'], TARGET: index})
+                            and same(patch['read_only_performance'], {**prior['read_only_performance'], 'PerModWl': str(index)}),
+                            'Unexpected change beyond wheel assignment')
                 require(prior['verified'] is True and prior['write_attempted'] is False
-                        and same(prior['routes'], patch['routes'])
-                        and same(patch['parameters'], {**prior['parameters'], TARGET: index})
-                        and same(patch['read_only_performance'], {**prior['read_only_performance'], 'PerModWl': str(index)}),
-                        'Unexpected change beyond wheel assignment')
+                        and same(prior['routes'], patch['routes']), 'Unverified prior or changed routes')
                 if baseline is None:
                     baseline = prior
                 else:
@@ -247,14 +297,22 @@ def verify_assignment_changes(root):
                 and opened['path'] == before['project']['file_path'] == after['project']['file_path']
                 and after['project']['project_epoch'] > before['project']['project_epoch'], 'Missing project cycle')
     require(len(set(runs)) == 4, 'Reused wheel bounce')
+    if polarity:
+        require(len(set(copies)) == 1, 'Other native settings changed')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
-    parser.add_argument('--assignment-17', action='store_true', help='Check the native 17 and reset pairs')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--controller-polarity', action='store_true', help='Check both polarity settings on macro 1')
+    mode.add_argument('--assignment-17', action='store_true', help='Check the native 17 and reset pairs')
     args = parser.parse_args()
     directory = args.directory
+    if args.controller_polarity:
+        verify_assignment_changes(directory, polarity=True)
+        print('Both polarity settings retained the CC1 pan response across four bounces.')
+        raise SystemExit(0)
     if args.assignment_17:
         verify_assignment_changes(directory)
         print('Verified native 17 and reset to 0 across four bounces.')
