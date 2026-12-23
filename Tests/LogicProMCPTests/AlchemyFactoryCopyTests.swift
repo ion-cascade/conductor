@@ -146,7 +146,7 @@ struct AlchemyFactoryCopyTests {
                 #expect(result.sourceDigests == observed.sourceDigests)
                 #expect(!candidate.matches(result))
             }
-            if name == "Fractal Chimes" {
+            if name == "Fractal Chimes" || name == "Serpent Singers" {
                 let route = ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 11", "  ModMap = 0", "  Depth = 1.0000"]
                 try #require(AlchemyInstalledPreset.masterPan(patch.lines) == route)
                 let start = try #require(patch.lines.firstIndex(of: "<master>"))

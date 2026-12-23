@@ -379,6 +379,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Serpent Singers** · Vocals, v166 — 1,370 parameters and 25 routes matched. Solos measured −46.482 and −46.511 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Rotating Vowels** · Vocals, v166 — 1,366 parameters and 31 routes matched. Solos measured −46.372 and −46.734 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Radiant Cosmos** · Vocals, v166 — 1,664 parameters and 32 routes matched. Solos measured −55.614 and −55.452 dBFS RMS. Both peaked at 740 Hz. <!-- audio Solo passed --> |
 | **Pagan Assembly** · Vocals, v166 — 1,584 parameters and 32 routes matched. Both solos had identical PCM at −43.638 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |

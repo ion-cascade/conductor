@@ -3,6 +3,7 @@
 enum AlchemyFactoryChecks {
     static let byRevision: [String: (editor: String, audio: String)] = [
         "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2": ("changed", "failed"),
+        "023a0144865d622f220ae3169db92787799a54e4434be1a0034a029cc5a828f6": ("matched", "solo_passed"),
         "02542a897d3a99c8452932c53cf4e290aa087a82cbfb06a80ae627e1bd7fb2bd": ("matched", "solo_passed"),
         "033be673f1c7a66320176e99d7d3c6aceb1aca928397f99fad6e8ae604dfb917": ("matched", "solo_passed"),
         "03ab0a3b7b7f70b28833200d17f013b778ba492104b4344f85d2c6e46f79149c": ("matched", "solo_passed"),

@@ -768,6 +768,7 @@ struct AlchemyInstalledPreset {
         "9d23c4bec12e6a31589a21d649fa8e4d779c8bcd16274079e6d4289eed12bc0e": "675cbc513452d1ce9ebe78c3857fe995f696c914d563224a710de4c0ee385c43",
         "1b10014b3a688e64ac3978b0e9ed60b6df08b445c48f29387323473868c39cf4": "51586dc5a9806916e7f46cc8baf2b78d6618dbc36830e7fd5dae83d67939faeb",
         "a4676bd86cee8c4ae39f3f3053048e4752fb97f5861056535ee326159cf41c13": "99ce197f7d026f23a18185103b8ff988ee3d627cf61bbfadfd92291e0fa5da47",
+        "023a0144865d622f220ae3169db92787799a54e4434be1a0034a029cc5a828f6": "3ca5be941ff0d508e303c18dee4a54ae18e35951c52153c58c96836b508d5d09",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1161,11 +1162,12 @@ struct AlchemyInstalledPreset {
             positions[0] = "0.0667"
             expected["ArpCur"] = positions
         }
-        // Vocal Percussion and Fractal Chimes migrate the master pan
+        // Vocal Percussion, Fractal Chimes and Serpent Singers migrate the master pan
         // source from ID 8 to 11. Require the complete original route
         // and an independently measured sound for each exact revision.
         if hash == "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2"
-            || hash == "046d7a7613faf799bed889c096b99eda3df7c36ce5e6b3d165fc99baaf56ae5b" {
+            || hash == "046d7a7613faf799bed889c096b99eda3df7c36ce5e6b3d165fc99baaf56ae5b"
+            || hash == "023a0144865d622f220ae3169db92787799a54e4434be1a0034a029cc5a828f6" {
             guard expectedSound != nil, var pan = expected["Pan"],
                   pan == ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 8", "  ModMap = 0", "  Depth = 1.0000"]
             else { throw Failure.invalidPreset }

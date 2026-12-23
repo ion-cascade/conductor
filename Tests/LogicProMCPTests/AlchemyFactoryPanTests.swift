@@ -49,7 +49,7 @@ struct AlchemyFactoryPanTests {
             try #require(signature.filter { $0.hasPrefix("  Type = ") }.count == routes)
             if routes > 0 {
                 let installed = try AlchemyInstalledPreset(preset, home: library.home)
-                if ["Vocal Percussion", "Fractal Chimes"].contains(entry.name) {
+                if ["Vocal Percussion", "Fractal Chimes", "Serpent Singers"].contains(entry.name) {
                     let route = ["Pan = 0.0000 0.0000 1", "  Type = 5", "  Id = 8", "  ModMap = 0", "  Depth = 1.0000"]
                     try #require(signature == route)
                     var native = route
@@ -62,7 +62,7 @@ struct AlchemyFactoryPanTests {
             }
         }
         print("Master pan route counts", counts)
-        #expect(migrated == ["Vocal Percussion", "Fractal Chimes"])
+        #expect(migrated == ["Vocal Percussion", "Fractal Chimes", "Serpent Singers"])
         #expect(counts == [0: 427, 1: 30, 2: 1])
     }
 

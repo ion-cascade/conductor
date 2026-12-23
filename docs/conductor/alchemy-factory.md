@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**338 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**339 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **323** passed both checks in Editor.
+- **324** passed both checks in Editor.
 - **15** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **45** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **70** still need individual tests.
+- **69** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -512,7 +512,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Random Vowels` · v166 · M0 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Rotating Vowels` · v166 · M2 | Match · Solo |
 | `Scanners` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Serpent Singers` · v166 · M2 | Pending |
+| `Serpent Singers` · v166 · M2 | Match · Solo |
 | `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
 | `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls failed](alchemy-controls-recall.md#the-sad-choir) (level) |
