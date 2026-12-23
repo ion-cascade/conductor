@@ -421,6 +421,24 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair['peak_context']([1, 0], bad)
 
+    def test_level_bands_split_at_100_hz_and_preserve_each_stereo_second(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('PCM analysis requires NumPy')
+        x = np.zeros((8, 48000, 2))
+        t = np.arange(48000) / 48000
+        x[0, :, 0] = np.sin(2 * np.pi * 99 * t)
+        x[0, :, 1] = np.cos(2 * np.pi * 100 * t) / 2
+        x[1, :, :] = [0.5, -0.5]
+        x[7, ::2, :] = 0.25
+        x[7, 1::2, :] = -0.25
+        result = pair['level_bands'](x.reshape(-1, 2))
+        np.testing.assert_allclose(result['below_100_hz'], [.25, .25, 0, 0, 0, 0, 0, 0], atol=1e-14)
+        np.testing.assert_allclose(result['from_100_hz'], [.0625, 0, 0, 0, 0, 0, 0, .0625], atol=1e-14)
+        with self.assertRaises(ValueError):
+            pair['level_bands'](x.reshape(-1, 2)[:-1])
+
     def test_silent_frame_requires_both_channels_below_threshold(self):
         import tempfile
         import wave
@@ -435,6 +453,10 @@ class FactoryPair(unittest.TestCase):
                 stream.setparams((2, 3, 48000, 384000, 'NONE', ''))
                 stream.writeframes((low + low + low + high + high + low + high + high) * 96000)
             metrics = pair['audio'](path)
+            detailed, _ = pair['analyze_audio'](path, include_bands=True)
+            bands = detailed.pop('mean_square_by_second')
+            self.assertEqual(metrics, detailed)
+            self.assertAlmostEqual(10 * numpy.log10(sum(map(sum, bands.values())) / 8), metrics['rms'])
             self.assertEqual(metrics['silent_frames'], 96000)
             self.assertEqual(pair['silence_ratio'](metrics), 0.25)
 

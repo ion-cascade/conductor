@@ -384,7 +384,22 @@ def near_silent(metrics):
             or ratio >= 0.98)
 
 
-def analyze_audio(path):
+def level_bands(values):
+    """Partition unweighted stereo mean square into disjoint 1 Hz bins."""
+    import numpy as np
+    require(values.shape == (384000, 2), 'Expected eight seconds of stereo samples')
+    frames = values.reshape(8, 48000, 2)
+    power = np.abs(np.fft.rfft(frames, axis=1) / 48000) ** 2
+    # Only interior bins have a negative-frequency partner.
+    power[:, 1:-1, :] *= 2
+    stereo = power.mean(axis=2)
+    require(np.allclose(stereo.sum(axis=1), (frames ** 2).mean(axis=(1, 2)), rtol=1e-10, atol=0),
+            'Band energy differs from PCM')
+    return dict(below_100_hz=stereo[:, :100].sum(axis=1).tolist(),
+                from_100_hz=stereo[:, 100:].sum(axis=1).tolist())
+
+
+def analyze_audio(path, *, include_bands=False):
     import numpy as np
     with wave.open(str(path), 'rb') as stream:
         require(stream.getparams()[:4] == (2, 3, 48000, 384000), 'Expected 8 seconds of 48 kHz stereo PCM24')
@@ -405,6 +420,8 @@ def analyze_audio(path):
     metrics = dict(silent_frames=quiet, peak_dbfs=float(20*np.log10(np.abs(values).max())), pcm=hashlib.sha256(pcm).hexdigest(),
                    rms=float(10*np.log10((values ** 2).mean())), peak=int(frequencies[np.argmax(power)]),
                    centroid=float(np.average(frequencies, weights=np.sqrt(power))))
+    if include_bands:
+        metrics['mean_square_by_second'] = level_bands(values)
     return metrics, power
 
 
@@ -580,6 +597,8 @@ def parse_args(argv=None):
                         help='Two independent native ACP files required for Controls recall')
     parser.add_argument('--native-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
                         help='Check both native patch copies against the MIDI extension reports')
+    parser.add_argument('--level-bands', action='store_true',
+                        help='Report one-second stereo energy below and from 100 Hz separately')
     return parser.parse_args(argv)
 
 
@@ -621,7 +640,7 @@ def main():
         on, load, cycle, ready, read, off = args.session_logs
         paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
         check_session_logs([[json.loads(row) for row in path.read_text().splitlines()] for path in paths], states, p)
-    (a, first_power), (b, reopened_power) = [analyze_audio(wav) for _, _, wav in pairs]
+    (a, first_power), (b, reopened_power) = [analyze_audio(wav, include_bands=args.level_bands) for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     for metrics, rows in zip((a, b), receipts):
@@ -637,6 +656,9 @@ def main():
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
+    if args.level_bands:
+        report['mean_square_by_second'] = {name: data.pop('mean_square_by_second')
+                                           for name, data in [('first', a), ('reopened', b)]}
     if exports:
         require(export_hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in exports],
                 'Native exports changed during inspection')

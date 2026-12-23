@@ -605,6 +605,14 @@ Distant Reflection varied by up to 3.891 dB and Watery Bells by 1.040 dB. The Ca
 
 For the [repeatability check](alchemy-controls-recall.md#vocal-percussion), add `--existing --compare-factory`. The [checker](../../Scripts/check-alchemy-render-series.py) compares each earlier render to each later one in that run. It measures absolute differences in RMS level and dominant frequency. For centroid it divides the earlier value by the later value and measures the distance from 1. The report lists pair numbers that reached all the original differences under `pairs_reaching_all`, starting at 1. A series cannot change the [factory verdict](alchemy-factory.md).
 
+### Where the level changed
+
+We checked 24 factory pairs that failed the 1 dB level comparison. The larger absolute change in mean square was below 100 Hz for Contemporary Villain, Drifting Embers, Scorch Marks, Scrapyard Bass and Water Comb. For the other 19 it was at or above 100 Hz. The bands moved in opposite directions in nine pairs. A uniform gain adjustment cannot account for those nine differences.
+
+**Scorch Marks** lost level below 100 Hz in every second after reopening. Across eight seconds that band fell from −43.66 to −46.75 dBFS. The rest of the spectrum rose from −58.15 to −57.39 dBFS. Four additional solos without reopening ranged from −44.18 to −43.21 dBFS below 100 Hz. They did not reproduce the low end loss. The cause remains open.
+
+Add `--level-bands` to the [factory pair checker](../../Scripts/check-alchemy-factory-pair.py) to reproduce the split. Each entry in `mean_square_by_second` uses eight consecutive one-second blocks from the first frame. The checker sums power in 1 Hz bins for each channel and averages the channels. It verifies that the bands sum to the original PCM mean square in every block. Average a band's eight values before converting to dB with 10 log₁₀. This diagnostic leaves the four-second spectral comparison and eight-second RMS limits unchanged.
+
 ### Earlier Editor recordings
 
 We remeasured seven [archived pairs](alchemy-factory-historical-audio.jsonl) to explain earlier Editor failures. The archive identifies the installed revisions, sound fingerprints, MIDI pitches, render logs and WAV files. These sessions lack a complete pair of independent preset exports. The measurements explain the original verdicts and cannot qualify a sound for release.
