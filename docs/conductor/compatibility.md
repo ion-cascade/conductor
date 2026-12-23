@@ -15,11 +15,11 @@ The support target is the desktop version of Logic Pro on a logged-in Apple sili
 Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, and operation without a GUI session are outside this qualification.
 
 
-## Alchemy development build
+## Alchemy in 1.18
 
-**1.17.0 is the published version.** Use the [released guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md) with that installation. The 1.18 work below used a separate test bridge on the same Mac mini. The [installation and release checks](https://github.com/ion-cascade/conductor/issues/78) remain open.
+Use the [1.18 guide](alchemy.md) with Conductor 1.18. For older installations see the [1.17 guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md). [Remaining coverage](https://github.com/ion-cascade/conductor/milestone/24) is tracked for 1.19.0.
 
-**[Logic crashes remain a release blocker](https://github.com/ion-cascade/conductor/issues/80).** Logic quit twice while [opening the Alchemy editor](alchemy-qualification.md#detecting-a-host-exit), including during a read. It also quit during two [Controls table reads](alchemy-qualification.md#native-controls-and-analysis) and a [preset recall](alchemy-qualification.md#paired-formant-synthesis). A separate exit occurred while restoring the original session after a test project closed. The cause remains unknown. Save the project before testing and use a disposable copy.
+**Save a project copy before opening the instrument.** Logic Pro 13.0.1 has aborted during [editor acquisition](alchemy-qualification.md#detecting-a-host-exit), Controls navigation and project opening, including opens outside Conductor. Reading a sound can require opening its editor. Conductor cannot recover unsaved edits. The cause is unresolved and [#80](https://github.com/ion-cascade/conductor/issues/80) requires a new check for 1.19.0.
 
 If Logic quits, reopen the saved project and inspect it again. Obtain fresh references and read the patch before deciding whether to repeat an edit. Conductor detected the [Secret Light exit](alchemy-qualification.md#detecting-a-host-exit) and recovered the saved sound without replaying the load. The [two-track restart check](alchemy-qualification.md#two-track-restart-check) also passed after a normal quit. Neither test establishes that Conductor can prevent a crash.
 
@@ -33,7 +33,7 @@ If Logic quits, reopen the saved project and inspect it again. Obtain fresh refe
 
 **[Editor layout](alchemy-qualification.md#editor-at-the-display-edge)** — We checked two displays, seven zoom settings and return from Controls. Logic can move the editor on reopen. [#76 covers the Browse, Simple and Advanced tabs](https://github.com/ion-cascade/conductor/issues/76).
 
-**[MIDI placement](alchemy-qualification.md#midi-placement-and-keyboard-focus)** — Pitches, timing, velocities and neighbouring regions matched after reopening and reconnecting. The installed candidate still needs verification.
+**[MIDI placement](alchemy-qualification.md#midi-placement-and-keyboard-focus)** — Pitches, timing, velocities and neighbouring regions matched after reopening and reconnecting.
 
 ## 1.17 Alchemy
 

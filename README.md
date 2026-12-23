@@ -28,6 +28,12 @@ Conductor connects an MCP client to your live Logic Pro session on a Mac. It rea
 
 Use the [compatibility matrix](docs/conductor/compatibility.md) to check the tested setup and the requirements for each workflow. The [latest release notes](https://github.com/ion-cascade/conductor/releases/latest) link to the source archive, checksums and native qualification receipt.
 
+## Alchemy in Conductor 1.18
+
+Start with a saved project copy and a short MIDI phrase. [Find a sound](docs/conductor/alchemy.md#browse-save-and-recall), check its load policy before initializing, then edit and read back the patch. Of 458 tested factory settings, 381 passed in Editor and 16 require Controls. The other 61 are browse-only, including Analog Glide Lead and Glorious Sunrise.
+
+**Save before opening Alchemy.** Logic Pro 13.0.1 has quit during long sessions, including while opening projects or plug-in windows. If that happens, reopen your saved project and read the instrument again before making another change. [Known limits and recovery](docs/conductor/compatibility.md#alchemy-in-118)
+
 ## Workflows
 
 | Area | What you can do |
@@ -40,7 +46,7 @@ Use the [compatibility matrix](docs/conductor/compatibility.md) to check the tes
 | Live Loops | Read a bounded grid and launch or stop one referenced, selected cell. |
 | Notation | Read one selected MIDI region in the Score Editor and export verified single-part MusicXML. |
 | Browser | Search visible instrument patches and load an exact result onto the selected software instrument track. |
-| Alchemy | [Design a sound from an initialized patch](docs/conductor/alchemy.md), change oscillators, filters and modulation, import a sample and recall your patch. [Compare the released and development builds](docs/conductor/compatibility.md#alchemy-development-build) or [check 1.18 coverage](docs/conductor/alchemy-qualification.md#what-has-been-checked). |
+| Alchemy | [Build and recall a sound](docs/conductor/alchemy.md) from presets, samples or an initialized patch. Edit sources, filters, modulation and effects. [Check preset availability](docs/conductor/alchemy-factory.md) and [Logic recovery steps](docs/conductor/compatibility.md#alchemy-in-118). |
 | Retro Synth | Read, initialize and edit 22 qualified Retro Synth Analog controls with snapshot guards. [Start a sound-design exercise](docs/conductor/retro-synth.md). |
 | Mixer and inserts | Adjust a referenced strip. Read Channel EQ, apply supported Compressor presets and sidechains, bypass occupied inserts, and edit qualified mono Gain levels and Gain automation. |
 | Render and delivery | Bounce an exact stereo or qualified 5.1 PCM range, export a bounded Dolby Atmos ADM BWF project, or deliver aligned stems with receipt verification and resume. |

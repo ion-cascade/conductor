@@ -103,7 +103,7 @@ Supply two to eight WAVs in export order with their original evidence filenames.
 
 Add `--compare-factory` with `--existing` to [compare the size of each change](alchemy-qualification.md#variation-without-reopening) with the original failed pair. This requires the same preset, sound fingerprint and view, along with a measured level, frequency or centroid failure.
 
-## Repeated bounces in the development build
+## Repeated bounces in 1.18
 
 For a single bounce with explicit `bounce_settings`, Conductor can reuse the focused, idle Logic 13 Arrange window. It checks the project path through Accessibility and AppleScript and verifies the same Logic process and focus again. If the second check fails, the run stops without opening a project or firing a bounce. A successful reuse reports `opened: false` and `identity_verified: true`. Read the MIDI target before each export. The bounce checks the requested range and the output file. Other projects and mixed artifact requests use the usual open route.
 

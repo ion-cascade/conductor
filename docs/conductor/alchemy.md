@@ -1,7 +1,7 @@
 # Alchemy sound design
 
 Start with a short MIDI phrase on a disposable software instrument track. This guide covers the English desktop Logic Pro 13.0.1 profile, build 7801.111.1, on macOS 27.2.1. Native editing uses Alchemy’s version 166 patch format. [Apple’s source overview](https://support.apple.com/guide/logicpro/source-elements-overview-lgsid3c9346a/mac) explains the synthesis elements on sources A–D.
-[Check coverage and known limits in the 1.18 development build](alchemy-qualification.md)
+[Check coverage and known limits in Conductor 1.18](alchemy-qualification.md)
 
 
 ## Read the selected sound
@@ -49,7 +49,7 @@ An empty object means the export lacked a complete, unambiguous set of eight num
 
 These 49 entries are read-only. An empty object means at least one required row was missing, duplicated or malformed. See the [native field inventory](alchemy-qualification.md#native-section-inventory) for the full list.
 
-**Source timing rows in 1.18 development builds.** Read the current `parameters` before editing. For an enabled source, `source.a.end` addresses the saved `A-End` value. With the granular element enabled and a sample loaded, `source.a.granular.GrTDel` and `source.a.granular.GrTInt` address `A-GrTDel` and `A-GrTInt`. Replace `a` with `b`, `c` or `d` for the other sources. These are normalized numbers from 0 to 1 with up to four decimal places. The raw extension names remain read-only. Conductor requires all twelve rows, the extra loop and tempo flag and the modern start/end format.
+**Source timing rows in 1.18.** Read the current `parameters` before editing. For an enabled source, `source.a.end` addresses the saved `A-End` value. With the granular element enabled and a sample loaded, `source.a.granular.GrTDel` and `source.a.granular.GrTInt` address `A-GrTDel` and `A-GrTInt`. Replace `a` with `b`, `c` or `d` for the other sources. These are normalized numbers from 0 to 1 with up to four decimal places. The raw extension names remain read-only. Conductor requires all twelve rows, the extra loop and tempo flag and the modern start/end format.
 
 **Saved source tempo.** If `source.a.SSTempo` appears in `parameters`, send a number from 0 to 1 with up to eight decimal places. For example, `"changes": {"source.a.SSTempo": 0.5}` should return `"A-SSTempo": "0.50000000"` in `read_only_saved_settings`. The same rule applies to B–D. The source must be enabled. Conductor checks all four tempo rows and the twelve timing rows before exposing these bindings. In [isolated tests on A–D](alchemy-qualification.md#source-timing-rows), setting this value to 0.5 slowed the rise in pitch of a synchronized granular sweep compared with 0. Each edited bounce repeated exactly after reopening. The oscillator renders had identical PCM samples. These values have no verified conversion to BPM.
 
@@ -294,7 +294,7 @@ Conductor accepts up to 26 ASCII letters, digits, internal spaces and the punctu
 
 ### Choose which notes survive a chord
 
-The development build lets you set polyphony, note priority, trigger mode and glide for the whole patch or separately for A–D. These settings determine what happens when notes overlap.
+Conductor 1.18 lets you set polyphony, note priority, trigger mode and glide for the whole patch or separately for A–D. These settings determine what happens when notes overlap.
 
 To make a monophonic bass that follows the lowest held note, pass this object as `changes` to `edit_alchemy_patch`. Start with an initialized patch.
 
@@ -325,7 +325,7 @@ See the [voice priority and glide checks](alchemy-qualification.md#voice-priorit
 
 ### Set the pitch bend range
 
-In the development build, read `master.per_source_voices` and the available ranges in `choices`. With global voices, this `changes` object raises the note by an octave at full upward bend and lowers it by five semitones at full downward bend.
+In 1.18, read `master.per_source_voices` and the available ranges in `choices`. With global voices, this `changes` object raises the note by an octave at full upward bend and lowers it by five semitones at full downward bend.
 
 ```json
 {
@@ -982,7 +982,7 @@ If you receive `additive_slider_unavailable`, check for muted layers and modulat
 
 **Combined additive and spectral analysis.** Use `"mode": "additive_spectral"` for both engines on one source. Conductor selects Add+Spec in Logic’s Controls view. For one combined source you can turn off formant analysis. Save the custom patch before closing the project. Recall from an initialized instance uses the saved analysis setting.
 
-### Two combined sources in the development build
+### Two combined sources in 1.18
 
 Use a disposable project while testing. Logic Pro 13.0.1 quit during an earlier attempt to rebuild two sources through the Controls table. The current paired recall uses Logic’s native Load command. Creating a pair still uses the Controls table.
 
