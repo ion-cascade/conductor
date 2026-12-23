@@ -54,3 +54,23 @@ class CandidateTests(unittest.TestCase):
             self.children = iter(children)
             with self.assertRaises(ValueError):
                 self.check()
+
+    def test_archived_build_after_removing_scratch(self):
+        expected = hashlib.sha256(self.build.read_bytes()).hexdigest()
+        self.build.unlink()
+        result = verify(self.pid, self.exe, run=self.run_command, archived_sha256=expected)
+        self.assertEqual(result, dict(bridge_pid=22, server_pid=33, sha256=expected))
+
+    def test_requires_one_independent_reference(self):
+        digest = hashlib.sha256(self.exe.read_bytes()).hexdigest()
+        for candidate, archived in [(None, None), (None, digest[:-1]), (None, 'z' * 64),
+                                    (self.build, digest), (self.exe, None), (None, '0' * 64)]:
+            self.children = iter(['33', '33'])
+            with self.assertRaises(ValueError):
+                verify(self.pid, self.exe, candidate, self.run_command, archived_sha256=archived)
+
+    def test_archived_digest_still_rechecks_child(self):
+        self.children = iter(['33', '34'])
+        with self.assertRaisesRegex(ValueError, 'changed during verification'):
+            verify(self.pid, self.exe, run=self.run_command,
+                   archived_sha256=hashlib.sha256(self.build.read_bytes()).hexdigest())

@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -46,9 +47,16 @@ def digest(path):
     return result.hexdigest()
 
 
-def verify(pid_file, executable, candidate, run=command):
+def verify(pid_file, executable, candidate=None, run=command, *, archived_sha256=None):
+    """Supply either a separate build or its previously verified off-host digest."""
+    if (candidate is None) == (archived_sha256 is None):
+        raise ValueError('Supply exactly one independent candidate reference')
+    if archived_sha256 is not None and not re.fullmatch('[0-9a-f]{64}', archived_sha256):
+        raise ValueError('Invalid archived SHA-256')
     identity = process(pid_file, executable, run)
-    expected = digest(candidate)
+    if candidate is not None and candidate.samefile(executable):
+        raise ValueError('Expected an independent candidate build')
+    expected = digest(candidate) if candidate is not None else archived_sha256
     if digest(executable) != expected:
         raise ValueError('Running server differs from the candidate build')
     if identity != process(pid_file, executable, run):
@@ -58,8 +66,11 @@ def verify(pid_file, executable, candidate, run=command):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ['pid_file', 'executable', 'candidate']:
-        parser.add_argument(name, type=Path)
+    parser.add_argument('pid_file', type=Path)
+    parser.add_argument('executable', type=Path)
+    reference = parser.add_mutually_exclusive_group(required=True)
+    reference.add_argument('candidate', type=Path, nargs='?')
+    reference.add_argument('--archived-sha256', help='Verified off-host build digest recorded before Mac cleanup')
     args = parser.parse_args()
     try:
         print(json.dumps(verify(**vars(args))))

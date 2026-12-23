@@ -37,6 +37,8 @@ Native checks use disposable projects, exact source/binary identity and independ
 3. On success, failure, interruption or handoff, stop owned jobs and relays, close owned windows and remove temporary registrations and mounts. Restore the original project and foreground app. Preserve unsaved work, user projects, installed sounds, production services, rollback releases and other teams’ files. Never purge shared caches or delete by age or filename alone.
 4. Verify the removed paths are absent. Record free space again, the bytes removed, and the purpose and next cleanup point for anything retained. Keep this record private. If a file is still open, uniquely valuable or of uncertain ownership, preserve it and record why.
 
+For Alchemy sessions, record the verified build’s SHA-256 off the Mac before removing the build tree. On a later session, compare the running QA server to that receipt with `python3 Scripts/check-alchemy-candidate.py PID_FILE EXECUTABLE --archived-sha256 DIGEST`. Use the original receipt for the same build. Never derive the expected digest from the restored executable. With a separate build still present, supply its path as the third argument instead. Both checks verify the live child and its executable mapping before and after hashing.
+
 ## Distribution
 
 Conductor publishes a verified source archive and checksums. The [managed Mac installer](install.md) builds from that archive. Historical distribution workflows remain under `docs/upstream/` for reference.
