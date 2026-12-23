@@ -125,6 +125,8 @@ struct AlchemyLibraryTests {
                     #expect(row["controls_audio_check"] == nil)
                     #expect(row["controls_audio_failures"] == nil)
                     #expect(row["editor_audio_failures"] == AlchemyFactoryChecks.failedAudioChecks[revision])
+                    #expect((row["editor_audio_failures"] != nil) == (row["factory_audio_check"] == "failed"))
+                    if name == "Kaleidoscope Skies" { #expect(row["editor_audio_failures"] == "peak,centroid") }
                     if name == "Longevity" { #expect(row["editor_audio_failures"] == "rms,centroid") }
                     #expect(row["load_policy"] != "browse_only")
                 }

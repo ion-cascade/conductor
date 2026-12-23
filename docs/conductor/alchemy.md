@@ -662,7 +662,7 @@ Search by name, category or origin. Use `next_offset` for the next page. Select 
 
 **Check the view that was tested.** When reopening in Editor changed the sound, `controls_audio_check` reports the separate Controls result as `exact`, `passed` or `failed`. For example, The Sad Choir has `factory_audio_check` set to `not_rendered` because the Editor test stopped before bouncing. Its Controls test failed on level.
 
-When measurements are available, `editor_audio_failures` or `controls_audio_failures` lists the failed checks as a comma-separated string. The codes are `rms` for level, `peak` for dominant frequency, `centroid` for spectral balance and `near_silent_output` for insufficient signal. Earlier results may lack details. Use the verdict to decide whether a sound passed.
+When measurements are available, `editor_audio_failures` or `controls_audio_failures` lists the failed checks as a comma-separated string. The codes are `rms` for level, `peak` for dominant frequency, `centroid` for spectral balance and `near_silent_output` for insufficient signal. For example, `peak,centroid` means both checks failed for Kaleidoscope Skies. See [how we checked the earlier recordings](alchemy-qualification.md#earlier-editor-recordings).
 
 **Check before initializing.** If `load_policy` is `browse_only`, leave the current sound in place and choose another preset. A changed or unreadable file at a known location returns `load_block_reason` set to `unverified_factory_revision` without the historical results. A [known crossfade loss](alchemy-qualification.md#factory-loop-crossfades) without a verified alternative returns `factory_crossfade_not_preserved`.
 

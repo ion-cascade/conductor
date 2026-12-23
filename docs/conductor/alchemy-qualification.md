@@ -541,6 +541,20 @@ Across all 21 zones, Logic retained the five installed warp points and wrote fou
 
 Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Both channels must contain audio and remain below clipping. The 1.17 comparison also checks a level difference under 1 dB, a dominant frequency difference of at most 10 Hz and a spectral centroid ratio within 15% of unity over the first four seconds.
 
+### Earlier Editor recordings
+
+We remeasured seven [archived pairs](alchemy-factory-historical-audio.jsonl) to explain earlier Editor failures. The archive identifies the installed revisions, sound fingerprints, MIDI pitches, render logs and WAV files. These sessions lack a complete pair of independent preset exports. The measurements explain the original verdicts and cannot qualify a sound for release.
+
+| Failed checks | Presets |
+| --- | --- |
+| Dominant frequency | Liquid Chaos, Mud Flats, Random Phrase, Tools Of Construction |
+| Dominant frequency and spectral centroid | Kaleidoscope Skies |
+| Level | Mystic Stringed Pluck, The Rhythms |
+
+Liquid Chaos and The Rhythms used eight repetitions of MIDI note 48. The other five played notes 48, 52 and 55, starting with a four-second hold. Each comparison uses the same notes before and after reopening.
+
+### Comparing dominant frequencies
+
 **When the strongest band changes.** The [pair checker](../../Scripts/check-alchemy-factory-pair.py) reports `peak_context` on a failed frequency comparison. It measures how far below the peak the other render’s strongest band sat, using the same 10 Hz bands and first four seconds. Zero power gives a null relative level. This diagnostic does not change the pass criteria.
 
 We rechecked seven retained pairs against their original PCM hashes and metrics. Both bands were present in every pair. For Marching Forward, 30 Hz led 60 Hz by just 0.36 dB initially. After reopening, 60 Hz led 30 Hz by 0.50 dB. These observations alone cannot establish a change in tuning or its cause. **All seven comparisons still fail.** Each cell shows the peak frequency and its lead over the other band.

@@ -268,6 +268,30 @@ def require_factory_complete(total, pending, failed_audio, changed_without_recal
                          f'{changed_without_recall} changed without verified recall.')
 
 
+HISTORICAL_AUDIO = DOCS / 'alchemy-factory-historical-audio.jsonl'
+HISTORICAL_AUDIO_SHA256 = "e16354bde41efc54c94f7f4c90243a4d6791a226408e2b621f8bcc31dd917094"
+
+
+def historical_failures(records):
+    """Explain old failures only. Never use render diagnostics to qualify a preset."""
+    data = HISTORICAL_AUDIO.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(data).hexdigest() != HISTORICAL_AUDIO_SHA256:
+        raise ValueError('Changed historical audio measurements')
+    carried = load_records(CARRIED.read_text())
+    differences = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['differences']
+    failures = {}
+    for name, row in load_records(data.decode()).items():
+        prior = carried.get(name, {})
+        reasons = differences(row['first'], row['reopened'])
+        if (prior.get('outcome') != 'Failed' or not reasons
+                or any(prior.get(key) != row[key] for key in ('revision', 'sound'))):
+            raise ValueError('Unmatched historical audio failure for ' + name)
+        # A complete new pair takes precedence, including a later pass.
+        if name not in records:
+            failures[row['revision']] = ','.join(reasons)
+    return failures
+
+
 def swift_results(statuses, records):
     """Only emit outcomes after the full revision and evidence checks in render."""
     rows = [
@@ -282,6 +306,7 @@ def swift_results(statuses, records):
     # results without those measurements must not acquire inferred reasons.
     failures = {row['revision']: ','.join(row['failed_audio_checks'])
                 for row in records.values() if row['failed_audio_checks']}
+    failures.update(historical_failures(records))
     rows.extend(['    ]', '', '    static let failedAudioChecks: [String: String] = ['])
     for revision, reasons in sorted(failures.items()):
         rows.append(f'        "{revision}": "{reasons}",')

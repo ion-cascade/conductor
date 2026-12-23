@@ -288,3 +288,36 @@ class FactorySessionEvidence(unittest.TestCase):
         with unittest.mock.patch.dict(render.__globals__, CARRIED=unittest.mock.Mock(read_text=lambda: changed)):
             with self.assertRaisesRegex(ValueError, 'Changed historical factory evidence'):
                 render(self.rows, self.report)
+
+    def test_archived_audio_only_explains_original_failures(self):
+        reasons = coverage['historical_failures']({})
+        archive = coverage['load_records'](coverage['CARRIED'].read_text())
+        expected = {
+            'Kaleidoscope Skies': 'peak,centroid', 'Liquid Chaos': 'peak',
+            'Mud Flats': 'peak', 'Mystic Stringed Pluck': 'rms', 'Random Phrase': 'peak',
+            'The Rhythms': 'rms', 'Tools Of Construction': 'peak',
+        }
+        self.assertEqual(reasons, {archive[k]['revision']: v for k, v in expected.items()})
+        for name in expected:
+            revision = archive[name]['revision']
+            for checks in ([], ['centroid']):
+                newer = {name: {'revision': revision, 'failed_audio_checks': checks}}
+                self.assertNotIn(revision, coverage['historical_failures'](newer))
+                swift = coverage['swift_results']({}, newer)
+                self.assertEqual(swift.count(revision), int(bool(checks)))
+                if checks:
+                    self.assertIn(f'"{revision}": "centroid"', swift)
+
+    def test_archived_audio_cannot_substitute_for_native_exports(self):
+        rows = coverage['load_records'](coverage['HISTORICAL_AUDIO'].read_text())
+        with self.assertRaisesRegex(ValueError, 'Incomplete factory session'):
+            render(self.rows, self.report, records={**self.records, **rows})
+
+    def test_archived_audio_rejects_changed_measurements(self):
+        import unittest.mock
+        archive = coverage['HISTORICAL_AUDIO'].read_bytes()
+        altered = archive.replace(b'"peak":130,', b'"peak":140,')
+        self.assertNotEqual(archive, altered)
+        with unittest.mock.patch.dict(render.__globals__, HISTORICAL_AUDIO=unittest.mock.Mock(read_bytes=lambda: altered)):
+            with self.assertRaisesRegex(ValueError, 'Changed historical audio'):
+                coverage['historical_failures']({})
