@@ -445,6 +445,21 @@ class FactoryPair(unittest.TestCase):
         self.assertEqual(check(metrics, dict(metrics, rms=-72), near_silent=True, blocked=True),
                          ['rms', 'near_silent_output'])
 
+    def test_sustained_diagnostic_cannot_substitute_for_factory_phrase(self):
+        check = pair['check_phrase']
+        midi = dict(verified=True, state='A', success=True, provider='native_whole_project_smf_export',
+                    ppq=480, tempo_changes=[dict(microseconds_per_quarter=500000, tick=0)])
+        short = [dict(channel=1, pitch=48, velocity=80, start_tick=t, end_tick=t+480, duration_ticks=480)
+                 for t in range(0, 7680, 960)]
+        held = dict(channel=1, pitch=48, velocity=80, start_tick=0, end_tick=6720, duration_ticks=6720)
+        check(dict(midi, notes=short))
+        check(dict(midi, notes=[held]), sustained=True)
+        with self.assertRaises(ValueError):
+            check(dict(midi, notes=[held]))
+        for notes in [short, [held, held]] + [[dict(held, **{k: v+1})] for k, v in held.items()]:
+            with self.assertRaises(ValueError):
+                check(dict(midi, notes=notes), sustained=True)
+
     def test_near_silent_flags_select_exact_render_sides(self):
         for flags, expected in [([], (False, False)), (['--near-silent'], (True, True)),
                                 (['--near-silent-first'], (True, False)),

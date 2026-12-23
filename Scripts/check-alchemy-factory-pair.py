@@ -316,7 +316,19 @@ def check_bounce_receipt(request, project, run, artifact, near_silent):
                 'Analyzer did not verify this bounce')
 
 
-def check_render(state, rows, wav, *, near_silent=False):
+def check_phrase(midi, *, sustained=False):
+    if sustained:
+        notes = [dict(channel=1, pitch=48, velocity=80, start_tick=0, end_tick=6720, duration_ticks=6720)]
+    else:
+        notes = [dict(channel=1, pitch=48, velocity=80, start_tick=t, end_tick=t+480, duration_ticks=480)
+                 for t in range(0, 7680, 960)]
+    require(midi['verified'] is True and midi['state'] == 'A' and midi['success'] is True
+            and midi['provider'] == 'native_whole_project_smf_export' and same_json(midi['notes'], notes)
+            and midi['ppq'] == 480 and midi['tempo_changes'] == [dict(microseconds_per_quarter=500000, tick=0)],
+            'Unexpected native MIDI')
+
+
+def check_render(state, rows, wav, *, near_silent=False, sustained=False):
     commands = [r['request']['params']['arguments']['command'] for r in rows
                 if r['request']['method'] == 'tools/call']
     require(len(rows) == 4 and rows[0]['request']['method'] == 'initialize'
@@ -328,12 +340,7 @@ def check_render(state, rows, wav, *, near_silent=False):
     for key, ref in [('project_ref', project['project_ref']), ('target_ref', tracks['rows'][1]['track_ref'])]:
         require(state[key] == ref == midi[key] == rows[2]['request']['params']['arguments']['params'][key],
                 'MIDI target mismatch')
-    notes = [dict(channel=1, pitch=48, velocity=80, start_tick=t, end_tick=t+480, duration_ticks=480)
-             for t in range(0, 7680, 960)]
-    require(midi['verified'] is True and midi['state'] == 'A' and midi['success'] is True
-            and midi['provider'] == 'native_whole_project_smf_export' and same_json(midi['notes'], notes)
-            and midi['ppq'] == 480 and midi['tempo_changes'] == [dict(microseconds_per_quarter=500000, tick=0)],
-            'Unexpected native MIDI')
+    check_phrase(midi, sustained=sustained)
     job, = run['projects']
     artifact, = job['artifacts']
     check_render_status(run, artifact, near_silent)
@@ -556,6 +563,8 @@ def parse_args(argv=None):
                       help='Check a Controls-only factory recall, including the opt-in and original fingerprint.')
     mode.add_argument('--crossfade-loss', action='store_true',
                         help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
+    parser.add_argument('--sustained-diagnostic', action='store_true',
+                        help='Audit a seven-second Controls note separately. Never qualifies a factory preset.')
     silence = parser.add_mutually_exclusive_group()
     for flag, sides in [('--near-silent', (True, True)), ('--near-silent-first', (True, False)),
                         ('--near-silent-reopened', (False, True))]:
@@ -572,6 +581,7 @@ def parse_args(argv=None):
 def main():
     args = parse_args()
     require(args.controls_recall == bool(args.controls_exports), 'Supply --controls-exports with --controls-recall')
+    require(not args.sustained_diagnostic or args.controls_recall, 'Sustained diagnostic requires Controls recall')
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
     pairs = [args.first, args.reopened]
@@ -598,7 +608,7 @@ def main():
             review['compare_readback'](path.read_bytes(), state)
     receipts = [[json.loads(row) for row in log.read_text().splitlines()] for _, log, _ in pairs]
     (p, one, peak_a), (q, two, peak_b) = [
-        check_render(state, rows, wav, near_silent=silent)
+        check_render(state, rows, wav, near_silent=silent, sustained=args.sustained_diagnostic)
         for state, rows, (_, _, wav), silent in zip(states, receipts, pairs, args.near_silent)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
@@ -618,7 +628,7 @@ def main():
     require((near_silent(a), near_silent(b)) == args.near_silent,
             'PCM silence does not match the declared export failures')
     blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
-    failures = audio_failures(a, b, near_silent=any(args.near_silent), blocked=blocked)
+    failures = audio_failures(a, b, near_silent=any(args.near_silent), blocked=blocked and not args.sustained_diagnostic)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
@@ -626,10 +636,12 @@ def main():
         require(export_hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in exports],
                 'Native exports changed during inspection')
         report['native_exports'] = export_hashes
+    if args.sustained_diagnostic:
+        report.update(diagnostic='sustained_7s', factory_qualified=False, controls_blocked=blocked)
     if 'peak' in failures:
         report['peak_context'] = peak_context(first_power, reopened_power)
     print(json.dumps(report, indent=2))
-    return int(args.crossfade_loss or bool(failures))
+    return int(args.sustained_diagnostic or args.crossfade_loss or bool(failures))
 
 
 if __name__ == '__main__':
