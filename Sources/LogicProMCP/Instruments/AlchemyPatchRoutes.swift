@@ -129,7 +129,7 @@ extension AlchemyPatch {
         }
         // Only expose exact native source IDs confirmed by route round trips.
         // A raw route elsewhere in a patch is not permission to create it.
-        for index in [0, 11] {
+        for index in [0, 5, 11] {
             let source = Modulator(type: 5, index: index)
             result[source.rawName] = source
         }

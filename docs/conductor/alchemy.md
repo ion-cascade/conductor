@@ -41,7 +41,7 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 
 An empty object means the export lacked a complete, unambiguous set of eight numeric rows. The eight raw keys are read-only. They do not identify a connected controller or establish how Logic will respond to live MIDI.
 
-**Edit controller polarity.** When `midi.controller_bipolar` appears in `parameters`, use `"changes": {"midi.controller_bipolar": false}` or set it to `true`. Read back `MIDICtrlBipolar` as `"0"` or `"1"` in `read_only_midi_extensions`. Integer inputs are refused. This setting does not reassign the four controllers. In the [recorded wheel test](alchemy-qualification.md#playback-compatibility), CC1 moved source A pan through macro 1 identically with either setting.
+**Edit controller polarity.** When `midi.controller_bipolar` appears in `parameters`, use `"changes": {"midi.controller_bipolar": false}` or set it to `true`. Read back `MIDICtrlBipolar` as `"0"` or `"1"` in `read_only_midi_extensions`. Integer inputs are refused. This setting does not reassign the four controllers. In the [recorded wheel test](alchemy-wheel.md), CC1 moved source A pan through macro 1 identically with either setting.
 
 **Recall a user preset.** Compare the four controller numbers, CC74 auto-assignment, mono mode and bend range with the receiving instance. A mismatch or incomplete MIDI block returns `midi_configuration_mismatch` before loading. Use a compatible instance and fresh references. The project and the preset file retain their existing settings after a refusal.
 
@@ -571,6 +571,18 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 Use `set` to adjust an existing depth. If a `native.` source is absent from `route_sources`, copy the exact source and destination from the same row in `routes`. Only its depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
 **Choose a native source.** On the initialized patch, adding `native.5.0` to `source.a.pan` at depth `1` moved all eight test notes fully right. With `native.5.11`, the pan varied between notes and the pattern changed after reopening. Use the first route for a repeatable [Source A pan test](alchemy-qualification.md#two-native-sources-on-source-a-pan). These IDs identify saved routes. Their panel names remain unverified.
+
+**Test a direct pan route.** On the initialized test sound with wheel assignment 17 and no other source A pan routes, use the following `changes` object.
+
+```json
+{
+  "routes": [
+    {"action": "add", "source": "native.5.5", "destination": "source.a.pan", "depth": 1}
+  ]
+}
+```
+
+This moved the sustained tone to the right in the [recorded controller test](alchemy-wheel.md). It did not follow the CC1 pulses. For a wheel-controlled pan, use the [macro 1 assignment](#read-the-selected-sound). To remove the direct route, use `"action": "remove"` with the same source and destination and omit `depth`.
 
 ### Route a sequencer or multi-stage envelope
 

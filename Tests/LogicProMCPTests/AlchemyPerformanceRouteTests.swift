@@ -15,7 +15,7 @@ struct AlchemyPerformanceRouteTests {
             if let depth { entry["depth"] = depth }
             return entry
         }
-        let ids = (8...15).map { (6, $0) } + [(5, 0), (5, 11)]
+        let ids = (8...15).map { (6, $0) } + [(5, 0), (5, 5), (5, 11)]
         for (type, index) in ids {
             var patch = original
             let raw = "native.\(type).\(index)"
@@ -36,7 +36,7 @@ struct AlchemyPerformanceRouteTests {
             try patch.apply(changes: ["routes": [route("remove", raw)]])
             #expect(patch.data == original.data)
         }
-        for name in ["native.5.00", "native.5.10", "native.5.12", "native.6.7", "native.6.16", "native.6.08", "performance.pad.1.x", "performance.attack"] {
+        for name in ["native.5.00", "native.5.05", "native.5.4", "native.5.6", "native.5.10", "native.5.12", "native.6.7", "native.6.16", "native.6.08", "performance.pad.1.x", "performance.attack"] {
             var patch = original
             #expect(patch.availableSources[name] == nil)
             #expect(throws: AlchemyPatch.Failure.self) {
