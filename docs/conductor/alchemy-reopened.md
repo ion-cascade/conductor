@@ -379,6 +379,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Choir-Male-Oo** · Vocals, v166 — 1,364 parameters and 28 routes matched. Both solos had identical PCM at −34.458 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Choir-Male-Oh** · Vocals, v166 — 1,668 parameters and 26 routes matched. Both solos had identical PCM at −38.152 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Choir-Male-Mm** · Vocals, v166 — 1,358 parameters and 27 routes matched. Both solos had identical PCM at −42.058 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Choir-Male-Eh** · Vocals, v166 — 1,358 parameters and 27 routes matched. Both solos had identical PCM at −39.999 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Choir-Male-Ee** · Vocals, v166 — 1,668 parameters and 26 routes matched. Both solos had identical PCM at −38.787 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Choir-Female-Oo** · Vocals, v166 — 1,400 parameters and 28 routes matched. Both solos had identical PCM at −39.661 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Choir-Female-Oh** · Vocals, v166 — 1,644 parameters and 31 routes matched. Both solos had identical PCM at −34.250 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Choir-Female-Mm** · Vocals, v166 — 1,394 parameters and 27 routes matched. Both solos had identical PCM at −46.150 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Choir-Female-Mm-Oo-Ah-Eh** · Vocals, v166 — 1,781 parameters and 29 routes matched. Both solos had identical PCM at −40.038 dBFS RMS. Both peaked at 400 Hz. <!-- audio Solo passed --> |
 | **Choir-Female-Eh** · Vocals, v166 — 1,400 parameters and 28 routes matched. Both solos had identical PCM at −45.961 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Choir-Female-Ee** · Vocals, v166 — 1,400 parameters and 28 routes matched. Both solos had identical PCM at −45.211 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
