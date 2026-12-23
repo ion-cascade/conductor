@@ -154,6 +154,12 @@ class ReviewFields(unittest.TestCase):
                 ''.join(f'S{i}LegacySpectralNoiseGain = {v}\n' for i, v in enumerate('0100', 1)))
         check = review['compare_readback']
         check(data.replace('\n', '\r\n').encode(), state)
+        key = 'performance.time'
+        bound = dict(state, parameters={key: 0}, units={key: 'normalized'})
+        check(data.encode(), bound)
+        for invalid in [True, 0.0001, 0.5, '0.000']:
+            with self.assertRaises(ValueError):
+                check(data.encode(), dict(bound, parameters={key: invalid}))
         for old, new in [('PerModWl = 11', 'PerModWl = 1'), ('PerModWl = 11', ''),
                          ('PerModWl = 11', 'PerModWl = 11\nPerModWl = 11'),
                          ('PerTime = 0.000', 'PerTime = 0'), ('LegXfad = 0.000', ''),
@@ -226,7 +232,7 @@ class ReviewFields(unittest.TestCase):
         self.assertEqual({row[1]: int(row[4]) for row in rows if int(row[4]) > 1},
                          {'S1LegacySpectralNoiseGain': 2, 'S2LegacySpectralNoiseGain': 2,
                           'S3LegacySpectralNoiseGain': 2})
-        self.assertEqual(sum(int(row[5]) == pairs for row in rows), 10)
+        self.assertEqual(sum(int(row[5]) == pairs for row in rows), 9)
         self.assertEqual(sum(int(row[6]) == pairs for row in rows), 58)
         self.assertEqual({row[1]: int(row[7]) for row in rows if int(row[7])},
                          {'GuiMode': 5, 'Quality': pairs})

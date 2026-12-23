@@ -47,6 +47,10 @@ These 49 entries are read-only. An empty object means at least one required row 
 
 **Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits. On the initialized patch, moving `performance.x` and `performance.y` together from (0, 1) to (1, 0) changes `PerCur` from 0 to 7. Other moves still require exact readback. If verification fails, read the current state before making another edit.
 
+**Edit the saved performance time.** When `parameters` includes `performance.time`, use a normalized value from 0 to 1 with up to three decimal places. For example, `"changes": {"performance.time": 0.5}` sets `PerTime` to `0.500`. Read the saved value back in `read_only_performance`. No conversion to seconds has been verified. On the initialized test sound, the change left the bounced audio identical.
+
+**Performance octave.** Logic reset `PerOctav = 1` to zero when loading a user preset. Conductor refuses nonzero or ambiguous octave rows before loading that preset. A refusal leaves the original file intact.
+
 **Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, send the listed native value. The menu skips 16. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
 
 ```json

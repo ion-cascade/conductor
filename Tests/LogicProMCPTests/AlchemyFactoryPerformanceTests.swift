@@ -48,6 +48,45 @@ struct AlchemyFactoryPerformanceTests {
     private static let directory = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PERFORMANCE"]
 
     @Test(.enabled(if: directory != nil))
+    func performanceTimeAndOctavePreflight() throws {
+        let file = URL(fileURLWithPath: try #require(Self.directory)).appendingPathComponent("Canonical118.acp")
+        let original = try AlchemyPatch(data: Data(contentsOf: file))
+        let id = "performance.time"
+        let row = try #require(original.lines.firstIndex(of: "PerTime = 0.000"))
+        #expect(original.hasSupportedPerformanceOctave)
+        for (value, text) in [(0.0, "0.000"), (0.123, "0.123"), (0.5, "0.500"), (1.0, "1.000")] {
+            var patch = original
+            try patch.apply(changes: [id: value])
+            var rows = original.lines
+            rows[row] = "PerTime = " + text
+            #expect(patch.lines == rows)
+            #expect(patch.fields[id]?.decoded as? Double == value)
+            try patch.apply(changes: [id: 0])
+            #expect(patch.data == original.data)
+        }
+        for invalid: Any in [true, -0.1, 1.001, 0.0001, "0.5"] as [Any] {
+            var patch = original
+            #expect(throws: AlchemyPatch.Failure.self) {
+                try patch.apply(changes: [id: invalid, "master.pan": 0.25])
+            }
+            #expect(patch.data == original.data)
+        }
+        let index = try #require(original.lines.firstIndex(of: "PerOctav = 0"))
+        for raw in ["1", "-1", "00", "0" + original.newline + "PerOctav = 0"] {
+            var rows = original.lines
+            rows[index] = "PerOctav = " + raw
+            let other = try AlchemyPatch(data: Data(rows.joined(separator: original.newline).utf8))
+            #expect(!other.hasSupportedPerformanceOctave)
+        }
+        for raw in ["0.0", "0.0000", "1.001", "0.000" + original.newline + "PerTime = 0.000"] {
+            var rows = original.lines
+            rows[row] = "PerTime = " + raw
+            let other = try AlchemyPatch(data: Data(rows.joined(separator: original.newline).utf8))
+            #expect(other.fields[id] == nil)
+        }
+    }
+
+    @Test(.enabled(if: directory != nil))
     func allInstalledPerformanceBanks() throws {
         let library = AlchemyLibrary()
         let entries = try library.catalog().filter { $0.origin != "user" }

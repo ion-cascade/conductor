@@ -292,6 +292,24 @@ class FactoryPair(unittest.TestCase):
                 compare(dict(first, read_only_spectral_noise_gain=bad),
                         dict(second, read_only_spectral_noise_gain=bad), *self.references)
 
+    def test_performance_time_requires_exact_three_digit_native_value(self):
+        key = 'performance.time'
+        compare = pair['compare_state']
+        for v, raw in [(0, '0.000'), (0.123, '0.123'), (0.5, '0.500'), (1, '1.000')]:
+            header = dict(PerNum='7', PerCur='0', PerOctav='0', PerModWl='6', PerTime=raw)
+            metadata = dict(units={key: 'normalized'}, parameters={key: v}, read_only_performance=header,
+                            read_only_compatibility=dict(LegLogN=['0.000'], LegXfad=['0.000']))
+            a, b = dict(self.first, **metadata), dict(self.second, **metadata)
+            compare(a, b, *self.references)
+            for bad in [dict(units={}), dict(units={key: 'seconds'}), dict(parameters={key: True}),
+                        dict(parameters={key: v + 0.0001}), dict(choices={key: [v]}),
+                        dict(read_only_performance=dict(header, PerTime=raw+'0')),
+                        dict(parameters={key: 2}, read_only_performance=dict(header, PerTime='2.000'))]:
+                with self.assertRaises(ValueError):
+                    compare(dict(a, **bad), dict(b, **bad), *self.references)
+            with self.assertRaises(ValueError):
+                compare(a, dict(b, units={}), *self.references)
+
     def test_wheel_binding_requires_matching_native_index_and_choices(self):
         key = 'performance.mod_wheel_target'
         compare = pair['compare_state']

@@ -301,6 +301,10 @@ extension PluginsDispatcher {
                         return refuse(.invalidParams, "Logic clears this preset’s source A loop crossfade on reopening. Select another preset.",
                                       reason: "factory_crossfade_not_preserved")
                     }
+                    guard copy.hasSupportedPerformanceOctave else {
+                        return refuse(.invalidParams, "Use a preset with a zero performance octave. Logic may reset it on load.",
+                                      reason: "performance_octave_unverified")
+                    }
                     userPatch = copy
                 } else if AlchemyFactoryProfile.resolve(selected) == nil {
                     guard AlchemyInstalledRevisions.digest(origin: selected.origin, category: selected.category,

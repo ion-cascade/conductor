@@ -357,10 +357,14 @@ extension AlchemyPatch {
                 // that unverified value as a write. Keep 16 and unknown layouts out.
                 let targets = Array(0...15) + [17]
                 let storedOnly = [18, 19, 21, 23, 24, 25, 26, 27]
-                if let bank = AlchemyFactoryPerformance(lines, installed: false),
-                   let raw = bank.header["PerModWl"], let index = Int(raw),
+                let bank = AlchemyFactoryPerformance(lines, installed: false)
+                if let bank, let raw = bank.header["PerModWl"], let index = Int(raw),
                    String(index) == raw, targets.contains(index) || storedOnly.contains(index) {
                     try add("performance.mod_wheel_target", "PerModWl", .index(targets))
+                }
+                if let bank, let time = bank.header["PerTime"], let value = Double(time),
+                   (try? Kind.normalized(3).encode(value, id: "performance.time")) == time {
+                    try add("performance.time", "PerTime", .normalized(3))
                 }
                 try optional("performance.remix_rate", "RemxRate", .normalized(3))
                 try add("performance.x", "_RemixX", .normalized(3))

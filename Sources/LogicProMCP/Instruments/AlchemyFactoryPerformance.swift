@@ -50,6 +50,13 @@ struct AlchemyFactoryPerformance: Equatable {
 }
 
 extension AlchemyPatch {
+    // Logic reset PerOctav to zero on user-preset load. A mismatch
+    // discovered afterwards leaves a different patch in the instrument.
+    var hasSupportedPerformanceOctave: Bool {
+        let rows = sections.filter { $0.kind == "perform" }.flatMap { $0.fields["PerOctav"] ?? [] }
+        return rows.isEmpty || (rows.count == 1 && lines[rows[0]] == "PerOctav = 0")
+    }
+
     /// Logic 13.0.1 updates the selection on this corner move. Predict it
     /// only for readback. Never submit the read-only selector to Logic.
     func expectedTransformSelection(from prior: Self, keys: Set<String>) throws -> Self {

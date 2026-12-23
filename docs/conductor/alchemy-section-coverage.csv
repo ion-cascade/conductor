@@ -419,10 +419,10 @@ perform,Pad6Lbl,8,0,Direct
 perform,Pad7Lbl,8,0,Direct
 perform,Pad8Lbl,8,0,Direct
 perform,PerCur,0,8,Review
-perform,PerModWl,6,2,Varies by occurrence
+perform,PerModWl,8,0,Direct
 perform,PerNum,0,8,Review
 perform,PerOctav,0,8,Review
-perform,PerTime,0,8,Review
+perform,PerTime,8,0,Direct
 perform,PerVol,72,0,Direct
 perform,RelLock,8,0,Direct
 perform,RemxRate,8,0,Direct

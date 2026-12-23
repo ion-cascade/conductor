@@ -280,6 +280,18 @@ def check_filter_values(controls, state):
         raise ValueError('Rack filter routes differ from native export')
 
 
+def check_performance_time(state):
+    key = 'performance.time'
+    value = state.get('parameters', {}).get(key)
+    header = state.get('read_only_performance')
+    if not (type(value) in (int, float) and 0 <= value <= 1
+            and isinstance(header, dict) and header.get('PerTime') == f'{value:.3f}'
+            and float(header['PerTime']) == value
+            and state.get('units', {}).get(key) == 'normalized'
+            and key not in state.get('choices', {})):
+        raise ValueError('Inconsistent performance time')
+
+
 def compare_readback(data, state):
     """Check raw fields in their own sections, including repeated source rows."""
     if 'read_only_effect_settings' in state:
@@ -320,6 +332,8 @@ def compare_readback(data, state):
             values = [row for row in rows if row.startswith(key + ' = ')]
             if values != [key + ' = ' + expected['source', key][i]]:
                 raise ValueError('Source row mismatch for ' + key)
+    if any('performance.time' in state.get(group, {}) for group in ('parameters', 'units', 'choices')):
+        check_performance_time(state)
     if fields(data, expected.keys()) != expected:
         raise ValueError('Native export differs from read-only Alchemy values')
 
