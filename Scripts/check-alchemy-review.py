@@ -280,6 +280,18 @@ def check_filter_values(controls, state):
         raise ValueError('Rack filter routes differ from native export')
 
 
+def check_controller_bipolar(state):
+    key = 'midi.controller_bipolar'
+    value = state.get('parameters', {}).get(key)
+    header = state.get('read_only_midi_extensions')
+    if not (type(value) is bool and isinstance(header, dict)
+            and header.get('MIDICtrlBipolar') == ('1' if value else '0')
+            and state.get('units', {}).get(key) == 'bool'
+            and key not in state.get('choices', {})
+            and key not in state.get('route_destinations', [])):
+        raise ValueError('Inconsistent MIDI controller polarity')
+
+
 def check_performance_time(state):
     key = 'performance.time'
     value = state.get('parameters', {}).get(key)
@@ -332,6 +344,8 @@ def compare_readback(data, state):
             values = [row for row in rows if row.startswith(key + ' = ')]
             if values != [key + ' = ' + expected['source', key][i]]:
                 raise ValueError('Source row mismatch for ' + key)
+    if any('midi.controller_bipolar' in state.get(group, {}) for group in ('parameters', 'units', 'choices', 'route_destinations')):
+        check_controller_bipolar(state)
     if any('performance.time' in state.get(group, {}) for group in ('parameters', 'units', 'choices')):
         check_performance_time(state)
     if fields(data, expected.keys()) != expected:

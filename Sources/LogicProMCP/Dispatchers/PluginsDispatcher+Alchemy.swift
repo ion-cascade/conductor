@@ -455,7 +455,7 @@ extension PluginsDispatcher {
                     let selected = try AlchemySampleReadback.observe(userPatch, exportedAt: nil, project: projectURL)
                     expected = selected.patch
                     guard let midi = expected.midiConfiguration, before.midiConfiguration == midi else {
-                        return refuse(.invalidParams, "Logic keeps the instance MIDI mode on load. Use a matching instance.",
+                        return refuse(.invalidParams, "Use an instance with matching MIDI mode, bend range and controller assignments.",
                                       reason: "midi_configuration_mismatch")
                     }
                     expectedSamples = AlchemySampleExpectation(selected)

@@ -38,7 +38,6 @@ extensions,LegMorphLinXF,33,2,1,0,34,0,0,0,0
 extensions,LegacyCRStartEnd,33,1,1,0,34,0,0,0,0
 extensions,MIDICtrlA,2,1,1,0,34,0,0,0,0
 extensions,MIDICtrlB,2,1,1,0,34,0,0,0,0
-extensions,MIDICtrlBipolar,1,1,1,0,34,0,0,0,0
 extensions,MIDICtrlC,2,1,1,0,34,0,0,0,0
 extensions,MIDICtrlD,2,1,1,0,34,0,0,0,0
 extensions,MaxPartials,2,1,1,0,34,0,0,0,0

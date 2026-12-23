@@ -292,6 +292,20 @@ class FactoryPair(unittest.TestCase):
                 compare(dict(first, read_only_spectral_noise_gain=bad),
                         dict(second, read_only_spectral_noise_gain=bad), *self.references)
 
+    def test_controller_polarity_requires_exact_boolean_and_native_row(self):
+        key = 'midi.controller_bipolar'
+        compare = pair['compare_state']
+        for flag in [True, False]:
+            midi = dict.fromkeys(pair['MIDI_KEYS'], '1')
+            midi['MIDICtrlBipolar'] = str(int(flag))
+            metadata = dict(units={key: 'bool'}, parameters={key: flag}, read_only_midi_extensions=midi)
+            a, b = dict(self.first, **metadata), dict(self.second, **metadata)
+            compare(a, b, *self.references)
+            for bad in [dict(parameters={key: int(flag)}), dict(parameters={key: not flag}),
+                        dict(units={}), dict(choices={key: [0, 1]}), dict(route_destinations=[key])]:
+                with self.assertRaises(ValueError):
+                    compare(dict(a, **bad), dict(b, **bad), *self.references)
+
     def test_performance_time_requires_exact_three_digit_native_value(self):
         key = 'performance.time'
         compare = pair['compare_state']

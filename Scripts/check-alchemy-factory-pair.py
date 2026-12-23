@@ -209,6 +209,12 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
                 and all(value in ('0', '1') for value in gains.values())
                 and same_json(gains, second.get('read_only_spectral_noise_gain')),
                 'Missing or changed spectral noise gain flags')
+    polarity = 'midi.controller_bipolar'
+    if any(polarity in s.get(group, {}) for s in (first, second)
+           for group in ('parameters', 'choices', 'units', 'route_destinations')):
+        check_flag = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py')))['check_controller_bipolar']
+        check_flag(first)
+        check_flag(second)
     timing = 'performance.time'
     if any(timing in s.get(group, {}) for s in (first, second) for group in ('parameters', 'choices', 'units')):
         check_time = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py')))['check_performance_time']

@@ -167,8 +167,7 @@ struct AlchemyPatch: Sendable {
     // Read the current export only. Logic can add these rows on import or
     // replace legacy values. They are neither editable parameters nor proof
     // of the hardware or project MIDI configuration.
-    private var midiExtensions: [String: String] {
-        guard let section = sections.first(where: { $0.kind == "extensions" }) else { return [:] }
+    static func midiExtensions(_ lines: [String], _ section: Section) -> [String: String] {
         var result = [String: String]()
         for key in ["MidiMonoMode", "MidiMonoPitchbendRange", "MIDICtrlA", "MIDICtrlB",
                     "MIDICtrlC", "MIDICtrlD", "MIDICtrlBipolar", "HasMidiCC74AutoAssignment"] {
@@ -179,6 +178,11 @@ struct AlchemyPatch: Sendable {
             result[key] = String(raw)
         }
         return result
+    }
+
+    private var midiExtensions: [String: String] {
+        guard let section = sections.first(where: { $0.kind == "extensions" }) else { return [:] }
+        return Self.midiExtensions(lines, section)
     }
 
     func report() -> [String: Any] {
@@ -335,16 +339,14 @@ struct AlchemyPatch: Sendable {
 }
 
 extension AlchemyPatch {
-    /// Logic keeps this instrument setting on Load, even when the preset
-    /// contains another value. A confirmed initialization can reset it.
+    /// Logic retained the controller numbers and returned 1 for CC74 auto-assignment on user load.
+    /// Compare them before submission, including all four CC numbers.
     var midiConfiguration: [String]? {
-        guard let section = sections.first(where: { $0.kind == "extensions" }) else { return nil }
-        var result: [String] = []
-        for key in ["MidiMonoMode", "MidiMonoPitchbendRange"] {
-            guard let rows = section.fields[key], rows.count == 1, let row = rows.first else { return nil }
-            result.append(lines[row])
-        }
-        return result
+        let values = midiExtensions
+        let keys = ["MidiMonoMode", "MidiMonoPitchbendRange", "MIDICtrlA", "MIDICtrlB", "MIDICtrlC", "MIDICtrlD",
+                    "HasMidiCC74AutoAssignment"]
+        let configuration = keys.compactMap { values[$0] }
+        return configuration.count == keys.count ? configuration : nil
     }
 
     var analysisSource: String? {

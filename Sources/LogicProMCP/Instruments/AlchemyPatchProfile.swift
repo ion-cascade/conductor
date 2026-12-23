@@ -325,6 +325,10 @@ extension AlchemyPatch {
             case "extensions":
                 // Logic writes these at the end of the export, outside
                 // both the source blocks and the main morph section.
+                let midi = midiExtensions(lines, section)
+                if let flag = midi["MIDICtrlBipolar"], flag == "0" || flag == "1" {
+                    try add("midi.controller_bipolar", "MIDICtrlBipolar", .toggle)
+                }
                 try optional("morph.auto_gain", "MorAutoGain", .toggle)
                 try optional("morph.time_align", "MorTimeAlign", .toggle)
                 try optional("master.output_limiter", "OutputLimiterOn", .toggle)

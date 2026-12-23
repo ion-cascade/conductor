@@ -221,7 +221,7 @@ extensions,LegacyCRStartEnd,0,8,Review
 extensions,LegacySpectralFX,0,8,Effect layout
 extensions,MIDICtrlA,0,8,Review
 extensions,MIDICtrlB,0,8,Review
-extensions,MIDICtrlBipolar,0,8,Review
+extensions,MIDICtrlBipolar,8,0,Direct
 extensions,MIDICtrlC,0,8,Review
 extensions,MIDICtrlD,0,8,Review
 extensions,MaxPartials,0,8,Review

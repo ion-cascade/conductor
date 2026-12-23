@@ -154,6 +154,17 @@ class ReviewFields(unittest.TestCase):
                 ''.join(f'S{i}LegacySpectralNoiseGain = {v}\n' for i, v in enumerate('0100', 1)))
         check = review['compare_readback']
         check(data.replace('\n', '\r\n').encode(), state)
+        key = 'midi.controller_bipolar'
+        for flag in [True, False]:
+            raw = '1' if flag else '0'
+            bound = dict(state, parameters={key: flag}, units={key: 'bool'},
+                         read_only_midi_extensions=dict(midi, MIDICtrlBipolar=raw))
+            export = data.replace('MIDICtrlBipolar = 1', 'MIDICtrlBipolar = ' + raw).encode()
+            check(export, bound)
+            for invalid in [dict(parameters={key: int(flag)}), dict(parameters={key: not flag}),
+                            dict(units={}), dict(choices={key: [0, 1]}), dict(route_destinations=[key])]:
+                with self.assertRaises(ValueError):
+                    check(export, dict(bound, **invalid))
         key = 'performance.time'
         bound = dict(state, parameters={key: 0}, units={key: 'normalized'})
         check(data.encode(), bound)
@@ -233,7 +244,7 @@ class ReviewFields(unittest.TestCase):
                          {'S1LegacySpectralNoiseGain': 2, 'S2LegacySpectralNoiseGain': 2,
                           'S3LegacySpectralNoiseGain': 2})
         self.assertEqual(sum(int(row[5]) == pairs for row in rows), 9)
-        self.assertEqual(sum(int(row[6]) == pairs for row in rows), 58)
+        self.assertEqual(sum(int(row[6]) == pairs for row in rows), 57)
         self.assertEqual({row[1]: int(row[7]) for row in rows if int(row[7])},
                          {'GuiMode': 5, 'Quality': pairs})
         for row in rows:

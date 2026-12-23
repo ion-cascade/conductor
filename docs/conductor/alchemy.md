@@ -39,7 +39,11 @@ This opens the editor if needed and leaves it visible. Conductor uses Logic’s 
 | `MIDICtrlA`, `MIDICtrlB`, `MIDICtrlC`, `MIDICtrlD` | Saved controller numbers |
 | `MIDICtrlBipolar`, `HasMidiCC74AutoAssignment` | Saved controller flags |
 
-An empty object means the export lacked a complete, unambiguous set of eight numeric rows. These keys are read-only. They do not identify a connected controller or establish how Logic will respond to live MIDI.
+An empty object means the export lacked a complete, unambiguous set of eight numeric rows. The eight raw keys are read-only. They do not identify a connected controller or establish how Logic will respond to live MIDI.
+
+**Edit controller polarity.** When `midi.controller_bipolar` appears in `parameters`, use `"changes": {"midi.controller_bipolar": false}` or set it to `true`. Read back `MIDICtrlBipolar` as `"0"` or `"1"` in `read_only_midi_extensions`. Integer inputs are refused. This setting does not reassign the four controllers.
+
+**Recall a user preset.** Compare the four controller numbers, CC74 auto-assignment, mono mode and bend range with the receiving instance. A mismatch or incomplete MIDI block returns `midi_configuration_mismatch` before loading. Use a compatible instance and fresh references. The project and the preset file retain their existing settings after a refusal.
 
 **Compare saved settings.** Use `read_only_saved_settings` to compare 46 numeric values as saved, including the four source tempo rows and legacy quality settings. For example, compare `A-SSTempo` as a string so that you keep its decimal precision. `GuiMode` does not identify the open editor tab. For `DataLoc`, `PrsetLoc` and `UserData`, the response shows only `empty` or `present`. Matching presence cannot prove that the contents match.
 
@@ -684,7 +688,7 @@ When measurements are available, `editor_audio_failures` or `controls_audio_fail
 - **Before loading.** If Conductor reports `unverified_factory_slices`, it cannot establish the expected sample markers. If it reports `factory_crossfade_not_preserved`, Logic changed a loop crossfade on reopening that sound. This check also covers renamed native copies of the affected sounds. Both refusals stop before loading. Choose another preset.
 - **If verification fails.** A `factory_readback_mismatch` can mean Logic already changed the sound. Read `get_alchemy_state` before taking another action. Avoid repeating the load. See the [morph preset checks](alchemy-qualification.md#morph-preset-markers) for an example.
 - **Save your patch.** Send `save_alchemy_patch` with the four current binding fields and a new `name`, for example `Glass Lead 01`. Use 1–96 UTF-8 bytes with letters, numbers, spaces, hyphens, underscores or parentheses. Include a letter or number and omit leading or trailing spaces and the extension. Conductor creates a new `.acp` under `~/Music/Audio Music Apps/Plug-In Settings/Alchemy/Conductor/` and reads it back. Existing files are protected.
-- **Recall.** Send `load_alchemy_preset` with the current references for the destination instance and the `preset_id` from the listing or `saved_preset`. A user patch requires a compatible layout and matching MIDI mono mode and pitch-bend range. List again if the file changed. Saving a patch and saving the Logic project are separate actions.
+- **Recall.** Send `load_alchemy_preset` with the current references for the destination instance and the `preset_id` from the listing or `saved_preset`. A user patch requires a compatible layout and matching [instance MIDI settings](#read-the-selected-sound). List again if the file changed. Saving a patch and saving the Logic project are separate actions.
 
 ## Import audio
 
