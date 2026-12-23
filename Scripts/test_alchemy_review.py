@@ -192,6 +192,15 @@ class ReviewFields(unittest.TestCase):
                 params['source.' + source + '.' + name] = value
         check(settings, params)
         check(settings, {})
+        for i, source in enumerate('abcd'):
+            value = (i + 1) / 8
+            settings[source.upper() + '-SSTempo'] = f'{value:.8f}'
+            params['source.' + source + '.SSTempo'] = value
+        check(settings, params)
+        with self.assertRaises(ValueError):
+            check(settings, {k: v for k, v in params.items() if k != 'source.c.SSTempo'})
+        with self.assertRaises(ValueError):
+            check({**settings, 'C-SSTempo': '0.3750'}, params)
         for key in params:
             for bad in [True, None, -1, 2, params[key] + 0.00001]:
                 with self.assertRaises(ValueError):
@@ -203,7 +212,7 @@ class ReviewFields(unittest.TestCase):
         with (review['DOCS'] / 'alchemy-review.csv').open(newline='') as f:
             rows = list(csv.DictReader(f))
         rows.extend({'Section': 'extensions', 'Native key': f'{s}-{k}'}
-                    for s in 'ABCD' for k in ('End', 'GrTDel', 'GrTInt'))
+                    for s in 'ABCD' for k in ('End', 'GrTDel', 'GrTInt', 'SSTempo'))
         skip = {'MidiMonoMode', 'MidiMonoPitchbendRange', 'MIDICtrlA', 'MIDICtrlB',
                 'MIDICtrlC', 'MIDICtrlD', 'MIDICtrlBipolar', 'HasMidiCC74AutoAssignment'}
         skip.update(f'S{i}LegacySpectralNoiseGain' for i in range(1, 5))
@@ -265,7 +274,7 @@ class ReviewFields(unittest.TestCase):
                          {'S1LegacySpectralNoiseGain': 2, 'S2LegacySpectralNoiseGain': 2,
                           'S3LegacySpectralNoiseGain': 2})
         self.assertEqual(sum(int(row[5]) == pairs for row in rows), 9)
-        self.assertEqual(sum(int(row[6]) == pairs for row in rows), 45)
+        self.assertEqual(sum(int(row[6]) == pairs for row in rows), 41)
         self.assertEqual({row[1]: int(row[7]) for row in rows if int(row[7])},
                          {'GuiMode': 5, 'Quality': pairs})
         for row in rows:

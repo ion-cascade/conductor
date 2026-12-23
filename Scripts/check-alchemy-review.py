@@ -41,8 +41,8 @@ def check_saved_settings(data, report):
                 if r['Section'] in ('alchemypreset', 'extensions')
                 and not r['Native key'].startswith(('MIDI', 'Midi', 'HasMidiCC74'))
                 and not r['Native key'].endswith('LegacySpectralNoiseGain')}
-    # The raw saved settings include the twelve rows that now have direct bindings.
-    keys.update(('extensions', f'{source}-{suffix}') for source in 'ABCD' for suffix in ('End', 'GrTDel', 'GrTInt'))
+    # The raw saved settings include the sixteen rows that now have direct bindings.
+    keys.update(('extensions', f'{source}-{suffix}') for source in 'ABCD' for suffix in ('End', 'GrTDel', 'GrTInt', 'SSTempo'))
     if len(keys) != 49 or not isinstance(report, dict) or set(report) != {k for _, k in keys}:
         raise ValueError('Incomplete saved settings')
     raw = fields(data, keys)
@@ -65,14 +65,18 @@ def check_source_timing(settings, parameters):
                 for name, key in [('end', 'End'), ('granular.GrTDel', 'GrTDel'), ('granular.GrTInt', 'GrTInt')]}
     if not isinstance(parameters, dict):
         raise ValueError('Invalid source timing parameters')
+    tempo = {f'source.{s}.SSTempo': f'{s.upper()}-SSTempo' for s in 'abcd'}
+    if tempo.keys() & parameters.keys():
+        bindings.update(tempo)
     if not bindings.keys() & parameters.keys():
         return  # Older readbacks predate editable source timing.
     if settings.get('HasExtraLoopAndTempoParameters') != '1' or settings.get('LegacyCRStartEnd') != '0':
         raise ValueError('Unexpected source timing layout')
     for name, key in bindings.items():
         value = parameters.get(name)
+        places = 8 if name in tempo else 4
         if (type(value) not in (float, int) or not 0 <= value <= 1
-                or settings.get(key) != f'{value:.4f}' or float(settings[key]) != value):
+                or settings.get(key) != f'{value:.{places}f}' or float(settings[key]) != value):
             raise ValueError('Source timing mismatch for ' + name)
 
 

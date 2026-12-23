@@ -52,6 +52,47 @@ struct AlchemySavedSettingsTests {
     }
 
     @Test(.enabled(if: root != nil))
+    func sourceTempoRequiresFourCanonicalRowsAndEnabledSources() throws {
+        let folder = URL(fileURLWithPath: try #require(Self.root))
+        var patch = try AlchemyPatch(data: Data(contentsOf: folder.appendingPathComponent("Canonical118.acp")))
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["source.b.SSTempo": 0.25]) }
+        let ids = ["a", "b", "c", "d"]
+        for source in ids {
+            try patch.importSample(url: folder.appendingPathComponent(source + ".wav"),
+                                   frames: 48000, source: source, mode: "sampler")
+        }
+        let original = patch.data
+        let values = [0.125, 0.25, 0.5, 0.75]
+        var expected = patch.lines
+        var changes = [String: Any]()
+        for (index, source) in ids.enumerated() {
+            let id = "source." + source + ".SSTempo"
+            let key = source.uppercased() + "-SSTempo"
+            let field = try #require(patch.fields[id])
+            #expect(!field.modulatable)
+            let row = try #require(expected.firstIndex(of: key + " = 0.00000000"))
+            changes[id] = values[index]
+            expected[row] = key + " = " + (try AlchemyPatch.Kind.normalized(8).encode(values[index], id: id))
+            for bad in [true, "0.5", -0.1, 1.01, 0.000000001] as [Any] {
+                #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [id: bad, "master.pan": 0.3]) }
+                #expect(patch.data == original)
+            }
+        }
+        try patch.apply(changes: changes)
+        #expect(patch.lines == expected)
+        try patch.apply(changes: changes.mapValues { _ in 0.0 })
+        #expect(patch.data == original)
+        for bad in ["", "D-SSTempo = 1.10000000", "D-SSTempo = 0.00", "D-SSTempo = nan"] {
+            var lines = patch.lines
+            let row = try #require(lines.firstIndex(of: "D-SSTempo = 0.00000000"))
+            lines[row] = bad
+            let partial = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+            #expect(changes.keys.allSatisfy { partial.fields[$0] == nil })
+            #expect(partial.fields["source.a.end"] != nil)
+        }
+    }
+
+    @Test(.enabled(if: root != nil))
     func savedRowsAreScopedAndPrivate() throws {
         let url = URL(fileURLWithPath: try #require(Self.root)).appendingPathComponent("Canonical118.acp")
         let patch = try AlchemyPatch(data: Data(contentsOf: url))

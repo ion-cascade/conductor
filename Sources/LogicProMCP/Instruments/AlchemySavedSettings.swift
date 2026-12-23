@@ -36,6 +36,18 @@ extension AlchemyPatch {
         return true
     }
 
+    // These are raw extension values. Do not infer BPM from the key or
+    // assume an older bank contains a tempo for each source.
+    static func hasSourceTempo(_ lines: [String], _ section: Section) -> Bool {
+        sourceIDs.allSatisfy { source in
+            let key = source.uppercased() + "-SSTempo"
+            guard let indices = section.fields[key], indices.count == 1 else { return false }
+            let raw = String(lines[indices[0]].dropFirst(key.count + 3))
+            guard let value = Double(raw) else { return false }
+            return (try? Kind.normalized(8).encode(value, id: key)) == raw
+        }
+    }
+
     var savedSettings: [String: String] {
         guard let header = sections.first, let extras = sections.first(where: { $0.kind == "extensions" })
         else { return [:] }

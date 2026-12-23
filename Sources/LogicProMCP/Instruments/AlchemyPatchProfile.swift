@@ -334,10 +334,12 @@ extension AlchemyPatch {
                 try optional("master.output_limiter", "OutputLimiterOn", .toggle)
                 try optional("arp.global.cycle_reset", "SAArpCycleReset", .toggle)
                 let timing = hasSourceTiming(lines, section)
+                let tempo = timing && hasSourceTempo(lines, section)
                 for (index, source) in sourceIDs.enumerated() {
                     let key = source.uppercased()
                     let prefix = "source.\(source)."
                     if timing {
+                        if tempo { try add(prefix + "SSTempo", key + "-SSTempo", .normalized(8)) }
                         try add(prefix + "end", key + "-End")
                         try add(prefix + "granular.GrTDel", key + "-GrTDel")
                         try add(prefix + "granular.GrTInt", key + "-GrTInt")
