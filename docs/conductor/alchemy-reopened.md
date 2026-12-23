@@ -246,6 +246,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Cirrus Clouds** · Pad, v166 — 1,102 parameters and 40 routes matched. Solos measured −53.290 and −53.287 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Catalyst** · Pad, v166 — 1,069 parameters and 43 routes matched. Solos measured −61.981 and −62.472 dBFS RMS. The dominant band moved from 70 to 330 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Beneath The Waves** · Pad, v166 — 1,144 parameters and 42 routes matched. Solos measured −38.391 and −38.437 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **At the Beach** · Pad, v166 — 1,105 parameters and 46 routes matched. Solos measured −32.941 and −32.284 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Artificial** · Pad, v166 — 1,030 parameters and 28 routes matched. Solos measured −48.943 and −48.574 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Aquatic Undertow** · Pad, v166 — 1,120 parameters and 55 routes matched. Solos measured −32.772 and −32.660 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Aquatic Symphony** · Pad, v166 — 1,115 parameters and 45 routes matched. Both solos had identical PCM at −46.326 dBFS RMS. Both peaked at 460 Hz. <!-- audio Solo passed --> |
+| **Altruistic Deception** · Pad, v166 — 1,225 parameters and 29 routes matched. Solos measured −55.053 and −54.904 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Retrotronics** · Pad, v166 — 1,107 parameters and 38 routes matched. Logic converted the type 36 effect filter resonance from 0.0000 to 1.0000 in both native exports. Both solos had identical PCM at −48.963 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Abstracted Possibilities** · Pad, v166 — 1,244 parameters and 32 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Both solos had identical PCM at −36.216 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **The Cave** · Pad, v166 — 1,086 parameters and 35 routes matched. Solos measured −36.290 and −35.119 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level and spectral centroid. Centroids measured 2,304.4 and 1,692.3 Hz. <!-- audio Failed --> |

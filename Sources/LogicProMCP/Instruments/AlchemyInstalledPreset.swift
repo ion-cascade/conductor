@@ -48,6 +48,7 @@ struct AlchemyInstalledPreset {
     private static let caughtInADeepThought = "bf10f62e1c032aaff185186d7de64b2e9708e035397a2bc17e73ee65bed7f973"
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let springBoing = "e341ade7471967cfba21e234584ebe5ee36bd54fd2a1cd1acb6314eac54611ce"
+    private static let beneathTheWaves = "5cdce46064c90618dc258d0963813251906acb9b1a4a39a68b80f16dd1f5d4b4"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
@@ -795,6 +796,14 @@ struct AlchemyInstalledPreset {
         "9fa88ae65cdef42d51e100e9900b39157ff8342d376ddcdc560882817a785e5d": "81cf4f2795ba01333ae18a34acfeba17e5e81da67876f9071204c1cce97cb51a",
         "0870b28ad99c66b795385d393cda6ae4e121f464b9d89d525c7881db136a3368": "a4d89d922727cd58bb21b1e3f8a9a8bbe35b420a8fcb7836b96133ac1faf5502",
         "87a0baf03f89b79701ed80ceea871c70fcade495a0ed2e8a231da135e8fd39c0": "dcf360f66c185a087aa80491835ac81f81cdbd5a2b6cebb7c18b9b69fcce3d59",
+        "1184627a61779e0469b119b45824f47e273e534dafa8ce0393dee993adb772af": "ada7119572f1b2deb5b9eca9397628ee1fdeb2b22e4b06ce53e1b1e89f6be9e6",
+        "e3b55bc9a25a55dbc514786db005e96de0ffad9c7d7765539fdcae19c0af983f": "ac885585f69433a9c7094bc120bebb622df98799050af6d1bc2a07fe28f09ada",
+        "74bf720eb2a0682328ef5c98aeb7bb15f01c3100991388140423c24a5042ab2d": "929f722c9bfcf3a325453844283ca2a6929883192bfba70c1805c3d478cba116",
+        "ed112ea666ab7e558eba01b86400d62f78ee8bc709dd14d2fb1a55c37ab7b48a": "4a4bd3753ad349a9fe1217e234b135bc0c4aca9be86beb395c9b1911014dbe07",
+        "756f1d4ad3631aa104553f7aa8bae887143080045dc8286d5cc44b20d0ee0e77": "9f50993623b7bc0e8146d9db331e327361493f558c1c5b9bac5ef24732defceb",
+        "5cdce46064c90618dc258d0963813251906acb9b1a4a39a68b80f16dd1f5d4b4": "1a00a0cd283671f8831cccf4f516c3a23e6c6d0a8fcf936e4a965fa6a79498e0",
+        "507fd3b97c69ca53534b00bc2b6e748e05e1fb6e64406e5a257f6ab0ed4c90fb": "684ce5f16adea8d1544a683913e385ade9da665dbcc48687c83bab01cb308f99",
+        "6012509393875a10456219bcd833b9614cf3fc47e19184634a9861bbc1698381": "648f63ef122131f17259020e54337405ce8ea3f8035c6e2916a2e6f021939cd5",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1008,6 +1017,11 @@ struct AlchemyInstalledPreset {
             count = 1
             originalShape = midpoint
             savedAxis = "0.00000006\t0.99999994\t"
+        case beneathTheWaves:
+            appendCopy = false
+            count = 4
+            originalShape = midpoint
+            savedAxis = "0.27659574\t0.72340429\t"
         case orientalNights:
             appendCopy = false
             count = 2

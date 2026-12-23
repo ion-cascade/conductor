@@ -392,6 +392,16 @@ struct AlchemyFilterMigrationTests {
         try checkFirstMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
     }
 
+    @Test func beneathTheWavesKeepsThreeLaterMaps() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Pad", name: "Beneath The Waves"))
+        let tail = (1...3).flatMap { index in
+            ["<modmap>", "MmpSnapX = 0", "MmpSnapY = 0", "MmpMode = 0", "MmpMap = 2 2",
+             "0.00000000\t1.00000000\t", "0.00000000\t1.00000000\t", "0.\(index)0000000\t0.50000000\t"]
+        }
+        try checkFirstMap(revision, axisAfterLoad: "0.27659574\t0.72340429\t", duplicates: false, tail: tail)
+    }
+
     @Test func orientalNightsKeepsTheSecondCurve() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Guitars", name: "Oriental Nights"))
