@@ -541,6 +541,28 @@ Across all 21 zones, Logic retained the five installed warp points and wrote fou
 
 Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Both channels must contain audio and remain below clipping. The 1.17 comparison also checks a level difference under 1 dB, a dominant frequency difference of at most 10 Hz and a spectral centroid ratio within 15% of unity over the first four seconds.
 
+### Variation without reopening
+
+**Five of eight sounds varied as much within a session as they did after reopening.** The Mac mini kept the same Logic document open and played the same eight notes for each solo. We rechecked 44 archived WAVs in nine separate runs. Each run retained its project and track references. Four native reads matched the saved sound and view.
+
+The last column counts pairs that differed by at least as much as the original reopen test on **every** failed measure at once. For example, one Longevity pair reached both the original level difference and the original spectral centroid difference. Other pairs exceeded the usual limits without reaching both original differences.
+
+| Sound | Original difference | Pairs |
+| --- | --- | ---: |
+| Dissonant Voices | 270 Hz | 6 of 10 |
+| Fractal Strum | 60 Hz | 7 of 28 |
+| Longevity | 1.546 dB and 50.9% centroid | 1 of 6 |
+| Marching Forward | 30 Hz | 3 of 6 |
+| Vocal Percussion (Controls, three solos) | 20 Hz | 0 of 3 |
+| Vocal Percussion (Controls, eight solos) | 20 Hz | 16 of 28 |
+| Distant Reflection | 4.403 dB | 0 of 6 |
+| The Cave | 1.171 dB and 36.2% centroid | 0 of 6 |
+| Watery Bells | 1.776 dB | 0 of 6 |
+
+Distant Reflection varied by up to 3.891 dB and Watery Bells by 1.040 dB. The Cave varied by up to 1.063 dB in level and 12.4% in spectral centroid. These shorter runs leave the larger changes unexplained. All eight factory failures remain open. The comparisons reuse recordings within each run, so the counts cannot predict the chance of a failure.
+
+For the [repeatability check](alchemy-controls-recall.md#vocal-percussion), add `--existing --compare-factory`. The [checker](../../Scripts/check-alchemy-render-series.py) compares each earlier render to each later one in that run. It measures absolute differences in RMS level and dominant frequency. For centroid it divides the earlier value by the later value and measures the distance from 1. The report lists pair numbers that reached all the original differences under `pairs_reaching_all`, starting at 1. A series cannot change the [factory verdict](alchemy-factory.md).
+
 ### Earlier Editor recordings
 
 We remeasured seven [archived pairs](alchemy-factory-historical-audio.jsonl) to explain earlier Editor failures. The archive identifies the installed revisions, sound fingerprints, MIDI pitches, render logs and WAV files. These sessions lack a complete pair of independent preset exports. The measurements explain the original verdicts and cannot qualify a sound for release.

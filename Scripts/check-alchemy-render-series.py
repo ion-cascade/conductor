@@ -31,6 +31,42 @@ def check_solo(rows, enabled, reference):
             and save['success'] is True and save['verified'] is True, 'Unverified solo save')
 
 
+def compare_failure(report, original, view):
+    """Count single pairs reaching every original discrepancy at once."""
+    require(report['export_requested_open'] is False, 'Expected one continuously open document')
+    require(original and original['preset'] == report['preset'] and original['sound'] == report['sound'],
+            'Series does not match the measured factory sound')
+    require(report['views'] == [view] * 4, 'Factory and series views differ')
+    checks = original['failed_audio_checks']
+    require(checks and set(checks) <= {'peak', 'rms', 'centroid'}, 'Expected a measured audio difference')
+
+    def gap(a, b):
+        # Same chronological order and denominator as the factory checker.
+        values = dict(peak=abs(a['peak'] - b['peak']), rms=abs(a['rms'] - b['rms']),
+                      centroid=abs(a['centroid'] / b['centroid'] - 1))
+        return {key: values[key] for key in checks}
+
+    target = gap(original['first'], original['reopened'])
+    renders = report['renders']
+    pairs = [(i+1, j+1, gap(renders[i], renders[j])) for i, j in combinations(range(len(renders)), 2)]
+    reached = [[i, j] for i, j, values in pairs if all(values[k] >= target[k] for k in checks)]
+    return dict(revision=original['revision'], view=view, original_differences=target,
+                maximum_differences={k: max(v[k] for _, _, v in pairs) for k in checks},
+                pairs_checked=len(pairs), pairs_reaching_all=reached)
+
+
+def compare_factory(report):
+    coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+    records = coverage['load_records'](coverage['RECORDS'].read_text())
+    statuses = {}
+    coverage['render'](coverage['from_page'](coverage['PAGE'].read_text()),
+                       (coverage['DOCS'] / coverage['RESULTS']).read_text(), records=records, statuses=statuses)
+    record = records.get(report['preset'])
+    require(record is not None, 'No measured factory pair')
+    editor, _ = statuses[record['revision']]
+    return compare_failure(report, record, 'controls' if editor == 'changed' else 'editor')
+
+
 def series(rows, files, *, existing=False):
     n = len(files)
     require(2 <= n <= 8 and len(rows) == 8 + 3*n and rows[0]['request']['method'] == 'initialize',
@@ -45,7 +81,7 @@ def series(rows, files, *, existing=False):
             'Missing reads or intervening commands')
     bodies = [r['response']['result']['structuredContent'] for r in calls]
     previous = baseline = host = path = initial_target = None
-    results, runs, epochs = [], set(), []
+    results, runs, epochs, views = [], set(), [], []
     for group in range(n+2):
         i = group*3
         session = bodies[i]
@@ -78,6 +114,7 @@ def series(rows, files, *, existing=False):
                         and read['state'] == 'A' and read['verified'] is True and read['success'] is True
                         and read['write_attempted'] is False and read['verify_source'] == 'native_alchemy_save_copy'
                         and read['editor_closed'] is (option == 'close_editor'), 'Unverified native read')
+                views.append(read.get('editor_layout', {}).get('view'))
                 sound = {k: read[k] for k in ('preset', 'sound_fingerprint', 'snapshot_hash', 'parameters',
                                                'routes', 'samples', 'source_digests')}
                 if baseline is None:
@@ -100,7 +137,7 @@ def series(rows, files, *, existing=False):
                 if (checks := pair['differences'](results[a], results[b]))]
     return dict(preset=baseline['preset'], sound=baseline['sound_fingerprint'],
                 parameter_count=len(baseline['parameters']), project_epochs=epochs,
-                export_requested_open=not existing, renders=results, failures=failures)
+                export_requested_open=not existing, views=views, renders=results, failures=failures)
 
 
 if __name__ == '__main__':
@@ -108,12 +145,18 @@ if __name__ == '__main__':
     parser.add_argument('log', type=Path)
     parser.add_argument('wav', type=Path, nargs='+')
     parser.add_argument('--existing', action='store_true', help='Require the diagnostic build without project.open')
+    parser.add_argument('--compare-factory', action='store_true',
+                        help='Compare an existing-document series with the measured factory failure')
     parser.add_argument('--solo-logs', required=True, type=Path, nargs=2, metavar=('ON', 'OFF'))
     options = parser.parse_args()
+    if options.compare_factory and not options.existing:
+        parser.error('--compare-factory requires --existing')
     rows = [json.loads(row) for row in options.log.read_text().splitlines()]
     report = series(rows, options.wav, existing=options.existing)
     for log, enabled, index in zip(options.solo_logs, (True, False), (1, -4)):
         check_solo([json.loads(row) for row in log.read_text().splitlines()], enabled,
                    rows[index]['response']['result']['structuredContent'])
+    if options.compare_factory:
+        report['factory_comparison'] = compare_factory(report)
     print(json.dumps(report, indent=2))
     raise SystemExit(int(bool(report['failures'])))

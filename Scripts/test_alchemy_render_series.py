@@ -94,3 +94,38 @@ class RepeatSeries(unittest.TestCase):
             self.run_series(rows)
         with self.assertRaises(ValueError):
             self.run_series(self.rows[:-1])
+
+
+class FactoryComparison(unittest.TestCase):
+    def setUp(self):
+        self.original = dict(preset='Pad', revision='r', sound='s', failed_audio_checks=['rms', 'centroid'],
+                             first=dict(peak=120, rms=-32, centroid=1500),
+                             reopened=dict(peak=120, rms=-30, centroid=1000))
+        self.report = dict(preset='Pad', sound='s', views=['editor']*4, export_requested_open=False,
+                           renders=[dict(peak=120, rms=-32, centroid=1500),
+                                    dict(peak=120, rms=-31, centroid=1000),
+                                    dict(peak=120, rms=-30, centroid=1500)])
+
+    def compare(self):
+        return audit['compare_failure'](self.report, self.original, 'editor')
+
+    def test_separate_maxima_do_not_count_as_a_joint_match(self):
+        result = self.compare()
+        self.assertEqual(result['pairs_checked'], 3)
+        self.assertEqual(result['maximum_differences'], {'rms': 2, 'centroid': .5})
+        self.assertEqual(result['pairs_reaching_all'], [])
+
+    def test_nonadjacent_pair_and_chronological_centroid_ratio(self):
+        self.report['renders'][2]['centroid'] = 1000
+        self.assertEqual(self.compare()['pairs_reaching_all'], [[1, 3]])
+        self.report['renders'].reverse()
+        self.assertEqual(self.compare()['pairs_reaching_all'], [])
+
+    def test_rejects_unrelated_or_unverifiable_comparisons(self):
+        for changes in [dict(preset='Other'), dict(sound='changed'), dict(export_requested_open=True),
+                        dict(views=['editor']*3 + ['controls']), dict(views=[None]*4)]:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                audit['compare_failure'](dict(self.report, **changes), self.original, 'editor')
+        for checks in ([], ['near_silent_output'], ['rms', 'near_silent_output']):
+            with self.assertRaises(ValueError):
+                audit['compare_failure'](self.report, dict(self.original, failed_audio_checks=checks), 'editor')

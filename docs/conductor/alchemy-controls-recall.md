@@ -89,3 +89,5 @@ python3 Scripts/check-alchemy-render-series.py session.jsonl first.wav second.wa
 ```
 
 Supply two to eight WAVs in export order with their original evidence filenames. Use `--existing` only for logs from the diagnostic build. The checker compares every pair and exits with status 1 if any comparison fails. Even a passing series does not prove recall after reopening.
+
+Add `--compare-factory` with `--existing` to [compare the size of each change](alchemy-qualification.md#variation-without-reopening) with the original failed pair. This requires the same preset, sound fingerprint and view, along with a measured level, frequency or centroid failure.
