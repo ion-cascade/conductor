@@ -791,6 +791,7 @@ struct AlchemyInstalledPreset {
         "85b5d4949f1ea44df436bec9590b8fd98e4b5f6e8edf0e89a0c9317350472c51": "96b484b6363cc3282f18561642ec003ed508c41a91ad9aa6ecdc6ff4a2218d85",
         "26ef506f558d810bd34dde43ad1cf6aead8b61cbbf7ca92084e281de8f2b70d6": "70181e9a32f2cde25324911cdde9c7ce95b0e25583ada4f80ee91d28c1e60f40",
         "76e838d06358990fe02fbf9cf64ed32d52abece23e265217b4c0e010216d6fc7": "e5360cfba4fcb9b5ee55eaf921de99fb3d089e792f8f8d04a3bc07d11b6d81ef",
+        "e24a648d2e41d47832ee82425b91129cf8bae623d64faa5ef615057c2344b657": "529fec259df614ec52c52cd0c2172106ae307cbd87f059cbe869c7bbec9a2326",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1244,6 +1245,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "bf98259cc146a6354d6722f268f0bebabcb7997cc0722b55ffb7d574f2bf303e":
+            "a18ce40d26886d18fa6a2ceacdf61349ad8bfc214d91a47c3d6ee72000b1a7f1",
         "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374":
             "02047e75a86c0272f10eea5e954eea3baea06f838cd0cf24ef1776141cf75355",
         "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f":
@@ -1290,7 +1293,8 @@ struct AlchemyInstalledPreset {
     // factory revisions have a separate Controls-view recall path.
     static func controlsRecallSound(revision: String) -> String? {
         switch revision {
-        case "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374",
+        case "bf98259cc146a6354d6722f268f0bebabcb7997cc0722b55ffb7d574f2bf303e",
+             "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374",
              "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f",
              "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20",
              "1258f9c446a004da6de1fe0354b7a8c461e45d6b7c48abfb5d872a55308e811f",

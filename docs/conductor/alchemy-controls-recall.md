@@ -30,10 +30,11 @@ Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Ea
 | `Streaming Strummer` | 1045 | `19981770fb3e6247` | Exact |
 | `Ta Ta Arps` | 1914 | `74070c748694db95` | Exact |
 | `Those Insects` | 1077 | `5ed74d697d6ad1fb` | Within limits |
+| `Traveller In Time` | 1335 | `a18ce40d26886d18` | Within limits |
 
 Organic Android passed in Controls after an earlier failure in Editor. Both new renders peaked at 390 Hz. This pair does not establish why the earlier renders differed.
 
-**Which zone changed in Editor?** Source A lost the flag on zone 58 for Arp Psychedelic Chord, zone 19 for Contemporary Villain and Girls Choir-Staccato-Pa, zone 15 for Girls Choir-Staccato-Ee and zone 17 for Girls Choir-Staccato-Da, Nitrogen Port and Ta Ta Arps. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other twelve presets lost the first source A flag.
+**Which zone changed in Editor?** Source A lost the flag on zone 58 for Arp Psychedelic Chord, zone 19 for Contemporary Villain and Girls Choir-Staccato-Pa, zone 15 for Girls Choir-Staccato-Ee and zone 17 for Girls Choir-Staccato-Da, Nitrogen Port and Ta Ta Arps. Space Pan Flute lost it on an empty first zone. That zone has no editable crossfade parameter, so the check reads the native file. The other thirteen presets lost the first source A flag.
 
 **Factory conversions.** Old Vinyl Piano Mallet rounds the first 13 warp loops outwards to 44.1 kHz frames and leaves the last two unchanged. Logic maps 35 legacy values in Ta Ta Arps and two in Pebble Snare to an enabled crossfade. Vocal Percussion changes the master pan modulation source from ID 8 to ID 11. Each check requires the original file revision and the complete converted sound.
 

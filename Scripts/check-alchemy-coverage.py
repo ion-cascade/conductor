@@ -37,6 +37,7 @@ REFUSED = {
     'Ta Ta Arps': (CROSSFADE, 'Exact'),
     'The Sad Choir': ('alchemy-controls-recall.md#the-sad-choir', 'Not rendered'),
     'Those Insects': (CROSSFADE, 'Solo'),
+    'Traveller In Time': (CROSSFADE, 'Solo'),
     'Vocal Percussion': (CROSSFADE, 'Failed'),
 }
 

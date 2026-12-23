@@ -274,6 +274,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Techno Tock** · Rhythmic, v166 — 1,106 parameters and 36 routes matched. Solos measured −32.874 and −32.854 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |
 | **Stutter Mechanoid** · Rhythmic, v166 — 1,119 parameters and 33 routes matched. Solos measured −32.135 and −32.043 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Strange Geology** · Rhythmic, v166 — 1,048 parameters and 45 routes matched. Solos measured −38.407 and −37.545 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |
 | **Steam Pressure** · Rhythmic, v166 — 1,100 parameters and 33 routes matched. Solos measured −38.447 and −38.365 dBFS RMS. Both peaked at 10 Hz. <!-- audio Solo passed --> |

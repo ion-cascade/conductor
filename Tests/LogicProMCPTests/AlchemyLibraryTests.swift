@@ -150,7 +150,8 @@ struct AlchemyLibraryTests {
             "Space Pan Flute",
             "Streaming Strummer",
             "Ta Ta Arps",
-            "Those Insects"
+            "Those Insects",
+            "Traveller In Time"
         ])
         #expect(blocked == ["Arp Psychedelic Chord", "Contemporary Villain", "Nitrogen Port", "The Sad Choir", "Vocal Percussion"])
     }
