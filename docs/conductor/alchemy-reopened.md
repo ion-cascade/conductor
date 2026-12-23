@@ -246,6 +246,9 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Emerging From Ice** · Pad, v166 — 1,157 parameters and 54 routes matched. Solos measured −69.899 and −69.836 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on near silence. Conductor measured silence ratios of 0.990 and 0.989 and flagged both exports. <!-- audio Failed --> |
+| **Darkness Beyond** · Pad, v166 — 1,273 parameters and 32 routes matched. Both solos had identical PCM at −37.624 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Cistern Strings** · Pad, v166 — 1,129 parameters and 41 routes matched. Solos measured −35.116 and −35.629 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Cirrus Clouds** · Pad, v166 — 1,102 parameters and 40 routes matched. Solos measured −53.290 and −53.287 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Catalyst** · Pad, v166 — 1,069 parameters and 43 routes matched. Solos measured −61.981 and −62.472 dBFS RMS. The dominant band moved from 70 to 330 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Beneath The Waves** · Pad, v166 — 1,144 parameters and 42 routes matched. Solos measured −38.391 and −38.437 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
