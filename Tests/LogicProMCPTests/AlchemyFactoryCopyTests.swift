@@ -93,6 +93,25 @@ struct AlchemyFactoryCopyTests {
             try #require(patch.soundFingerprint == sound)
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: url)
             try #require(candidate.matches(observed))
+            if name == "Siren's Call" {
+                let mix = try #require(patch.lines.firstIndex(of: "FilMix = 1.0000"))
+                var rows = patch.lines
+                rows[mix] = "FilMix = 0.5000"
+                let changed = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+                #expect(!candidate.matchesControls(in: changed))
+
+                let cutoff = try #require(patch.lines.firstIndex(of: "F1Cut = 0.0000 0.0000 4"))
+                let last = cutoff + 17
+                let route = ["  Type = 9", "  Id = 2", "  ModMap = 0", "  Depth = 0.8000"]
+                try #require(patch.lines.dropFirst(last).starts(with: route))
+                rows = patch.lines
+                rows[last + 3] = "  Depth = 0.7000"
+                let altered = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+                #expect(candidate.matchesControls(in: altered))
+                let result = try AlchemySampleReadback.observe(altered, exportedAt: nil)
+                #expect(result.sourceDigests == observed.sourceDigests)
+                #expect(!candidate.matches(result))
+            }
             if let route = Self.migratedRoutes[name] {
                 let start = try #require(patch.lines.firstIndex(of: route[0]))
                 try #require(patch.lines.dropFirst(start + 1).starts(with: route.dropFirst()))

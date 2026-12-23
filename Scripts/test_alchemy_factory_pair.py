@@ -403,6 +403,15 @@ class FactoryPair(unittest.TestCase):
         self.assertEqual(check(metrics, dict(metrics, rms=-72), near_silent=True, blocked=True),
                          ['rms', 'near_silent_output'])
 
+    def test_near_silent_flags_select_exact_render_sides(self):
+        for flags, expected in [([], (False, False)), (['--near-silent'], (True, True)),
+                                (['--near-silent-first'], (True, False)),
+                                (['--near-silent-reopened'], (False, True))]:
+            with self.subTest(flags=flags):
+                sides = pair['parse_args'](['file'] * 6 + flags).near_silent
+                self.assertEqual(sides, expected)
+                self.assertEqual(any(sides), bool(flags))
+
     def test_near_silent_is_a_separate_failure(self):
         check = pair['check_render_status']
         run = dict(status='uncertain', success=False, safe_to_retry=False, terminal=True,

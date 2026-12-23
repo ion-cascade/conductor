@@ -246,6 +246,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Siren's Call** · Pad, v166 — 1,044 parameters and 26 routes matched. Solos measured −69.240 and −68.870 dBFS RMS. Both peaked at 120 Hz. The audio comparison failed on near silence. Conductor flagged the first bounce as near-silent (0.983 silence ratio). The reopened bounce passed (0.971). <!-- audio Failed --> |
 | **Siren Ensemble** · Pad, v166 — 1,232 parameters and 32 routes matched. Solos measured −50.121 and −49.820 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Simple Space** · Pad, v166 — 1,060 parameters and 30 routes matched. Solos measured −35.647 and −34.768 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Rippling Chaos** · Pad, v166 — 1,131 parameters and 93 routes matched. Solos measured −26.295 and −26.285 dBFS RMS. Both peaked at 790 Hz. <!-- audio Solo passed --> |

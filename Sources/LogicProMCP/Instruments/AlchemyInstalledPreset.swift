@@ -829,6 +829,7 @@ struct AlchemyInstalledPreset {
         "b5767865d19dfbddebc7eef023ad2475d206f9b2b578e83224ab856ec295aecd": "a6cdc7f5e33cddd2d2a67b67568a7f9bea14fd2458267d998f178edd43f3168f",
         "36067fe7badd670faa0e4d0e02b45d4d2dee92bcb2aed9f003c61a71b68d636c": "e7666059261daf4e72379c63317b3763204c0982f6b6ac51ca2ba356922c2b13",
         "203dce28d955e60967b5f9e722dfe4dd04d55fa4111199fead7d3675c90cb29a": "c6f6608222dd4fa26d9fba8206b62a85513b649a91a7d177fc56f0b2edd4c74c",
+        "55858cd7f7556d868787937362ff9cb5d912c0a918836a6ca453f0dcc7bfd5a7": "71771b1210f17f56fa8250de7725377ddc67de59f5b3f3c49c864c46f9361eca",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1212,6 +1213,16 @@ struct AlchemyInstalledPreset {
         var expected = Self.collect(lines)
         try Self.migrateFilterResonance(in: &expected, revision: hash)
         try Self.migrateRackResonance(in: &expected, revision: hash)
+        // Siren's Call drops a disabled rack mix route. The measured
+        // fingerprint also binds the fourth route Logic adds to F1Cut.
+        if hash == "55858cd7f7556d868787937362ff9cb5d912c0a918836a6ca453f0dcc7bfd5a7" {
+            let mix = "FilMix = 1.0000 0.0000 1"
+            let route = ["  Type = 0", "  Id = 0", "  ModMap = 0", "  Depth = 1.0000", "FilType = 28"]
+            guard expectedSound != nil, expected["FilMix"] == ["1.0000 0.0000 1"],
+                  expected["FilVer"] == ["0.000"], let index = lines.firstIndex(of: mix),
+                  lines.dropFirst(index + 1).starts(with: route) else { throw Failure.invalidPreset }
+            expected["FilMix"] = ["1.0000"]
+        }
         // Only this revision exceeds the master limit in the stored
         // device voice counts. Logic preserves the four source counts.
         if hash == Self.impactAtmosphere {

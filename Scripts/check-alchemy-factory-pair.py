@@ -523,7 +523,7 @@ def audio_failures(a, b, *, near_silent, blocked):
     return failures
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for stage in ('first', 'reopened'):
         parser.add_argument(stage, nargs=3, type=Path, metavar='FILE')
@@ -534,13 +534,21 @@ def main():
                       help='Check a Controls-only factory recall, including the opt-in and original fingerprint.')
     mode.add_argument('--crossfade-loss', action='store_true',
                         help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
-    parser.add_argument('--near-silent', action='store_true',
-                        help='Audit two near-silent export failures. Always returns 1 for a confirmed pair.')
+    silence = parser.add_mutually_exclusive_group()
+    for flag, sides in [('--near-silent', (True, True)), ('--near-silent-first', (True, False)),
+                        ('--near-silent-reopened', (False, True))]:
+        silence.add_argument(flag, dest='near_silent', action='store_const', const=sides,
+                             default=(False, False), help='Audit only the indicated near-silent failures. '
+                             'A confirmed failure on either side returns 1.')
     parser.add_argument('--controls-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
                         help='Two independent native ACP files required for Controls recall')
     parser.add_argument('--native-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
                         help='Check both native patch copies against the MIDI extension reports')
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def main():
+    args = parse_args()
     require(args.controls_recall == bool(args.controls_exports), 'Supply --controls-exports with --controls-recall')
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
@@ -567,8 +575,8 @@ def main():
         for path, state in zip(exports, states):
             review['compare_readback'](path.read_bytes(), state)
     (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav,
-                                                      near_silent=args.near_silent)
-                          for state, (_, log, wav) in zip(states, pairs)]
+                                                      near_silent=silent)
+                          for state, (_, log, wav), silent in zip(states, pairs, args.near_silent)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
     if args.session_logs:
@@ -579,7 +587,7 @@ def main():
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
-    failures = audio_failures(a, b, near_silent=args.near_silent, blocked=blocked)
+    failures = audio_failures(a, b, near_silent=any(args.near_silent), blocked=blocked)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)

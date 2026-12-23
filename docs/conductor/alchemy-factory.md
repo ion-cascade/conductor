@@ -4,9 +4,9 @@
 
 - **373** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **52** kept the saved patch in Editor but failed the audio comparison.
+- **53** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **12** still need individual tests.
+- **11** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -296,7 +296,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Rippling Chaos` · v166 · M2 | Match · Solo |
 | `Simple Space` · v166 · M2 | Match · Solo |
 | `Siren Ensemble` · v166 · M2 | Match · Solo |
-| `Siren's Call` · v166 · M2 | Pending |
+| `Siren's Call` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `Slow Space Drift` · v166 · M2 | Pending |
 | `Space Sentinel` · v166 · M2 | Pending |
 | `Space Walk` · v166 · M2 | Pending |
