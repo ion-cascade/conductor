@@ -45,10 +45,13 @@ enum AlchemySampleReadback {
         fileprivate let deferred: [AlchemyAnalysis]
         var needsRetention: Bool { !deferred.isEmpty }
 
-        func retainForWrite() throws {
+        func retainForWrite(candidate: AlchemyPatch, project: URL?,
+                            home: URL = FileManager.default.homeDirectoryForCurrentUser) throws {
             guard spectralIdentities.count <= 1, deferred.count <= 1 else { throw Failure.layout }
             guard let deferred = deferred.first else { return }
             let decoder = Decoder()
+            try AnalysisReload(home: home).validateRetention(candidate, project: project, observed: self,
+                                                             pending: deferred, decoder: decoder)
             try AlchemyAnalysis.publish([deferred], using: decoder)
         }
 

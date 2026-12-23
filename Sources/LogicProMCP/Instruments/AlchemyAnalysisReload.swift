@@ -25,6 +25,23 @@ extension AlchemySampleReadback {
             let analysis: URL
         }
 
+        // The fresh file does not exist yet. Check its destination and the
+        // original PCM before publication, then use validateCandidate on disk.
+        func validateRetention(_ candidate: AlchemyPatch, project: URL?, observed: Observation,
+                               pending: AlchemyAnalysis, decoder: Decoder) throws {
+            let targets = try bindings(candidate, project: project)
+            guard targets.count == 1, let target = targets.first,
+                  candidate.samplePaths.elementsEqual(observed.patch.samplePaths, by: { $0.utf8.elementsEqual($1.utf8) }),
+                  target.analysis.path.utf8.elementsEqual(pending.url.path.utf8)
+            else { throw Failure.layout }
+            let key = AlchemyPatch.sourceIDs[target.source - 1]
+            var record = pcmRecord(try decoder.audio(target.original), key: key, role: 0)
+            record.append(analysisRecord(pending.digest, key: key))
+            guard observed.spectralIdentities[key]?.fresh == pending.digest,
+                  observed.sourceDigests[key] == AlchemyLibrary.digest(record) else { throw Failure.identity }
+            try decoder.renew()
+        }
+
         func validateCandidate(_ patch: AlchemyPatch, project: URL?) throws {
             guard patch.hasAnalysis else { return }
             let decoder = Decoder()

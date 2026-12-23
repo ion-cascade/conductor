@@ -362,6 +362,8 @@ extension PluginsDispatcher {
                 return refuse(.invalidParams, "Use a source switch or active analysis controls. Keep the original layered project.",
                               reason: "multiple_spectral_exports")
             }
+            var expected = before
+            if command == "edit_alchemy_patch" { try expected.apply(changes: request.changes) }
             if savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
@@ -370,9 +372,8 @@ extension PluginsDispatcher {
                 guard native.holdsTarget(), OperationTraceContext.claimDeadlineEffect(
                     "alchemy_retain_observed_analysis", rejectTaskCancellationWithoutContext: true
                 ) else { throw AlchemyNative.Failure.unavailable("analysis_authority") }
-                try initial.retainForWrite()
+                try initial.retainForWrite(candidate: expected, project: projectURL)
             }
-            var expected = before
             var observation = before
             var observedDigest = initial.sampleDigest
             var observedAdditive = initial.additiveExports
@@ -521,7 +522,6 @@ extension PluginsDispatcher {
                 expected = imported.patch
                 try await native.load(expected, named: "Conductor Edit")
             case "edit_alchemy_patch":
-                try expected.apply(changes: request.changes)
                 if layerEdit {
                     guard before.snapshot != expected.snapshot else { break }
                     if before.layeredCombinedSources.count == 2,

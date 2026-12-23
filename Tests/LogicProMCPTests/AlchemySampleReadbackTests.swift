@@ -613,7 +613,7 @@ extension AlchemySampleReadbackTests {
             #expect(result.patch.hasLayeredSpectralAnalysis)
             #expect(!result.patch.acceptsAnalysis(source: "c", spectral: false, combined: true))
             #expect(result.needsRetention)
-            #expect(throws: Readback.Failure.layout) { try result.retainForWrite() }
+            #expect(throws: Readback.Failure.layout) { try result.retainForWrite(candidate: result.patch, project: project, home: home) }
             #expect(try fm.contentsOfDirectory(atPath: managed.path).count == 2)
             let companion = media.appendingPathComponent("#initB0000-Tone" + endings[1])
             if combined {
@@ -748,6 +748,18 @@ extension AlchemySampleReadbackTests {
             #expect(reopened.spectralIdentities["a"]?.fresh == AlchemyLibrary.digest(fresh))
             #expect(reopened.sampleDigest != before.sampleDigest)
             #expect(!Readback.matches(reopened, expected: before.patch, digest: before.sampleDigest, project: project))
+            let destination = try #require(reopened.patch.samplePaths.last)
+            if combined {
+                #expect(throws: Readback.Failure.layout) {
+                    try reopened.retainForWrite(candidate: reopened.patch, project: project, home: home)
+                }
+                #expect(!fm.fileExists(atPath: destination))
+            } else {
+                var valid = reopened.patch
+                try valid.apply(changes: ["master.pan": 0.2])
+                try reopened.retainForWrite(candidate: valid, project: project, home: home)
+                #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == fresh)
+            }
             try analysis("~/Music/Other.wav").write(to: companion)
             #expect(throws: Readback.Failure.self) {
                 try Readback.observe(native, exportedAt: exported, home: home, project: project)
@@ -788,7 +800,25 @@ extension AlchemySampleReadbackTests {
             #expect(!Readback.matches(current, expected: before.patch, digest: before.sampleDigest, project: project))
             let destination = try #require(current.patch.samplePaths.last)
             #expect(!fm.fileExists(atPath: destination))
-            try current.retainForWrite()
+            var disabled = current.patch
+            try disabled.apply(changes: ["source.a.enabled": false])
+            #expect(throws: Readback.Failure.layout) {
+                try current.retainForWrite(candidate: disabled, project: project, home: home)
+            }
+            #expect(!fm.fileExists(atPath: destination))
+            try fm.removeItem(at: wav)
+            #expect(throws: (any Error).self) {
+                try current.retainForWrite(candidate: current.patch, project: project, home: home)
+            }
+            #expect(!fm.fileExists(atPath: destination))
+            try audio(wav, changed: true)
+            #expect(throws: Readback.Failure.identity) {
+                try current.retainForWrite(candidate: current.patch, project: project, home: home)
+            }
+            #expect(!fm.fileExists(atPath: destination))
+            try fm.removeItem(at: wav)
+            try fm.copyItem(at: original, to: wav)
+            try current.retainForWrite(candidate: current.patch, project: project, home: home)
             #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == fresh)
 
             // Retaining an export must not suppress the distinction on
