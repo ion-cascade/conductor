@@ -341,7 +341,8 @@ extension PluginsDispatcher {
             acquisitionStarted = true
             let native = try await AlchemyNative.acquire(slot: slot, identity: host, openEditor: request.open)
             source = native
-            originalLayout = native.editorLayout()
+            let openingLayout = try native.measuredLayout()
+            originalLayout = openingLayout
             let initial = try await native.readback()
             guard host.matches(physical.runtime.logicProPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
             let before = initial.patch
@@ -711,17 +712,17 @@ extension PluginsDispatcher {
             if let installed, setting != installed.settingName {
                 throw AlchemyNative.Failure.unavailable("loaded_setting_name")
             }
-            let finalLayout = native.editorLayout()
+            let finalLayout = try native.measuredLayout()
             if request.keepControlsView {
-                guard finalLayout?.title == "Controls" else {
+                guard finalLayout.title == "Controls" else {
                     throw AlchemyNative.Failure.unavailable("controls_recall_view")
                 }
                 extras["recall_method"] = "factory_controls_view"
                 extras["required_reopen_view"] = "controls"
             }
-            let preserved = originalLayout != nil && originalLayout == finalLayout
-            if let originalLayout { extras["editor_layout_before"] = originalLayout.report }
-            if let finalLayout { extras["editor_layout"] = finalLayout.report }
+            let preserved = openingLayout == finalLayout
+            extras["editor_layout_before"] = openingLayout.report
+            extras["editor_layout"] = finalLayout.report
             extras["editor_layout_preserved"] = preserved
             if request.close {
                 guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }
@@ -764,7 +765,7 @@ extension PluginsDispatcher {
                 targetCurrent: {
                     if request.close { return native.confirmedClosed() }
                     return native.holdsTarget() && (try? native.presetName())?.utf8.elementsEqual(setting.utf8) == true
-                        && native.editorLayout() == finalLayout && native.holdsTarget()
+                        && (try? native.measuredLayout()) == finalLayout && native.holdsTarget()
                         && (!restoredUI || native.originalFocusRestored)
                 }) {
                 AlchemySession.current = next

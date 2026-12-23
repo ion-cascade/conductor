@@ -223,4 +223,29 @@ extension AlchemyDispatchTests {
         #expect(!restored(.init(title: "100%", origin: .zero, size: size)))
         #expect(!restored(.init(title: "100%", origin: point, size: CGSize(width: 1154, height: 885))))
     }
+
+    @Test func requireTwoMatchingMeasurements() throws {
+        typealias Layout = AlchemyNative.EditorLayout
+        let origin = CGPoint(x: -800, y: 40)
+        let size = CGSize(width: 1600, height: 1200)
+        let first = try #require(Layout(title: "125%", origin: origin, size: size))
+        let stable = try AlchemyNative.stableLayout { first }
+        #expect(stable == first)
+        let changes: [Layout?] = [
+            nil,
+            Layout(title: "Controls", origin: origin, size: size),
+            Layout(title: "100%", origin: origin, size: size),
+            Layout(title: "125%", origin: .zero, size: size),
+            Layout(title: "125%", origin: origin, size: CGSize(width: 1599, height: 1200))
+        ]
+        for changed in changes {
+            var samples = [first, changed].makeIterator()
+            #expect(throws: AlchemyNative.Failure.self) {
+                try AlchemyNative.stableLayout { samples.next() ?? nil }
+            }
+        }
+        #expect(throws: AlchemyNative.Failure.self) {
+            try AlchemyNative.stableLayout { nil }
+        }
+    }
 }

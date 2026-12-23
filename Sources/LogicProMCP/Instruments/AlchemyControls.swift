@@ -31,7 +31,20 @@ extension AlchemyNative {
         }
     }
 
-    func editorLayout() -> EditorLayout? {
+    // Position, size and zoom are separate AX requests. A move or view
+    // switch can otherwise combine measurements from different window states.
+    static func stableLayout(measure: () -> EditorLayout?) throws -> EditorLayout {
+        guard let first = measure(), measure() == first else {
+            throw Failure.unavailable("editor_layout_unverified")
+        }
+        return first
+    }
+
+    func measuredLayout() throws -> EditorLayout {
+        try Self.stableLayout(measure: editorLayout)
+    }
+
+    private func editorLayout() -> EditorLayout? {
         guard let title = try? viewTitle(),
               let origin = AXHelpers.getPosition(editor, runtime: runtime.ax),
               let size = AXHelpers.getSize(editor, runtime: runtime.ax) else { return nil }
@@ -49,7 +62,7 @@ extension AlchemyNative {
     func restoredExistingEditor(_ original: EditorLayout?) -> Bool {
         guard originalFocusRestored else { return false }
         return Self.retainedLayoutMatches(original, panelsRestored: panelRestored,
-                                          holds: { self.holdsTarget() && self.originalFocusRestored }, measure: { self.editorLayout() })
+                                          holds: { self.holdsTarget() && self.originalFocusRestored }, measure: { try? self.measuredLayout() })
     }
 
     func controlsInventory(revealing row: Int? = nil) async throws -> (rows: [[String: Any]], total: Int) {
