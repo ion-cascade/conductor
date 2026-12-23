@@ -115,6 +115,16 @@ With the injection removed, we reopened the project and reconnected, verified th
 
 These measurements establish the Logic wrapper view and frame. The internal Browse, Simple and Advanced tabs require separate evidence. At 100% zoom a read-only accessibility probe sampled 756 positions in the upper editor area. Logic returned the window itself for 730 and wrapper controls for the rest. None identified a tab. All 154 local ACP exports inspected during the spectral menu checks reported `GuiMode = 2`. This sample provides no way to distinguish the three tabs by that field.
 
+### Restoration after a refused read
+
+On the Mac mini, we requested Controls row 2047 on Choir-Male-Oo. Logic had fewer rows. Conductor refused the read with `controls_range` and `write_attempted: false` in each case.
+
+- **Stationary editor.** The 100% editor stayed at (636, 160) and Conductor reported `ui_restored: true`.
+- **Moved editor.** As Logic returned from Controls, a separate test helper moved the window 16 points to the right. Conductor reported `ui_restored: false`. An independent accessibility measurement and a fresh MCP read both placed the window at (652, 160). The helper returned it to (636, 160).
+- **After reopening and reconnecting.** Logic opened the editor at (656, 180). The next refusal preserved that new position and reported `ui_restored: true`. All 1,364 parameters, 28 routes, source identities and the sound fingerprint matched.
+
+Two earlier helper attempts stopped before moving the window. Only the independently measured movement counts here. The check covers the outer window during the request. It does not test the internal Alchemy tabs.
+
 ### Editor at the display edge
 
 At 50% zoom, the 579 × 514 editor sat six points from the right and bottom edges of the second display. Switching to Controls and back, importing a WAV into source A in Additive mode without formant analysis and changing its additive level from 0.7943 to 0.5143 all preserved the exact frame at (5431, 1172).

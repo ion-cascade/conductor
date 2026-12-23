@@ -73,6 +73,8 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 
 **Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). They cannot identify Alchemy’s internal Browse, Simple or Advanced tab.
 
+**After a refused request**, check `ui_restored` before continuing. For an editor that was already open, Conductor checks the target and measures the [window again](alchemy-qualification.md#restoration-after-a-refused-read). If it moved, changed view or could no longer be verified, inspect the window and read fresh state. Conductor does not move the window back automatically.
+
 **If Open is unconfirmed.** When you see `editor_open_unconfirmed`, check Logic for a dialog or a newly opened editor. Leave the plug-in preference unchanged. If the correct editor is already open, request fresh state without `open_editor`. Conductor [checks the Open action](alchemy-qualification.md#opening-and-closing-the-editor) before taking responsibility for a window.
 
 ### Read the Controls view

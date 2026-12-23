@@ -191,3 +191,36 @@ extension AlchemyDispatchTests {
         #expect(AlchemyRequest("initialize_alchemy", write) == nil)
     }
 }
+
+extension AlchemyDispatchTests {
+    @Test func refusalChecksTheRetainedEditorBeforeAndAfterMeasurement() throws {
+        let size = CGSize(width: 1154, height: 884)
+        let point = CGPoint(x: -200, y: 160)
+        let initial = try #require(AlchemyNative.EditorLayout(title: "100%", origin: point, size: size))
+        var checks = 0
+        var reads = 0
+        func restored(_ layout: AlchemyNative.EditorLayout?, panels: Bool = true,
+                      loseAt: Int = 0, missingStart: Bool = false) -> Bool {
+            checks = 0
+            reads = 0
+            return AlchemyNative.retainedLayoutMatches(missingStart ? nil : initial, panelsRestored: panels,
+                holds: { checks += 1; return checks != loseAt },
+                measure: { reads += 1; return layout })
+        }
+        #expect(restored(initial))
+        #expect(checks == 2 && reads == 1)
+        #expect(!restored(initial, loseAt: 2))
+        #expect(reads == 1)
+        #expect(!restored(initial, loseAt: 1))
+        #expect(reads == 0)
+        #expect(!restored(initial, panels: false))
+        #expect(reads == 0)
+        #expect(!restored(nil, missingStart: true))
+        #expect(reads == 0)
+        #expect(!restored(nil))
+        #expect(!restored(.init(title: "Controls", origin: point, size: size)))
+        #expect(!restored(.init(title: "125%", origin: point, size: size)))
+        #expect(!restored(.init(title: "100%", origin: .zero, size: size)))
+        #expect(!restored(.init(title: "100%", origin: point, size: CGSize(width: 1154, height: 885))))
+    }
+}

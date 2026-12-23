@@ -38,6 +38,20 @@ extension AlchemyNative {
         return EditorLayout(title: title, origin: origin, size: size)
     }
 
+    // A dismissed panel alone says nothing about the window left behind.
+    // Read only while the original target is held and check it again after AX.
+    static func retainedLayoutMatches(_ original: EditorLayout?, panelsRestored: Bool,
+                                      holds: () -> Bool, measure: () -> EditorLayout?) -> Bool {
+        guard panelsRestored, let original, holds(), measure() == original else { return false }
+        return holds()
+    }
+
+    func restoredExistingEditor(_ original: EditorLayout?) -> Bool {
+        guard !openedEditor else { return false }
+        return Self.retainedLayoutMatches(original, panelsRestored: panelRestored,
+                                          holds: { self.holdsTarget() }, measure: { self.editorLayout() })
+    }
+
     func controlsInventory(revealing row: Int? = nil) async throws -> (rows: [[String: Any]], total: Int) {
         guard holdsTarget() else { throw Failure.unavailable("controls_context") }
         let original = try viewTitle()

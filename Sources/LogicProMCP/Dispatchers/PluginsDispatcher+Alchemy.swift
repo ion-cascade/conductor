@@ -181,11 +181,17 @@ extension PluginsDispatcher {
                         initialHost: () -> LogicHostIdentity? = { ProcessUtils.currentHostIdentity() }) async -> CallTool.Result {
         let operation = "plugin." + command
         var observedHost: LogicHostIdentity?
+        var source: AlchemyNative?
+        var originalLayout: AlchemyNative.EditorLayout?
         @MainActor func refuse(_ error: HonestContract.FailureError, _ hint: String, reason: String? = nil,
                     restored: Bool? = nil) -> CallTool.Result {
             var extras: [String: Any] = ["operation": operation, "verified": false, "write_attempted": false]
             extras["reason"] = reason
-            extras["ui_restored"] = restored
+            if let restored {
+                extras["ui_restored"] = restored
+            } else if let source {
+                extras["ui_restored"] = source.restoredExistingEditor(originalLayout)
+            }
             let result = toolTextResult(.error(HonestContract.encodeStateC(error: error, hint: hint, extras: extras)))
             return finishAlchemyFailure(result, host: observedHost, operation: operation, attempted: false)
         }
@@ -270,7 +276,7 @@ extension PluginsDispatcher {
             }
         }
         AlchemySession.current = nil
-        var source: AlchemyNative?
+        var acquisitionStarted = false
         var saved = false
         var recorded = false
         var extras: [String: Any] = [:]
@@ -322,22 +328,23 @@ extension PluginsDispatcher {
                 remaining -= selected.data.count
                 mapped.append(selected)
             }
+            acquisitionStarted = true
             let native = try await AlchemyNative.acquire(slot: slot, identity: host, openEditor: request.open)
             source = native
-            let originalLayout = native.editorLayout()
+            originalLayout = native.editorLayout()
             let initial = try await native.readback()
             guard host.matches(physical.runtime.logicProPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
             let before = initial.patch
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
                 issuedIdentities != initial.spectralIdentities || issuedAdditive != initial.additiveExports) {
-                return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.", restored: native.panelRestored)
+                return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.")
             }
             let projectURL = URL(string: slot.physical.document)
             let sliderEdit = command == "edit_alchemy_patch" && !request.changes.isEmpty &&
                 Set(request.changes.keys).isSubset(of: before.analysisControls.keys)
             if command == "edit_alchemy_patch", !sliderEdit, before.requestsAdditiveSliders(Set(request.changes.keys)) {
                 return refuse(.invalidParams, "Use active additive sources with unmodulated sliders.",
-                              reason: "additive_slider_unavailable", restored: native.panelRestored)
+                              reason: "additive_slider_unavailable")
             }
             let synthesis = command == "edit_alchemy_patch" ? before.synthesisSwitch(request.changes) : nil
             let analysisLayer = command == "edit_alchemy_patch" ? before.analysisLayerSwitch(request.changes) : nil
@@ -347,18 +354,18 @@ extension PluginsDispatcher {
             let savingPair = command == "save_alchemy_patch" ? AlchemySampleReadback.ProjectPair(initial, project: projectURL) : nil
             if command == "save_alchemy_patch", before.spectralOnlySources.count == 2, savingPair == nil {
                 return refuse(.invalidParams, "Reopen the project and verify both spectral analyses before saving this preset.",
-                              reason: "spectral_pair_reference_required", restored: native.panelRestored)
+                              reason: "spectral_pair_reference_required")
             }
             let originalSave = command == "save_alchemy_patch" && (initial.spectralIdentities.isEmpty || savingPair != nil)
             if request.writing && command != "initialize_alchemy" && !originalSave && before.hasLayeredSpectralAnalysis &&
                 (!layerEdit || !paired) {
                 return refuse(.invalidParams, "Use a source switch or active analysis controls. Keep the original layered project.",
-                              reason: "multiple_spectral_exports", restored: native.panelRestored)
+                              reason: "multiple_spectral_exports")
             }
             if savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
-                                  reason: "combined_analysis_changed", restored: native.panelRestored)
+                                  reason: "combined_analysis_changed")
                 }
                 guard native.holdsTarget(), OperationTraceContext.claimDeadlineEffect(
                     "alchemy_retain_observed_analysis", rejectTaskCancellationWithoutContext: true
@@ -412,11 +419,11 @@ extension PluginsDispatcher {
                 if let installed {
                     guard before.isInitialized else {
                         return refuse(.invalidParams, "Initialize this instance before loading a factory sound.",
-                                      reason: "initialization_required", restored: native.panelRestored)
+                                      reason: "initialization_required")
                     }
                     if installed.settingName != preset.name, try native.presetName() != "Manual" {
                         return refuse(.invalidParams, "Initialize this instance before loading the bundled setting.",
-                                      reason: "initialization_required", restored: native.panelRestored)
+                                      reason: "initialization_required")
                     }
                     try library.requireCurrent(preset)
                     if request.keepControlsView {
@@ -427,7 +434,7 @@ extension PluginsDispatcher {
                 } else if let profile = AlchemyFactoryProfile.resolve(preset) {
                     guard before.isInitialized else {
                         return refuse(.invalidParams, "Start from an initialized instance for factory sound recall.",
-                                      reason: "initialization_required", restored: native.panelRestored)
+                                      reason: "initialization_required")
                     }
                     try library.requireCurrent(preset)
                     factory = profile
@@ -438,13 +445,13 @@ extension PluginsDispatcher {
                     expected = selected.patch
                     guard let midi = expected.midiConfiguration, before.midiConfiguration == midi else {
                         return refuse(.invalidParams, "Logic keeps the instance MIDI mode on load. Use a matching instance.",
-                                      reason: "midi_configuration_mismatch", restored: native.panelRestored)
+                                      reason: "midi_configuration_mismatch")
                     }
                     expectedSamples = AlchemySampleExpectation(selected)
                     if let recipe = try expected.combinedRecipe(library: library, project: projectURL) {
                         guard before.isInitialized else {
                             return refuse(.invalidParams, "Initialize this instance before restoring the analysis.",
-                                          reason: "initialization_required", restored: native.panelRestored)
+                                          reason: "initialization_required")
                         }
                         let input = try AlchemySampleReadback.AdditiveInput(recipe.sample, project: projectURL, library: library)
                         guard try library.load(id: preset.id).data == preset.data else { throw AlchemyLibrary.Failure.stalePreset }
@@ -459,7 +466,7 @@ extension PluginsDispatcher {
                             }
                             guard let previousPair else {
                                 return refuse(.invalidParams, "Initialize from the reopened project containing both analyses, then use the returned reference.",
-                                              reason: "paired_analysis_reference_required", restored: native.panelRestored)
+                                              reason: "paired_analysis_reference_required")
                             }
                             let snapshot = try previousPair.projectedSnapshot(expected, project: projectURL)
                             pairLoad = (previousPair, snapshot, expected)
@@ -496,7 +503,7 @@ extension PluginsDispatcher {
                     guard initial.spectralIdentities.isEmpty,
                           before.acceptsAnalysis(source: id, spectral: mode == "spectral", combined: mode == "additive_spectral") else {
                         return refuse(.invalidParams, "Initialize first or choose a vacant source with the same analysis mode.",
-                                      reason: "initialization_required", restored: native.panelRestored)
+                                      reason: "initialization_required")
                     }
                     let input = try AlchemySampleReadback.AdditiveInput(sample, project: projectURL, library: library)
                     analyzing = id
@@ -752,8 +759,17 @@ extension PluginsDispatcher {
                 AlchemySession.current = nil
                 return alchemyHostExit(operation: operation, attempted: attempted)
             }
-            var restored = (error as? AlchemyNative.AcquisitionFailure)?.uiRestored ?? source?.panelRestored ?? true
-            if let source, source.openedEditor, restored { restored = await source.close() }
+            let restored: Bool
+            if let source {
+                if source.openedEditor {
+                    // The original layout had no editor. Only a verified close restores it.
+                    restored = source.panelRestored ? await source.close() : false
+                } else {
+                    restored = source.restoredExistingEditor(originalLayout)
+                }
+            } else {
+                restored = (error as? AlchemyNative.AcquisitionFailure)?.uiRestored ?? !acquisitionStarted
+            }
             // Closing can suspend while Logic exits. A successful close of
             // the old window cannot establish restoration in a new host.
             if host.exited {
