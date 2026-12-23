@@ -11,13 +11,18 @@ class ReviewFields(unittest.TestCase):
         def slot(rack, version):
             return (f'EffectRack = {rack}\nEffectSlot = 1\nEffectType = 5\nExtraData = n/a\n'
                     'AutomatableParams = 4\nNonAutomatableParams = 3\nFilCut = 0.4500 0.0000 1\n'
-                    '  Type = 6\nFilRes = 0.9500\nFilDrive = 0.4000\nFilMix = 1.0000\n'
+                    '  Type = 6\n  Id = 6\n  ModMap = 4\n  Depth = 0.0000\nFilRes = 0.9500\nFilDrive = 0.4000\nFilMix = 1.0000\n'
                     f'FilType = 0\nFilVer = {version}.000\nFilFat = 1.000\n')
         data = ('<effects>\nNumEffects = 2\n' + slot(0, 0) + slot(3, 1) + '<other>\nFilType = 1\n').encode()
         a, b = 'effects.1.2.type_5', 'effects.4.2.type_5'
         settings = {a: dict(FilType='0', FilVer='0.000', FilFat='1.000'),
                     b: dict(FilType='0', FilVer='1.000', FilFat='1.000')}
-        state = dict(rack_filter_settings=settings, parameters={a + '.FilType': 0})
+        controls = {prefix + '.' + key: value for prefix in (a, b)
+                    for key, value in dict(FilCut=.45, FilRes=.95, FilDrive=.4, FilMix=1).items()}
+        routes = [dict(source='macro.7', destination=prefix + '.FilCut', depth=0,
+                       mod_map=4, depth_unit='normalized') for prefix in (a, b)]
+        state = dict(rack_filter_settings=settings, parameters={**controls, a + '.FilType': 0},
+                     units=dict.fromkeys(controls, 'normalized'), routes=routes, route_sources=['macro.7'])
         check = review['check_rack_filters']
         check(data, state)
         check(data.replace(b'\n', b'\r\n'), state)
@@ -33,6 +38,41 @@ class ReviewFields(unittest.TestCase):
                 check(data, dict(state, parameters={**state['parameters'], key: value}))
         with self.assertRaisesRegex(ValueError, 'differ'):
             check(data, dict(state, rack_filter_settings={a: settings[b], b: settings[a]}))
+
+        for before, after in [(b'FilCut = 0.4500', b'FilCut = 0.4501'),
+                              (b'FilRes = 0.9500', b'FilRes = 0.5000'),
+                              (b'  Depth = 0.0000', b'  Depth = 0.2500'),
+                              (b'  ModMap = 4', b'  ModMap = 0'),
+                              (b'  Id = 6', b'  Id = 7'),
+                              (b'  Type = 6', b'  Type = 1'),
+                              (b'FilFat = 1.000', b'FilFat = 1.000\n  Type = 6')]:
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                check(data.replace(before, after, 1), state)
+        for changed in [dict(state, routes=routes[::-1]), dict(state, routes=routes[:1]),
+                        dict(state, routes=[dict(routes[0], depth=False), routes[1]]),
+                        dict(state, parameters={**state['parameters'], b + '.FilMix': True}),
+                        dict(state, parameters={**state['parameters'], 'effects.2.1.type_5.FilRes': .95}),
+                        dict(state, units={})]:
+            with self.assertRaises(ValueError):
+                check(data, changed)
+
+    def test_rack_filter_routes_preserve_depth_children_and_order(self):
+        rows = ['FilRes = 0.5000 0.1000 2', '  Type = 4', '  Id = 0', '  ModMap = 2',
+                '  Depth = 0.2000 0.0000 1', '    Type = 1', '    Id = 3',
+                '    ModMap = 0', '    Depth = 1.0000',
+                '  Type = 6', '  Id = 10', '  ModMap = 0', '  Depth = 0.0000']
+        name = 'effects.1.1.type_5.FilRes'
+        read = review['filter_value']
+        value, routes = read(rows, name, ['sequencer.1'])
+        self.assertEqual(value, .5)
+        self.assertEqual([r['source'] for r in routes], ['sequencer.1', 'native.6.10'])
+        self.assertEqual(routes[0]['depth_routes'], [dict(source='lfo.4', destination='depth',
+                                                         mod_map=0, depth_unit='normalized', depth=1)])
+        self.assertEqual(read(rows, name, [])[1][0]['source'], 'native.4.0')
+        for invalid in [rows[:-1], rows + rows[-4:], rows[:5] + rows[9:],
+                        ['FilRes = 0.5000 0.1000 65'] + rows[1:]]:
+            with self.assertRaises(ValueError):
+                read(invalid, name, [])
 
     def test_sections_repetition_order_and_precision(self):
         keys = {('perform', 'PerTime'), ('source', 'SMorph')}

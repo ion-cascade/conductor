@@ -7,6 +7,7 @@ import argparse
 import csv
 from collections import Counter, defaultdict
 import hashlib
+import json
 from pathlib import Path
 import re
 import runpy
@@ -56,7 +57,64 @@ def check_saved_settings(data, report):
             raise ValueError('Saved setting mismatch for ' + key)
 
 
-def rack_filter_rows(data):
+def filter_value(rows, destination, sources):
+    """Decode the four native controls and their ordered depth routes."""
+    lines = iter(rows)
+
+    def take(key, indent):
+        prefix = '  ' * indent + key + ' = '
+        row = next(lines, '')
+        if not row.startswith(prefix):
+            raise ValueError('Unexpected rack filter route row')
+        return row[len(prefix):]
+
+    def index(key, indent):
+        value = take(key, indent)
+        if not re.fullmatch(r'0|[1-9][0-9]{0,4}', value) or int(value) > 65535:
+            raise ValueError('Invalid rack filter route index')
+        return int(value)
+
+    def source(kind, number):
+        raw = f'native.{kind}.{number}'
+        if kind == 6 and number < 8:
+            return f'macro.{number+1}'
+        if kind in (1, 2):
+            return ('lfo.' if kind == 1 else 'envelope.') + str(number+1)
+        if kind in (3, 4, 7) and number < 16:
+            name = {3: 'mseg', 4: 'sequencer', 7: 'envelope_follower'}[kind] + f'.{number+1}'
+            if kind == 7 or name in sources:
+                return name
+        return raw
+
+    def decode(key, target, level):
+        fields = take(key, level).split(' ')
+        if len(fields) not in (1, 3) or not re.fullmatch(r'0[.][0-9]{4}|1[.]0000', fields[0]):
+            raise ValueError('Invalid rack filter value')
+        value = float(fields[0])
+        routes = []
+        if len(fields) == 3:
+            if (level >= 8 or not re.fullmatch(r'-?[0-9]+[.][0-9]{4}', fields[1])
+                    or not re.fullmatch(r'[1-9][0-9]?', fields[2]) or int(fields[2]) > 64):
+                raise ValueError('Invalid rack filter modulation')
+            for _ in range(int(fields[2])):
+                kind = index('Type', level + 1)
+                number = index('Id', level + 1)
+                mapping = index('ModMap', level + 1)
+                depth, nested = decode('Depth', 'depth', level + 1)
+                route = dict(source=source(kind, number), destination=target,
+                             mod_map=mapping, depth_unit='normalized', depth=depth)
+                if nested:
+                    route['depth_routes'] = nested
+                routes.append(route)
+        return int(value) if value.is_integer() else value, routes
+
+    result = decode(destination.split('.')[-1], destination, 0)
+    if next(lines, None) is not None:
+        raise ValueError('Unexpected extra rack filter routing')
+    return result
+
+
+def rack_filter_rows(data, controls=None):
     """Read type 5 setup independently of the automation field count."""
     sections = re.split(r'(?m)^<effects>\r?$', data.decode('utf-8'))
     if len(sections) == 1:
@@ -64,7 +122,10 @@ def rack_filter_rows(data):
     if len(sections) != 2:
         raise ValueError('Duplicate effects section')
     body = re.split(r'(?m)^<', sections[1], maxsplit=1)[0]
-    rows = [row for row in body.splitlines() if row and not row.startswith(' ')]
+    raw = [row for row in body.splitlines() if row]
+    offsets = [i for i, row in enumerate(raw) if not row.startswith(' ')]
+    rows = [raw[i] for i in offsets]
+    offsets.append(len(raw))
     starts = [i for i, row in enumerate(rows) if row.startswith('EffectRack = ')]
     if [r for r in rows if r.startswith('NumEffects = ')] != [f'NumEffects = {len(starts)}']:
         raise ValueError('Unexpected effect count')
@@ -90,12 +151,19 @@ def rack_filter_rows(data):
                 or int(settings['FilType']) >= 2**63
                 or any(settings[key] not in ('0.000', '1.000') for key in ('FilVer', 'FilFat'))):
             raise ValueError('Invalid native rack filter setup')
-        result[f'effects.{rack+1}.{slot+1}.type_5'] = settings
+        prefix = f'effects.{rack+1}.{slot+1}.type_5'
+        result[prefix] = settings
+        if any(offsets[i+1] != offsets[i] + 1 for i in range(start+10, start+13)):
+            raise ValueError('Unexpected routing on rack filter setup')
+        if controls is not None:
+            for i, key in enumerate(expected[:4], start+6):
+                controls[prefix + '.' + key] = raw[offsets[i]:offsets[i+1]]
     return result
 
 
 def check_rack_filters(data, state):
-    filters = rack_filter_rows(data)
+    controls = {}
+    filters = rack_filter_rows(data, controls)
     if filters != state['rack_filter_settings']:
         raise ValueError('Rack filter settings differ from native export')
     expected = {}
@@ -107,6 +175,25 @@ def check_rack_filters(data, state):
              if '.type_5.' in k and k.endswith(('.FilType', '.FilVer', '.FilFat'))}
     if edits != expected or any(type(v) is not int for v in edits.values()):
         raise ValueError('Unexpected editable rack filter settings')
+
+    check_filter_values(controls, state)
+
+
+def check_filter_values(controls, state):
+    actual_keys = {key for key in state['parameters'] if '.type_5.' in key
+                   and key.endswith(('.FilCut', '.FilRes', '.FilDrive', '.FilMix'))}
+    if actual_keys != set(controls):
+        raise ValueError('Rack filter controls belong to different slots')
+    expected_routes = []
+    for key, rows in sorted(controls.items()):
+        value, routes = filter_value(rows, key, state['route_sources'])
+        actual = state['parameters'].get(key)
+        if type(actual) not in (int, float) or actual != value or state['units'].get(key) != 'normalized':
+            raise ValueError('Rack filter control mismatch for ' + key)
+        expected_routes.extend(routes)
+    observed = [r for r in state['routes'] if '.type_5.' in r['destination']]
+    if json.dumps(expected_routes, sort_keys=True) != json.dumps(observed, sort_keys=True):
+        raise ValueError('Rack filter routes differ from native export')
 
 
 def compare_readback(data, state):
