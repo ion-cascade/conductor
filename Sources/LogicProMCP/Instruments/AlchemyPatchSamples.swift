@@ -25,11 +25,22 @@ extension AlchemyPatch {
         return result
     }
 
+    func originalSamplePath(for source: String) -> String? {
+        let matches = sampleReferences.filter { $0.source == source && $0.key == "SFile" }
+        return matches.count == 1 ? matches.first?.path : nil
+    }
+
     var samplePaths: [String] { sampleReferences.map(\.path) }
 
     // A missing unique owner can also mean multiple analyses.
     var hasAnalysis: Bool {
-        samplePaths.contains { $0.lowercased().hasSuffix(".aaz") }
+        !managedAnalysisSources.isEmpty
+    }
+
+    var managedAnalysisSources: Set<String> {
+        Set(sampleReferences.filter {
+            !$0.path.hasPrefix(AlchemyFactoryMedia.token) && $0.path.lowercased().hasSuffix(".aaz")
+        }.map(\.source))
     }
 
     var samples: [String: [String]] {
@@ -40,7 +51,7 @@ extension AlchemyPatch {
         return result
     }
 
-    private static func validPath(_ path: String) -> Bool {
+    static func validPath(_ path: String) -> Bool {
         !path.isEmpty && path.utf8.count <= 4096
             && path.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
             && path == path.trimmingCharacters(in: .whitespaces)
@@ -65,7 +76,7 @@ extension AlchemyPatch {
         guard let ordinal = Self.sourceIDs.firstIndex(of: source), url.isFileURL,
               url.host == nil || url.host == "", url.path.hasPrefix("/"),
               Self.validPath(url.path), !url.pathComponents.contains(".."),
-              frames > 2, frames <= Int64(Int32.max), mode == "granular" else {
+              frames > 2, frames <= Int64(Int32.max), ["granular", "sampler"].contains(mode) else {
             throw Failure.invalidValue("sample")
         }
         guard let position = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
@@ -90,7 +101,7 @@ extension AlchemyPatch {
         }
         for (key, text) in [
             ("SOn", "1"), ("SFile", url.path), ("SVAOn", "0"), ("SNsOn", "0"),
-            ("SAdOn", "0"), ("SSpOn", "0"), ("SGrOn", "1"), ("SGrMode", "0"),
+            ("SAdOn", "0"), ("SSpOn", "0"), ("SGrOn", "1"), ("SGrMode", mode == "sampler" ? "1" : "0"),
         ] {
             let index = try row(synth, key)
             candidate[index] = "\(key) = \(text)"

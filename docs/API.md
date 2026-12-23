@@ -710,18 +710,18 @@ For an ordinary 5.1 surround project, `bounce_settings.channel_layout:"5.1"` ext
 
 ## Alchemy sound design
 
-These seven commands use `logic_plugins`. See the [Alchemy guide](conductor/alchemy.md) for a first patch, modulation examples, the four factory profiles and the native import requirements.
+These seven commands use `logic_plugins`. See the [Alchemy guide](conductor/alchemy.md) for a first patch, modulation examples, installed factory revisions and the native import requirements.
 
 For live commands, pass `project_ref` and the selected track’s `track_ref` as `target_ref`. Keep the saved project stopped in the foreground with the Inspector visible and one uniquely named Alchemy track selected. Every write also requires the latest `instrument_ref` and `expected_snapshot` copied from `snapshot_hash`. Refresh both after every successful read or write that retains the editor.
 
 | Command | Additional parameters | Behavior |
 | --- | --- | --- |
 | `list_alchemy_presets` | Optional `query`, `offset` and `limit` | Searches installed presets without track references. Offset starts at zero. Limit defaults to 50 and accepts 1–100. |
-| `get_alchemy_state` | Optional `open_editor` or `close_editor` | Reads a native patch copy and returns controls, units, choices, routes, sample identities and the current binding. Closing the editor ends the binding. |
+| `get_alchemy_state` | Optional `include_controls` for the visible page or `controls_row` for a specific zero-based row, and either `open_editor` or `close_editor` | Reads a native patch copy and returns controls, units, choices, routes, sample identities and the current binding. Closing the editor ends the binding. |
 | `initialize_alchemy` | `confirmed` must be `true` | Replaces the patch with Logic’s initialized setting and checks its native snapshot. |
-| `edit_alchemy_patch` | `changes` object with 1–128 keys | Edits supported parameters and modulation routes. Use the IDs and precision returned by the state read. |
-| `import_alchemy_audio` | `path`, `source` and `mode` | Uses an absolute local file under the Mac user’s Music folder. Sources are `a`–`d`. Use `granular` for an empty zone or `additive` for a WAV on a freshly initialized patch. |
+| `edit_alchemy_patch` | `changes` object with 1–128 keys and optional `close_editor` boolean | Edits supported parameters and modulation routes. Use the IDs and precision returned by the state read. Set `close_editor` to true to close after verification. |
+| `import_alchemy_audio` | `source`, `mode` and either `path` or `zones` | Choose source `a`–`d`. Use `sampler` or `granular` for a file or a zone map. Use `additive` or `spectral` for a WAV on a freshly initialized patch. Use `additive_spectral` to combine both engines. All three analysis modes accept the optional boolean `formant_analysis`. Omitting it requires Import Mode Formant on. For combined sources A and B, set the flag independently on each import. Check the [analysis recall limits](conductor/alchemy.md#import-audio). |
 | `save_alchemy_patch` | New `name` without an extension | Creates a new patch without overwriting an existing file and checks it through the library. The result includes `saved_preset.preset_id`. |
-| `load_alchemy_preset` | `preset_id` | Loads a compatible user patch or an exact factory revision on an initialized instance. Checks a fresh native export. |
+| `load_alchemy_preset` | `preset_id`, optional `keep_controls_view` | Loads a compatible user patch or an exact factory revision on an initialized instance. Checks a fresh native export. Only pass `keep_controls_view: true` for revisions listed as `keep_controls_view_after_initialize`. Keep the instance in Controls after reopening. |
 
-The editor stays open between operations. Use `get_alchemy_state` with `close_editor` set to `true` before export. After a reconnect, manual change or uncertain write, inspect the project and request fresh state before any further edit.
+The editor stays open between operations. Before export, set `close_editor` to `true` on the final `edit_alchemy_patch` or `get_alchemy_state` request. After a reconnect, manual change or uncertain write, inspect the project and request fresh state before any further edit.

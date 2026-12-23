@@ -1,0 +1,565 @@
+Logic ID,Logic name,Patch parameter,Slider evidence,Source tables,Last listed slider
+0,1,performance.macro.1,Edited,performance,1170
+1,2,performance.macro.2,Edited,performance,1640
+2,3,performance.macro.3,Edited,performance,2110
+3,4,performance.macro.4,Edited,performance,2580
+4,5,performance.macro.5,Edited,performance,3050
+5,6,performance.macro.6,Edited,performance,3520
+6,7,performance.macro.7,Edited,performance,3990
+7,8,performance.macro.8,Edited,performance,4460
+8,XY Pad 1 X,performance.pad.1.x,Edited,performance,4930
+9,XY Pad 1 Y,performance.pad.1.y,Edited,performance,5400
+10,XY Pad 2 X,performance.pad.2.x,Edited,performance,5870
+11,XY Pad 2 Y,performance.pad.2.y,Edited,performance,6340
+12,Attack,performance.attack,Edited,performance,6810
+13,Decay,performance.decay,Edited,performance,7280
+14,Sustain,performance.sustain,Edited,performance,7750
+15,Release,performance.release,Edited,performance,8220
+16,Transform Pad X,performance.x,Edited,performance,10000
+17,Transform Pad Y,performance.y,Edited,performance,0
+130,Vol A,source.a.level,Edited,source,5451
+131,Vol B,source.b.level,Edited,source,5651
+132,Vol C,source.c.level,Edited,source,5851
+133,Vol D,source.d.level,Edited,source,6051
+134,Pan A,source.a.pan,Edited,tuning,3750
+135,Pan B,source.b.pan,Edited,tuning,2250
+136,Pan C,source.c.pan,Edited,tuning,6350
+137,Pan D,source.d.pan,Edited,tuning,8450
+138,Tune Coarse A,source.a.tune_coarse,Edited,tuning,6250
+139,Tune Coarse B,source.b.tune_coarse,Edited,tuning,3750
+140,Tune Coarse C,source.c.tune_coarse,Edited,tuning,5625
+141,Tune Coarse D,source.d.tune_coarse,Edited,tuning,6250
+142,Tune Fine A,source.a.tune_fine,Edited,tuning,7500
+143,Tune Fine B,source.b.tune_fine,Edited,tuning,3200
+144,Tune Fine C,source.c.tune_fine,Edited,tuning,5400
+145,Tune Fine D,source.d.tune_fine,Edited,tuning,7100
+146,Position A,source.a.position,Edited,playback,310
+147,Position B,source.b.position,Edited,playback,570
+148,Position C,source.c.position,Edited,playback,840
+149,Position D,source.d.position,Edited,playback,1120
+150,Speed A,source.a.stretch,Edited,playback,4310
+151,Speed B,source.b.stretch,Edited,playback,4890
+152,Speed C,source.c.stretch,Edited,playback,5430
+153,Speed D,source.d.stretch,Edited,playback,5910
+154,FX Send A,source.a.filter_mix,Edited,playback,1520
+155,FX Send B,source.b.filter_mix,Edited,playback,2690
+156,FX Send C,source.c.filter_mix,Edited,playback,3760
+157,FX Send D,source.d.filter_mix,Edited,playback,4930
+158,Additive Volume A,source.a.additive.level,Edited,engine,3143
+159,Additive Volume B,source.b.additive.level,Edited,engine,3454
+160,Additive Volume C,source.c.additive.level,Edited,engine,3765
+161,Additive Volume D,source.d.additive.level,Edited,engine,4076
+162,Additive Symmetry A,source.a.additive.symmetry,Edited,symmetry,1721
+163,Additive Symmetry B,source.b.additive.symmetry,Edited,symmetry,2442
+164,Additive Symmetry C,source.c.additive.symmetry,Edited,symmetry,3313
+165,Additive Symmetry D,source.d.additive.symmetry,Edited,symmetry,4034
+166,Additive Pitch Var A,source.a.additive.pitch_variation,Edited,engine,536
+167,Additive Pitch Var B,source.b.additive.pitch_variation,Edited,engine,847
+168,Additive Pitch Var C,source.c.additive.pitch_variation,Edited,engine,1158
+169,Additive Pitch Var D,source.d.additive.pitch_variation,Edited,engine,1469
+170,Additive Num Partials A,source.a.additive.partials,Edited,engine,4827
+171,Additive Num Partials B,source.b.additive.partials,Edited,engine,5138
+172,Additive Num Partials C,source.c.additive.partials,Edited,engine,5449
+173,Additive Num Partials D,source.d.additive.partials,Edited,engine,5760
+190,Spectral Volume A,source.a.spectral.level,Edited,analysis,6151
+191,Spectral Volume B,source.b.spectral.level,Edited,analysis,6272
+192,Spectral Volume C,source.c.spectral.level,Edited,analysis,6393
+193,Spectral Volume D,source.d.spectral.level,Edited,analysis,6514
+198,Spectral High Cut A,source.a.spectral.low_pass,Edited,analysis,8643
+199,Spectral High Cut B,source.b.spectral.low_pass,Edited,analysis,8764
+200,Spectral High Cut C,source.c.spectral.low_pass,Edited,analysis,8885
+201,Spectral High Cut D,source.d.spectral.low_pass,Edited,analysis,9006
+202,Spectral Low Cut A,source.a.spectral.high_pass,Edited,analysis,812
+203,Spectral Low Cut B,source.b.spectral.high_pass,Edited,analysis,933
+204,Spectral Low Cut C,source.c.spectral.high_pass,Edited,analysis,1054
+205,Spectral Low Cut D,source.d.spectral.high_pass,Edited,analysis,1175
+206,Granular Volume A,source.a.granular.level,Edited,engine,5331
+207,Granular Volume B,source.b.granular.level,Edited,engine,5642
+208,Granular Volume C,source.c.granular.level,Edited,engine,5953
+209,Granular Volume D,source.d.granular.level,Edited,engine,6264
+210,Granular Size A,source.a.granular.size,Edited,engine,3322
+211,Granular Size B,source.b.granular.size,Edited,engine,3633
+212,Granular Size C,source.c.granular.size,Edited,engine,3944
+213,Granular Size D,source.d.granular.size,Edited,engine,4255
+214,Granular Density A,source.a.granular.density,Edited,engine,1143
+215,Granular Density B,source.b.granular.density,Edited,engine,1454
+216,Granular Density C,source.c.granular.density,Edited,engine,1765
+217,Granular Density D,source.d.granular.density,Edited,engine,2076
+218,Granular RandTime A,source.a.granular.random_time,Edited,engine,234
+219,Granular RandTime B,source.b.granular.random_time,Edited,engine,545
+220,Granular RandTime C,source.c.granular.random_time,Edited,engine,856
+221,Granular RandTime D,source.d.granular.random_time,Edited,engine,1167
+222,Granular RandPan A,source.a.granular.random_pan,Edited,engine,835
+223,Granular RandPan B,source.b.granular.random_pan,Edited,engine,1146
+224,Granular RandPan C,source.c.granular.random_pan,Edited,engine,1457
+225,Granular RandPan D,source.d.granular.random_pan,Edited,engine,1768
+226,Filt 1 Cutoff,source.a.filter.1.cutoff,Edited,source,8091
+227,Filt 1 Cutoff,source.b.filter.1.cutoff,Edited,source,7791
+228,Filt 1 Cutoff,source.c.filter.1.cutoff,Edited,source,7491
+229,Filt 1 Cutoff,source.d.filter.1.cutoff,Edited,source,7191
+230,Filt 1 Res,source.a.filter.1.resonance,Edited,source,1022
+231,Filt 1 Res,source.b.filter.1.resonance,Edited,source,1322
+232,Filt 1 Res,source.c.filter.1.resonance,Edited,source,1622
+233,Filt 1 Res,source.d.filter.1.resonance,Edited,source,1922
+234,Filt 2 Cutoff,source.a.filter.2.cutoff,Edited,source,7991
+235,Filt 2 Cutoff,source.b.filter.2.cutoff,Edited,source,7691
+236,Filt 2 Cutoff,source.c.filter.2.cutoff,Edited,source,7391
+237,Filt 2 Cutoff,source.d.filter.2.cutoff,Edited,source,7091
+238,Filt 2 Res,source.a.filter.2.resonance,Edited,source,1122
+239,Filt 2 Res,source.b.filter.2.resonance,Edited,source,1422
+240,Filt 2 Res,source.c.filter.2.resonance,Edited,source,1722
+241,Filt 2 Res,source.d.filter.2.resonance,Edited,source,2022
+242,Filt 3 Cutoff,source.a.filter.3.cutoff,Edited,source,7891
+243,Filt 3 Cutoff,source.b.filter.3.cutoff,Edited,source,7591
+244,Filt 3 Cutoff,source.c.filter.3.cutoff,Edited,source,7291
+245,Filt 3 Cutoff,source.d.filter.3.cutoff,Edited,source,6991
+246,Filt 3 Res,source.a.filter.3.resonance,Edited,source,1222
+247,Filt 3 Res,source.b.filter.3.resonance,Edited,source,1522
+248,Filt 3 Res,source.c.filter.3.resonance,Edited,source,1822
+249,Filt 3 Res,source.d.filter.3.resonance,Edited,source,2122
+250,Morph All X,morph.x,Edited,morph-filter,2130
+251,Morph All Y,morph.y,Edited,morph-filter,3970
+252,Morph Envelope X,morph.time.x,Edited,morph-filter,4820
+253,Morph Envelope Y,morph.time.y,Edited,morph-filter,6160
+254,Morph Additive X,morph.additive.x,Edited,morph-filter,7470
+255,Morph Additive Y,morph.additive.y,Edited,morph-filter,8240
+256,Morph Spectral X,morph.spectral.x,Edited,morph-filter,790
+257,Morph Spectral Y,morph.spectral.y,Edited,morph-filter,3280
+260,Morph Formant X,morph.filter.x,Edited,morph-filter,5660
+261,Morph Formant Y,morph.filter.y,Edited,morph-filter,9110
+262,Filter 1 Cutoff,filter.1.cutoff,Edited,morph-filter,6850
+263,Filter 1 Res,filter.1.resonance,Edited,morph-filter,1380
+264,Filter 1 Drive,filter.1.drive,Edited,morph-filter,410
+265,Filter 1 FX-Mix,filter.1.mix,Edited,morph-filter,7690
+266,Filter 2 Cutoff,filter.2.cutoff,Edited,morph-filter,8210
+267,Filter 2 Res,filter.2.resonance,Edited,morph-filter,1760
+268,Filter 2 Drive,filter.2.drive,Edited,morph-filter,690
+269,Filter 2 FX-Mix,filter.2.mix,Edited,morph-filter,8760
+270,Filter Ser/Par Mix,filter.series_mix,Edited,morph-filter,3530
+271,Master Vol,master.amplitude,Edited,master-modulation,8240
+272,Master Pan,master.pan,Edited,master-modulation,3920
+273,Master Tune Coarse,master.tune_coarse,Edited,master-modulation,5625
+274,Master Tune Fine,master.tune_fine,Edited,master-modulation,6250
+275,Master Glide,master.portamento,Edited,master-modulation,1310
+276,Output Vol,master.volume,Edited,master-modulation,5710
+417,LFO 1 Rate,lfo.1.rate,Edited,master-modulation,4170
+418,LFO 2 Rate,lfo.2.rate,Edited,automation,1812
+419,LFO 3 Rate,lfo.3.rate,Edited,automation,1920
+420,LFO 4 Rate,lfo.4.rate,Edited,automation,2028
+421,LFO 5 Rate,lfo.5.rate,Edited,automation,2136
+422,LFO 6 Rate,lfo.6.rate,Edited,automation,2244
+423,LFO 7 Rate,lfo.7.rate,Edited,automation,2352
+424,LFO 8 Rate,lfo.8.rate,Edited,automation,2460
+425,LFO 9 Rate,lfo.9.rate,Edited,automation,2568
+426,LFO 10 Rate,lfo.10.rate,Edited,automation,2676
+427,LFO 11 Rate,lfo.11.rate,Edited,automation,2784
+428,LFO 12 Rate,lfo.12.rate,Edited,automation,2892
+429,LFO 13 Rate,lfo.13.rate,Edited,automation,3000
+430,LFO 14 Rate,lfo.14.rate,Edited,automation,3108
+431,LFO 15 Rate,lfo.15.rate,Edited,automation,3216
+432,LFO 16 Rate,lfo.16.rate,Edited,automation,3324
+433,LFO 1 Delay,lfo.1.delay,Edited,master-modulation,1030
+434,LFO 2 Delay,lfo.2.delay,Edited,automation,1731
+435,LFO 3 Delay,lfo.3.delay,Edited,automation,1839
+436,LFO 4 Delay,lfo.4.delay,Edited,automation,1947
+437,LFO 5 Delay,lfo.5.delay,Edited,automation,2055
+438,LFO 6 Delay,lfo.6.delay,Edited,automation,2163
+439,LFO 7 Delay,lfo.7.delay,Edited,automation,2271
+440,LFO 8 Delay,lfo.8.delay,Edited,automation,2379
+441,LFO 9 Delay,lfo.9.delay,Edited,automation,2487
+442,LFO 10 Delay,lfo.10.delay,Edited,automation,2595
+443,LFO 11 Delay,lfo.11.delay,Edited,automation,2703
+444,LFO 12 Delay,lfo.12.delay,Edited,automation,2811
+445,LFO 13 Delay,lfo.13.delay,Edited,automation,2919
+446,LFO 14 Delay,lfo.14.delay,Edited,automation,3027
+447,LFO 15 Delay,lfo.15.delay,Edited,automation,3135
+448,LFO 16 Delay,lfo.16.delay,Edited,automation,3243
+449,LFO 1 Attack,lfo.1.attack,Edited,master-modulation,760
+450,LFO 2 Attack,lfo.2.attack,Edited,automation,1758
+451,LFO 3 Attack,lfo.3.attack,Edited,automation,1866
+452,LFO 4 Attack,lfo.4.attack,Edited,automation,1974
+453,LFO 5 Attack,lfo.5.attack,Edited,automation,2082
+454,LFO 6 Attack,lfo.6.attack,Edited,automation,2190
+455,LFO 7 Attack,lfo.7.attack,Edited,automation,2298
+456,LFO 8 Attack,lfo.8.attack,Edited,automation,2406
+457,LFO 9 Attack,lfo.9.attack,Edited,automation,2514
+458,LFO 10 Attack,lfo.10.attack,Edited,automation,2622
+459,LFO 11 Attack,lfo.11.attack,Edited,automation,2730
+460,LFO 12 Attack,lfo.12.attack,Edited,automation,2838
+461,LFO 13 Attack,lfo.13.attack,Edited,automation,2946
+462,LFO 14 Attack,lfo.14.attack,Edited,automation,3054
+463,LFO 15 Attack,lfo.15.attack,Edited,automation,3162
+464,LFO 16 Attack,lfo.16.attack,Edited,automation,3270
+465,LFO 1 Phase,lfo.1.phase,Edited,master-modulation,2750
+466,LFO 2 Phase,lfo.2.phase,Edited,automation,1785
+467,LFO 3 Phase,lfo.3.phase,Edited,automation,1893
+468,LFO 4 Phase,lfo.4.phase,Edited,automation,2001
+469,LFO 5 Phase,lfo.5.phase,Edited,automation,2109
+470,LFO 6 Phase,lfo.6.phase,Edited,automation,2217
+471,LFO 7 Phase,lfo.7.phase,Edited,automation,2325
+472,LFO 8 Phase,lfo.8.phase,Edited,automation,2433
+473,LFO 9 Phase,lfo.9.phase,Edited,automation,2541
+474,LFO 10 Phase,lfo.10.phase,Edited,automation,2649
+475,LFO 11 Phase,lfo.11.phase,Edited,automation,2757
+476,LFO 12 Phase,lfo.12.phase,Edited,automation,2865
+477,LFO 13 Phase,lfo.13.phase,Edited,automation,2973
+478,LFO 14 Phase,lfo.14.phase,Edited,automation,3081
+479,LFO 15 Phase,lfo.15.phase,Edited,automation,3189
+480,LFO 16 Phase,lfo.16.phase,Edited,automation,3297
+481,AHDSR 1 Attack,envelope.1.attack,Edited,master-modulation,250
+482,AHDSR 2 Attack,envelope.2.attack,Edited,automation,3351
+483,AHDSR 3 Attack,envelope.3.attack,Edited,automation,3486
+484,AHDSR 4 Attack,envelope.4.attack,Edited,automation,3621
+485,AHDSR 5 Attack,envelope.5.attack,Edited,automation,3756
+486,AHDSR 6 Attack,envelope.6.attack,Edited,automation,3891
+487,AHDSR 7 Attack,envelope.7.attack,Edited,automation,4026
+488,AHDSR 8 Attack,envelope.8.attack,Edited,automation,4161
+489,AHDSR 9 Attack,envelope.9.attack,Edited,automation,4296
+490,AHDSR 10 Attack,envelope.10.attack,Edited,automation,4431
+491,AHDSR 11 Attack,envelope.11.attack,Edited,automation,4566
+492,AHDSR 12 Attack,envelope.12.attack,Edited,automation,4701
+493,AHDSR 13 Attack,envelope.13.attack,Edited,automation,4836
+494,AHDSR 14 Attack,envelope.14.attack,Edited,automation,4971
+495,AHDSR 15 Attack,envelope.15.attack,Edited,automation,5106
+496,AHDSR 16 Attack,envelope.16.attack,Edited,automation,5241
+497,AHDSR 1 Hold,envelope.1.hold,Edited,master-modulation,180
+498,AHDSR 2 Hold,envelope.2.hold,Edited,automation,3378
+499,AHDSR 3 Hold,envelope.3.hold,Edited,automation,3513
+500,AHDSR 4 Hold,envelope.4.hold,Edited,automation,3648
+501,AHDSR 5 Hold,envelope.5.hold,Edited,automation,3783
+502,AHDSR 6 Hold,envelope.6.hold,Edited,automation,3918
+503,AHDSR 7 Hold,envelope.7.hold,Edited,automation,4053
+504,AHDSR 8 Hold,envelope.8.hold,Edited,automation,4188
+505,AHDSR 9 Hold,envelope.9.hold,Edited,automation,4323
+506,AHDSR 10 Hold,envelope.10.hold,Edited,automation,4458
+507,AHDSR 11 Hold,envelope.11.hold,Edited,automation,4593
+508,AHDSR 12 Hold,envelope.12.hold,Edited,automation,4728
+509,AHDSR 13 Hold,envelope.13.hold,Edited,automation,4863
+510,AHDSR 14 Hold,envelope.14.hold,Edited,automation,4998
+511,AHDSR 15 Hold,envelope.15.hold,Edited,automation,5133
+512,AHDSR 16 Hold,envelope.16.hold,Edited,automation,5268
+513,AHDSR 1 Decay,envelope.1.decay,Edited,master-modulation,3140
+514,AHDSR 2 Decay,envelope.2.decay,Edited,automation,3405
+515,AHDSR 3 Decay,envelope.3.decay,Edited,automation,3540
+516,AHDSR 4 Decay,envelope.4.decay,Edited,automation,3675
+517,AHDSR 5 Decay,envelope.5.decay,Edited,automation,3810
+518,AHDSR 6 Decay,envelope.6.decay,Edited,automation,3945
+519,AHDSR 7 Decay,envelope.7.decay,Edited,automation,4080
+520,AHDSR 8 Decay,envelope.8.decay,Edited,automation,4215
+521,AHDSR 9 Decay,envelope.9.decay,Edited,automation,4350
+522,AHDSR 10 Decay,envelope.10.decay,Edited,automation,4485
+523,AHDSR 11 Decay,envelope.11.decay,Edited,automation,4620
+524,AHDSR 12 Decay,envelope.12.decay,Edited,automation,4755
+525,AHDSR 13 Decay,envelope.13.decay,Edited,automation,4890
+526,AHDSR 14 Decay,envelope.14.decay,Edited,automation,5025
+527,AHDSR 15 Decay,envelope.15.decay,Edited,automation,5160
+528,AHDSR 16 Decay,envelope.16.decay,Edited,automation,5295
+529,AHDSR 1 Sustain,envelope.1.sustain,Edited,master-modulation,7830
+530,AHDSR 2 Sustain,envelope.2.sustain,Edited,automation,3432
+531,AHDSR 3 Sustain,envelope.3.sustain,Edited,automation,3567
+532,AHDSR 4 Sustain,envelope.4.sustain,Edited,automation,3702
+533,AHDSR 5 Sustain,envelope.5.sustain,Edited,automation,3837
+534,AHDSR 6 Sustain,envelope.6.sustain,Edited,automation,3972
+535,AHDSR 7 Sustain,envelope.7.sustain,Edited,automation,4107
+536,AHDSR 8 Sustain,envelope.8.sustain,Edited,automation,4242
+537,AHDSR 9 Sustain,envelope.9.sustain,Edited,automation,4377
+538,AHDSR 10 Sustain,envelope.10.sustain,Edited,automation,4512
+539,AHDSR 11 Sustain,envelope.11.sustain,Edited,automation,4647
+540,AHDSR 12 Sustain,envelope.12.sustain,Edited,automation,4782
+541,AHDSR 13 Sustain,envelope.13.sustain,Edited,automation,4917
+542,AHDSR 14 Sustain,envelope.14.sustain,Edited,automation,5052
+543,AHDSR 15 Sustain,envelope.15.sustain,Edited,automation,5187
+544,AHDSR 16 Sustain,envelope.16.sustain,Edited,automation,5322
+545,AHDSR 1 Release,envelope.1.release,Edited,master-modulation,2060
+546,AHDSR 2 Release,envelope.2.release,Edited,automation,3459
+547,AHDSR 3 Release,envelope.3.release,Edited,automation,3594
+548,AHDSR 4 Release,envelope.4.release,Edited,automation,3729
+549,AHDSR 5 Release,envelope.5.release,Edited,automation,3864
+550,AHDSR 6 Release,envelope.6.release,Edited,automation,3999
+551,AHDSR 7 Release,envelope.7.release,Edited,automation,4134
+552,AHDSR 8 Release,envelope.8.release,Edited,automation,4269
+553,AHDSR 9 Release,envelope.9.release,Edited,automation,4404
+554,AHDSR 10 Release,envelope.10.release,Edited,automation,4539
+555,AHDSR 11 Release,envelope.11.release,Edited,automation,4674
+556,AHDSR 12 Release,envelope.12.release,Edited,automation,4809
+557,AHDSR 13 Release,envelope.13.release,Edited,automation,4944
+558,AHDSR 14 Release,envelope.14.release,Edited,automation,5079
+559,AHDSR 15 Release,envelope.15.release,Edited,automation,5214
+560,AHDSR 16 Release,envelope.16.release,Edited,automation,5349
+561,Sequencer 1 Swing,sequencer.1.shuffle,Edited,master-modulation,1480
+562,Sequencer 2 Swing,sequencer.2.shuffle,Edited,automation,5376
+563,Sequencer 3 Swing,sequencer.3.shuffle,Edited,automation,5484
+564,Sequencer 4 Swing,sequencer.4.shuffle,Edited,automation,5592
+565,Sequencer 5 Swing,sequencer.5.shuffle,Edited,automation,5700
+566,Sequencer 6 Swing,sequencer.6.shuffle,Edited,automation,5808
+567,Sequencer 7 Swing,sequencer.7.shuffle,Edited,automation,5916
+568,Sequencer 8 Swing,sequencer.8.shuffle,Edited,automation,6024
+569,Sequencer 9 Swing,sequencer.9.shuffle,Edited,automation,6132
+570,Sequencer 10 Swing,sequencer.10.shuffle,Edited,automation,6240
+571,Sequencer 11 Swing,sequencer.11.shuffle,Edited,automation,6348
+572,Sequencer 12 Swing,sequencer.12.shuffle,Edited,automation,6456
+573,Sequencer 13 Swing,sequencer.13.shuffle,Edited,automation,6564
+574,Sequencer 14 Swing,sequencer.14.shuffle,Edited,automation,6672
+575,Sequencer 15 Swing,sequencer.15.shuffle,Edited,automation,6780
+576,Sequencer 16 Swing,sequencer.16.shuffle,Edited,automation,6888
+577,Sequencer 1 Attack,sequencer.1.attack,Edited,master-modulation,950
+578,Sequencer 2 Attack,sequencer.2.attack,Edited,automation,5403
+579,Sequencer 3 Attack,sequencer.3.attack,Edited,automation,5511
+580,Sequencer 4 Attack,sequencer.4.attack,Edited,automation,5619
+581,Sequencer 5 Attack,sequencer.5.attack,Edited,automation,5727
+582,Sequencer 6 Attack,sequencer.6.attack,Edited,automation,5835
+583,Sequencer 7 Attack,sequencer.7.attack,Edited,automation,5943
+584,Sequencer 8 Attack,sequencer.8.attack,Edited,automation,6051
+585,Sequencer 9 Attack,sequencer.9.attack,Edited,automation,6159
+586,Sequencer 10 Attack,sequencer.10.attack,Edited,automation,6267
+587,Sequencer 11 Attack,sequencer.11.attack,Edited,automation,6375
+588,Sequencer 12 Attack,sequencer.12.attack,Edited,automation,6483
+589,Sequencer 13 Attack,sequencer.13.attack,Edited,automation,6591
+590,Sequencer 14 Attack,sequencer.14.attack,Edited,automation,6699
+591,Sequencer 15 Attack,sequencer.15.attack,Edited,automation,6807
+592,Sequencer 16 Attack,sequencer.16.attack,Edited,"automation, source",4271
+593,Sequencer 1 Hold,sequencer.1.sustain,Edited,master-modulation,4720
+594,Sequencer 2 Hold,sequencer.2.sustain,Edited,automation,5430
+595,Sequencer 3 Hold,sequencer.3.sustain,Edited,automation,5538
+596,Sequencer 4 Hold,sequencer.4.sustain,Edited,automation,5646
+597,Sequencer 5 Hold,sequencer.5.sustain,Edited,automation,5754
+598,Sequencer 6 Hold,sequencer.6.sustain,Edited,automation,5862
+599,Sequencer 7 Hold,sequencer.7.sustain,Edited,automation,5970
+600,Sequencer 8 Hold,sequencer.8.sustain,Edited,automation,6078
+601,Sequencer 9 Hold,sequencer.9.sustain,Edited,automation,6186
+602,Sequencer 10 Hold,sequencer.10.sustain,Edited,automation,6294
+603,Sequencer 11 Hold,sequencer.11.sustain,Edited,automation,6402
+604,Sequencer 12 Hold,sequencer.12.sustain,Edited,automation,6510
+605,Sequencer 13 Hold,sequencer.13.sustain,Edited,automation,6618
+606,Sequencer 14 Hold,sequencer.14.sustain,Edited,automation,6726
+607,Sequencer 15 Hold,sequencer.15.sustain,Edited,automation,6834
+608,Sequencer 16 Hold,sequencer.16.sustain,Edited,"automation, source",6219
+609,Sequencer 1 Release,sequencer.1.release,Edited,master-modulation,1540
+610,Sequencer 2 Release,sequencer.2.release,Edited,automation,5457
+611,Sequencer 3 Release,sequencer.3.release,Edited,automation,5565
+612,Sequencer 4 Release,sequencer.4.release,Edited,automation,5673
+613,Sequencer 5 Release,sequencer.5.release,Edited,automation,5781
+614,Sequencer 6 Release,sequencer.6.release,Edited,automation,5889
+615,Sequencer 7 Release,sequencer.7.release,Edited,automation,5997
+616,Sequencer 8 Release,sequencer.8.release,Edited,automation,6105
+617,Sequencer 9 Release,sequencer.9.release,Edited,automation,6213
+618,Sequencer 10 Release,sequencer.10.release,Edited,automation,6321
+619,Sequencer 11 Release,sequencer.11.release,Edited,automation,6429
+620,Sequencer 12 Release,sequencer.12.release,Edited,automation,6537
+621,Sequencer 13 Release,sequencer.13.release,Edited,automation,6645
+622,Sequencer 14 Release,sequencer.14.release,Edited,automation,6753
+623,Sequencer 15 Release,sequencer.15.release,Edited,automation,6861
+624,Sequencer 16 Release,sequencer.16.release,Edited,automation,6969
+625,Arp Pattern All,arp.global.pattern,Edited,global-arp,1333
+626,Arp Pattern A,arp.a.pattern,Edited,arp,667
+627,Arp Pattern B,arp.b.pattern,Edited,arp,1333
+628,Arp Pattern C,arp.c.pattern,Edited,arp,2667
+629,Arp Pattern D,arp.d.pattern,Edited,arp,3333
+630,Arp Rate All,arp.global.rate,Edited,global-arp,4263
+631,Arp Rate A,arp.a.rate,Edited,arp,4012
+632,Arp Rate B,arp.b.rate,Edited,arp,4283
+633,Arp Rate C,arp.c.rate,Edited,arp,4554
+634,Arp Rate D,arp.d.rate,Edited,arp,4825
+635,Arp Swing All,arp.global.swing,Edited,global-arp,1157
+636,Arp Swing A,arp.a.swing,Edited,arp,1006
+637,Arp Swing B,arp.b.swing,Edited,arp,1277
+638,Arp Swing C,arp.c.swing,Edited,arp,1548
+639,Arp Swing D,arp.d.swing,Edited,arp,1819
+640,Arp Length All,arp.global.sustain,Edited,global-arp,4916
+641,Arp Length A,arp.a.sustain,Edited,arp,5124
+642,Arp Length B,arp.b.sustain,Edited,arp,5395
+643,Arp Length C,arp.c.sustain,Edited,arp,5666
+644,Arp Length D,arp.d.sustain,Edited,arp,5937
+645,Arp Octave All,arp.global.octaves,Edited,global-arp,1529
+646,Arp Octave A,arp.a.octaves,Edited,arp,1233
+647,Arp Octave B,arp.b.octaves,Edited,arp,1504
+648,Arp Octave C,arp.c.octaves,Edited,arp,1775
+649,Arp Octave D,arp.d.octaves,Edited,arp,2046
+650,Arp Mode All,arp.global.mode,Edited,global-arp,1394
+651,Arp Mode A,arp.a.mode,Edited,arp,1091
+652,Arp Mode B,arp.b.mode,Edited,arp,1362
+653,Arp Mode C,arp.c.mode,Edited,arp,1633
+654,Arp Mode D,arp.d.mode,Edited,arp,1904
+655,Arp Note Vel All,arp.global.velocity,Edited,global-arp,4621
+656,Arp Note Vel A,arp.a.velocity,Edited,arp,4317
+657,Arp Note Vel B,arp.b.velocity,Edited,arp,4588
+658,Arp Note Vel C,arp.c.velocity,Edited,arp,4859
+659,Arp Note Vel D,arp.d.velocity,Edited,arp,5130
+660,Arp Split All,arp.global.split,Edited,global-arp,8154
+661,Arp Split A,arp.a.split,Edited,arp,8218
+662,Arp Split B,arp.b.split,Edited,arp,8489
+663,Arp Split C,arp.c.split,Edited,arp,8760
+664,Arp Split D,arp.d.split,Edited,arp,9031
+665,Arp Latch All,arp.global.latch,Edited,global-arp,248
+666,Arp Latch A,arp.a.latch,Edited,arp,309
+667,Arp Latch B,arp.b.latch,Edited,arp,580
+668,Arp Latch C,arp.c.latch,Edited,arp,851
+669,Arp Latch D,arp.d.latch,Edited,arp,1122
+3250,VA Volume A,source.a.oscillator.level,Edited,oscillator,5170
+3251,VA Volume B,source.b.oscillator.level,Edited,oscillator,5360
+3252,VA Volume C,source.c.oscillator.level,Edited,oscillator,5520
+3253,VA Volume D,source.d.oscillator.level,Edited,oscillator,5730
+3254,VA Symmetry A,source.a.oscillator.symmetry,Edited,oscillator,3130
+3255,VA Symmetry B,source.b.oscillator.symmetry,Edited,oscillator,4270
+3256,VA Symmetry C,source.c.oscillator.symmetry,Edited,oscillator,5930
+3257,VA Symmetry D,source.d.oscillator.symmetry,Edited,oscillator,6340
+3258,VA Phase A,source.a.oscillator.phase,Edited,source,0
+3259,VA Phase B,source.b.oscillator.phase,Edited,source,0
+3260,VA Phase C,source.c.oscillator.phase,Edited,source,0
+3261,VA Phase D,source.d.oscillator.phase,Edited,source,0
+3262,VA Detune A,source.a.oscillator.unison,Edited,oscillator,1140
+3263,VA Detune B,source.b.oscillator.unison,Edited,oscillator,1720
+3264,VA Detune C,source.c.oscillator.unison,Edited,oscillator,2030
+3265,VA Detune D,source.d.oscillator.unison,Edited,oscillator,2460
+3266,VA Num Osc A,source.a.oscillator.voices,Edited,oscillator,667
+3267,VA Num Osc B,source.b.oscillator.voices,Edited,oscillator,1333
+3268,VA Num Osc C,source.c.oscillator.voices,Edited,oscillator,2000
+3269,VA Num Osc D,source.d.oscillator.voices,Edited,oscillator,2667
+3270,Noise Volume A,source.a.noise.level,Edited,source,1013
+3271,Noise Volume B,source.b.noise.level,Edited,source,1113
+3272,Noise Volume C,source.c.noise.level,Edited,source,1213
+3273,Noise Volume D,source.d.noise.level,Edited,source,1313
+3274,Noise LoPass A,source.a.noise.low_pass,Edited,engine,7142
+3275,Noise LoPass B,source.b.noise.low_pass,Edited,engine,7453
+3276,Noise LoPass C,source.c.noise.low_pass,Edited,engine,7764
+3277,Noise LoPass D,source.d.noise.low_pass,Edited,engine,8075
+3278,Noise HiPass A,source.a.noise.high_pass,Edited,engine,1471
+3279,Noise HiPass B,source.b.noise.high_pass,Edited,engine,1782
+3280,Noise HiPass C,source.c.noise.high_pass,Edited,engine,2093
+3281,Noise HiPass D,source.d.noise.high_pass,Edited,engine,2404
+3282,Granular Num Taps A,source.a.granular.taps,Edited,engine,1526
+3283,Granular Num Taps B,source.b.granular.taps,Edited,engine,1837
+3284,Granular Num Taps C,source.c.granular.taps,Edited,engine,2148
+3285,Granular Num Taps D,source.d.granular.taps,Edited,engine,2459
+3286,Granular Stereo Offset A,source.a.granular.offset,Edited,engine,4638
+3287,Granular Stereo Offset B,source.b.granular.offset,Edited,engine,4949
+3288,Granular Stereo Offset C,source.c.granular.offset,Edited,engine,5260
+3289,Granular Stereo Offset D,source.d.granular.offset,Edited,engine,5571
+3290,Pitch Amount A,source.a.pitch_correction.amount,Edited,pitch-sampler,2510
+3291,Pitch Amount B,source.b.pitch_correction.amount,Edited,pitch-sampler,3360
+3292,Pitch Amount C,source.c.pitch_correction.amount,Edited,pitch-sampler,4240
+3293,Pitch Amount D,source.d.pitch_correction.amount,Edited,pitch-sampler,5380
+3294,Pitch Speed A,source.a.pitch_correction.speed,Edited,pitch-sampler,6040
+3295,Pitch Speed B,source.b.pitch_correction.speed,Edited,pitch-sampler,6780
+3296,Pitch Speed C,source.c.pitch_correction.speed,Edited,pitch-sampler,7110
+3297,Pitch Speed D,source.d.pitch_correction.speed,Edited,pitch-sampler,8520
+3298,Morph Pitch X,morph.pitch.x,Edited,sync,3810
+3299,Morph Pitch Y,morph.pitch.y,Edited,sync,6030
+3352,Sampler Vol A,source.a.sampler.level,Edited,pitch-sampler,7280
+3353,Sampler Vol B,source.b.sampler.level,Edited,pitch-sampler,7960
+3354,Sampler Vol C,source.c.sampler.level,Edited,pitch-sampler,8190
+3355,Sampler Vol D,source.d.sampler.level,Edited,pitch-sampler,8630
+3356,Granular Tap Spacing A,source.a.granular.spacing,Edited,engine,5617
+3357,Granular Tap Spacing B,source.b.granular.spacing,Edited,engine,5928
+3358,Granular Tap Spacing C,source.c.granular.spacing,Edited,engine,6239
+3359,Granular Tap Spacing D,source.d.granular.spacing,Edited,engine,6550
+3360,Formant Ana Shift A,source.a.formant.analysis.shift,Edited,analysis,5374
+3361,Formant Ana Shift B,source.b.formant.analysis.shift,Edited,analysis,5495
+3362,Formant Ana Shift C,source.c.formant.analysis.shift,Edited,analysis,5616
+3363,Formant Ana Shift D,source.d.formant.analysis.shift,Edited,analysis,5737
+3364,Formant Ana Size A,source.a.formant.analysis.size,Edited,analysis,4766
+3365,Formant Ana Size B,source.b.formant.analysis.size,Edited,analysis,4887
+3366,Formant Ana Size C,source.c.formant.analysis.size,Edited,analysis,5008
+3367,Formant Ana Size D,source.d.formant.analysis.size,Edited,analysis,5129
+3368,Formant Ana Smooth A,source.a.formant.analysis.smooth,Edited,analysis,4318
+3369,Formant Ana Smooth B,source.b.formant.analysis.smooth,Edited,analysis,4439
+3370,Formant Ana Smooth C,source.c.formant.analysis.smooth,Edited,analysis,4560
+3371,Formant Ana Smooth D,source.d.formant.analysis.smooth,Edited,analysis,4681
+3372,Formant Synth Shift A,source.a.formant.synthesis.shift,Edited,analysis,4931
+3373,Formant Synth Shift B,source.b.formant.synthesis.shift,Edited,analysis,5062
+3374,Formant Synth Shift C,source.c.formant.synthesis.shift,Edited,analysis,5193
+3375,Formant Synth Shift D,source.d.formant.synthesis.shift,Edited,analysis,5324
+3376,Formant Synth Size A,source.a.formant.synthesis.size,Edited,analysis,4462
+3377,Formant Synth Size B,source.b.formant.synthesis.size,Edited,analysis,4593
+3378,Formant Synth Size C,source.c.formant.synthesis.size,Edited,analysis,4724
+3379,Formant Synth Size D,source.d.formant.synthesis.size,Edited,analysis,4855
+3380,Formant Synth Centre A,source.a.formant.synthesis.centre,Edited,analysis,1523
+3381,Formant Synth Center B,source.b.formant.synthesis.centre,Edited,analysis,1654
+3382,Formant Synth Center C,source.c.formant.synthesis.centre,Edited,analysis,1785
+3383,Formant Synth Center D,source.d.formant.synthesis.centre,Edited,analysis,1916
+3384,Formant Synth Select A,source.a.formant.synthesis.select,Edited,analysis,3044
+3385,Formant Synth Select B,source.b.formant.synthesis.select,Edited,analysis,3175
+3386,Formant Synth Select C,source.c.formant.synthesis.select,Edited,analysis,3306
+3387,Formant Synth Select D,source.d.formant.synthesis.select,Edited,analysis,3437
+3388,Formant Ana KTrack A,source.a.formant.analysis.key_tracking,Edited,analysis,7515
+3389,Formant Ana KTrack B,source.b.formant.analysis.key_tracking,Edited,analysis,7636
+3390,Formant Ana KTrack C,source.c.formant.analysis.key_tracking,Edited,analysis,7757
+3391,Formant Ana KTrack D,source.d.formant.analysis.key_tracking,Edited,analysis,7878
+3392,Formant Ana Centre A,source.a.formant.analysis.centre,Edited,analysis,1047
+3393,Formant Ana Centre B,source.b.formant.analysis.centre,Edited,analysis,1168
+3394,Formant Ana Centre C,source.c.formant.analysis.centre,Edited,analysis,1289
+3395,Formant Ana Centre D,source.d.formant.analysis.centre,Edited,analysis,1410
+3400,Filt 1 Drive,source.a.filter.1.drive,Edited,source,331
+3401,Filt 1 Drive,source.b.filter.1.drive,Edited,source,631
+3402,Filt 1 Drive,source.c.filter.1.drive,Edited,source,931
+3403,Filt 1 Drive,source.d.filter.1.drive,Edited,source,1231
+3404,Filt 2 Drive,source.a.filter.2.drive,Edited,source,431
+3405,Filt 2 Drive,source.b.filter.2.drive,Edited,source,731
+3406,Filt 2 Drive,source.c.filter.2.drive,Edited,source,1031
+3407,Filt 2 Drive,source.d.filter.2.drive,Edited,source,1331
+3408,Filt 3 Drive,source.a.filter.3.drive,Edited,source,531
+3409,Filt 3 Drive,source.b.filter.3.drive,Edited,source,831
+3410,Filt 3 Drive,source.c.filter.3.drive,Edited,source,1131
+3411,Filt 3 Drive,source.d.filter.3.drive,Edited,source,1431
+3460,VA Sync A,source.a.oscillator.sync,Edited,sync,760
+3461,VA Sync B,source.b.oscillator.sync,Edited,sync,1130
+3462,VA Sync C,source.c.oscillator.sync,Edited,sync,1840
+3463,VA Sync D,source.d.oscillator.sync,Edited,sync,2570
+3464,Wait A,source.a.wait,Edited,sync,110
+3465,Wait B,source.b.wait,Edited,sync,180
+3466,Wait C,source.c.wait,Edited,sync,250
+3467,Wait D,source.d.wait,Edited,sync,310
+3468,Noise Tune A,source.a.noise.tune,Edited,sync,3020
+3469,Noise Tune B,source.b.noise.tune,Edited,sync,4170
+3470,Noise Tune C,source.c.noise.tune,Edited,sync,5760
+3471,Noise Tune D,source.d.noise.tune,Edited,sync,6940
+3472,EnvFollow 1 Gain,envelope_follower.1.gain,Edited,follower,2230
+3473,EnvFollow 2 Gain,envelope_follower.2.gain,Edited,follower,2360
+3474,EnvFollow 3 Gain,envelope_follower.3.gain,Edited,follower,2490
+3475,EnvFollow 4 Gain,envelope_follower.4.gain,Edited,follower,2620
+3476,EnvFollow 5 Gain,envelope_follower.5.gain,Edited,follower,2750
+3477,EnvFollow 6 Gain,envelope_follower.6.gain,Edited,follower,2880
+3478,EnvFollow 7 Gain,envelope_follower.7.gain,Edited,follower,3010
+3479,EnvFollow 8 Gain,envelope_follower.8.gain,Edited,follower,3140
+3480,EnvFollow 9 Gain,envelope_follower.9.gain,Edited,follower,3270
+3481,EnvFollow 10 Gain,envelope_follower.10.gain,Edited,follower,3400
+3482,EnvFollow 11 Gain,envelope_follower.11.gain,Edited,follower,3530
+3483,EnvFollow 12 Gain,envelope_follower.12.gain,Edited,follower,3660
+3484,EnvFollow 13 Gain,envelope_follower.13.gain,Edited,follower,3790
+3485,EnvFollow 14 Gain,envelope_follower.14.gain,Edited,follower,3920
+3486,EnvFollow 15 Gain,envelope_follower.15.gain,Edited,follower,4050
+3487,EnvFollow 16 Gain,envelope_follower.16.gain,Edited,follower,4180
+3488,EnvFollow 1 Attack,envelope_follower.1.attack,Edited,follower,3110
+3489,EnvFollow 2 Attack,envelope_follower.2.attack,Edited,follower,3220
+3490,EnvFollow 3 Attack,envelope_follower.3.attack,Edited,follower,3330
+3491,EnvFollow 4 Attack,envelope_follower.4.attack,Edited,follower,3440
+3492,EnvFollow 5 Attack,envelope_follower.5.attack,Edited,follower,3550
+3493,EnvFollow 6 Attack,envelope_follower.6.attack,Edited,follower,3660
+3494,EnvFollow 7 Attack,envelope_follower.7.attack,Edited,follower,3770
+3495,EnvFollow 8 Attack,envelope_follower.8.attack,Edited,follower,3880
+3496,EnvFollow 9 Attack,envelope_follower.9.attack,Edited,follower,3990
+3497,EnvFollow 10 Attack,envelope_follower.10.attack,Edited,follower,4100
+3498,EnvFollow 11 Attack,envelope_follower.11.attack,Edited,follower,4210
+3499,EnvFollow 12 Attack,envelope_follower.12.attack,Edited,follower,4320
+3500,EnvFollow 13 Attack,envelope_follower.13.attack,Edited,follower,4430
+3501,EnvFollow 14 Attack,envelope_follower.14.attack,Edited,follower,4540
+3502,EnvFollow 15 Attack,envelope_follower.15.attack,Edited,follower,4650
+3503,EnvFollow 16 Attack,envelope_follower.16.attack,Edited,follower,4760
+3504,EnvFollow 1 Release,envelope_follower.1.release,Edited,follower,4490
+3505,EnvFollow 2 Release,envelope_follower.2.release,Edited,follower,4580
+3506,EnvFollow 3 Release,envelope_follower.3.release,Edited,follower,4670
+3507,EnvFollow 4 Release,envelope_follower.4.release,Edited,follower,4760
+3508,EnvFollow 5 Release,envelope_follower.5.release,Edited,follower,4850
+3509,EnvFollow 6 Release,envelope_follower.6.release,Edited,follower,4940
+3510,EnvFollow 7 Release,envelope_follower.7.release,Edited,follower,5030
+3511,EnvFollow 8 Release,envelope_follower.8.release,Edited,follower,5120
+3512,EnvFollow 9 Release,envelope_follower.9.release,Edited,follower,5210
+3513,EnvFollow 10 Release,envelope_follower.10.release,Edited,follower,5300
+3514,EnvFollow 11 Release,envelope_follower.11.release,Edited,follower,5390
+3515,EnvFollow 12 Release,envelope_follower.12.release,Edited,follower,5480
+3516,EnvFollow 13 Release,envelope_follower.13.release,Edited,follower,5570
+3517,EnvFollow 14 Release,envelope_follower.14.release,Edited,follower,5660
+3518,EnvFollow 15 Release,envelope_follower.15.release,Edited,follower,5750
+3519,EnvFollow 16 Release,envelope_follower.16.release,Edited,follower,5840
+9579,PerVol,performance.volume,Edited,sync,7320
+12223,Remix Rate,performance.remix_rate,Edited,sync,8290

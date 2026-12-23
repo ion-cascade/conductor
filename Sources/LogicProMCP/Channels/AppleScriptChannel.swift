@@ -18,6 +18,7 @@ actor AppleScriptChannel: Channel {
 
     struct Runtime: Sendable {
         let isLogicProRunning: @Sendable () -> Bool
+        let hostIdentity: @Sendable () -> LogicHostIdentity?
         let openFile: @Sendable (String) -> Bool
         let runScript: @Sendable (String) async -> ChannelResult
         let executeTransportAction: @Sendable (String) async -> ChannelResult
@@ -28,6 +29,7 @@ actor AppleScriptChannel: Channel {
 
         init(
             isLogicProRunning: @escaping @Sendable () -> Bool,
+            hostIdentity: @escaping @Sendable () -> LogicHostIdentity? = { nil },
             openFile: @escaping @Sendable (String) -> Bool,
             runScript: @escaping @Sendable (String) async -> ChannelResult,
             executeTransportAction: @escaping @Sendable (String) async -> ChannelResult,
@@ -40,6 +42,7 @@ actor AppleScriptChannel: Channel {
             }
         ) {
             self.isLogicProRunning = isLogicProRunning
+            self.hostIdentity = hostIdentity
             self.openFile = openFile
             self.runScript = runScript
             self.executeTransportAction = executeTransportAction
@@ -50,6 +53,7 @@ actor AppleScriptChannel: Channel {
 
         static let production = Runtime(
             isLogicProRunning: { ProcessUtils.isLogicProRunning },
+            hostIdentity: { ProcessUtils.currentHostIdentity() },
             openFile: { AppleScriptSafety.openFile(at: $0) },
             runScript: { source in
                 await AppleScriptChannel.executeAppleScript(source)
@@ -572,81 +576,101 @@ actor AppleScriptChannel: Channel {
     private func openProjectViaWorkspace(path: String) async -> ChannelResult {
         // Use Launch Services via open(1) instead of AppleScript string interpolation
         // to completely prevent injection attacks (PRD §6.3)
+        let previous = runtime.hostIdentity()
         guard runtime.openFile(path) else {
             return .error("Failed to open: \(path)")
         }
 
-        let initialVerification = await runScript(verifyOpenedProjectScript(path: path))
-        switch initialVerification {
-        case .success:
-            return .success("Opened: \(path)")
-        case .error(let initialMessage):
-            let logicProRunning = runtime.isLogicProRunning()
-            let documentAfterInitialVerification: FrontDocumentIdentity?
-            if logicProRunning {
-                documentAfterInitialVerification = await logicCurrentDocumentIdentity()
-            } else {
-                documentAfterInitialVerification = nil
-            }
-
-            if let currentDocumentPath = documentAfterInitialVerification?.path,
-               projectPathsMatch(currentDocumentPath, path) {
-                return .success("Opened: \(path)")
-            }
-
-            let identityClassification: String
-            let frontDocumentPathStatus: String
-            let hint: String
-            let frontDocumentObserved: Bool
-            if !logicProRunning {
-                identityClassification = "logic_process_not_observed"
-                frontDocumentPathStatus = "unavailable"
-                frontDocumentObserved = false
-                hint = "project.open terminated after Launch Services accepted the request but Logic Pro was not yet observed running. The accepted open request may still launch and settle after this response, so its final effect remains unknown and it must not be retried."
-            } else if documentAfterInitialVerification?.path != nil {
-                identityClassification = "different_path_observed"
-                frontDocumentPathStatus = "different_path_observed"
-                frontDocumentObserved = true
-                hint = "project.open terminated after the requested project could not be verified and a different front document remained open; refusing to close it because its modification state was not established. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
-            } else if documentAfterInitialVerification?.hasNameWithoutPath == true {
-                identityClassification = "name_observed_path_unavailable"
-                frontDocumentPathStatus = "unavailable"
-                frontDocumentObserved = true
-                hint = "project.open terminated after the requested project could not be verified and the current front document path remained unavailable; refusing to close a document whose persistence status was not established. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
-            } else {
-                identityClassification = "front_document_identity_unavailable"
-                frontDocumentPathStatus = "unavailable"
-                frontDocumentObserved = false
-                hint = "project.open terminated after the requested project could not be verified and the current front document identity was unavailable; refusing to issue an unverified close. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
-            }
-            var extras: [String: Any] = [
-                "operation": "project.open",
-                "method": "applescript",
-                "path": path,
-                "terminal": true,
-                "human_intervention_required": false,
-                "human_intervention_requests": 0,
-                "human_dependent_transitions": 0,
-                "automatic_precondition_attempts_exhausted": true,
-                "safe_to_retry": false,
-                "terminal_scope": "mcp_request_only",
-                "underlying_operation_stopped": false,
-                "open_effect_status": "unknown_after_verification_failure",
-                "open_request_attempted": true,
-                "close_attempted": false,
-                "front_document_path_status": frontDocumentPathStatus,
-                "identity_classification": identityClassification,
-                "initial_verification_error": initialMessage,
-            ]
-            if frontDocumentObserved {
-                extras["front_document_observed_after_verification_failure"] = true
-            }
-            return .error(HonestContract.encodeStateC(
-                error: .unsupportedState,
-                hint: hint,
-                extras: extras
-            ))
+        // An accepted open may launch Logic. Once a host is known, a path
+        // returned by a replacement process cannot verify this request.
+        let host = previous ?? runtime.hostIdentity()
+        func hostExited() -> Bool { host?.exited == true }
+        let initialVerification: ChannelResult
+        if hostExited() {
+            initialVerification = .error("Logic exited before verification")
+        } else {
+            initialVerification = await runScript(verifyOpenedProjectScript(path: path))
         }
+        if !hostExited(), initialVerification.isSuccess {
+            return .success("Opened: \(path)")
+        }
+
+        let logicProRunning = !hostExited() && runtime.isLogicProRunning()
+        let documentAfterInitialVerification: FrontDocumentIdentity?
+        if logicProRunning && !hostExited() {
+            documentAfterInitialVerification = await logicCurrentDocumentIdentity()
+        } else {
+            documentAfterInitialVerification = nil
+        }
+        let exited = hostExited()
+        if !exited, let currentDocumentPath = documentAfterInitialVerification?.path,
+           projectPathsMatch(currentDocumentPath, path) {
+            return .success("Opened: \(path)")
+        }
+
+        let identityClassification: String
+        let frontDocumentPathStatus: String
+        let hint: String
+        let frontDocumentObserved: Bool
+        if exited {
+            identityClassification = "logic_host_exited"
+            frontDocumentPathStatus = "unavailable"
+            frontDocumentObserved = false
+            hint = "Logic exited during project opening. Check the saved project and obtain fresh references before continuing."
+        } else if !logicProRunning {
+            identityClassification = "logic_process_not_observed"
+            frontDocumentPathStatus = "unavailable"
+            frontDocumentObserved = false
+            hint = "project.open terminated after Launch Services accepted the request but Logic Pro was not yet observed running. The accepted open request may still launch and settle after this response, so its final effect remains unknown and it must not be retried."
+        } else if documentAfterInitialVerification?.path != nil {
+            identityClassification = "different_path_observed"
+            frontDocumentPathStatus = "different_path_observed"
+            frontDocumentObserved = true
+            hint = "project.open terminated after the requested project could not be verified and a different front document remained open; refusing to close it because its modification state was not established. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
+        } else if documentAfterInitialVerification?.hasNameWithoutPath == true {
+            identityClassification = "name_observed_path_unavailable"
+            frontDocumentPathStatus = "unavailable"
+            frontDocumentObserved = true
+            hint = "project.open terminated after the requested project could not be verified and the current front document path remained unavailable; refusing to close a document whose persistence status was not established. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
+        } else {
+            identityClassification = "front_document_identity_unavailable"
+            frontDocumentPathStatus = "unavailable"
+            frontDocumentObserved = false
+            hint = "project.open terminated after the requested project could not be verified and the current front document identity was unavailable; refusing to issue an unverified close. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
+        }
+        var extras: [String: Any] = [
+            "operation": "project.open",
+            "method": "applescript",
+            "path": path,
+            "terminal": true,
+            "human_intervention_required": false,
+            "human_intervention_requests": 0,
+            "human_dependent_transitions": 0,
+            "automatic_precondition_attempts_exhausted": true,
+            "safe_to_retry": false,
+            "terminal_scope": "mcp_request_only",
+            "underlying_operation_stopped": false,
+            "open_effect_status": "unknown_after_verification_failure",
+            "open_request_attempted": true,
+            "fallback_unsafe": true,
+            "close_attempted": false,
+            "front_document_path_status": frontDocumentPathStatus,
+            "identity_classification": identityClassification,
+            "initial_verification_error": exited ? "Logic exited during project opening" : initialVerification.message,
+        ]
+        if exited {
+            extras["reason"] = "logic_host_exited"
+            extras["ui_restored"] = false
+            extras["verified"] = false
+        }
+        if frontDocumentObserved {
+            extras["front_document_observed_after_verification_failure"] = true
+        }
+        return .error(HonestContract.encodeStateC(
+            error: .unsupportedState,
+            hint: hint,
+            extras: extras
+        ))
     }
 
     private func closeProjectScript(saving: String) -> String {

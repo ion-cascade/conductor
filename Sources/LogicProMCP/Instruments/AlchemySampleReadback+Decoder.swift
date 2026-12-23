@@ -40,8 +40,8 @@ extension AlchemySampleReadback {
             }
         }
 
-        func audio(_ url: URL) throws -> PCM {
-            let path = AlchemySampleReadback.physicalPath(url)
+        func audio(_ url: URL, factoryWave: Bool = false) throws -> PCM {
+            let path = (factoryWave ? "factory:" : "") + AlchemySampleReadback.physicalPath(url)
             if let previous = decoded[path] { return previous }
             let caf = url.pathExtension.lowercased() == "caf"
             let result = try withFile(url, maxBytes: (caf ? 40 : 32) * 1024 * 1024) { fd, size in
@@ -55,14 +55,38 @@ extension AlchemySampleReadback {
                 } else {
                     let wave = ["wav", "wave"].contains(url.pathExtension.lowercased())
                     let headers = wave ? ["RIFF", "RIFX"] : ["FORM"]
-                    guard headers.contains(where: { magic == Data($0.utf8) }),
-                          ProjectExportContainerCompletion.isComplete(at: held.path, size: size),
-                          lseek(fd, 0, SEEK_SET) == 0 else { throw Failure.audio }
+                    guard headers.contains(where: { magic == Data($0.utf8) }) else { throw Failure.audio }
+                    if !ProjectExportContainerCompletion.isComplete(at: held.path, size: size) {
+                        guard wave, factoryWave, lseek(fd, 0, SEEK_SET) == 0,
+                              let data = try input.read(upToCount: Int(size) + 1), data.count == size,
+                              AlchemyInstalledRevisions.legacyWave.contains(AlchemyLibrary.digest(data))
+                        else { throw Failure.audio }
+                    }
+                    guard lseek(fd, 0, SEEK_SET) == 0 else { throw Failure.audio }
                 }
                 return try self.decode(held, caf: caf)
             }
             decoded[path] = result
             return result
+        }
+
+        func factorySlices(_ url: URL) throws -> AlchemyMorphSlices? {
+            let pcm = try audio(url, factoryWave: true)
+            let path = AlchemySampleReadback.physicalPath(url)
+            guard let original = files[path] else { throw Failure.identity }
+            return try withFile(url, maxBytes: 40 * 1024 * 1024) { fd, size in
+                var info = stat()
+                guard fstat(fd, &info) == 0, Self.same(original, info) else { throw Failure.identity }
+                let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                return try AlchemyMorphSlices.read(size: Int(size), frames: pcm.frames, rate: pcm.sampleRate) {
+                    offset, count in
+                    try input.seek(toOffset: UInt64(offset))
+                    guard let bytes = try input.read(upToCount: count), bytes.count == count else {
+                        throw Failure.identity
+                    }
+                    return bytes
+                }
+            }
         }
 
         private func decode(_ held: URL, caf: Bool) throws -> PCM {
@@ -107,6 +131,40 @@ extension AlchemySampleReadback {
                 left -= Int64(want)
             }
             return PCM(sampleRate: format.sampleRate, channels: count, frames: frames, digest: hash.finalize())
+        }
+
+        /// Bind the original container bytes to the very files that passed
+        /// decoding. Avoid reading a repeated zone twice or retaining raw audio.
+        func factoryDigest(_ urls: [URL]) throws -> String {
+            var known = [String: String]()
+            var ordered = [String]()
+            for url in urls {
+                let path = AlchemySampleReadback.physicalPath(url)
+                guard let decodedFile = files[path] else { throw Failure.identity }
+                if let previous = known[path] {
+                    ordered.append(previous)
+                    continue
+                }
+                let digest = try withFile(url, maxBytes: 40 * 1024 * 1024) { fd, size in
+                    var current = stat()
+                    guard fstat(fd, &current) == 0, Self.same(current, decodedFile) else { throw Failure.identity }
+                    let input = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+                    var hash = SHA256()
+                    var remaining = size
+                    while remaining > 0 {
+                        try Task.checkCancellation()
+                        guard let bytes = try input.read(upToCount: min(262_144, Int(remaining))),
+                              !bytes.isEmpty else { throw Failure.identity }
+                        hash.update(data: bytes)
+                        remaining -= Int64(bytes.count)
+                    }
+                    return hash.finalize().map { String(format: "%02x", $0) }.joined()
+                }
+                known[path] = digest
+                ordered.append(digest)
+            }
+            try renew()
+            return AlchemyLibrary.digest(Data(ordered.joined(separator: "\n").utf8))
         }
 
         private func withFile<T>(_ url: URL, maxBytes: Int, _ operation: (Int32, Int64) throws -> T) throws -> T {

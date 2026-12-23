@@ -1,0 +1,166 @@
+"""Audit consecutive exports on one Conductor Echo connection, without a load or an edit.
+
+This is a repeatability diagnostic. It cannot qualify a factory recall.
+"""
+import argparse
+from datetime import datetime
+from itertools import combinations
+import json
+from pathlib import Path
+import runpy
+
+pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
+require, same = pair['require'], pair['same_json']
+
+
+def check_solo(rows, enabled, reference):
+    require(len(rows) == 4 and rows[0]['request']['method'] == 'initialize'
+            and all(r['request']['method'] == 'tools/call' for r in rows[1:]), 'Unexpected solo session')
+    args = [r['request']['params']['arguments'] for r in rows[1:]]
+    require([a['command'] for a in args] == ['inspect_session', 'solo', 'save'], 'Missing solo transition')
+    session, action, save = [r['response']['result']['structuredContent'] for r in rows[1:]]
+    project, tracks = session['project'], session['tracks']
+    require(project['file_path'] == reference['project']['file_path'] and project['status'] == 'issued'
+            and same(session['host_observation'], reference['host_observation'])
+            and tracks['coverage'] == 'complete' and pair['expected_tracks'](tracks), 'Wrong solo target')
+    times = [datetime.fromisoformat(r['capture'][k].replace('Z', '+00:00'))
+             for r, k in zip((session, reference) if enabled else (reference, session), ('ended_at', 'began_at'))]
+    require(times[0].tzinfo and times[1].tzinfo and times[0] < times[1], 'Out-of-order solo')
+    pair['check_lead_solo'](args[1], action, enabled, project, tracks['rows'][1]['track_ref'])
+    require(save['document_path'] == project['file_path'] and save['state'] == 'A'
+            and save['success'] is True and save['verified'] is True, 'Unverified solo save')
+
+
+def compare_failure(report, original, view):
+    """Count single pairs reaching every original discrepancy at once."""
+    require(report['export_requested_open'] is False, 'Expected one continuously open document')
+    require(original and original['preset'] == report['preset'] and original['sound'] == report['sound'],
+            'Series does not match the measured factory sound')
+    require(report['views'] == [view] * 4, 'Factory and series views differ')
+    checks = original['failed_audio_checks']
+    require(checks and set(checks) <= {'peak', 'rms', 'centroid'}, 'Expected a measured audio difference')
+
+    def gap(a, b):
+        # Same chronological order and denominator as the factory checker.
+        values = dict(peak=abs(a['peak'] - b['peak']), rms=abs(a['rms'] - b['rms']),
+                      centroid=abs(a['centroid'] / b['centroid'] - 1))
+        return {key: values[key] for key in checks}
+
+    target = gap(original['first'], original['reopened'])
+    renders = report['renders']
+    pairs = [(i+1, j+1, gap(renders[i], renders[j])) for i, j in combinations(range(len(renders)), 2)]
+    reached = [[i, j] for i, j, values in pairs if all(values[k] >= target[k] for k in checks)]
+    return dict(revision=original['revision'], view=view, original_differences=target,
+                maximum_differences={k: max(v[k] for _, _, v in pairs) for k in checks},
+                pairs_checked=len(pairs), pairs_reaching_all=reached)
+
+
+def compare_factory(report):
+    coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+    records = coverage['load_records'](coverage['RECORDS'].read_text())
+    statuses = {}
+    coverage['render'](coverage['from_page'](coverage['PAGE'].read_text()),
+                       (coverage['DOCS'] / coverage['RESULTS']).read_text(), records=records, statuses=statuses)
+    record = records.get(report['preset'])
+    require(record is not None, 'No measured factory pair')
+    editor, _ = statuses[record['revision']]
+    return compare_failure(report, record, 'controls' if editor == 'changed' else 'editor')
+
+
+def series(rows, files, *, existing=False):
+    n = len(files)
+    require(2 <= n <= 8 and len(rows) == 8 + 3*n and rows[0]['request']['method'] == 'initialize',
+            'Expected one connection and two to eight renders')
+    sequence = ['inspect_session', 'get_alchemy_state', 'get_alchemy_state']
+    middle = ['inspect_session', 'read_track_notes', 'export_run']
+    calls = rows[1:]
+    require(all(r['request']['method'] == 'tools/call' and not r['response']['result'].get('isError')
+                for r in calls), 'Unexpected MCP exchange')
+    args = [r['request']['params']['arguments'] for r in calls]
+    require([a['command'] for a in args] == sequence + middle*n + sequence + ['save'],
+            'Missing reads or intervening commands')
+    bodies = [r['response']['result']['structuredContent'] for r in calls]
+    previous = baseline = host = path = initial_target = None
+    results, runs, epochs, views = [], set(), [], []
+    for group in range(n+2):
+        i = group*3
+        session = bodies[i]
+        project, tracks = session['project'], session['tracks']
+        start, end = [datetime.fromisoformat(session['capture'][k].replace('Z', '+00:00'))
+                      for k in ('began_at', 'ended_at')]
+        require(start.tzinfo and end.tzinfo and start <= end and (previous is None or previous < start),
+                'Out-of-order captures')
+        previous = end
+        if group == 0:
+            path, host = project['file_path'], session['host_observation']
+        require(project['status'] == 'issued' and project['file_path'] == path and host['logic_build']
+                and same(session['host_observation'], host) and tracks['coverage'] == 'complete'
+                and pair['expected_tracks'](tracks) and tracks['rows'][1]['is_selected'] is True,
+                'Wrong host, project or selected track')
+        refs = dict(project_ref=project['project_ref'], target_ref=tracks['rows'][1]['track_ref'])
+        require(all(refs.values()), 'Missing target')
+        target = [refs, project['project_epoch'], project['topology_generation']]
+        if initial_target is None:
+            initial_target = target
+        if existing:
+            require(same(target, initial_target), 'Changed target in existing-document control')
+        epochs.append(project['project_epoch'])
+        if group in (0, n+1):
+            for j, option in [(i+1, 'open_editor'), (i+2, 'close_editor')]:
+                read = bodies[j]
+                require(same(args[j]['params'], dict(refs, **{option: True}))
+                        and all(read[k] == v for k, v in refs.items())
+                        and read['operation'] == 'plugin.get_alchemy_state'
+                        and read['state'] == 'A' and read['verified'] is True and read['success'] is True
+                        and read['write_attempted'] is False and read['verify_source'] == 'native_alchemy_save_copy'
+                        and read['editor_closed'] is (option == 'close_editor'), 'Unverified native read')
+                views.append(read.get('editor_layout', {}).get('view'))
+                sound = {k: read[k] for k in ('preset', 'sound_fingerprint', 'snapshot_hash', 'parameters',
+                                               'routes', 'samples', 'source_digests')}
+                if baseline is None:
+                    baseline = sound
+                require(baseline['parameters'] and same(sound, baseline), 'Native state changed')
+            continue
+        wav = files[group-1]
+        export = bodies[i+2]
+        require(export['projects'][0]['opened'] is (not existing), 'Unexpected export open policy')
+        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav)
+        require(observed == path and run and run not in runs, 'Wrong project or duplicate run')
+        runs.add(run)
+        audio = pair['audio'](wav)
+        require(abs(audio['peak_dbfs'] - peak) <= .001, 'WAV peak differs from export')
+        evidence = export['projects'][0]['artifacts'][0]['evidence']
+        ratio = evidence['silence_ratio']
+        require(type(ratio) in (float, int) and ratio == pair['silence_ratio'](audio)
+                and not pair['near_silent'](audio), 'WAV silence differs from verified export')
+        results.append(audio)
+    save = bodies[-1]
+    require(save['document_path'] == path and save['state'] == 'A' and save['success'] is True
+            and save['verified'] is True, 'Unverified save')
+    failures = [{'renders': [a+1, b+1], 'checks': checks} for a, b in combinations(range(n), 2)
+                if (checks := pair['differences'](results[a], results[b]))]
+    return dict(preset=baseline['preset'], sound=baseline['sound_fingerprint'],
+                parameter_count=len(baseline['parameters']), project_epochs=epochs,
+                export_requested_open=not existing, views=views, renders=results, failures=failures)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('log', type=Path)
+    parser.add_argument('wav', type=Path, nargs='+')
+    parser.add_argument('--existing', action='store_true', help='Require every bounce to reuse the same open document and references')
+    parser.add_argument('--compare-factory', action='store_true',
+                        help='Compare an existing-document series with the measured factory failure')
+    parser.add_argument('--solo-logs', required=True, type=Path, nargs=2, metavar=('ON', 'OFF'))
+    options = parser.parse_args()
+    if options.compare_factory and not options.existing:
+        parser.error('--compare-factory requires --existing')
+    rows = [json.loads(row) for row in options.log.read_text().splitlines()]
+    report = series(rows, options.wav, existing=options.existing)
+    for log, enabled, index in zip(options.solo_logs, (True, False), (1, -4)):
+        check_solo([json.loads(row) for row in log.read_text().splitlines()], enabled,
+                   rows[index]['response']['result']['structuredContent'])
+    if options.compare_factory:
+        report['factory_comparison'] = compare_factory(report)
+    print(json.dumps(report, indent=2))
+    raise SystemExit(int(bool(report['failures'])))

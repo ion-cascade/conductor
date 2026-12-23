@@ -1,0 +1,103 @@
+import ApplicationServices
+import Foundation
+
+/// Only pre-existing unlinked Alchemy editors with distinct owners may
+/// coexist with a target. Never adopt, raise or close one of these peers.
+@MainActor
+final class AlchemyPeer {
+    private(set) var window: AXUIElement
+    let owner: String
+
+    init(_ window: AXUIElement, excluding target: String, ax: AXHelpers.Runtime) throws {
+        guard AXHelpers.getRole(window, runtime: ax) == kAXWindowRole,
+              let name = AXHelpers.getTitle(window, runtime: ax), !name.isEmpty,
+              name != target, name != "Alchemy", name != "Logic Pro",
+              (AXHelpers.getAttribute(window, kAXDocumentAttribute, runtime: ax) as String?) == nil,
+              case .success(let children) = AXHelpers.childrenResult(window, runtime: ax)
+        else { throw AlchemyNative.Failure.unavailable("other_editor_or_dialog") }
+        guard Self.identifiesEditor(children, owner: name, allowSettingsMenu: false, ax: ax) else {
+            throw AlchemyNative.Failure.unavailable("other_editor_or_dialog")
+        }
+        self.window = window
+        self.owner = name
+    }
+
+    /// One fresh pass per ownership check. An unreadable text or checkbox
+    /// could hide a duplicate owner, instrument or link control.
+    static func identifiesEditor(_ children: [AXUIElement], owner: String, allowSettingsMenu: Bool,
+                                 ax: AXHelpers.Runtime) -> Bool {
+        guard !owner.isEmpty, owner != "Alchemy" else { return false }
+        var hasOwner = false
+        var hasInstrument = false
+        var link: AXUIElement?
+        for child in children {
+            guard let role = AXHelpers.getRole(child, runtime: ax),
+                  role != kAXSheetRole, allowSettingsMenu || role != kAXMenuRole else { return false }
+            if role == kAXStaticTextRole {
+                guard let label: String = AXHelpers.getAttribute(child, kAXValueAttribute, runtime: ax) else {
+                    return false
+                }
+                if label == "Alchemy" {
+                    guard !hasInstrument else { return false }
+                    hasInstrument = true
+                } else if label.utf8.elementsEqual(owner.utf8) {
+                    guard !hasOwner else { return false }
+                    hasOwner = true
+                }
+            } else if role == kAXCheckBoxRole {
+                guard let description = AXHelpers.getDescription(child, runtime: ax) else { return false }
+                if description == "link" {
+                    guard link == nil else { return false }
+                    link = child
+                }
+            }
+        }
+        guard hasOwner, hasInstrument, let link,
+              case .success(.some(false)) = AXValueExtractors.extractButtonStateResult(link, runtime: ax)
+        else { return false }
+        return true
+    }
+
+    /// A folder sheet may recreate every floating AX window. Reconcile
+    /// the entire set before accepting any replacement. Never interact
+    /// with a peer, including during cleanup.
+    static func reconcile(_ peers: [AlchemyPeer], in editors: [AXUIElement],
+                          target: String, ax: AXHelpers.Runtime) throws {
+        let others = editors.filter { AXHelpers.getTitle($0, runtime: ax) != target }
+        guard editors.count == peers.count + 1, others.count == peers.count else {
+            throw AlchemyPanel.Refusal("editor_peer_count_changed")
+        }
+        let observed = try others.map { try AlchemyPeer($0, excluding: target, ax: ax) }
+        let matches = try peers.map { peer in
+            let owners = observed.filter { $0.owner.utf8.elementsEqual(peer.owner.utf8) }
+            guard owners.count == 1, let match = owners.first else {
+                throw AlchemyPanel.Refusal("editor_peer_owner_changed")
+            }
+            return match.window
+        }
+        for (peer, window) in zip(peers, matches) { peer.window = window }
+    }
+
+    /// Selection and transport checks can outlive the initial window list.
+    /// A late editor or dialog invalidates Open, even with a matching title.
+    static func canOpen(_ peers: [AlchemyPeer], app: AXUIElement, project: AXUIElement,
+                        target: String, ax: AXHelpers.Runtime) -> Bool {
+        guard let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: ax),
+              let remaining = try? withoutPeers(peers, in: windows, target: target, ax: ax) else { return false }
+        let visible = remaining.filter { AXHelpers.getRole($0, runtime: ax) != kAXHelpTagRole }
+        return visible.count == 1 && CFEqual(visible[0], project)
+            && AXHelpers.getRole(project, runtime: ax) == kAXWindowRole
+    }
+
+    static func withoutPeers(_ peers: [AlchemyPeer], in windows: [AXUIElement], target: String,
+                             ax: AXHelpers.Runtime) throws -> [AXUIElement] {
+        var remaining = windows
+        for peer in peers {
+            guard let i = remaining.firstIndex(where: { CFEqual($0, peer.window) }),
+                  try AlchemyPeer(remaining[i], excluding: target, ax: ax).owner.utf8.elementsEqual(peer.owner.utf8)
+            else { throw AlchemyNative.Failure.unavailable("editor_peer_changed") }
+            remaining.remove(at: i)
+        }
+        return remaining
+    }
+}

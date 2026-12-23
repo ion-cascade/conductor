@@ -1,5 +1,6 @@
 #if DEBUG
 import AVFoundation
+import Darwin
 import Foundation
 import Testing
 @testable import LogicProMCP
@@ -84,6 +85,71 @@ struct AlchemySampleReadbackTests {
         }
         if changed { output[Int(channels) - 1][frames - 1] += 0.125 }
         try file.write(from: buffer)
+    }
+
+    @Test func fullKeyboardVerifiesLastCompanionAndRetainsAllInputRevisions() throws {
+        try fixture { home, original, export, first in
+            let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+            var samples = [try library.sample(path: original.path)]
+            try audio(first)
+            var rows = try patch(source: original.path, zone: first.path).lines
+            let count = try #require(rows.firstIndex(of: "ZnNum = 1"))
+            let zone = try #require(rows.firstIndex(of: "<zone>"))
+            rows[count] = "ZnNum = 128"
+            var mapped = [String]()
+            for key in 1...127 {
+                let url = home.appendingPathComponent("Music/Key-\(key).wav")
+                let copy = first.deletingLastPathComponent().appendingPathComponent("Key-\(key).caf")
+                try audio(url, frames: 512 + key)
+                try audio(copy, frames: 512 + key)
+                samples.append(try library.sample(path: url.path))
+                mapped += ["<zone>", "ZnFile = " + copy.path]
+            }
+            rows.insert(contentsOf: mapped, at: zone + 6)
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            try native.data.write(to: export)
+            let read = try AlchemySampleExpectation.withVerifiedInputs(samples[...]) {
+                try Readback.observe(native, exportedAt: export, home: home)
+            }
+            #expect(read.patch.samplePaths == [original.path] + samples.map { $0.url.path })
+            let end = samples[127]
+            #expect(throws: Readback.Failure.identity) {
+                try AlchemySampleExpectation.withVerifiedInputs(samples[...]) {
+                    try end.data.write(to: end.url, options: .atomic)
+                }
+            }
+            let last = first.deletingLastPathComponent().appendingPathComponent("Key-127.caf")
+            try FileManager.default.removeItem(at: last)
+            try audio(last, frames: 639, changed: true)
+            #expect(throws: Readback.Failure.mismatch) {
+                try Readback.observe(native, exportedAt: export, home: home)
+            }
+        }
+    }
+
+    @Test func everyZoneCompanionMustMatchItsIndependentOriginal() throws {
+        try fixture { home, original, export, first in
+            let second = first.deletingLastPathComponent().appendingPathComponent("High.caf")
+            let other = home.appendingPathComponent("Music/High.wav")
+            try audio(first)
+            try audio(second, changed: true)
+            try audio(other, changed: true)
+            let base = try patch(source: original.path, zone: first.path)
+            var rows = base.lines
+            let count = try #require(rows.firstIndex(of: "ZnNum = 1"))
+            let zone = try #require(rows.firstIndex(of: "<zone>"))
+            rows[count] = "ZnNum = 2"
+            rows.insert(contentsOf: ["<zone>", "ZnFile = " + second.path], at: zone + 6)
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            try native.data.write(to: export)
+            let read = try Readback.observe(native, exportedAt: export, home: home)
+            #expect(read.patch.samplePaths == [original.path, original.path, other.path])
+            try FileManager.default.removeItem(at: second)
+            try audio(second)
+            #expect(throws: Readback.Failure.mismatch) {
+                try Readback.observe(native, exportedAt: export, home: home)
+            }
+        }
     }
 
     @Test func consolidationRequiresBoundPackageAndCompleteAudio() throws {
@@ -194,6 +260,41 @@ struct AlchemySampleReadbackTests {
             #expect(throws: Readback.Failure.path) {
                 try Readback.canonical(read, exportedAt: exported, home: home)
             }
+        }
+    }
+
+    @Test func consolidatedZonesRequireMatchingPackageMembers() throws {
+        try fixture { home, original, exported, companion in
+            let manager = FileManager.default
+            let project = home.appendingPathComponent("Test.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try manager.createDirectory(at: media, withIntermediateDirectories: true)
+            let first = media.appendingPathComponent("Tone.wav")
+            let second = media.appendingPathComponent("High.wav")
+            let high = companion.deletingLastPathComponent().appendingPathComponent("High.caf")
+            try manager.moveItem(at: original, to: first)
+            try audio(companion)
+            try audio(second, changed: true)
+            try audio(high, changed: true)
+            var rows = try patch(source: first.path, zone: companion.path).lines
+            let count = try #require(rows.firstIndex(of: "ZnNum = 1"))
+            let start = try #require(rows.firstIndex(of: "<zone>"))
+            rows[count] = "ZnNum = 2"
+            var extra = Array(rows[start..<(start + 6)])
+            extra[1] = "ZnFile = " + high.path
+            rows.insert(contentsOf: extra, at: start + 6)
+            let read = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            try read.data.write(to: exported)
+            func observe() throws -> AlchemyPatch {
+                try Readback.canonical(read, exportedAt: exported, home: home, project: project)
+            }
+            let observed = try observe()
+            #expect(observed.samplePaths == [first.path, first.path, second.path])
+            let external = home.appendingPathComponent("Music/High.wav")
+            try manager.moveItem(at: second, to: external)
+            #expect(throws: Readback.Failure.path) { try observe() }
+            try audio(second)
+            #expect(throws: Readback.Failure.mismatch) { try observe() }
         }
     }
 
@@ -394,11 +495,527 @@ extension AlchemySampleReadbackTests {
                 let combined = try AlchemyPatch(data: Data(rows.joined(separator: dry.newline).utf8))
                 let observed = try Readback.observe(combined, exportedAt: nil, home: home)
                 #expect(observed.sourceDigests.count == ordinal)
+                #expect(!observed.patch.hasLayeredSpectralAnalysis)
+                #expect(!observed.patch.acceptsAnalysis(source: "a", spectral: false, combined: false))
+                #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: true, combined: false))
+                #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: false, combined: true))
+                #expect(!observed.patch.acceptsAnalysis(source: "c", spectral: false, combined: false))
                 var candidate = observed.patch
                 #expect(throws: AlchemyPatch.Failure.unavailable("mixed_analysis")) {
                     try candidate.importSample(url: original, frames: 35_000, source: "c", mode: "granular")
                 }
                 #expect(candidate.data == combined.data)
+            }
+        }
+    }
+
+    private func checkPortableProject(home: URL, requested: AlchemyPatch, proof: AlchemyPortablePair) throws {
+        let fm = FileManager.default
+        let project = home.appendingPathComponent("Other.logicx", isDirectory: true)
+        let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+        try fm.createDirectory(at: media, withIntermediateDirectories: true)
+        let export = home.appendingPathComponent("Fresh/Copy.acp")
+        var replay = requested
+        var ordinal = 0
+        try replay.remapSamples { path in
+            guard path.hasSuffix(".aaz") else { return path }
+            let key = ordinal == 0 ? "A" : "B"
+            ordinal += 1
+            let stem = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+            let suffix = requested.fields["source.\(key.lowercased()).formant.analysis.enabled"]?.text == "0" ? "-AS.aaz" : "-ASF.aaz"
+            let file = home.appendingPathComponent("Fresh/Copy/Copy" + key + "0000-" + stem + suffix)
+            var payload = analysis()
+            payload.append(UInt8(ordinal + 2))
+            try payload.write(to: file)
+            return file.path
+        }
+        try replay.data.write(to: export)
+        func read() throws -> Readback.Observation {
+            try Readback.observe(replay, exportedAt: export, home: home, project: project)
+        }
+        let measured = try read()
+        try proof.verify(measured, project: project)
+        let stored = URL(fileURLWithPath: requested.samplePaths[1])
+        // A newly transferred pair may have no project companion yet.
+        // A prior measurement cannot substitute for the managed file.
+        let original = try Data(contentsOf: stored)
+        try fm.removeItem(at: stored)
+        #expect(throws: Readback.Failure.self) { try proof.verify(measured, project: project) }
+        try original.write(to: stored)
+        try proof.verify(measured, project: project)
+        let copy = media.appendingPathComponent(stored.lastPathComponent)
+        try fm.copyItem(at: stored, to: copy)
+        try proof.verify(read(), project: project)
+        try Data([0]).write(to: copy)
+        #expect(throws: Readback.Failure.self) { try read() }
+        try fm.removeItem(at: copy)
+        try fm.createSymbolicLink(at: copy, withDestinationURL: stored)
+        #expect(throws: Readback.Failure.self) { try read() }
+    }
+
+    // Each source may keep its external WAV or use a project copy.
+    // The analysis suffix must follow the engine settings, not that location.
+    @Test(arguments: [
+        (["-SF.aaz", "-SF.aaz"], ["a", "b"]),
+        (["-ASF.aaz", "-ASF.aaz"], ["a", "b"]),
+        (["-AS.aaz", "-AS.aaz"], []),
+        (["-ASF.aaz", "-ASF.aaz"], []),
+        (["-AS.aaz", "-ASF.aaz"], ["b"]),
+        (["-ASF.aaz", "-AS.aaz"], ["a"]),
+        (["-AS.aaz", "-ASF.aaz"], []),
+        (["-ASF.aaz", "-AS.aaz"], [])
+    ] as [([String], [String])])
+    func spectralReadBindsEachLayerAndRefusesPartialRetention(endings: [String], copied: [String]) throws {
+        let combined = endings[0] != "-SF.aaz"
+        let hasCopy = !copied.isEmpty
+        try fixture { home, original, exported, _ in
+            let fm = FileManager.default
+            let project = home.appendingPathComponent("Example.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            let managed = analysisFolder(home)
+            for folder in [media, managed] {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            let copy = media.appendingPathComponent("Tone.wav")
+            if hasCopy { try fm.copyItem(at: original, to: copy) }
+            let template = try patch(source: "", zone: "")
+            let dry = try AlchemyPatch(data: Data(template.lines.map { line in
+                if combined && line == "SSpOn = 0" {
+                    return ["SSpOn = 0", "SSpMode = 1", "SFmtAOn = 1"].joined(separator: template.newline)
+                }
+                return line
+            }.joined(separator: template.newline).utf8))
+            var rows = dry.lines
+            var expected = [String: Readback.SpectralIdentity]()
+            for (ordinal, key) in [(1, "a"), (2, "b")] {
+                let ending = endings[ordinal - 1]
+                let wav = copied.contains(key) ? copy : original
+                let suffix = key.uppercased() + "0000-Tone" + ending
+                let zone = home.appendingPathComponent("Fresh/Copy/Copy" + suffix)
+                var packaged = analysis()
+                packaged.append(UInt8(ordinal))
+                var fresh = analysis(wav.path)
+                fresh.append(UInt8(ordinal + 2))
+                let digest = AlchemyLibrary.digest(packaged)
+                try packaged.write(to: managed.appendingPathComponent(digest + ".aaz"))
+                try packaged.write(to: media.appendingPathComponent("#init" + suffix))
+                try fresh.write(to: zone)
+                expected[key] = .init(packaged: digest, fresh: AlchemyLibrary.digest(fresh))
+                let synth = try #require(dry.sections.first { $0.kind == "source" && $0.ordinal == ordinal })
+                let slot = try #require(dry.sections.first { $0.kind == "zone" && $0.ordinal == ordinal })
+                if ending == "-AS.aaz" {
+                    let flag = try #require(synth.fields["SFmtAOn"]?.first)
+                    rows[flag] = "SFmtAOn = 0"
+                }
+                for field in ["SSpOn", "SOn", "SFile"] + (combined ? ["SAdMode", "SAdOn"] : []) {
+                    let index = try #require(synth.fields[field]?.first)
+                    rows[index] = field + " = " + (field == "SFile" ? wav.path : "1")
+                }
+                let index = try #require(slot.fields["ZnFile"]?.first)
+                rows[index] = "ZnFile = " + zone.path
+            }
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: dry.newline).utf8))
+            try native.data.write(to: exported)
+            let result = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(result.spectralIdentities == expected)
+            #expect(result.patch.hasLayeredSpectralAnalysis)
+            #expect(!result.patch.acceptsAnalysis(source: "c", spectral: false, combined: true))
+            #expect(result.needsRetention)
+            #expect(throws: Readback.Failure.layout) { try result.retainForWrite(candidate: result.patch, project: project, home: home) }
+            #expect(try fm.contentsOfDirectory(atPath: managed.path).count == 2)
+            let companion = media.appendingPathComponent("#initB0000-Tone" + endings[1])
+            if combined {
+                let pair = try #require(Readback.ProjectPair(result, project: project))
+                var requested = result.patch
+                let stored = try ["a", "b"].map { key in
+                    managed.appendingPathComponent(try #require(expected[key]).packaged + ".aaz").path
+                }
+                var index = 0
+                try requested.remapSamples { path in
+                    if path.hasSuffix(".wav") { return original.path }
+                    defer { index += 1 }
+                    return stored[index]
+                }
+                let canonical = try Readback.observe(requested, exportedAt: nil, home: home)
+                let proof = try AlchemyPortablePair(original: canonical, measured: result, project: project)
+                try proof.requireOriginal(canonical)
+                try proof.verify(result, project: project)
+                let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+                let saved = try library.save(name: "Portable", data: requested.data, pair: proof)
+                let savedData = try AlchemyLibrary.renamed(requested.data, to: "Portable")
+                #expect(saved.data == savedData)
+                #expect(try AlchemyPortablePair.read(library.load(id: saved.id)) == proof)
+                let unbound = try library.save(name: "Plain", data: requested.data)
+                #expect(try AlchemyPortablePair.read(unbound) == nil)
+                let attribute = "com.ioncascade.conductor.alchemy-pair-v1"
+                let count = getxattr(saved.url.path, attribute, nil, 0, 0, 0)
+                try #require(count > 64 && count <= 1024)
+                var bytes = Data(count: count)
+                let read = bytes.withUnsafeMutableBytes { getxattr(saved.url.path, attribute, $0.baseAddress, $0.count, 0, 0) }
+                try #require(read == count)
+                func replaceProof(at url: URL) throws -> AlchemyLibrary.Preset {
+                    let rc = bytes.withUnsafeBytes { setxattr(url.path, attribute, $0.baseAddress, $0.count, 0, 0) }
+                    try #require(rc == 0)
+                    let item = try #require(library.catalog().first { $0.url == url })
+                    return try library.load(id: item.id)
+                }
+                let transplanted = try replaceProof(at: unbound.url)
+                #expect(throws: AlchemyLibrary.Failure.self) { try AlchemyPortablePair.read(transplanted) }
+                bytes[0] ^= 1
+                let damaged = try replaceProof(at: saved.url)
+                #expect(throws: AlchemyLibrary.Failure.self) { try AlchemyPortablePair.read(damaged) }
+                try checkPortableProject(home: home, requested: requested, proof: proof)
+                try native.data.write(to: exported)
+                let restored = try pair.originalPatch(for: result.patch, project: project)
+                #expect(restored.snapshot == requested.snapshot)
+                #expect(throws: Readback.Failure.self) { try pair.originalPatch(for: requested, project: project) }
+                let snapshot = try pair.projectedSnapshot(requested, project: project)
+                #expect(snapshot == result.patch.snapshot)
+                try pair.verify(result, snapshot: snapshot)
+                // The unchanged #init companion must not stand in for a
+                // missing or replaced managed analysis in either slot.
+                for path in stored {
+                    let file = URL(fileURLWithPath: path)
+                    let bytes = try Data(contentsOf: file)
+                    try fm.removeItem(at: file)
+                    #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+                    var replacement = bytes
+                    replacement[replacement.count - 1] ^= 1
+                    try replacement.write(to: file)
+                    #expect(throws: Readback.Failure.identity) { try pair.originalPatch(for: result.patch, project: project) }
+                    try bytes.write(to: file)
+                    #expect(try pair.projectedSnapshot(requested, project: project) == snapshot)
+                }
+                #expect(throws: Readback.Failure.self) { try pair.verify(result, snapshot: requested.snapshot) }
+                #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: nil) }
+                var swapped = requested
+                try swapped.remapSamples { path in path == stored[0] ? stored[1] : path }
+                #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(swapped, project: project) }
+                let second = home.appendingPathComponent("Fresh/Copy/CopyB0000-Tone" + endings[1])
+                var changed = try Data(contentsOf: second)
+                changed[changed.count - 1] ^= 1
+                try changed.write(to: second)
+                let other = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+                #expect(throws: Readback.Failure.self) { try pair.verify(other, snapshot: other.patch.snapshot) }
+                #expect(throws: Readback.Failure.self) { try proof.verify(other, project: project) }
+                // Even replacing both WAVs with the same different sound
+                // cannot change the PCM bound to the prior observation.
+                let priorPCM = try Data(contentsOf: original)
+                try fm.removeItem(at: original)
+                if hasCopy { try fm.removeItem(at: copy) }
+                try audio(original, changed: true)
+                if hasCopy { try fm.copyItem(at: original, to: copy) }
+                #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+                let changedPCM = try Readback.observe(requested, exportedAt: nil, home: home)
+                #expect(throws: Readback.Failure.self) { try proof.requireOriginal(changedPCM) }
+                try priorPCM.write(to: original)
+                if hasCopy { try priorPCM.write(to: copy) }
+                #expect(try pair.projectedSnapshot(requested, project: project) == snapshot)
+                if !copied.contains("b") {
+                    // A hash-named copy must not mask a replaced named source.
+                    let originalB = URL(fileURLWithPath: stored[1])
+                    try fm.copyItem(at: originalB, to: media.appendingPathComponent(originalB.lastPathComponent))
+                }
+                try Data().write(to: companion)
+                #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+            } else {
+                #expect(Readback.ProjectPair(result, project: project) == nil)
+            }
+            try fm.removeItem(at: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+        }
+    }
+
+    @Test(arguments: [true, false]) func spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis(combined: Bool) throws {
+        try fixture { home, _, exported, _ in
+            let fm = FileManager.default
+            let suffix = combined ? "-AS.aaz" : "-S.aaz"
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone" + suffix)
+            var rows = try patch(source: "~/Music/Tone.wav", zone: zone.path).lines
+            for key in ["SSpOn", "SOn"] + (combined ? ["SAdMode", "SAdOn"] : []) {
+                let i = try #require(rows.firstIndex(of: key + " = 0"))
+                rows[i] = key + " = 1"
+            }
+            let start = try #require(rows.firstIndex(of: "SSpOn = 1"))
+            rows.insert("SFmtAOn = 0", at: start)
+            if combined { rows.insert("SSpMode = 1", at: start) }
+            let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
+            let project = home.appendingPathComponent("External.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            let companion = media.appendingPathComponent("#initA0000-Tone" + suffix)
+            try native.data.write(to: exported)
+            try analysis().write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, project: project, publishingAnalysisFor: ["a"])
+            let unsaved = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(unsaved.sampleDigest == before.sampleDigest)
+            var fresh = analysis()
+            fresh[fresh.count - 1] ^= 1
+            try fresh.write(to: zone)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            try analysis().write(to: companion)
+            try analysis().write(to: zone)
+            let exact = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(exact.spectralIdentities.isEmpty)
+            #expect(!exact.needsRetention)
+            #expect(exact.sampleDigest == before.sampleDigest)
+            try fresh.write(to: zone)
+            let reopened = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(reopened.needsRetention)
+            #expect(reopened.spectralIdentities["a"]?.packaged == AlchemyLibrary.digest(analysis()))
+            #expect(reopened.spectralIdentities["a"]?.fresh == AlchemyLibrary.digest(fresh))
+            #expect(reopened.sampleDigest != before.sampleDigest)
+            #expect(!Readback.matches(reopened, expected: before.patch, digest: before.sampleDigest, project: project))
+            let destination = try #require(reopened.patch.samplePaths.last)
+            let digest = AlchemyLibrary.digest(analysis())
+            #expect(Readback.ProjectPair(reopened, project: project) == nil)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: AlchemyLibrary.digest(fresh))
+            }
+            if combined {
+                let saved = try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
+                #expect(saved.snapshot == before.patch.snapshot)
+                #expect(saved.snapshot != reopened.patch.snapshot)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.ProjectPair.combinedOriginal(reopened, project: nil, digest: digest)
+                }
+                try fresh.write(to: companion)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
+                }
+                try analysis().write(to: companion)
+            } else {
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
+                }
+            }
+            if combined {
+                #expect(throws: Readback.Failure.layout) {
+                    try reopened.retainForWrite(candidate: reopened.patch, project: project, home: home)
+                }
+                #expect(!fm.fileExists(atPath: destination))
+            } else {
+                var valid = reopened.patch
+                try valid.apply(changes: ["master.pan": 0.2])
+                try reopened.retainForWrite(candidate: valid, project: project, home: home)
+                #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == fresh)
+            }
+            try analysis("~/Music/Other.wav").write(to: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+        }
+    }
+
+    @Test func spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt() throws {
+        try fixture { home, original, exported, _ in
+            let fm = FileManager.default
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-SF.aaz")
+            var initial = try patch(source: "~/Music/Tone.wav", zone: zone.path).lines
+            for key in ["SSpOn", "SOn"] {
+                let index = try #require(initial.firstIndex(of: key + " = 0"))
+                initial[index] = key + " = 1"
+            }
+            var native = try AlchemyPatch(data: Data(initial.joined(separator: "\r\n").utf8))
+            try native.data.write(to: exported)
+            try analysis().write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+            let project = home.appendingPathComponent("Example.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            let wav = media.appendingPathComponent("Tone.wav")
+            try fm.copyItem(at: original, to: wav)
+            try analysis().write(to: media.appendingPathComponent("#initA0000-Tone-SF.aaz"))
+            try native.remapSamples { $0.hasSuffix(".wav") ? wav.path : $0 }
+            try native.data.write(to: exported)
+            var fresh = analysis(wav.path)
+            fresh[fresh.count - 1] ^= 1
+            try fresh.write(to: zone)
+            let current = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(current.needsRetention)
+            #expect(!current.patch.hasLayeredSpectralAnalysis)
+            #expect(current.spectralIdentities["a"]?.packaged == AlchemyLibrary.digest(analysis()))
+            #expect(current.spectralIdentities["a"]?.fresh == AlchemyLibrary.digest(fresh))
+            #expect(current.sampleDigest != before.sampleDigest)
+            #expect(!Readback.matches(current, expected: before.patch, digest: before.sampleDigest, project: project))
+            let destination = try #require(current.patch.samplePaths.last)
+            #expect(!fm.fileExists(atPath: destination))
+            var disabled = current.patch
+            try disabled.apply(changes: ["source.a.enabled": false])
+            #expect(throws: Readback.Failure.layout) {
+                try current.retainForWrite(candidate: disabled, project: project, home: home)
+            }
+            #expect(!fm.fileExists(atPath: destination))
+            try fm.removeItem(at: wav)
+            #expect(throws: (any Error).self) {
+                try current.retainForWrite(candidate: current.patch, project: project, home: home)
+            }
+            #expect(!fm.fileExists(atPath: destination))
+            try audio(wav, changed: true)
+            #expect(throws: Readback.Failure.identity) {
+                try current.retainForWrite(candidate: current.patch, project: project, home: home)
+            }
+            #expect(!fm.fileExists(atPath: destination))
+            try fm.removeItem(at: wav)
+            try fm.copyItem(at: original, to: wav)
+            try current.retainForWrite(candidate: current.patch, project: project, home: home)
+            #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == fresh)
+
+            // Retaining an export must not suppress the distinction on
+            // reconnect or allow it to replace missing project media.
+            let retained = try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            #expect(!retained.needsRetention)
+            #expect(retained.spectralIdentities["a"]?.fresh == current.spectralIdentities["a"]?.fresh)
+            #expect(retained.spectralIdentities["a"]?.packaged == current.spectralIdentities["a"]?.packaged)
+            #expect(retained.sampleDigest == current.sampleDigest)
+            #expect(!Readback.matches(retained, expected: before.patch, digest: before.sampleDigest, project: project))
+            let companion = media.appendingPathComponent("#initA0000-Tone-SF.aaz")
+            var changed = analysis()
+            changed[changed.count - 1] ^= 2
+            try changed.write(to: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+            try fm.removeItem(at: companion)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+        }
+    }
+
+    @Test func projectRecallRequiresPublishedAnalysisIdenticalPCMAndVerifiedPayload() throws {
+        try fixture { home, original, exported, _ in
+            let fm = FileManager.default
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let native = try additive(zone)
+            try native.data.write(to: exported)
+            try analysis().write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+            let project = home.appendingPathComponent("Test.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            let wav = media.appendingPathComponent("Tone.wav")
+            try fm.copyItem(at: original, to: wav)
+            let package = media.appendingPathComponent("#initA0000-Tone-AF.aaz")
+            try analysis().write(to: package)
+            var recalled = native
+            try recalled.remapSamples { $0.hasSuffix(".wav") ? wav.path : $0 }
+            try recalled.data.write(to: exported)
+            var bytes = analysis(wav.path)
+            try bytes.write(to: zone)
+            func read() throws -> Readback.Observation {
+                try Readback.observe(recalled, exportedAt: exported, home: home, project: project)
+            }
+            #expect(try read().sampleDigest == before.sampleDigest)
+            #expect(try read().patch.snapshot == before.patch.snapshot)
+            bytes[bytes.count - 1] ^= 1
+            try bytes.write(to: zone)
+            #expect(throws: Readback.Failure.self) { try read() }
+            try analysis(wav.path).write(to: zone)
+            try fm.removeItem(at: wav)
+            try audio(wav, changed: true)
+            #expect(throws: Readback.Failure.self) { try read() }
+        }
+    }
+
+    @Test func externalWAVRequiresOneBoundPresetCompanionAndExactManagedOriginal() throws {
+        try fixture { home, _, exported, _ in
+            let fm = FileManager.default
+            let project = home.appendingPathComponent("Layers.logicx", isDirectory: true)
+            let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
+            try fm.createDirectory(at: media, withIntermediateDirectories: true)
+            let package = media.appendingPathComponent("Custom PairA0000-Tone-AF.aaz")
+            let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let native = try additive(zone)
+            try native.data.write(to: exported)
+            func payload(_ level: Float) -> Data {
+                var bytes = analysis()
+                let start = Float(35000.0 / 48000 + 0.014)
+                for v in [start, start + 0.000010, 0.0001, level] {
+                    var value = v.bitPattern.littleEndian
+                    withUnsafeBytes(of: &value) { bytes.append(contentsOf: $0) }
+                }
+                bytes.append(0)
+                return bytes
+            }
+            let bytes = payload(0.75)
+            try bytes.write(to: zone)
+            let before = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+            let managed = URL(fileURLWithPath: try #require(before.patch.samplePaths.last))
+            // A missing exact managed copy cannot be repaired by the reader.
+            try fm.removeItem(at: managed)
+            try bytes.write(to: package)
+            func read() throws -> Readback.Observation {
+                try Readback.observe(native, exportedAt: exported, home: home, project: project)
+            }
+            #expect(throws: Readback.Failure.self) { try read() }
+            try bytes.write(to: managed)
+            let fresh = payload(Float(0.75).nextDown)
+            try fresh.write(to: zone)
+            let recovered = try read()
+            #expect(recovered.patch.snapshot == before.patch.snapshot)
+            #expect(recovered.sourceDigests == before.sourceDigests)
+            #expect(!fm.fileExists(atPath: analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(fresh) + ".aaz").path))
+            // Another project may already have published the re-encoded
+            // export. Its presence must not change this project's identity.
+            let unrelated = analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(fresh) + ".aaz")
+            try fresh.write(to: unrelated)
+            let cached = try read()
+            #expect(cached.patch.snapshot == before.patch.snapshot)
+            #expect(cached.sourceDigests == before.sourceDigests)
+            #expect(cached.additiveExports == ["a": AlchemyLibrary.digest(fresh)])
+            #expect(cached.additiveExports == recovered.additiveExports)
+            #expect(before.additiveExports.isEmpty)
+            try fm.removeItem(at: managed)
+            #expect(throws: Readback.Failure.self) { try read() }
+            try bytes.write(to: managed)
+            var changed = fresh
+            changed[changed.count - 1] ^= 1
+            try changed.write(to: zone)
+            try changed.write(to: analysisFolder(home).appendingPathComponent(AlchemyLibrary.digest(changed) + ".aaz"))
+            #expect(throws: Readback.Failure.mismatch) { try read() }
+            try fresh.write(to: zone)
+            let duplicate = media.appendingPathComponent("OtherA0000-Tone-AF.aaz")
+            try bytes.write(to: duplicate)
+            #expect(throws: Readback.Failure.layout) { try read() }
+            try fm.removeItem(at: duplicate)
+            try fm.removeItem(at: package)
+            try fm.createSymbolicLink(at: package, withDestinationURL: managed)
+            #expect(throws: Readback.Failure.self) { try read() }
+        }
+    }
+
+    @Test func additiveCompanionMustAgreeWithNativeFormantFlag() throws {
+        try fixture { home, _, exported, _ in
+            for suffix in ["-A.aaz", "-AF.aaz"] {
+                let companion = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone" + suffix)
+                try analysis().write(to: companion)
+                let native = try additive(companion)
+                let index = try #require(native.lines.firstIndex(of: "SAdMode = 1"))
+                for flag in ["0", "1", "2"] {
+                    var rows = native.lines
+                    rows.insert("SFmtAOn = " + flag, at: index)
+                    if flag == "2" {
+                        #expect(throws: AlchemyPatch.Failure.self) {
+                            try AlchemyPatch(data: Data(rows.joined(separator: native.newline).utf8))
+                        }
+                        continue
+                    }
+                    let patch = try AlchemyPatch(data: Data(rows.joined(separator: native.newline).utf8))
+                    try patch.data.write(to: exported)
+                    if flag == (suffix == "-A.aaz" ? "0" : "1") {
+                        let observed = try Readback.observe(patch, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+                        #expect(observed.sourceDigests.count == 1)
+                    } else {
+                        #expect(throws: Readback.Failure.self) {
+                            try Readback.observe(patch, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
+                        }
+                    }
+                }
             }
         }
     }
@@ -413,13 +1030,13 @@ extension AlchemySampleReadbackTests {
             try native.data.write(to: exported)
             let folder = analysisFolder(home)
             let stored = folder.appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
-            for target in [nil, "b", "A"] as [String?] {
+            for target: Set<String> in [[], ["b"], ["A"], ["a", "b"]] {
                 #expect(throws: Readback.Failure.self) {
                     try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: target)
                 }
             }
             #expect(!manager.fileExists(atPath: folder.path))
-            let result = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let result = try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             #expect(result.patch.samplePaths == [original.path, stored.path])
             #expect(try Data(contentsOf: stored) == bytes)
             #expect(result.sourceDigests.keys.sorted() == ["a"])
@@ -430,7 +1047,7 @@ extension AlchemySampleReadbackTests {
             #expect(recalled.sourceDigests == result.sourceDigests)
             #expect(recalled.sampleDigest == result.sampleDigest)
             #expect(throws: Readback.Failure.self) {
-                try Readback.observe(result.patch, exportedAt: nil, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(result.patch, exportedAt: nil, home: home, publishingAnalysisFor: ["a"])
             }
             try manager.removeItem(at: original)
             try audio(original, changed: true)
@@ -451,7 +1068,7 @@ extension AlchemySampleReadbackTests {
             try bytes.write(to: original)
             let input = try additive(original)
             try input.data.write(to: exported)
-            let first = try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let first = try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             let hash = AlchemyLibrary.digest(bytes)
             let next = home.appendingPathComponent("Fresh/Copy/CopyA0000-\(hash)-AF.aaz")
             var different = bytes
@@ -462,7 +1079,7 @@ extension AlchemySampleReadbackTests {
             #expect(throws: Readback.Failure.self) {
                 try Readback.observe(reload, exportedAt: exported, home: home)
             }
-            let changed = try Readback.observe(reload, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+            let changed = try Readback.observe(reload, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             #expect(changed.sampleDigest != first.sampleDigest)
             #expect(changed.sourceDigests["a"] != first.sourceDigests["a"])
             let prior = analysisFolder(home).appendingPathComponent(hash + ".aaz")
@@ -475,7 +1092,7 @@ extension AlchemySampleReadbackTests {
             }
             try input.data.write(to: exported)
             #expect(throws: Readback.Failure.identity) {
-                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             }
             #expect(try Data(contentsOf: prior) == different)
         }
@@ -492,7 +1109,7 @@ extension AlchemySampleReadbackTests {
             for bytes in invalid {
                 try bytes.write(to: good)
                 #expect(throws: Readback.Failure.self) {
-                    try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                    try Readback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
                 }
             }
             for name in ["CopyB0000-Tone-AF.aaz", "CopyA0000-Other-AF.aaz", "CopyA0001-Tone-AF.aaz"] {
@@ -501,14 +1118,14 @@ extension AlchemySampleReadbackTests {
                 let invalid = try additive(zone)
                 try invalid.data.write(to: exported)
                 #expect(throws: Readback.Failure.path) {
-                    try Readback.observe(invalid, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                    try Readback.observe(invalid, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
                 }
             }
             try analysis().write(to: good)
             let missing = try additive(good, second: "~/Music/Missing.wav")
             try missing.data.write(to: exported)
             #expect(throws: Readback.Failure.path) {
-                try Readback.observe(missing, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(missing, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             }
             #expect(!FileManager.default.fileExists(atPath: analysisFolder(home).path))
         }
@@ -529,7 +1146,7 @@ extension AlchemySampleReadbackTests {
                     try manager.createSymbolicLink(at: native, withDestinationURL: outside)
                 }
                 #expect(throws: Readback.Failure.path) {
-                    try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                    try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
                 }
                 try manager.removeItem(at: native)
             }
@@ -538,7 +1155,7 @@ extension AlchemySampleReadbackTests {
             try manager.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
             try manager.createSymbolicLink(at: folder, withDestinationURL: outside.deletingLastPathComponent())
             #expect(throws: Readback.Failure.path) {
-                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: "a")
+                try Readback.observe(input, exportedAt: exported, home: home, publishingAnalysisFor: ["a"])
             }
             let destination = folder.appendingPathComponent(AlchemyLibrary.digest(analysis()) + ".aaz")
             #expect(!manager.fileExists(atPath: destination.path))

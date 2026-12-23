@@ -47,8 +47,14 @@ The shared broker accepts **16 simultaneous clients**. When all slots are occupi
 | What the client reports | What to do |
 | --- | --- |
 | All bridge connections are in use (`-32001`) | Disconnect a client you no longer need, then reconnect. Leave the running bridge in place. |
+| Request cancelled before dispatch (`-32800`) | The broker did not send that queued request to Logic. |
+| Request ID already pending (`-32600`) | The broker rejected a duplicate. Check the original request’s outcome before taking further action. |
 | Bridge unavailable after eight seconds | No request was sent. Check the Mac Terminal tab and start the selected release if the broker exited. |
 | Bridge connection closed, or the reply never arrived | Reconnect the MCP client and check the live project. A submitted write can finish after the connection closes. |
+
+**Window access in the 1.18 development build.** If session inspection reports `accessibility_disabled`, macOS denied the window read. Check Accessibility for the Mac app running the bridge. Keep the managed bridge open and connect through `relay`. Confirm the project and tracks with a fresh inspection before editing.
+
+**Cancelling an active request.** Once the broker sends the request, cancellation cannot guarantee that Logic stopped. Check the current setting or exported file before retrying. Cancel from the same connection that submitted the request. A late cancellation has no effect on completed requests.
 
 **A reconnect never replays a request.** Fetch fresh project and target references. For [Alchemy](alchemy.md), read the instrument again and use its new binding. Inspect the actual setting or exported file before deciding whether an interrupted write is still needed.
 

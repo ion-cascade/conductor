@@ -1,0 +1,10 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+625,Arp Pattern All,arp.global.pattern,Arp Pattern All,0.1333,1333
+630,Arp Rate All,arp.global.rate,Arp Rate All,0.4263,4263
+635,Arp Swing All,arp.global.swing,Arp Swing All,0.1157,1157
+640,Arp Length All,arp.global.sustain,Arp Length All,0.4916,4916
+645,Arp Octave All,arp.global.octaves,Arp Octave All,0.1529,1529
+650,Arp Mode All,arp.global.mode,Arp Mode All,0.1394,1394
+655,Arp Note Vel All,arp.global.velocity,Arp Note Vel All,0.4621,4621
+660,Arp Split All,arp.global.split,Arp Split All,0.8154,8154
+665,Arp Latch All,arp.global.latch,Arp Latch All,0.0248,248

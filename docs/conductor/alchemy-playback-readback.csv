@@ -1,0 +1,13 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+146,Position A,source.a.position,Position A,0.031,310
+147,Position B,source.b.position,Position B,0.057,570
+148,Position C,source.c.position,Position C,0.084,840
+149,Position D,source.d.position,Position D,0.112,1120
+150,Speed A,source.a.stretch,Speed A,0.431,4310
+151,Speed B,source.b.stretch,Speed B,0.489,4890
+152,Speed C,source.c.stretch,Speed C,0.543,5430
+153,Speed D,source.d.stretch,Speed D,0.591,5910
+154,FX Send A,source.a.filter_mix,FX Send A,0.152,1520
+155,FX Send B,source.b.filter_mix,FX Send B,0.269,2690
+156,FX Send C,source.c.filter_mix,FX Send C,0.376,3760
+157,FX Send D,source.d.filter_mix,FX Send D,0.493,4930

@@ -1,0 +1,19 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+0,1,performance.macro.1,1,0.117,1170
+1,2,performance.macro.2,2,0.164,1640
+2,3,performance.macro.3,3,0.211,2110
+3,4,performance.macro.4,4,0.258,2580
+4,5,performance.macro.5,5,0.305,3050
+5,6,performance.macro.6,6,0.352,3520
+6,7,performance.macro.7,7,0.399,3990
+7,8,performance.macro.8,8,0.446,4460
+8,XY Pad 1 X,performance.pad.1.x,XY Pad 1 X,0.493,4930
+9,XY Pad 1 Y,performance.pad.1.y,XY Pad 1 Y,0.54,5400
+10,XY Pad 2 X,performance.pad.2.x,XY Pad 2 X,0.587,5870
+11,XY Pad 2 Y,performance.pad.2.y,XY Pad 2 Y,0.634,6340
+12,Attack,performance.attack,Attack,0.681,6810
+13,Decay,performance.decay,Decay,0.728,7280
+14,Sustain,performance.sustain,Sustain,0.775,7750
+15,Release,performance.release,Release,0.822,8220
+16,Transform Pad X,performance.x,Transform Pad X,1,10000
+17,Transform Pad Y,performance.y,Transform Pad Y,0,0

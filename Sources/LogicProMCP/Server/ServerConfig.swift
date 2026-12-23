@@ -5,7 +5,7 @@ import Foundation
 struct ServerConfig: Sendable {
     // MARK: - Server Identity
     static let serverName = "ion-cascade-conductor"
-    static let serverVersion = "1.17.0"
+    static let serverVersion = "1.18.0"
     static let versionMarker = "LOGIC_PRO_MCP_VERSION=\(serverVersion)"
 
     // MARK: - MIDI
@@ -98,5 +98,5 @@ struct ServerConfig: Sendable {
 
 struct LogicProSupport: Sendable {
     static let minimumSupportedLogicVersion = "12.0.1"
-    static let latestValidatedLogicVersion = "12.3"
+    static let latestValidatedLogicVersion = "13.0.1"
 }

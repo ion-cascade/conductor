@@ -167,13 +167,13 @@ def runtime_environment(root, directory):
                 LOGIC_PRO_MCP_SHARE_DIR=str(directory / "share"))
 
 
-def exec_runtime(root, action, held_lock=None):
+def exec_runtime(root, action, held_lock=None, *, client="custom"):
     release = read_state(root)["current"]
     directory = release_directory(root, release)
     environment = runtime_environment(root, directory)
     if action == "doctor":
         binary = str(directory / "bin/LogicProMCP")
-        os.execve(binary, [binary, "doctor"], environment)
+        os.execve(binary, [binary, "doctor", "--client", client], environment)
     tool = "logic_bridge_server.py" if action == "start" else "logic_bridge_relay.py"
     if held_lock is not None:
         # Hold the selection lock for the lifetime of the broker. Relay clients
@@ -192,7 +192,10 @@ def main():
     actions.add_parser("start", help="Run the bridge in Mac Terminal")
     actions.add_parser("relay", help="Connect MCP over stdio to the running bridge")
     actions.add_parser("status", help="Show the selected and previous release")
-    actions.add_parser("doctor", help="Check permissions from the current launch context")
+    doctor = actions.add_parser("doctor", help="Check permissions from the current launch context")
+    doctor.add_argument("--client", default="custom",
+                        choices=("custom", "terminal", "cursor", "vscode", "claude-code", "claude-desktop"),
+                        help="Check a specific MCP client (default: custom for the shared bridge)")
     actions.add_parser("rollback", help="Select the previous release")
     use = actions.add_parser("use", help="Select an already installed version")
     use.add_argument("release")
@@ -208,7 +211,7 @@ def main():
     else:
         check_folder(root)
     if action in ("relay", "doctor"):
-        exec_runtime(root, action)
+        exec_runtime(root, action, client=getattr(args, "client", "custom"))
     if action == "status":
         state = read_state(root)
         release_directory(root, state["current"])

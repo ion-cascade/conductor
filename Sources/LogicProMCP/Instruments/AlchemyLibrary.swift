@@ -3,6 +3,7 @@ import Darwin
 import Foundation
 
 /// Discovery uses metadata except to confirm duplicate built-in initializers.
+/// Verify known factory files on the requested page before reporting prior tests.
 /// The caller must select one revision returned by
 /// list(), never a title or filesystem path supplied to a Logic open panel.
 struct AlchemyLibrary {
@@ -27,6 +28,19 @@ struct AlchemyLibrary {
         let origin: String
         let url: URL
         let data: Data
+
+        /// Recheck the selected leaf after panel navigation. Full catalog
+        /// resolution still runs before and after the native operation.
+        func revisionIsCurrent() -> Bool {
+            let fd = open(url.path, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { return false }
+            defer { close(fd) }
+            var info = stat()
+            guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+                  info.st_nlink == 1, info.st_size == Int64(data.count) else { return false }
+            let relative = category.isEmpty ? url.lastPathComponent : category + "/" + url.lastPathComponent
+            return Entry(origin: origin, relative: relative, url: url, info: info).id == id
+        }
 
         var report: [String: Any] {
             ["preset_id": id, "name": name, "category": category,
@@ -65,6 +79,30 @@ struct AlchemyLibrary {
         return "\(info.st_dev):\(info.st_ino):\(info.st_size):\(m.tv_sec):\(m.tv_nsec):\(c.tv_sec):\(c.tv_nsec)"
     }
 
+    // Explicitly admit only the view with a passing reopen and audio pair.
+    // A passing Editor bounce alone cannot override a lost native setting.
+    enum FactoryAccess: Hashable {
+        case editor, controlsOnly, crossfadeLoss, audioUnverified
+
+        static func forRevision(_ revision: String) -> Self {
+            let loss = AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision)
+            guard let check = AlchemyFactoryChecks.byRevision[revision],
+                  AlchemyFactoryChecks.failedAudioChecks[revision] == nil else {
+                return loss ? .crossfadeLoss : .audioUnverified
+            }
+            if loss {
+                guard check.editor == "changed", ["controls_exact", "controls_passed"].contains(check.audio),
+                      AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil else {
+                    return .crossfadeLoss
+                }
+                return .controlsOnly
+            }
+            guard check.editor == "matched", ["solo_passed", "mix_passed", "retest_passed"].contains(check.audio)
+            else { return .audioUnverified }
+            return .editor
+        }
+    }
+
     struct Entry {
         let origin: String
         let relative: String
@@ -83,11 +121,44 @@ struct AlchemyLibrary {
 
         var category: String { (relative as NSString).deletingLastPathComponent }
         var name: String { url.deletingPathExtension().lastPathComponent }
-        var summary: [String: String] {
+        func summary(in library: AlchemyLibrary) -> [String: String] {
             var result = ["preset_id": id, "name": name, "category": category, "origin": origin]
-            if origin != "user" {
+            guard origin != "user" else { return result }
+            result["load_policy"] = "browse_only"
+            guard let revision = AlchemyInstalledRevisions.digest(origin: origin, category: category, name: name)
+            else { return result }
+            // A title or a path cannot establish that historical checks apply.
+            // The dispatcher still revalidates the selected file and its media.
+            guard let current = try? library.read(self), AlchemyLibrary.digest(current.data) == revision else {
+                result["load_block_reason"] = "unverified_factory_revision"
+                return result
+            }
+            let checks = AlchemyFactoryChecks.byRevision[revision]
+            result["editor_reopen_check"] = checks?.editor ?? "pending"
+            result["factory_audio_check"] = checks?.audio ?? "pending"
+            // A failed Controls comparison is distinct from an Editor run
+            // stopped before rendering. Neither result grants load authority.
+            if let reasons = AlchemyFactoryChecks.failedAudioChecks[revision] {
+                if checks?.editor == "changed" {
+                    result["controls_audio_check"] = "failed"
+                    result["controls_audio_failures"] = reasons
+                } else {
+                    result["editor_audio_failures"] = reasons
+                }
+            } else if checks?.audio == "controls_exact" || checks?.audio == "controls_passed" {
+                result["controls_audio_check"] = checks?.audio == "controls_exact" ? "exact" : "passed"
+            }
+            switch FactoryAccess.forRevision(revision) {
+            case .controlsOnly:
+                result["load_policy"] = "keep_controls_view_after_initialize"
+                result["required_reopen_view"] = "controls"
+            case .crossfadeLoss:
+                result["load_block_reason"] = "factory_crossfade_not_preserved"
+            case .audioUnverified:
+                result["load_block_reason"] = "factory_audio_unverified"
+            case .editor:
                 result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
-                    ? "verified_revision_after_initialize" : "browse_only"
+                    ? "verified_revision_after_initialize" : "check_revision_and_media_after_initialize"
             }
             return result
         }
@@ -109,7 +180,7 @@ struct AlchemyLibrary {
         }
         let page = entries.dropFirst(min(offset, entries.count)).prefix(limit)
         var result: [String: Any] = [
-            "presets": page.map(\.summary), "offset": offset, "total": entries.count
+            "presets": page.map { $0.summary(in: self) }, "offset": offset, "total": entries.count
         ]
         if offset < entries.count, offset + page.count < entries.count {
             result["next_offset"] = offset + page.count
@@ -122,6 +193,15 @@ struct AlchemyLibrary {
         let matches = try catalog().filter { $0.id == id }
         guard matches.count == 1, let first = matches.first else { throw Failure.stalePreset }
         return try read(first)
+    }
+
+    /// Re-resolve the ID across the complete catalog. A changed file or
+    /// location must invalidate the load even when Logic kept the title.
+    func requireCurrent(_ preset: Preset) throws {
+        let current = try load(id: preset.id)
+        guard current.url.path.utf8.elementsEqual(preset.url.path.utf8),
+              current.origin == preset.origin, current.category == preset.category,
+              current.name == preset.name, current.data == preset.data else { throw Failure.stalePreset }
     }
 
     func catalog(reserving additions: Int = 0) throws -> [Entry] {

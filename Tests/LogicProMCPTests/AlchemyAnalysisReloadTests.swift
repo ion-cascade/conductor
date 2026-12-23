@@ -88,6 +88,241 @@ struct AlchemyAnalysisReloadTests {
         return zone
     }
 
+    @Test func cancelledPublicationLeavesTheAnalysisDirectoryEmpty() async throws {
+        // Cancel only the child task so other tests keep running normally.
+        let child = Task {
+            try AlchemySampleReadbackTests().fixture { home, file, _, companion in
+                let folder = companion.deletingLastPathComponent()
+                let manager = FileManager.default
+                let decoder = AlchemySampleReadback.Decoder()
+                let stored = try store(record(0.71), source: file, home: home)
+                let fresh = folder.appendingPathComponent("CopyA0000-Tone-AF.aaz")
+                try manager.moveItem(at: stored, to: fresh)
+                let entry = try AlchemyAnalysis(home: home, source: file, key: "a", zone: fresh,
+                                                folder: folder, decoder: decoder)
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(throws: CancellationError.self) {
+                    try AlchemyAnalysis.publish([entry], using: decoder)
+                }
+                let remaining = try manager.contentsOfDirectory(atPath: stored.deletingLastPathComponent().path)
+                #expect(remaining.isEmpty)
+                #expect(manager.fileExists(atPath: fresh.path))
+            }
+        }
+        try await child.value
+    }
+
+    @Test func changedExportRetiresBothStagedFilesBeforePublication() throws {
+        try AlchemySampleReadbackTests().fixture { home, file, _, companion in
+            let folder = companion.deletingLastPathComponent()
+            let manager = FileManager.default
+            let decoder = AlchemySampleReadback.Decoder()
+            let a = try store(record(0.71), source: file, home: home)
+            let b = try store(record(0.74), source: file, home: home)
+            let first = folder.appendingPathComponent("CopyA0000-Tone-AF.aaz")
+            let second = folder.appendingPathComponent("CopyB0000-Tone-AF.aaz")
+            try manager.moveItem(at: a, to: first)
+            try manager.moveItem(at: b, to: second)
+            let entries = try [
+                AlchemyAnalysis(home: home, source: file, key: "a", zone: first, folder: folder, decoder: decoder),
+                AlchemyAnalysis(home: home, source: file, key: "b", zone: second, folder: folder, decoder: decoder)
+            ]
+            let secondBytes = try Data(contentsOf: second)
+            try secondBytes.write(to: second, options: .atomic)
+            #expect(throws: AlchemySampleReadback.Failure.identity) {
+                try AlchemyAnalysis.publish(entries, using: decoder)
+            }
+            let remaining = try manager.contentsOfDirectory(atPath: a.deletingLastPathComponent().path)
+            #expect(remaining.isEmpty)
+            let current = try Data(contentsOf: second)
+            #expect(current == secondBytes)
+            #expect(manager.fileExists(atPath: first.path))
+        }
+    }
+
+    @Test func twoAnalysesRequireBothAssetsInSourceOrder() throws {
+        try AlchemySampleReadbackTests().fixture { home, file, exported, _ in
+            let checker = Reload(home: home)
+            let a = try store(record(0.71), source: file, home: home)
+            let b = try store(record(0.74), source: file, home: home)
+            func pair(_ first: URL, _ second: URL) throws -> AlchemyPatch {
+                let base = try syntheticPatch(file, first, second: file.path)
+                var rows = base.lines
+                let section = try #require(base.sections.first { $0.kind == "source" && $0.ordinal == 2 })
+                let zone = try #require(base.sections.first { $0.kind == "zone" && $0.ordinal == 2 })
+                for key in ["SOn", "SAdOn", "SAdMode"] {
+                    let i = try #require(section.fields[key]?.first)
+                    rows[i] = key + " = 1"
+                }
+                let j = try #require(zone.fields["ZnFile"]?.first)
+                rows[j] = "ZnFile = " + second.path
+                return try AlchemyPatch(data: Data(rows.joined(separator: base.newline).utf8))
+            }
+            let expected = try pair(a, b)
+            try checker.validateCandidate(expected, project: nil)
+            #expect(checker.matches(expected: expected, observed: expected, project: nil))
+            #expect(expected.analysisLayerSwitch(["source.b.enabled": false]) == "b")
+            #expect(expected.analysisLayerSwitch(["source.c.enabled": false]) == nil)
+            #expect(expected.analysisLayerSwitch(["source.a.enabled": false, "source.b.enabled": false]) == nil)
+            #expect(expected.additiveControlSources == ["a", "b"])
+            let level = "source.a.additive.level"
+            let partials = "source.b.additive.partials"
+            let variation = "source.b.additive.pitch_variation"
+            #expect(expected.singleActiveAdditiveSource == nil)
+            #expect(!expected.canEditLayerA(["source.a.enabled": false, partials: 0.45]))
+            var edited = expected
+            try edited.apply(changes: [level: 0.5143, partials: 0.576, variation: 0.1469])
+            let moves = try expected.analysisSliders(to: edited, keys: [level, partials, variation])
+            #expect(moves.map(\.label) == ["Additive Volume A:", "Additive Num Partials B:", "Additive Pitch Var B:"])
+            #expect(moves.map(\.target) == [5143, 5760, 1469])
+            var solo = expected
+            try solo.apply(changes: ["source.b.enabled": false])
+            #expect(solo.requestsAdditiveSliders([level, partials]))
+            #expect(!solo.requestsAdditiveSliders([]))
+            #expect(!solo.requestsAdditiveSliders([level, "master.pan"]))
+            #expect(!solo.requestsAdditiveSliders(["source.c.additive.level"]))
+            #expect(solo.analysisControls[level] != nil)
+            #expect(solo.analysisControls[partials] == nil)
+            #expect(throws: AlchemyPatch.Failure.self) {
+                try solo.analysisSliders(to: edited, keys: [level, partials])
+            }
+            #expect(solo.analysisLayerSwitch(["source.a.enabled": false]) == nil)
+            #expect(solo.analysisLayerSwitch(["source.b.enabled": true]) == "b")
+            try checkCombinedLayerControls(expected, file: file, home: home)
+            let swapped = try pair(b, a)
+            #expect(!checker.matches(expected: expected, observed: swapped, project: nil))
+            let duplicate = try pair(a, a)
+            #expect(!checker.matches(expected: expected, observed: duplicate, project: nil))
+
+            let first = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone-AF.aaz")
+            let second = home.appendingPathComponent("Fresh/Copy/CopyB0000-Tone-AF.aaz")
+            // Logic can embed the relative path on export. This changes
+            // both file digests while keeping the original payloads intact.
+            func companion(_ url: URL, _ payload: Data) throws -> URL {
+                var bytes = Data([0x41, 0x41, 0x5a, 0x14])
+                bytes.append(contentsOf: "~/Music/Tone.wav".utf8)
+                bytes.append(0)
+                bytes.append(payload)
+                try bytes.write(to: url)
+                return a.deletingLastPathComponent().appendingPathComponent(AlchemyLibrary.digest(bytes) + ".aaz")
+            }
+            let freshA = try companion(first, record(0.71))
+            let wrongB = try companion(second, record(0.83))
+            let candidate = try pair(first, second)
+            try candidate.data.write(to: exported)
+            func reload(_ patch: AlchemyPatch) throws -> AlchemySampleReadback.Observation {
+                try AlchemySampleReadback.observe(candidate, exportedAt: exported, home: home,
+                                                   publishingAnalysisFor: ["a", "b"], reloading: patch)
+            }
+            #expect(throws: AlchemySampleReadback.Failure.reloadMismatch) { try reload(expected) }
+            #expect(!FileManager.default.fileExists(atPath: freshA.path))
+            #expect(!FileManager.default.fileExists(atPath: wrongB.path))
+            let freshB = try companion(second, record(0.74))
+            for invalid in [swapped, duplicate, edited] {
+                #expect(throws: AlchemySampleReadback.Failure.reloadMismatch) { try reload(invalid) }
+                #expect(!FileManager.default.fileExists(atPath: freshA.path))
+                #expect(!FileManager.default.fileExists(atPath: freshB.path))
+            }
+            let accepted = try reload(expected)
+            #expect(checker.matches(expected: expected, observed: accepted.patch, project: nil))
+            for url in [freshA, freshB, first, second] { try FileManager.default.removeItem(at: url) }
+            try FileManager.default.moveItem(at: a, to: first)
+            try FileManager.default.moveItem(at: b, to: second)
+            let native = try pair(first, second)
+            try native.data.write(to: exported)
+            for invalid: Set<String> in [["a"], ["b"], ["a", "c"]] {
+                #expect(throws: AlchemySampleReadback.Failure.self) {
+                    try AlchemySampleReadback.observe(native, exportedAt: exported, home: home, publishingAnalysisFor: invalid)
+                }
+                #expect(!FileManager.default.fileExists(atPath: a.path))
+                #expect(!FileManager.default.fileExists(atPath: b.path))
+            }
+            // A conflicting destination on the second source must be
+            // detected before publishing the first, regardless of sort order.
+            let conflict = Data("unrelated".utf8)
+            try conflict.write(to: b, options: .withoutOverwriting)
+            #expect(throws: AlchemySampleReadback.Failure.identity) {
+                try AlchemySampleReadback.observe(native, exportedAt: exported, home: home,
+                                                  publishingAnalysisFor: ["a", "b"])
+            }
+            #expect(!FileManager.default.fileExists(atPath: a.path))
+            let retained = try Data(contentsOf: b)
+            #expect(retained == conflict)
+            try FileManager.default.removeItem(at: b)
+            let result = try AlchemySampleReadback.observe(native, exportedAt: exported, home: home,
+                                                            publishingAnalysisFor: ["a", "b"])
+            #expect(result.patch.snapshot == expected.snapshot)
+            #expect(result.sourceDigests.keys.sorted() == ["a", "b"])
+            try FileManager.default.removeItem(at: b)
+            #expect(throws: AlchemySampleReadback.Failure.self) { try checker.validateCandidate(expected, project: nil) }
+            #expect(!checker.matches(expected: expected, observed: expected, project: nil))
+        }
+    }
+
+    private func checkCombinedLayerControls(_ expected: AlchemyPatch, file: URL, home: URL) throws {
+        var combined = try AlchemyPatch(data: Data(expected.lines.map { row in
+            row == "SSpOn = 0" ? "SSpOn = 1" + expected.newline + "SSpMode = 1" + expected.newline +
+                "SSpVol = 0.7943" + expected.newline + "SFmtSOn = 0" : row
+        }.joined(separator: expected.newline).utf8))
+        #expect(expected.layeredRenderEvidence(afterEnabling: "a").isEmpty)
+        let evidence = combined.layeredRenderEvidence(afterEnabling: "a")
+        #expect(evidence["verification_scope"] as? String == "native_patch_and_media")
+        #expect(evidence["audio_verified"] as? Bool == false)
+        #expect(evidence["render_check"] as? String == "reopen_after_layer_enable")
+        #expect(combined.layeredRenderEvidence(afterEnabling: nil)["render_check"] == nil)
+        #expect(combined.originalSamplePath(for: "b") == file.path)
+        #expect(combined.originalSamplePath(for: "c") == nil)
+        #expect(combined.layeredCombinedSources == ["a", "b"])
+        #expect(combined.additiveControlSources.isEmpty)
+        #expect(combined.analysisLayerSwitch(["source.b.enabled": false]) == "b")
+        #expect(combined.analysisControls["source.a.spectral.level"]?.label == "Spectral Volume A:")
+        #expect(combined.analysisControls["source.b.spectral.level"]?.label == "Spectral Volume B:")
+        #expect(combined.synthesisSwitch(["source.b.formant.synthesis.enabled": true]) == "b")
+        let baseline = combined.snapshot
+        #expect(try combined.pairedLayers().steps.isEmpty)
+        try combined.apply(changes: ["source.a.spectral.level": 0.6211, "source.b.spectral.level": 0.7202])
+        let edited = combined.snapshot
+        try combined.apply(changes: ["source.b.enabled": false])
+        #expect(combined.layeredRenderEvidence(afterEnabling: "b")["render_check"] == nil)
+        #expect(combined.analysisControls["source.b.spectral.level"] == nil)
+        #expect(combined.synthesisSwitch(["source.b.formant.synthesis.enabled": true]) == nil)
+        #expect(combined.analysisLayerSwitch(["source.a.enabled": false]) == nil)
+        #expect(combined.analysisLayerSwitch(["source.b.enabled": true]) == "b")
+        let library = AlchemyLibrary(home: home, resources: home)
+        let plan = try combined.pairedLayers()
+        #expect(plan.imported.snapshot == baseline)
+        #expect(plan.steps.map(\.snapshot) == [edited, combined.snapshot])
+        #expect(plan.steps.map(\.action) == [
+            .sliders([.init(label: "Spectral Volume A:", prior: 7943, target: 6211),
+                      .init(label: "Spectral Volume B:", prior: 7943, target: 7202)]),
+            .disable("b")
+        ])
+        var synthesis = plan.imported
+        try synthesis.apply(changes: ["source.a.formant.synthesis.enabled": true,
+                                      "source.b.formant.synthesis.enabled": true])
+        let synthesisPlan = try synthesis.pairedLayers()
+        #expect(synthesisPlan.imported.snapshot == baseline)
+        #expect(synthesisPlan.steps.map(\.action) == [.synthesis("a"), .synthesis("b")])
+        #expect(synthesisPlan.steps.last?.snapshot == synthesis.snapshot)
+        var silent = combined
+        try silent.apply(changes: ["source.a.enabled": false])
+        #expect(throws: AlchemyPatch.Failure.unsupportedLayout("combined_pair")) {
+            try silent.pairedLayers()
+        }
+        let second = try #require(combined.sections.first { $0.kind == "source" && $0.ordinal == 2 })
+        let spectral = try #require(second.fields["SSpOn"]?.first)
+        var rows = combined.lines
+        rows[spectral] = "SSpOn = 0"
+        let mixed = try AlchemyPatch(data: Data(rows.joined(separator: combined.newline).utf8))
+        #expect(mixed.hasLayeredSpectralAnalysis)
+        #expect(mixed.layeredCombinedSources.isEmpty)
+        #expect(mixed.analysisLayerSwitch(["source.b.enabled": true]) == nil)
+        #expect(mixed.analysisControls.isEmpty)
+        #expect(throws: AlchemyPatch.Failure.unsupportedLayout("combined_pair")) {
+            try mixed.combinedRecipe(library: library, project: nil)
+        }
+    }
+
     @Test func preflightRejectsDisabledOrMixedAnalysisBeforeMutation() throws {
         let fixtures = AlchemySampleReadbackTests()
         // fixture() uses realpath before creating files for O_NOFOLLOW_ANY.

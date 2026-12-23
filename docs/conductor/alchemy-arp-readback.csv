@@ -1,0 +1,37 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+651,Arp Mode A,arp.a.mode,Arp Mode A,0.1091,1091
+631,Arp Rate A,arp.a.rate,Arp Rate A,0.4012,4012
+646,Arp Octave A,arp.a.octaves,Arp Octave A,0.1233,1233
+641,Arp Length A,arp.a.sustain,Arp Length A,0.5124,5124
+626,Arp Pattern A,arp.a.pattern,Arp Pattern A,0.0667,667
+636,Arp Swing A,arp.a.swing,Arp Swing A,0.1006,1006
+656,Arp Note Vel A,arp.a.velocity,Arp Note Vel A,0.4317,4317
+661,Arp Split A,arp.a.split,Arp Split A,0.8218,8218
+666,Arp Latch A,arp.a.latch,Arp Latch A,0.0309,309
+652,Arp Mode B,arp.b.mode,Arp Mode B,0.1362,1362
+632,Arp Rate B,arp.b.rate,Arp Rate B,0.4283,4283
+647,Arp Octave B,arp.b.octaves,Arp Octave B,0.1504,1504
+642,Arp Length B,arp.b.sustain,Arp Length B,0.5395,5395
+627,Arp Pattern B,arp.b.pattern,Arp Pattern B,0.1333,1333
+637,Arp Swing B,arp.b.swing,Arp Swing B,0.1277,1277
+657,Arp Note Vel B,arp.b.velocity,Arp Note Vel B,0.4588,4588
+662,Arp Split B,arp.b.split,Arp Split B,0.8489,8489
+667,Arp Latch B,arp.b.latch,Arp Latch B,0.058,580
+653,Arp Mode C,arp.c.mode,Arp Mode C,0.1633,1633
+633,Arp Rate C,arp.c.rate,Arp Rate C,0.4554,4554
+648,Arp Octave C,arp.c.octaves,Arp Octave C,0.1775,1775
+643,Arp Length C,arp.c.sustain,Arp Length C,0.5666,5666
+628,Arp Pattern C,arp.c.pattern,Arp Pattern C,0.2667,2667
+638,Arp Swing C,arp.c.swing,Arp Swing C,0.1548,1548
+658,Arp Note Vel C,arp.c.velocity,Arp Note Vel C,0.4859,4859
+663,Arp Split C,arp.c.split,Arp Split C,0.876,8760
+668,Arp Latch C,arp.c.latch,Arp Latch C,0.0851,851
+654,Arp Mode D,arp.d.mode,Arp Mode D,0.1904,1904
+634,Arp Rate D,arp.d.rate,Arp Rate D,0.4825,4825
+649,Arp Octave D,arp.d.octaves,Arp Octave D,0.2046,2046
+644,Arp Length D,arp.d.sustain,Arp Length D,0.5937,5937
+629,Arp Pattern D,arp.d.pattern,Arp Pattern D,0.3333,3333
+639,Arp Swing D,arp.d.swing,Arp Swing D,0.1819,1819
+659,Arp Note Vel D,arp.d.velocity,Arp Note Vel D,0.513,5130
+664,Arp Split D,arp.d.split,Arp Split D,0.9031,9031
+669,Arp Latch D,arp.d.latch,Arp Latch D,0.1122,1122

@@ -148,6 +148,15 @@ final class MIDITrackExportPanel {
         _ panel: AXUIElement, to destination: URL, stage: inout String,
         beforeCommit: @escaping @MainActor () throws -> Void = {}
     ) async throws {
+        try await saveOpenedPanel(panel, to: destination, stage: &stage,
+                                  afterCommit: {}, beforeCommit: beforeCommit)
+    }
+
+    func saveOpenedPanel(
+        _ panel: AXUIElement, to destination: URL, stage: inout String,
+        afterCommit: @MainActor () async throws -> Void,
+        beforeCommit: @escaping @MainActor () throws -> Void
+    ) async throws {
         let app = try currentApp()
         stage = "save_panel_ready"
         try assertOwned(panel, app: app)
@@ -157,14 +166,17 @@ final class MIDITrackExportPanel {
         try assertKeyboardFocus(panel, app: app)
         guard keyboard.post(5, [.maskCommand, .maskShift]) else { throw Failure.unavailable("go_to_folder_key_refused") }
         stage = "go_to_folder"
-        let go = try await wait("go_to_folder") {
+        ownedGoToSheet = nil
+        let go = try await wait("go_to_folder", observeBeforeCustodyCheck: true) {
             guard let sheet = try self.attachedSheet(on: panel) else { return nil }
             guard try self.string(kAXIdentifierAttribute as String, of: sheet) == "GoToWindow" else {
                 throw Failure.unavailable("unexpected_sheet")
             }
+            // Capture the first attached sheet on the previously empty panel before
+            // checking custody. Cleanup must still prove focus and this exact identity.
+            self.ownedGoToSheet = sheet
             return sheet
         }
-        ownedGoToSheet = go
         try assertOwned(panel, app: app)
         let path = try required(identifier: "PathTextField", role: kAXTextFieldRole as String, in: go)
         let directory = destination.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
@@ -213,6 +225,10 @@ final class MIDITrackExportPanel {
             try beforeCommit()
         })
         stage = "save_panel_closed"
+        // A producer may observe its output while Logic owns the
+        // progress window. Do not send input during this transition.
+        // Require full custody again before accepting panel closure.
+        try await afterCommit()
         _ = try await wait("save_panel_closed") {
             let current = try self.windows(app)
             return current.contains(where: { CFEqual($0, panel) }) ? nil : self.window
@@ -541,12 +557,16 @@ final class MIDITrackExportPanel {
     }
 
     private func wait(_ stage: String, allowingRetiringElement: Bool = false,
+                      observeBeforeCustodyCheck: Bool = false,
                       _ read: @MainActor () throws -> AXUIElement?) async throws -> AXUIElement {
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         for attempt in 0..<100 {
-            try Task.checkCancellation(); _ = try currentApp()
+            try Task.checkCancellation()
+            if !observeBeforeCustodyCheck { _ = try currentApp() }
             do {
-                if let found = try read() { return found }
+                let found = try read()
+                if observeBeforeCustodyCheck { _ = try currentApp() }
+                if let found { return found }
             } catch let error as AttributeReadError where allowingRetiringElement && error.status == AXError.invalidUIElement.rawValue {
                 // The GoTo sheet can remain in one children snapshot while
                 // AppKit retires it. Reacquire read-only under the same custody;

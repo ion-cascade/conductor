@@ -1,0 +1,13 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+134,Pan A,source.a.pan,Pan A,0.375,3750
+138,Tune Coarse A,source.a.tune_coarse,Tune Coarse A,0.625,6250
+142,Tune Fine A,source.a.tune_fine,Tune Fine A,0.75,7500
+135,Pan B,source.b.pan,Pan B,0.225,2250
+136,Pan C,source.c.pan,Pan C,0.635,6350
+137,Pan D,source.d.pan,Pan D,0.845,8450
+139,Tune Coarse B,source.b.tune_coarse,Tune Coarse B,0.375,3750
+140,Tune Coarse C,source.c.tune_coarse,Tune Coarse C,0.5625,5625
+141,Tune Coarse D,source.d.tune_coarse,Tune Coarse D,0.625,6250
+143,Tune Fine B,source.b.tune_fine,Tune Fine B,0.32,3200
+144,Tune Fine C,source.c.tune_fine,Tune Fine C,0.54,5400
+145,Tune Fine D,source.d.tune_fine,Tune Fine D,0.71,7100

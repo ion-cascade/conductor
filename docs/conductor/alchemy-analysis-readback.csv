@@ -1,0 +1,49 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+190,Spectral Volume A,source.a.spectral.level,Spectral Volume A,0.6151,6151
+202,Spectral Low Cut A,source.a.spectral.high_pass,Spectral Low Cut A,0.0812,812
+198,Spectral High Cut A,source.a.spectral.low_pass,Spectral High Cut A,0.8643,8643
+3360,Formant Ana Shift A,source.a.formant.analysis.shift,Formant Ana Shift A,0.5374,5374
+3388,Formant Ana KTrack A,source.a.formant.analysis.key_tracking,Formant Ana Key Track A,0.7515,7515
+3364,Formant Ana Size A,source.a.formant.analysis.size,Formant Ana Size A,0.4766,4766
+3392,Formant Ana Centre A,source.a.formant.analysis.centre,Formant Ana Center A,0.1047,1047
+3368,Formant Ana Smooth A,source.a.formant.analysis.smooth,Formant Ana Smooth A,0.4318,4318
+191,Spectral Volume B,source.b.spectral.level,Spectral Volume B,0.6272,6272
+203,Spectral Low Cut B,source.b.spectral.high_pass,Spectral Low Cut B,0.0933,933
+199,Spectral High Cut B,source.b.spectral.low_pass,Spectral High Cut B,0.8764,8764
+3361,Formant Ana Shift B,source.b.formant.analysis.shift,Formant Ana Shift B,0.5495,5495
+3389,Formant Ana KTrack B,source.b.formant.analysis.key_tracking,Formant Ana Key Track B,0.7636,7636
+3365,Formant Ana Size B,source.b.formant.analysis.size,Formant Ana Size B,0.4887,4887
+3393,Formant Ana Centre B,source.b.formant.analysis.centre,Formant Ana Center B,0.1168,1168
+3369,Formant Ana Smooth B,source.b.formant.analysis.smooth,Formant Ana Smooth B,0.4439,4439
+3373,Formant Synth Shift B,source.b.formant.synthesis.shift,Formant Synth Shift B,0.5062,5062
+3377,Formant Synth Size B,source.b.formant.synthesis.size,Formant Synth Size B,0.4593,4593
+3381,Formant Synth Center B,source.b.formant.synthesis.centre,Formant Synth Center B,0.1654,1654
+3385,Formant Synth Select B,source.b.formant.synthesis.select,Formant Synth Vowel B,0.3175,3175
+192,Spectral Volume C,source.c.spectral.level,Spectral Volume C,0.6393,6393
+204,Spectral Low Cut C,source.c.spectral.high_pass,Spectral Low Cut C,0.1054,1054
+200,Spectral High Cut C,source.c.spectral.low_pass,Spectral High Cut C,0.8885,8885
+3362,Formant Ana Shift C,source.c.formant.analysis.shift,Formant Ana Shift C,0.5616,5616
+3390,Formant Ana KTrack C,source.c.formant.analysis.key_tracking,Formant Ana Key Track C,0.7757,7757
+3366,Formant Ana Size C,source.c.formant.analysis.size,Formant Ana Size C,0.5008,5008
+3394,Formant Ana Centre C,source.c.formant.analysis.centre,Formant Ana Center C,0.1289,1289
+3370,Formant Ana Smooth C,source.c.formant.analysis.smooth,Formant Ana Smooth C,0.456,4560
+3374,Formant Synth Shift C,source.c.formant.synthesis.shift,Formant Synth Shift C,0.5193,5193
+3378,Formant Synth Size C,source.c.formant.synthesis.size,Formant Synth Size C,0.4724,4724
+3382,Formant Synth Center C,source.c.formant.synthesis.centre,Formant Synth Center C,0.1785,1785
+3386,Formant Synth Select C,source.c.formant.synthesis.select,Formant Synth Vowel C,0.3306,3306
+193,Spectral Volume D,source.d.spectral.level,Spectral Volume D,0.6514,6514
+205,Spectral Low Cut D,source.d.spectral.high_pass,Spectral Low Cut D,0.1175,1175
+201,Spectral High Cut D,source.d.spectral.low_pass,Spectral High Cut D,0.9006,9006
+3363,Formant Ana Shift D,source.d.formant.analysis.shift,Formant Ana Shift D,0.5737,5737
+3391,Formant Ana KTrack D,source.d.formant.analysis.key_tracking,Formant Ana Key Track D,0.7878,7878
+3367,Formant Ana Size D,source.d.formant.analysis.size,Formant Ana Size D,0.5129,5129
+3395,Formant Ana Centre D,source.d.formant.analysis.centre,Formant Ana Center D,0.141,1410
+3371,Formant Ana Smooth D,source.d.formant.analysis.smooth,Formant Ana Smooth D,0.4681,4681
+3375,Formant Synth Shift D,source.d.formant.synthesis.shift,Formant Synth Shift D,0.5324,5324
+3379,Formant Synth Size D,source.d.formant.synthesis.size,Formant Synth Size D,0.4855,4855
+3383,Formant Synth Center D,source.d.formant.synthesis.centre,Formant Synth Center D,0.1916,1916
+3387,Formant Synth Select D,source.d.formant.synthesis.select,Formant Synth Vowel D,0.3437,3437
+3372,Formant Synth Shift A,source.a.formant.synthesis.shift,Formant Synth Shift A,0.4931,4931
+3376,Formant Synth Size A,source.a.formant.synthesis.size,Formant Synth Size A,0.4462,4462
+3380,Formant Synth Centre A,source.a.formant.synthesis.centre,Formant Synth Center A,0.1523,1523
+3384,Formant Synth Select A,source.a.formant.synthesis.select,Formant Synth Vowel A,0.3044,3044

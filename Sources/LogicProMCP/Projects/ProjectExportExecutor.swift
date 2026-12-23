@@ -14,7 +14,7 @@ import MCP
 ///      `success:false`).
 ///   2. Artifacts the plan reported as already present + verifiable on disk are
 ///      SKIPPED (idempotent — this is what makes `export_resume` resumable).
-///   3. For every artifact that still needs producing: open the project,
+///   3. For every artifact that still needs producing: open or verify the active project,
 ///      read back the OBSERVED front-document identity and require it to match
 ///      the planned project path (fail closed on mismatch — never bounce the
 ///      wrong project), trigger the bounce, poll (bounded) for the artifact file
@@ -74,6 +74,7 @@ enum ProjectExportExecutor {
     /// share across threads for the read-only `fileExists` use here.
     struct Options: @unchecked Sendable {
         var identityReadback: IdentityReadback
+        var activePCMHost: (@Sendable (String) async -> LogicHostIdentity?)? = nil
         var analyze: ArtifactAnalyzer
         var fileManager: FileManager
         var pollAttempts: Int
@@ -122,6 +123,7 @@ enum ProjectExportExecutor {
         static func live() -> Options {
             Options(
                 identityReadback: { await AppleScriptChannel.currentDocumentPath() },
+                activePCMHost: { await ProjectLogic13Bounce.activeHost(for: $0) },
                 analyze: { path, policy in AudioAnalyzer.analyzeFile(path: path, policy: policy) },
                 fileManager: .default,
                 pollAttempts: defaultPollAttempts,
@@ -337,28 +339,23 @@ enum ProjectExportExecutor {
                 artifacts: arts
             )
         }
-        let openResult = await router.route(
-            operation: "project.open",
-            params: ["path": project.projectPath]
-        )
-        guard openResult.isSuccess else {
-            let arts = zip(project.expectedArtifacts, preflightArtifacts).flatMap { pair -> [RunArtifact] in
-                let (artifact, preflight) = pair
-                if let preflight { return subjectScopedArtifacts(preflight, for: artifact) }
-                return subjectScopedArtifacts(
-                    failedArtifact(artifact, error: "open_failed: \(openResult.message)"),
-                    for: artifact
-                )
-            }
-            return RunProject(
-                index: project.index,
-                projectPath: project.projectPath,
-                displayName: project.displayName,
-                observedProjectPath: nil,
-                identityVerified: false,
-                opened: false,
-                artifacts: arts
+        // Sending another Open Documents event for the focused instrument
+        // invalidates its bindings even when the requested path is unchanged.
+        // Mixed deliveries and legacy helpers still use the open route.
+        var existing: LogicHostIdentity?
+        if hasExplicitPCM, project.expectedArtifacts.count == 1,
+           project.expectedArtifacts.first?.kind == "bounce", options.driveNativeBounce != nil {
+            existing = await options.activePCMHost?(project.projectPath)
+        }
+        guard !Task.isCancelled else { return blockedProject("export_cancelled_before_open") }
+        if existing == nil {
+            let openResult = await router.route(
+                operation: "project.open",
+                params: ["path": project.projectPath]
             )
+            guard openResult.isSuccess else {
+                return blockedProject("open_failed: \(openResult.message)")
+            }
         }
 
         // (3b) Identity readback — the OBSERVED front document MUST match the
@@ -371,6 +368,14 @@ enum ProjectExportExecutor {
                 await options.sleep(125_000_000)
                 observedPath = await options.identityReadback()
             }
+        }
+        if let existing {
+            // Never fall back to opening after an observed change of custody.
+            guard let observedPath,
+                  AppleScriptChannel.normalizedProjectPathStatic(project.projectPath).utf8.elementsEqual(
+                    AppleScriptChannel.normalizedProjectPathStatic(observedPath).utf8),
+                  !Task.isCancelled, await options.activePCMHost?(project.projectPath) == existing
+            else { return blockedProject("project_identity_mismatch: active PCM project changed") }
         }
         let identityVerified = observedPath.map {
             AppleScriptChannel.projectPathsMatch(project.projectPath, $0)
@@ -395,7 +400,7 @@ enum ProjectExportExecutor {
                 displayName: project.displayName,
                 observedProjectPath: observedPath,
                 identityVerified: false,
-                opened: true,
+                opened: existing == nil,
                 artifacts: arts
             )
         }
@@ -423,7 +428,7 @@ enum ProjectExportExecutor {
             displayName: project.displayName,
             observedProjectPath: observedPath,
             identityVerified: true,
-            opened: true,
+            opened: existing == nil,
             artifacts: arts
         )
     }

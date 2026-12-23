@@ -1,0 +1,565 @@
+Logic ID,Logic name,Candidate patch parameter,Observed patch value,Controls slider,Observation
+0,1,performance.macro.1,0,0,Matching value
+1,2,performance.macro.2,0,0,Matching value
+2,3,performance.macro.3,0,0,Matching value
+3,4,performance.macro.4,0,0,Matching value
+4,5,performance.macro.5,0,0,Matching value
+5,6,performance.macro.6,0,0,Matching value
+6,7,performance.macro.7,0,0,Matching value
+7,8,performance.macro.8,0,0,Matching value
+8,XY Pad 1 X,performance.pad.1.x,0,0,Matching value
+9,XY Pad 1 Y,performance.pad.1.y,0,0,Matching value
+10,XY Pad 2 X,performance.pad.2.x,0,0,Matching value
+11,XY Pad 2 Y,performance.pad.2.y,0,0,Matching value
+12,Attack,performance.attack,0,0,Matching value
+13,Decay,performance.decay,0,0,Matching value
+14,Sustain,performance.sustain,0,0,Matching value
+15,Release,performance.release,0,0,Matching value
+16,Transform Pad X,performance.x,0,0,Matching value
+17,Transform Pad Y,performance.y,1,10000,Matching value
+9579,PerVol,performance.volume,0.794,7940,Matching value
+12223,Remix Rate,performance.remix_rate,1,10000,Matching value
+130,Vol A,source.a.level,0.7943,,Patch only
+134,Pan A,source.a.pan,0.5,5000,Matching value
+138,Tune Coarse A,source.a.tune_coarse,0.5,5000,Matching value
+142,Tune Fine A,source.a.tune_fine,0.5,5000,Matching value
+146,Position A,source.a.position,0,0,Matching value
+150,Speed A,source.a.stretch,0.5,5000,Matching value
+3464,Wait A,source.a.wait,0,0,Matching value
+154,FX Send A,source.a.filter_mix,0,0,Matching value
+158,Additive Volume A,source.a.additive.level,0.7943,,Patch only
+170,Additive Num Partials A,source.a.additive.partials,0.6815,,Patch only
+166,Additive Pitch Var A,source.a.additive.pitch_variation,0,,Patch only
+162,Additive Symmetry A,source.a.additive.symmetry,0.5,,Patch only
+190,Spectral Volume A,source.a.spectral.level,0.7943,,Patch only
+202,Spectral Low Cut A,source.a.spectral.high_pass,0,,Patch only
+198,Spectral High Cut A,source.a.spectral.low_pass,1,,Patch only
+3290,Pitch Amount A,source.a.pitch_correction.amount,1,10000,Matching value
+3294,Pitch Speed A,source.a.pitch_correction.speed,1,10000,Matching value
+3360,Formant Ana Shift A,source.a.formant.analysis.shift,0.5,,Patch only
+3388,Formant Ana KTrack A,source.a.formant.analysis.key_tracking,1,,Patch only
+3364,Formant Ana Size A,source.a.formant.analysis.size,0.5,,Patch only
+3392,Formant Ana Centre A,source.a.formant.analysis.centre,0,,Patch only
+3368,Formant Ana Smooth A,source.a.formant.analysis.smooth,0.5,,Patch only
+3372,Formant Synth Shift A,source.a.formant.synthesis.shift,0.5,,Patch only
+3376,Formant Synth Size A,source.a.formant.synthesis.size,0.5,,Patch only
+3380,Formant Synth Centre A,source.a.formant.synthesis.centre,0,,Patch only
+3384,Formant Synth Select A,source.a.formant.synthesis.select,0,,Patch only
+206,Granular Volume A,source.a.granular.level,0.7943,,Patch only
+210,Granular Size A,source.a.granular.size,0.5,,Patch only
+214,Granular Density A,source.a.granular.density,0.4,4000,Matching value
+218,Granular RandTime A,source.a.granular.random_time,0.03,,Patch only
+222,Granular RandPan A,source.a.granular.random_pan,0,,Patch only
+3282,Granular Num Taps A,source.a.granular.taps,0,,Patch only
+3356,Granular Tap Spacing A,source.a.granular.spacing,1,,Patch only
+3286,Granular Stereo Offset A,source.a.granular.offset,0.5,,Patch only
+3352,Sampler Vol A,source.a.sampler.level,0.7943,7943,Matching value
+3250,VA Volume A,source.a.oscillator.level,0.7943,7943,Matching value
+3254,VA Symmetry A,source.a.oscillator.symmetry,0.5,5000,Matching value
+3258,VA Phase A,source.a.oscillator.phase,1,10000,Matching value
+3460,VA Sync A,source.a.oscillator.sync,0,0,Matching value
+3266,VA Num Osc A,source.a.oscillator.voices,0,0,Matching value
+3262,VA Detune A,source.a.oscillator.unison,0.5,5000,Matching value
+3270,Noise Volume A,source.a.noise.level,0.7943,,Patch only
+3468,Noise Tune A,source.a.noise.tune,0.5,5000,Matching value
+3278,Noise HiPass A,source.a.noise.high_pass,0,,Patch only
+3274,Noise LoPass A,source.a.noise.low_pass,1,,Patch only
+226,Filt 1 Cutoff,source.a.filter.1.cutoff,1,,Patch only
+230,Filt 1 Res,source.a.filter.1.resonance,0,,Patch only
+3400,Filt 1 Drive,source.a.filter.1.drive,0,,Patch only
+234,Filt 2 Cutoff,source.a.filter.2.cutoff,1,,Patch only
+238,Filt 2 Res,source.a.filter.2.resonance,0,,Patch only
+3404,Filt 2 Drive,source.a.filter.2.drive,0,,Patch only
+242,Filt 3 Cutoff,source.a.filter.3.cutoff,1,,Patch only
+246,Filt 3 Res,source.a.filter.3.resonance,0,,Patch only
+3408,Filt 3 Drive,source.a.filter.3.drive,0,,Patch only
+131,Vol B,source.b.level,0.7943,,Patch only
+135,Pan B,source.b.pan,0.5,5000,Matching value
+139,Tune Coarse B,source.b.tune_coarse,0.5,5000,Matching value
+143,Tune Fine B,source.b.tune_fine,0.5,5000,Matching value
+147,Position B,source.b.position,0,0,Matching value
+151,Speed B,source.b.stretch,0.5,5000,Matching value
+3465,Wait B,source.b.wait,0,0,Matching value
+155,FX Send B,source.b.filter_mix,0,0,Matching value
+159,Additive Volume B,source.b.additive.level,0.7943,,Patch only
+171,Additive Num Partials B,source.b.additive.partials,0.6815,,Patch only
+167,Additive Pitch Var B,source.b.additive.pitch_variation,0,,Patch only
+163,Additive Symmetry B,source.b.additive.symmetry,0.5,,Patch only
+191,Spectral Volume B,source.b.spectral.level,0.7943,,Patch only
+203,Spectral Low Cut B,source.b.spectral.high_pass,0,,Patch only
+199,Spectral High Cut B,source.b.spectral.low_pass,1,,Patch only
+3291,Pitch Amount B,source.b.pitch_correction.amount,1,10000,Matching value
+3295,Pitch Speed B,source.b.pitch_correction.speed,1,10000,Matching value
+3361,Formant Ana Shift B,source.b.formant.analysis.shift,0.5,,Patch only
+3389,Formant Ana KTrack B,source.b.formant.analysis.key_tracking,1,,Patch only
+3365,Formant Ana Size B,source.b.formant.analysis.size,0.5,,Patch only
+3393,Formant Ana Centre B,source.b.formant.analysis.centre,0,,Patch only
+3369,Formant Ana Smooth B,source.b.formant.analysis.smooth,0.5,,Patch only
+3373,Formant Synth Shift B,source.b.formant.synthesis.shift,0.5,,Patch only
+3377,Formant Synth Size B,source.b.formant.synthesis.size,0.5,,Patch only
+3381,Formant Synth Center B,source.b.formant.synthesis.centre,0,,Patch only
+3385,Formant Synth Select B,source.b.formant.synthesis.select,0,,Patch only
+207,Granular Volume B,source.b.granular.level,0.7943,,Patch only
+211,Granular Size B,source.b.granular.size,0.5,,Patch only
+215,Granular Density B,source.b.granular.density,0.4,4000,Matching value
+219,Granular RandTime B,source.b.granular.random_time,0.03,,Patch only
+223,Granular RandPan B,source.b.granular.random_pan,0,,Patch only
+3283,Granular Num Taps B,source.b.granular.taps,0,,Patch only
+3357,Granular Tap Spacing B,source.b.granular.spacing,1,,Patch only
+3287,Granular Stereo Offset B,source.b.granular.offset,0.5,,Patch only
+3353,Sampler Vol B,source.b.sampler.level,0.7943,7943,Matching value
+3251,VA Volume B,source.b.oscillator.level,0.7943,7943,Matching value
+3255,VA Symmetry B,source.b.oscillator.symmetry,0.5,5000,Matching value
+3259,VA Phase B,source.b.oscillator.phase,1,10000,Matching value
+3461,VA Sync B,source.b.oscillator.sync,0,0,Matching value
+3267,VA Num Osc B,source.b.oscillator.voices,0,0,Matching value
+3263,VA Detune B,source.b.oscillator.unison,0.5,5000,Matching value
+3271,Noise Volume B,source.b.noise.level,0.7943,,Patch only
+3469,Noise Tune B,source.b.noise.tune,0.5,5000,Matching value
+3279,Noise HiPass B,source.b.noise.high_pass,0,,Patch only
+3275,Noise LoPass B,source.b.noise.low_pass,1,,Patch only
+227,Filt 1 Cutoff,source.b.filter.1.cutoff,1,,Patch only
+231,Filt 1 Res,source.b.filter.1.resonance,0,,Patch only
+3401,Filt 1 Drive,source.b.filter.1.drive,0,,Patch only
+235,Filt 2 Cutoff,source.b.filter.2.cutoff,1,,Patch only
+239,Filt 2 Res,source.b.filter.2.resonance,0,,Patch only
+3405,Filt 2 Drive,source.b.filter.2.drive,0,,Patch only
+243,Filt 3 Cutoff,source.b.filter.3.cutoff,1,,Patch only
+247,Filt 3 Res,source.b.filter.3.resonance,0,,Patch only
+3409,Filt 3 Drive,source.b.filter.3.drive,0,,Patch only
+132,Vol C,source.c.level,0.7943,,Patch only
+136,Pan C,source.c.pan,0.5,5000,Matching value
+140,Tune Coarse C,source.c.tune_coarse,0.5,5000,Matching value
+144,Tune Fine C,source.c.tune_fine,0.5,5000,Matching value
+148,Position C,source.c.position,0,0,Matching value
+152,Speed C,source.c.stretch,0.5,5000,Matching value
+3466,Wait C,source.c.wait,0,0,Matching value
+156,FX Send C,source.c.filter_mix,0,0,Matching value
+160,Additive Volume C,source.c.additive.level,0.7943,,Patch only
+172,Additive Num Partials C,source.c.additive.partials,0.6815,,Patch only
+168,Additive Pitch Var C,source.c.additive.pitch_variation,0,,Patch only
+164,Additive Symmetry C,source.c.additive.symmetry,0.5,,Patch only
+192,Spectral Volume C,source.c.spectral.level,0.7943,,Patch only
+204,Spectral Low Cut C,source.c.spectral.high_pass,0,,Patch only
+200,Spectral High Cut C,source.c.spectral.low_pass,1,,Patch only
+3292,Pitch Amount C,source.c.pitch_correction.amount,1,10000,Matching value
+3296,Pitch Speed C,source.c.pitch_correction.speed,1,10000,Matching value
+3362,Formant Ana Shift C,source.c.formant.analysis.shift,0.5,,Patch only
+3390,Formant Ana KTrack C,source.c.formant.analysis.key_tracking,1,,Patch only
+3366,Formant Ana Size C,source.c.formant.analysis.size,0.5,,Patch only
+3394,Formant Ana Centre C,source.c.formant.analysis.centre,0,,Patch only
+3370,Formant Ana Smooth C,source.c.formant.analysis.smooth,0.5,,Patch only
+3374,Formant Synth Shift C,source.c.formant.synthesis.shift,0.5,,Patch only
+3378,Formant Synth Size C,source.c.formant.synthesis.size,0.5,,Patch only
+3382,Formant Synth Center C,source.c.formant.synthesis.centre,0,,Patch only
+3386,Formant Synth Select C,source.c.formant.synthesis.select,0,,Patch only
+208,Granular Volume C,source.c.granular.level,0.7943,,Patch only
+212,Granular Size C,source.c.granular.size,0.5,,Patch only
+216,Granular Density C,source.c.granular.density,0.4,4000,Matching value
+220,Granular RandTime C,source.c.granular.random_time,0.03,,Patch only
+224,Granular RandPan C,source.c.granular.random_pan,0,,Patch only
+3284,Granular Num Taps C,source.c.granular.taps,0,,Patch only
+3358,Granular Tap Spacing C,source.c.granular.spacing,1,,Patch only
+3288,Granular Stereo Offset C,source.c.granular.offset,0.5,,Patch only
+3354,Sampler Vol C,source.c.sampler.level,0.7943,7943,Matching value
+3252,VA Volume C,source.c.oscillator.level,0.7943,7943,Matching value
+3256,VA Symmetry C,source.c.oscillator.symmetry,0.5,5000,Matching value
+3260,VA Phase C,source.c.oscillator.phase,1,10000,Matching value
+3462,VA Sync C,source.c.oscillator.sync,0,0,Matching value
+3268,VA Num Osc C,source.c.oscillator.voices,0,0,Matching value
+3264,VA Detune C,source.c.oscillator.unison,0.5,5000,Matching value
+3272,Noise Volume C,source.c.noise.level,0.7943,,Patch only
+3470,Noise Tune C,source.c.noise.tune,0.5,5000,Matching value
+3280,Noise HiPass C,source.c.noise.high_pass,0,,Patch only
+3276,Noise LoPass C,source.c.noise.low_pass,1,,Patch only
+228,Filt 1 Cutoff,source.c.filter.1.cutoff,1,,Patch only
+232,Filt 1 Res,source.c.filter.1.resonance,0,,Patch only
+3402,Filt 1 Drive,source.c.filter.1.drive,0,,Patch only
+236,Filt 2 Cutoff,source.c.filter.2.cutoff,1,,Patch only
+240,Filt 2 Res,source.c.filter.2.resonance,0,,Patch only
+3406,Filt 2 Drive,source.c.filter.2.drive,0,,Patch only
+244,Filt 3 Cutoff,source.c.filter.3.cutoff,1,,Patch only
+248,Filt 3 Res,source.c.filter.3.resonance,0,,Patch only
+3410,Filt 3 Drive,source.c.filter.3.drive,0,,Patch only
+133,Vol D,source.d.level,0.7943,,Patch only
+137,Pan D,source.d.pan,0.5,5000,Matching value
+141,Tune Coarse D,source.d.tune_coarse,0.5,5000,Matching value
+145,Tune Fine D,source.d.tune_fine,0.5,5000,Matching value
+149,Position D,source.d.position,0,0,Matching value
+153,Speed D,source.d.stretch,0.5,5000,Matching value
+3467,Wait D,source.d.wait,0,0,Matching value
+157,FX Send D,source.d.filter_mix,0,0,Matching value
+161,Additive Volume D,source.d.additive.level,0.7943,,Patch only
+173,Additive Num Partials D,source.d.additive.partials,0.6815,,Patch only
+169,Additive Pitch Var D,source.d.additive.pitch_variation,0,,Patch only
+165,Additive Symmetry D,source.d.additive.symmetry,0.5,,Patch only
+193,Spectral Volume D,source.d.spectral.level,0.7943,,Patch only
+205,Spectral Low Cut D,source.d.spectral.high_pass,0,,Patch only
+201,Spectral High Cut D,source.d.spectral.low_pass,1,,Patch only
+3293,Pitch Amount D,source.d.pitch_correction.amount,1,10000,Matching value
+3297,Pitch Speed D,source.d.pitch_correction.speed,1,10000,Matching value
+3363,Formant Ana Shift D,source.d.formant.analysis.shift,0.5,,Patch only
+3391,Formant Ana KTrack D,source.d.formant.analysis.key_tracking,1,,Patch only
+3367,Formant Ana Size D,source.d.formant.analysis.size,0.5,,Patch only
+3395,Formant Ana Centre D,source.d.formant.analysis.centre,0,,Patch only
+3371,Formant Ana Smooth D,source.d.formant.analysis.smooth,0.5,,Patch only
+3375,Formant Synth Shift D,source.d.formant.synthesis.shift,0.5,,Patch only
+3379,Formant Synth Size D,source.d.formant.synthesis.size,0.5,,Patch only
+3383,Formant Synth Center D,source.d.formant.synthesis.centre,0,,Patch only
+3387,Formant Synth Select D,source.d.formant.synthesis.select,0,,Patch only
+209,Granular Volume D,source.d.granular.level,0.7943,,Patch only
+213,Granular Size D,source.d.granular.size,0.5,,Patch only
+217,Granular Density D,source.d.granular.density,0.4,4000,Matching value
+221,Granular RandTime D,source.d.granular.random_time,0.03,,Patch only
+225,Granular RandPan D,source.d.granular.random_pan,0,,Patch only
+3285,Granular Num Taps D,source.d.granular.taps,0,,Patch only
+3359,Granular Tap Spacing D,source.d.granular.spacing,1,,Patch only
+3289,Granular Stereo Offset D,source.d.granular.offset,0.5,,Patch only
+3355,Sampler Vol D,source.d.sampler.level,0.7943,7943,Matching value
+3253,VA Volume D,source.d.oscillator.level,0.7943,7943,Matching value
+3257,VA Symmetry D,source.d.oscillator.symmetry,0.5,5000,Matching value
+3261,VA Phase D,source.d.oscillator.phase,1,10000,Matching value
+3463,VA Sync D,source.d.oscillator.sync,0,0,Matching value
+3269,VA Num Osc D,source.d.oscillator.voices,0,0,Matching value
+3265,VA Detune D,source.d.oscillator.unison,0.5,5000,Matching value
+3273,Noise Volume D,source.d.noise.level,0.7943,,Patch only
+3471,Noise Tune D,source.d.noise.tune,0.5,5000,Matching value
+3281,Noise HiPass D,source.d.noise.high_pass,0,,Patch only
+3277,Noise LoPass D,source.d.noise.low_pass,1,,Patch only
+229,Filt 1 Cutoff,source.d.filter.1.cutoff,1,,Patch only
+233,Filt 1 Res,source.d.filter.1.resonance,0,,Patch only
+3403,Filt 1 Drive,source.d.filter.1.drive,0,,Patch only
+237,Filt 2 Cutoff,source.d.filter.2.cutoff,1,,Patch only
+241,Filt 2 Res,source.d.filter.2.resonance,0,,Patch only
+3407,Filt 2 Drive,source.d.filter.2.drive,0,,Patch only
+245,Filt 3 Cutoff,source.d.filter.3.cutoff,1,,Patch only
+249,Filt 3 Res,source.d.filter.3.resonance,0,,Patch only
+3411,Filt 3 Drive,source.d.filter.3.drive,0,,Patch only
+250,Morph All X,morph.x,0.5,5000,Matching value
+251,Morph All Y,morph.y,0.5,5000,Matching value
+254,Morph Additive X,morph.additive.x,0.5,5000,Matching value
+255,Morph Additive Y,morph.additive.y,0.5,5000,Matching value
+256,Morph Spectral X,morph.spectral.x,0.5,5000,Matching value
+257,Morph Spectral Y,morph.spectral.y,0.5,5000,Matching value
+3298,Morph Pitch X,morph.pitch.x,0.5,5000,Matching value
+3299,Morph Pitch Y,morph.pitch.y,0.5,5000,Matching value
+260,Morph Formant X,morph.filter.x,0.5,5000,Matching value
+261,Morph Formant Y,morph.filter.y,0.5,5000,Matching value
+252,Morph Envelope X,morph.time.x,0.5,5000,Matching value
+253,Morph Envelope Y,morph.time.y,0.5,5000,Matching value
+262,Filter 1 Cutoff,filter.1.cutoff,1,10000,Matching value
+263,Filter 1 Res,filter.1.resonance,0,0,Matching value
+264,Filter 1 Drive,filter.1.drive,0,0,Matching value
+265,Filter 1 FX-Mix,filter.1.mix,1,10000,Matching value
+270,Filter Ser/Par Mix,filter.series_mix,0,0,Matching value
+266,Filter 2 Cutoff,filter.2.cutoff,1,10000,Matching value
+267,Filter 2 Res,filter.2.resonance,0,0,Matching value
+268,Filter 2 Drive,filter.2.drive,0,0,Matching value
+269,Filter 2 FX-Mix,filter.2.mix,1,10000,Matching value
+276,Output Vol,master.volume,0.63,6300,Matching value
+271,Master Vol,master.amplitude,1,10000,Matching value
+272,Master Pan,master.pan,0.5,5000,Matching value
+273,Master Tune Coarse,master.tune_coarse,0.5,5000,Matching value
+274,Master Tune Fine,master.tune_fine,0.5,5000,Matching value
+275,Master Glide,master.portamento,0,0,Matching value
+433,LFO 1 Delay,lfo.1.delay,0,0,Matching value
+449,LFO 1 Attack,lfo.1.attack,0,0,Matching value
+465,LFO 1 Phase,lfo.1.phase,0,0,Matching value
+417,LFO 1 Rate,lfo.1.rate,0.5,5000,Matching value
+434,LFO 2 Delay,lfo.2.delay,0.1731,1731,Matching value
+450,LFO 2 Attack,lfo.2.attack,0.1758,1758,Matching value
+466,LFO 2 Phase,lfo.2.phase,0.1785,1785,Matching value
+418,LFO 2 Rate,lfo.2.rate,0.1812,1812,Matching value
+435,LFO 3 Delay,lfo.3.delay,0.1839,1839,Matching value
+451,LFO 3 Attack,lfo.3.attack,0.1866,1866,Matching value
+467,LFO 3 Phase,lfo.3.phase,0.1893,1893,Matching value
+419,LFO 3 Rate,lfo.3.rate,0.192,1920,Matching value
+436,LFO 4 Delay,lfo.4.delay,0.1947,1947,Matching value
+452,LFO 4 Attack,lfo.4.attack,0.1974,1974,Matching value
+468,LFO 4 Phase,lfo.4.phase,0.2001,2001,Matching value
+420,LFO 4 Rate,lfo.4.rate,0.2028,2028,Matching value
+437,LFO 5 Delay,lfo.5.delay,0.2055,2055,Matching value
+453,LFO 5 Attack,lfo.5.attack,0.2082,2082,Matching value
+469,LFO 5 Phase,lfo.5.phase,0.2109,2109,Matching value
+421,LFO 5 Rate,lfo.5.rate,0.2136,2136,Matching value
+438,LFO 6 Delay,lfo.6.delay,0.2163,2163,Matching value
+454,LFO 6 Attack,lfo.6.attack,0.219,2190,Matching value
+470,LFO 6 Phase,lfo.6.phase,0.2217,2217,Matching value
+422,LFO 6 Rate,lfo.6.rate,0.2244,2244,Matching value
+439,LFO 7 Delay,lfo.7.delay,0.2271,2271,Matching value
+455,LFO 7 Attack,lfo.7.attack,0.2298,2298,Matching value
+471,LFO 7 Phase,lfo.7.phase,0.2325,2325,Matching value
+423,LFO 7 Rate,lfo.7.rate,0.2352,2352,Matching value
+440,LFO 8 Delay,lfo.8.delay,0.2379,2379,Matching value
+456,LFO 8 Attack,lfo.8.attack,0.2406,2406,Matching value
+472,LFO 8 Phase,lfo.8.phase,0.2433,2433,Matching value
+424,LFO 8 Rate,lfo.8.rate,0.246,2460,Matching value
+441,LFO 9 Delay,lfo.9.delay,0.2487,2487,Matching value
+457,LFO 9 Attack,lfo.9.attack,0.2514,2514,Matching value
+473,LFO 9 Phase,lfo.9.phase,0.2541,2541,Matching value
+425,LFO 9 Rate,lfo.9.rate,0.2568,2568,Matching value
+442,LFO 10 Delay,lfo.10.delay,0.2595,2595,Matching value
+458,LFO 10 Attack,lfo.10.attack,0.2622,2622,Matching value
+474,LFO 10 Phase,lfo.10.phase,0.2649,2649,Matching value
+426,LFO 10 Rate,lfo.10.rate,0.2676,2676,Matching value
+443,LFO 11 Delay,lfo.11.delay,0.2703,2703,Matching value
+459,LFO 11 Attack,lfo.11.attack,0.273,2730,Matching value
+475,LFO 11 Phase,lfo.11.phase,0.2757,2757,Matching value
+427,LFO 11 Rate,lfo.11.rate,0.2784,2784,Matching value
+444,LFO 12 Delay,lfo.12.delay,0.2811,2811,Matching value
+460,LFO 12 Attack,lfo.12.attack,0.2838,2838,Matching value
+476,LFO 12 Phase,lfo.12.phase,0.2865,2865,Matching value
+428,LFO 12 Rate,lfo.12.rate,0.2892,2892,Matching value
+445,LFO 13 Delay,lfo.13.delay,0.2919,2919,Matching value
+461,LFO 13 Attack,lfo.13.attack,0.2946,2946,Matching value
+477,LFO 13 Phase,lfo.13.phase,0.2973,2973,Matching value
+429,LFO 13 Rate,lfo.13.rate,0.3,3000,Matching value
+446,LFO 14 Delay,lfo.14.delay,0.3027,3027,Matching value
+462,LFO 14 Attack,lfo.14.attack,0.3054,3054,Matching value
+478,LFO 14 Phase,lfo.14.phase,0.3081,3081,Matching value
+430,LFO 14 Rate,lfo.14.rate,0.3108,3108,Matching value
+447,LFO 15 Delay,lfo.15.delay,0.3135,3135,Matching value
+463,LFO 15 Attack,lfo.15.attack,0.3162,3162,Matching value
+479,LFO 15 Phase,lfo.15.phase,0.3189,3189,Matching value
+431,LFO 15 Rate,lfo.15.rate,0.3216,3216,Matching value
+448,LFO 16 Delay,lfo.16.delay,0.3243,3243,Matching value
+464,LFO 16 Attack,lfo.16.attack,0.327,3270,Matching value
+480,LFO 16 Phase,lfo.16.phase,0.3297,3297,Matching value
+432,LFO 16 Rate,lfo.16.rate,0.3324,3324,Matching value
+481,AHDSR 1 Attack,envelope.1.attack,0.008,80,Matching value
+497,AHDSR 1 Hold,envelope.1.hold,0,0,Matching value
+513,AHDSR 1 Decay,envelope.1.decay,0.5,5000,Matching value
+529,AHDSR 1 Sustain,envelope.1.sustain,1,10000,Matching value
+545,AHDSR 1 Release,envelope.1.release,0.5,5000,Matching value
+482,AHDSR 2 Attack,envelope.2.attack,0.3351,3351,Matching value
+498,AHDSR 2 Hold,envelope.2.hold,0.3378,3378,Matching value
+514,AHDSR 2 Decay,envelope.2.decay,0.3405,3405,Matching value
+530,AHDSR 2 Sustain,envelope.2.sustain,0.3432,3432,Matching value
+546,AHDSR 2 Release,envelope.2.release,0.3459,3459,Matching value
+483,AHDSR 3 Attack,envelope.3.attack,0.3486,3486,Matching value
+499,AHDSR 3 Hold,envelope.3.hold,0.3513,3513,Matching value
+515,AHDSR 3 Decay,envelope.3.decay,0.354,3540,Matching value
+531,AHDSR 3 Sustain,envelope.3.sustain,0.3567,3567,Matching value
+547,AHDSR 3 Release,envelope.3.release,0.3594,3594,Matching value
+484,AHDSR 4 Attack,envelope.4.attack,0.3621,3621,Matching value
+500,AHDSR 4 Hold,envelope.4.hold,0.3648,3648,Matching value
+516,AHDSR 4 Decay,envelope.4.decay,0.3675,3675,Matching value
+532,AHDSR 4 Sustain,envelope.4.sustain,0.3702,3702,Matching value
+548,AHDSR 4 Release,envelope.4.release,0.3729,3729,Matching value
+485,AHDSR 5 Attack,envelope.5.attack,0.3756,3756,Matching value
+501,AHDSR 5 Hold,envelope.5.hold,0.3783,3783,Matching value
+517,AHDSR 5 Decay,envelope.5.decay,0.381,3810,Matching value
+533,AHDSR 5 Sustain,envelope.5.sustain,0.3837,3837,Matching value
+549,AHDSR 5 Release,envelope.5.release,0.3864,3864,Matching value
+486,AHDSR 6 Attack,envelope.6.attack,0.3891,3891,Matching value
+502,AHDSR 6 Hold,envelope.6.hold,0.3918,3918,Matching value
+518,AHDSR 6 Decay,envelope.6.decay,0.3945,3945,Matching value
+534,AHDSR 6 Sustain,envelope.6.sustain,0.3972,3972,Matching value
+550,AHDSR 6 Release,envelope.6.release,0.3999,3999,Matching value
+487,AHDSR 7 Attack,envelope.7.attack,0.4026,4026,Matching value
+503,AHDSR 7 Hold,envelope.7.hold,0.4053,4053,Matching value
+519,AHDSR 7 Decay,envelope.7.decay,0.408,4080,Matching value
+535,AHDSR 7 Sustain,envelope.7.sustain,0.4107,4107,Matching value
+551,AHDSR 7 Release,envelope.7.release,0.4134,4134,Matching value
+488,AHDSR 8 Attack,envelope.8.attack,0.4161,4161,Matching value
+504,AHDSR 8 Hold,envelope.8.hold,0.4188,4188,Matching value
+520,AHDSR 8 Decay,envelope.8.decay,0.4215,4215,Matching value
+536,AHDSR 8 Sustain,envelope.8.sustain,0.4242,4242,Matching value
+552,AHDSR 8 Release,envelope.8.release,0.4269,4269,Matching value
+489,AHDSR 9 Attack,envelope.9.attack,0.4296,4296,Matching value
+505,AHDSR 9 Hold,envelope.9.hold,0.4323,4323,Matching value
+521,AHDSR 9 Decay,envelope.9.decay,0.435,4350,Matching value
+537,AHDSR 9 Sustain,envelope.9.sustain,0.4377,4377,Matching value
+553,AHDSR 9 Release,envelope.9.release,0.4404,4404,Matching value
+490,AHDSR 10 Attack,envelope.10.attack,0.4431,4431,Matching value
+506,AHDSR 10 Hold,envelope.10.hold,0.4458,4458,Matching value
+522,AHDSR 10 Decay,envelope.10.decay,0.4485,4485,Matching value
+538,AHDSR 10 Sustain,envelope.10.sustain,0.4512,4512,Matching value
+554,AHDSR 10 Release,envelope.10.release,0.4539,4539,Matching value
+491,AHDSR 11 Attack,envelope.11.attack,0.4566,4566,Matching value
+507,AHDSR 11 Hold,envelope.11.hold,0.4593,4593,Matching value
+523,AHDSR 11 Decay,envelope.11.decay,0.462,4620,Matching value
+539,AHDSR 11 Sustain,envelope.11.sustain,0.4647,4647,Matching value
+555,AHDSR 11 Release,envelope.11.release,0.4674,4674,Matching value
+492,AHDSR 12 Attack,envelope.12.attack,0.4701,4701,Matching value
+508,AHDSR 12 Hold,envelope.12.hold,0.4728,4728,Matching value
+524,AHDSR 12 Decay,envelope.12.decay,0.4755,4755,Matching value
+540,AHDSR 12 Sustain,envelope.12.sustain,0.4782,4782,Matching value
+556,AHDSR 12 Release,envelope.12.release,0.4809,4809,Matching value
+493,AHDSR 13 Attack,envelope.13.attack,0.4836,4836,Matching value
+509,AHDSR 13 Hold,envelope.13.hold,0.4863,4863,Matching value
+525,AHDSR 13 Decay,envelope.13.decay,0.489,4890,Matching value
+541,AHDSR 13 Sustain,envelope.13.sustain,0.4917,4917,Matching value
+557,AHDSR 13 Release,envelope.13.release,0.4944,4944,Matching value
+494,AHDSR 14 Attack,envelope.14.attack,0.4971,4971,Matching value
+510,AHDSR 14 Hold,envelope.14.hold,0.4998,4998,Matching value
+526,AHDSR 14 Decay,envelope.14.decay,0.5025,5025,Matching value
+542,AHDSR 14 Sustain,envelope.14.sustain,0.5052,5052,Matching value
+558,AHDSR 14 Release,envelope.14.release,0.5079,5079,Matching value
+495,AHDSR 15 Attack,envelope.15.attack,0.5106,5106,Matching value
+511,AHDSR 15 Hold,envelope.15.hold,0.5133,5133,Matching value
+527,AHDSR 15 Decay,envelope.15.decay,0.516,5160,Matching value
+543,AHDSR 15 Sustain,envelope.15.sustain,0.5187,5187,Matching value
+559,AHDSR 15 Release,envelope.15.release,0.5214,5214,Matching value
+496,AHDSR 16 Attack,envelope.16.attack,0.5241,5241,Matching value
+512,AHDSR 16 Hold,envelope.16.hold,0.5268,5268,Matching value
+528,AHDSR 16 Decay,envelope.16.decay,0.5295,5295,Matching value
+544,AHDSR 16 Sustain,envelope.16.sustain,0.5322,5322,Matching value
+560,AHDSR 16 Release,envelope.16.release,0.5349,5349,Matching value
+561,Sequencer 1 Swing,sequencer.1.shuffle,0,0,Matching value
+577,Sequencer 1 Attack,sequencer.1.attack,0,0,Matching value
+593,Sequencer 1 Hold,sequencer.1.sustain,0.5,5000,Matching value
+609,Sequencer 1 Release,sequencer.1.release,0,0,Matching value
+562,Sequencer 2 Swing,sequencer.2.shuffle,0.5376,5376,Matching value
+578,Sequencer 2 Attack,sequencer.2.attack,0.5403,5403,Matching value
+594,Sequencer 2 Hold,sequencer.2.sustain,0.543,5430,Matching value
+610,Sequencer 2 Release,sequencer.2.release,0.5457,5457,Matching value
+563,Sequencer 3 Swing,sequencer.3.shuffle,0.5484,5484,Matching value
+579,Sequencer 3 Attack,sequencer.3.attack,0.5511,5511,Matching value
+595,Sequencer 3 Hold,sequencer.3.sustain,0.5538,5538,Matching value
+611,Sequencer 3 Release,sequencer.3.release,0.5565,5565,Matching value
+564,Sequencer 4 Swing,sequencer.4.shuffle,0.5592,5592,Matching value
+580,Sequencer 4 Attack,sequencer.4.attack,0.5619,5619,Matching value
+596,Sequencer 4 Hold,sequencer.4.sustain,0.5646,5646,Matching value
+612,Sequencer 4 Release,sequencer.4.release,0.5673,5673,Matching value
+565,Sequencer 5 Swing,sequencer.5.shuffle,0.57,5700,Matching value
+581,Sequencer 5 Attack,sequencer.5.attack,0.5727,5727,Matching value
+597,Sequencer 5 Hold,sequencer.5.sustain,0.5754,5754,Matching value
+613,Sequencer 5 Release,sequencer.5.release,0.5781,5781,Matching value
+566,Sequencer 6 Swing,sequencer.6.shuffle,0.5808,5808,Matching value
+582,Sequencer 6 Attack,sequencer.6.attack,0.5835,5835,Matching value
+598,Sequencer 6 Hold,sequencer.6.sustain,0.5862,5862,Matching value
+614,Sequencer 6 Release,sequencer.6.release,0.5889,5889,Matching value
+567,Sequencer 7 Swing,sequencer.7.shuffle,0.5916,5916,Matching value
+583,Sequencer 7 Attack,sequencer.7.attack,0.5943,5943,Matching value
+599,Sequencer 7 Hold,sequencer.7.sustain,0.597,5970,Matching value
+615,Sequencer 7 Release,sequencer.7.release,0.5997,5997,Matching value
+568,Sequencer 8 Swing,sequencer.8.shuffle,0.6024,6024,Matching value
+584,Sequencer 8 Attack,sequencer.8.attack,0.6051,6051,Matching value
+600,Sequencer 8 Hold,sequencer.8.sustain,0.6078,6078,Matching value
+616,Sequencer 8 Release,sequencer.8.release,0.6105,6105,Matching value
+569,Sequencer 9 Swing,sequencer.9.shuffle,0.6132,6132,Matching value
+585,Sequencer 9 Attack,sequencer.9.attack,0.6159,6159,Matching value
+601,Sequencer 9 Hold,sequencer.9.sustain,0.6186,6186,Matching value
+617,Sequencer 9 Release,sequencer.9.release,0.6213,6213,Matching value
+570,Sequencer 10 Swing,sequencer.10.shuffle,0.624,6240,Matching value
+586,Sequencer 10 Attack,sequencer.10.attack,0.6267,6267,Matching value
+602,Sequencer 10 Hold,sequencer.10.sustain,0.6294,6294,Matching value
+618,Sequencer 10 Release,sequencer.10.release,0.6321,6321,Matching value
+571,Sequencer 11 Swing,sequencer.11.shuffle,0.6348,6348,Matching value
+587,Sequencer 11 Attack,sequencer.11.attack,0.6375,6375,Matching value
+603,Sequencer 11 Hold,sequencer.11.sustain,0.6402,6402,Matching value
+619,Sequencer 11 Release,sequencer.11.release,0.6429,6429,Matching value
+572,Sequencer 12 Swing,sequencer.12.shuffle,0.6456,6456,Matching value
+588,Sequencer 12 Attack,sequencer.12.attack,0.6483,6483,Matching value
+604,Sequencer 12 Hold,sequencer.12.sustain,0.651,6510,Matching value
+620,Sequencer 12 Release,sequencer.12.release,0.6537,6537,Matching value
+573,Sequencer 13 Swing,sequencer.13.shuffle,0.6564,6564,Matching value
+589,Sequencer 13 Attack,sequencer.13.attack,0.6591,6591,Matching value
+605,Sequencer 13 Hold,sequencer.13.sustain,0.6618,6618,Matching value
+621,Sequencer 13 Release,sequencer.13.release,0.6645,6645,Matching value
+574,Sequencer 14 Swing,sequencer.14.shuffle,0.6672,6672,Matching value
+590,Sequencer 14 Attack,sequencer.14.attack,0.6699,6699,Matching value
+606,Sequencer 14 Hold,sequencer.14.sustain,0.6726,6726,Matching value
+622,Sequencer 14 Release,sequencer.14.release,0.6753,6753,Matching value
+575,Sequencer 15 Swing,sequencer.15.shuffle,0.678,6780,Matching value
+591,Sequencer 15 Attack,sequencer.15.attack,0.6807,6807,Matching value
+607,Sequencer 15 Hold,sequencer.15.sustain,0.6834,6834,Matching value
+623,Sequencer 15 Release,sequencer.15.release,0.6861,6861,Matching value
+576,Sequencer 16 Swing,sequencer.16.shuffle,0.6888,6888,Matching value
+592,Sequencer 16 Attack,sequencer.16.attack,0.6915,6915,Matching value
+608,Sequencer 16 Hold,sequencer.16.sustain,0.6942,6942,Matching value
+624,Sequencer 16 Release,sequencer.16.release,0.6969,6969,Matching value
+3488,EnvFollow 1 Attack,envelope_follower.1.attack,0.311,3110,Matching value
+3504,EnvFollow 1 Release,envelope_follower.1.release,0.449,4490,Matching value
+3472,EnvFollow 1 Gain,envelope_follower.1.gain,0.223,2230,Matching value
+3489,EnvFollow 2 Attack,envelope_follower.2.attack,0.322,3220,Matching value
+3505,EnvFollow 2 Release,envelope_follower.2.release,0.458,4580,Matching value
+3473,EnvFollow 2 Gain,envelope_follower.2.gain,0.236,2360,Matching value
+3490,EnvFollow 3 Attack,envelope_follower.3.attack,0.333,3330,Matching value
+3506,EnvFollow 3 Release,envelope_follower.3.release,0.467,4670,Matching value
+3474,EnvFollow 3 Gain,envelope_follower.3.gain,0.249,2490,Matching value
+3491,EnvFollow 4 Attack,envelope_follower.4.attack,0.344,3440,Matching value
+3507,EnvFollow 4 Release,envelope_follower.4.release,0.476,4760,Matching value
+3475,EnvFollow 4 Gain,envelope_follower.4.gain,0.262,2620,Matching value
+3492,EnvFollow 5 Attack,envelope_follower.5.attack,0.355,3550,Matching value
+3508,EnvFollow 5 Release,envelope_follower.5.release,0.485,4850,Matching value
+3476,EnvFollow 5 Gain,envelope_follower.5.gain,0.275,2750,Matching value
+3493,EnvFollow 6 Attack,envelope_follower.6.attack,0.366,3660,Matching value
+3509,EnvFollow 6 Release,envelope_follower.6.release,0.494,4940,Matching value
+3477,EnvFollow 6 Gain,envelope_follower.6.gain,0.288,2880,Matching value
+3494,EnvFollow 7 Attack,envelope_follower.7.attack,0.377,3770,Matching value
+3510,EnvFollow 7 Release,envelope_follower.7.release,0.503,5030,Matching value
+3478,EnvFollow 7 Gain,envelope_follower.7.gain,0.301,3010,Matching value
+3495,EnvFollow 8 Attack,envelope_follower.8.attack,0.388,3880,Matching value
+3511,EnvFollow 8 Release,envelope_follower.8.release,0.512,5120,Matching value
+3479,EnvFollow 8 Gain,envelope_follower.8.gain,0.314,3140,Matching value
+3496,EnvFollow 9 Attack,envelope_follower.9.attack,0.399,3990,Matching value
+3512,EnvFollow 9 Release,envelope_follower.9.release,0.521,5210,Matching value
+3480,EnvFollow 9 Gain,envelope_follower.9.gain,0.327,3270,Matching value
+3497,EnvFollow 10 Attack,envelope_follower.10.attack,0.41,4100,Matching value
+3513,EnvFollow 10 Release,envelope_follower.10.release,0.53,5300,Matching value
+3481,EnvFollow 10 Gain,envelope_follower.10.gain,0.34,3400,Matching value
+3498,EnvFollow 11 Attack,envelope_follower.11.attack,0.421,4210,Matching value
+3514,EnvFollow 11 Release,envelope_follower.11.release,0.539,5390,Matching value
+3482,EnvFollow 11 Gain,envelope_follower.11.gain,0.353,3530,Matching value
+3499,EnvFollow 12 Attack,envelope_follower.12.attack,0.432,4320,Matching value
+3515,EnvFollow 12 Release,envelope_follower.12.release,0.548,5480,Matching value
+3483,EnvFollow 12 Gain,envelope_follower.12.gain,0.366,3660,Matching value
+3500,EnvFollow 13 Attack,envelope_follower.13.attack,0.443,4430,Matching value
+3516,EnvFollow 13 Release,envelope_follower.13.release,0.557,5570,Matching value
+3484,EnvFollow 13 Gain,envelope_follower.13.gain,0.379,3790,Matching value
+3501,EnvFollow 14 Attack,envelope_follower.14.attack,0.454,4540,Matching value
+3517,EnvFollow 14 Release,envelope_follower.14.release,0.566,5660,Matching value
+3485,EnvFollow 14 Gain,envelope_follower.14.gain,0.392,3920,Matching value
+3502,EnvFollow 15 Attack,envelope_follower.15.attack,0.465,4650,Matching value
+3518,EnvFollow 15 Release,envelope_follower.15.release,0.575,5750,Matching value
+3486,EnvFollow 15 Gain,envelope_follower.15.gain,0.405,4050,Matching value
+3503,EnvFollow 16 Attack,envelope_follower.16.attack,0.476,4760,Matching value
+3519,EnvFollow 16 Release,envelope_follower.16.release,0.584,5840,Matching value
+3487,EnvFollow 16 Gain,envelope_follower.16.gain,0.418,4180,Matching value
+650,Arp Mode All,arp.global.mode,0,0,Matching value
+630,Arp Rate All,arp.global.rate,0.6774,6774,Matching value
+645,Arp Octave All,arp.global.octaves,0,0,Matching value
+640,Arp Length All,arp.global.sustain,0.5,5000,Matching value
+625,Arp Pattern All,arp.global.pattern,0,0,Matching value
+635,Arp Swing All,arp.global.swing,0,0,Matching value
+655,Arp Note Vel All,arp.global.velocity,0.5,5000,Matching value
+660,Arp Split All,arp.global.split,1,10000,Matching value
+665,Arp Latch All,arp.global.latch,0,0,Matching value
+651,Arp Mode A,arp.a.mode,0,,Patch only
+631,Arp Rate A,arp.a.rate,0.6774,,Patch only
+646,Arp Octave A,arp.a.octaves,0,,Patch only
+641,Arp Length A,arp.a.sustain,0.5,,Patch only
+626,Arp Pattern A,arp.a.pattern,0,,Patch only
+636,Arp Swing A,arp.a.swing,0,,Patch only
+656,Arp Note Vel A,arp.a.velocity,0.5,,Patch only
+661,Arp Split A,arp.a.split,1,,Patch only
+666,Arp Latch A,arp.a.latch,0,,Patch only
+652,Arp Mode B,arp.b.mode,0,,Patch only
+632,Arp Rate B,arp.b.rate,0.6774,,Patch only
+647,Arp Octave B,arp.b.octaves,0,,Patch only
+642,Arp Length B,arp.b.sustain,0.5,,Patch only
+627,Arp Pattern B,arp.b.pattern,0,,Patch only
+637,Arp Swing B,arp.b.swing,0,,Patch only
+657,Arp Note Vel B,arp.b.velocity,0.5,,Patch only
+662,Arp Split B,arp.b.split,1,,Patch only
+667,Arp Latch B,arp.b.latch,0,,Patch only
+653,Arp Mode C,arp.c.mode,0,,Patch only
+633,Arp Rate C,arp.c.rate,0.6774,,Patch only
+648,Arp Octave C,arp.c.octaves,0,,Patch only
+643,Arp Length C,arp.c.sustain,0.5,,Patch only
+628,Arp Pattern C,arp.c.pattern,0,,Patch only
+638,Arp Swing C,arp.c.swing,0,,Patch only
+658,Arp Note Vel C,arp.c.velocity,0.5,,Patch only
+663,Arp Split C,arp.c.split,1,,Patch only
+668,Arp Latch C,arp.c.latch,0,,Patch only
+654,Arp Mode D,arp.d.mode,0,,Patch only
+634,Arp Rate D,arp.d.rate,0.6774,,Patch only
+649,Arp Octave D,arp.d.octaves,0,,Patch only
+644,Arp Length D,arp.d.sustain,0.5,,Patch only
+629,Arp Pattern D,arp.d.pattern,0,,Patch only
+639,Arp Swing D,arp.d.swing,0,,Patch only
+659,Arp Note Vel D,arp.d.velocity,0.5,,Patch only
+664,Arp Split D,arp.d.split,1,,Patch only
+669,Arp Latch D,arp.d.latch,0,,Patch only

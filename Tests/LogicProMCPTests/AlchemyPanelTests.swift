@@ -1,4 +1,5 @@
 @preconcurrency import ApplicationServices
+import os
 import Foundation
 import Testing
 @testable import LogicProMCP
@@ -16,12 +17,16 @@ private struct AlchemyPanelFixture {
     let app: AXUIElement
     let editor: AXUIElement
 
-    init(saving: Bool, fault: String = "") throws {
+    let host: LogicHostIdentity
+
+    init(saving: Bool, fault: String = "", audio: Bool = false, pid: pid_t = getpid(),
+         onSubmit: @escaping @Sendable () -> Void = {}) throws {
+        host = try #require(LogicHostIdentity.read(pid))
         self.saving = saving
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         self.folder = folder
-        let file = folder.appendingPathComponent("A warm pad.acp")
+        let file = folder.appendingPathComponent(audio ? "A warm pad.wav" : "A warm pad.acp")
         self.file = file
         if !saving { try Data([1, 2, 3]).write(to: file, options: .withoutOverwriting) }
         let target = saving ? folder : file
@@ -81,7 +86,7 @@ private struct AlchemyPanelFixture {
         if fault == "wrong_selection" {
             b.setAttribute(field, kAXURLAttribute, folder.deletingLastPathComponent() as NSURL)
         }
-        runtime = b.makeLogicRuntime(appElement: app, attributeValueHandler: { element, attribute in
+        runtime = b.makeLogicRuntime(pid: pid, appElement: app, attributeValueHandler: { element, attribute in
             if CFEqual(element, ok), attribute == kAXEnabledAttribute {
                 if fault == "late_filename" { b.setAttribute(name, kAXValueAttribute, "Wrong.acp") }
                 if fault == "late_selection" { b.setAttribute(field, kAXURLAttribute, folder.deletingLastPathComponent() as NSURL) }
@@ -91,10 +96,20 @@ private struct AlchemyPanelFixture {
                 if fault == "late_source_edit" { try? Data([8, 9]).write(to: file) }
             }
             return nil
+        }, attributeValueResultHandler: { element, attribute in
+            guard CFEqual(element, app), attribute == kAXFrontmostAttribute,
+                  b.attributeValue(ok, "presses") as? Int == 1 else { return nil }
+            if fault == "background_after_open" { return .success(false as NSNumber) }
+            if fault == "busy_after_open", b.attributeValue(app, "seen_busy") == nil {
+                b.setAttribute(app, "seen_busy", true)
+                return .failure(.init(raw: AXError.cannotComplete.rawValue))
+            }
+            return nil
         }, setAttributeHandler: nil, performActionHandler: { element, action in
             guard action == kAXPressAction else { return false }
             b.setAttribute(element, "presses", (b.attributeValue(element, "presses") as? Int ?? 0) + 1)
-            if CFEqual(element, close) { b.setChildren(panel, [split]) }
+            if CFEqual(element, ok) { onSubmit() }
+            if CFEqual(element, close) { b.setAttribute(path, kAXValueAttribute, "" as NSString) }
             if CFEqual(element, cancel) || (CFEqual(element, ok) && fault != "stalled_confirmation") {
                 let current = fault == "editor_replaced" ? extra : editor
                 b.setAttribute(app, kAXWindowsAttribute, [project, current])
@@ -113,6 +128,10 @@ private struct AlchemyPanelFixture {
                 }
                 b.setChildren(panel, [split, sheet])
                 b.setAttribute(app, kAXFocusedUIElementAttribute, fault == "wrong_path_focus" ? name : path)
+                return true
+            }
+            if code == 53 && flags.isEmpty {
+                b.setChildren(panel, [split])
                 return true
             }
             guard code == 36, flags.isEmpty else { return false }
@@ -144,9 +163,10 @@ private struct AlchemyPanelFixture {
         })
     }
 
-    func run(rebind: (@MainActor (AXUIElement) -> Bool)? = nil) async throws {
-        try await AlchemyPanel.complete(app: app, editor: editor, pid: 4242, url: file, saving: saving,
-                                        runtime: runtime, keyboard: keyboard, rebind: rebind, pause: {}, permitted: { true })
+    func run(rebind: (@MainActor (AXUIElement) -> Bool)? = nil, mediaUnchanged: @MainActor () -> Bool = { true }) async throws {
+        try await AlchemyPanel.complete(app: app, editor: editor, host: host, url: file, saving: saving,
+                                        runtime: runtime, keyboard: keyboard, rebind: rebind,
+                                        mediaUnchanged: mediaUnchanged, pause: {}, permitted: { true })
     }
 
     func refusal(rebind: (@MainActor (AXUIElement) -> Bool)? = nil) async throws -> AlchemyPanel.Failure {
@@ -159,6 +179,7 @@ private struct AlchemyPanelFixture {
     enum TestError: Error { case unexpectedSuccess }
     var submissions: Int { b.attributeValue(b.element(6), "presses") as? Int ?? 0 }
     var cancellations: Int { b.attributeValue(b.element(7), "presses") as? Int ?? 0 }
+    var escapes: Int { b.attributeValue(app, "key_53") as? Int ?? 0 }
     var returns: Int { b.attributeValue(app, "key_36") as? Int ?? 0 }
     func cleanup() { try? FileManager.default.removeItem(at: folder) }
 }
@@ -174,6 +195,58 @@ func alchemyPanelOpensOrSavesUsingActualSelectedReference(saving: Bool) async th
     if saving {
         #expect(f.b.attributeValue(f.b.element(11), kAXValueAttribute) as? String == f.file.lastPathComponent)
     }
+}
+
+#if DEBUG
+@MainActor @Test(arguments: ["unchanged", "replaced", "removed"])
+func alchemyPanelChecksOriginalPresetAfterNavigation(change: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    let resolved = try #require(realpath(f.folder.path, nil))
+    defer { free(resolved) }
+    let home = URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+    let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+    let source = home.appendingPathComponent("Music/Logic Pro Library.bundle/Plug-In Settings/Alchemy/Keys/Pad.ACP")
+    try FileManager.default.createDirectory(at: source.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let bytes = Data("<alchemypreset>".utf8)
+    try bytes.write(to: source)
+    let selected = try library.read(try #require(try library.catalog().first))
+    try #require(selected.revisionIsCurrent())
+    var changed = false
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, selectedPreset: selected,
+            mediaUnchanged: {
+                do {
+                    if change == "removed" { try FileManager.default.removeItem(at: source) }
+                    if change == "replaced" { try bytes.write(to: source, options: .atomic) }
+                    changed = true
+                    return true
+                } catch { return false }
+            }, pause: {}, permitted: { true })
+        #expect(change == "unchanged")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(change != "unchanged")
+        #expect(failure.reason == AlchemyLibrary.Failure.stalePreset.rawValue)
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(changed)
+    #expect(f.submissions == (change == "unchanged" ? 1 : 0))
+    #expect(f.cancellations == (change == "unchanged" ? 0 : 1))
+}
+#endif
+
+@MainActor @Test func alchemyPanelRejectsMediaChangeBeforeConfirmation() async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    do {
+        try await f.run(mediaUnchanged: { false })
+        Issue.record("Confirmed despite changed factory media")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(failure.reason == "alchemy_sample_changed")
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(f.returns == 1 && f.submissions == 0 && f.cancellations == 1)
 }
 
 @MainActor @Test(arguments: ["wrong_selection", "duplicate_column", "late_filename", "late_selection", "late_collision"])
@@ -210,10 +283,12 @@ func alchemyPanelTimeoutRecoveryDoesNotReplayEffects(fault: String) async throws
     let f = try AlchemyPanelFixture(saving: true, fault: fault)
     defer { f.cleanup() }
     let failure = try await f.refusal()
-    #expect(failure.uiRestored && failure.submitted == (fault == "stalled_confirmation"))
+    #expect(failure.uiRestored == (fault != "wrong_path_focus"))
+    #expect(failure.submitted == (fault == "stalled_confirmation"))
+    #expect(f.escapes == (fault == "stalled_navigation" ? 1 : 0))
     #expect(f.returns == (fault == "wrong_path_focus" ? 0 : 1))
     #expect(f.submissions == (fault == "stalled_confirmation" ? 1 : 0))
-    #expect(f.cancellations == 1)
+    #expect(f.cancellations == (fault == "wrong_path_focus" ? 0 : 1))
 }
 
 @MainActor @Test func alchemyPanelRefusesDanglingSymlinkAndExistingFiles() async throws {
@@ -244,10 +319,10 @@ func alchemyPanelRebindsOnlyTheCorroboratedReplacementAfterFolderReturn(saving: 
     let f = try AlchemyPanelFixture(saving: saving, fault: "editor_replaced")
     defer { f.cleanup() }
     var calls = 0
-    try await f.run { candidate in
+    try await f.run(rebind: { candidate in
         calls += 1
         return f.returns == 1 && CFEqual(candidate, f.b.element(21))
-    }
+    })
     #expect(calls == 1 && f.submissions == 1 && f.cancellations == 0)
 }
 
@@ -263,4 +338,386 @@ func alchemyPanelRejectsUncorroboratedEditorWithoutRebindingDuringCleanup(fault:
     #expect(attempts == (fault == "editor_replaced" ? 1 : 0))
     #expect(!failure.submitted && !failure.uiRestored)
     #expect(f.submissions == 0 && f.cancellations == 0)
+}
+
+@MainActor @Test(arguments: ["same", "renamed", "linked", "missing", "duplicate", "foreign"])
+func alchemyPeerReconciliationRequiresEveryDistinctUnlinkedOwner(fault: String) throws {
+    let f = try AlchemyPanelFixture(saving: true)
+    defer { f.cleanup() }
+    let b = f.b
+    func editor(_ base: Int, _ name: String, linked: Bool = false) -> AXUIElement {
+        let win = b.element(base), instrument = b.element(base + 1)
+        let owner = b.element(base + 2), link = b.element(base + 3)
+        b.setRole(win, "AXWindow")
+        b.setAttribute(win, kAXTitleAttribute, name)
+        b.setRole(instrument, "AXStaticText")
+        b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+        b.setRole(owner, "AXStaticText")
+        b.setAttribute(owner, kAXValueAttribute, name)
+        b.setRole(link, "AXCheckBox")
+        b.setAttribute(link, kAXDescriptionAttribute, "link")
+        b.setAttribute(link, kAXValueAttribute, linked ? 1 : 0)
+        b.setChildren(win, [instrument, owner, link])
+        return win
+    }
+    let previous = editor(30, "Control")
+    let peer = try AlchemyPeer(previous, excluding: "Lead", ax: f.runtime.ax)
+    let project = b.element(1)
+    let tip = b.element(70)
+    b.setRole(tip, kAXHelpTagRole)
+    func canOpen(_ windows: [AXUIElement]) -> Bool {
+        b.setAttribute(f.app, kAXWindowsAttribute, windows)
+        return AlchemyPeer.canOpen([peer], app: f.app, project: project, target: "Lead", ax: f.runtime.ax)
+    }
+    #expect(canOpen([project, previous]))
+    #expect(canOpen([tip, previous, project]))
+    #expect(!canOpen([project]))
+    #expect(!canOpen([previous]))
+    #expect(!canOpen([project, previous, f.editor]))
+    #expect(!canOpen([project, previous, previous]))
+    #expect(!canOpen([project, previous, b.element(71)]))
+    let next = editor(40, fault == "renamed" ? "Other" : "Control", linked: fault == "linked")
+    #expect(!canOpen([project, next]))
+    var editors = [editor(50, fault == "foreign" ? "Other" : "Lead")]
+    if fault != "missing" { editors.append(next) }
+    if fault == "duplicate" { editors.append(editor(60, "Control")) }
+    do {
+        try AlchemyPeer.reconcile([peer], in: editors, target: "Lead", ax: f.runtime.ax)
+        #expect(fault == "same")
+        #expect(CFEqual(peer.window, next))
+    } catch {
+        #expect(fault != "same")
+        #expect(CFEqual(peer.window, previous))
+    }
+}
+
+@MainActor @Test(arguments: [true, false])
+func alchemyAudioPanelChecksAuthorityAfterItsSingleSubmission(retained: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: false, audio: true)
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
+            pause: {}, permitted: { retained || f.submissions == 0 })
+        #expect(retained)
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!retained)
+        #expect(failure.submitted)
+        #expect(failure.reason == "panel_target_changed_after_commit")
+    }
+    #expect(f.submissions == 1 && f.returns == 1 && f.cancellations == 0)
+}
+
+@Test func alchemyAnalysisInvalidatesReplacedAndLinkedFiles() throws {
+    let fm = FileManager.default
+    let root = try #require(realpath(fm.temporaryDirectory.path, nil))
+    defer { free(root) }
+    let folder = URL(fileURLWithPath: String(cString: root)).appendingPathComponent(UUID().uuidString)
+    try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? fm.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("source.wav")
+    let other = folder.appendingPathComponent("other.wav")
+    let bytes = Data("fixture".utf8)
+    try bytes.write(to: url)
+    let before = try #require(AlchemyAnalysisFile.revision(of: url))
+    try bytes.write(to: url, options: .atomic)
+    #expect(AlchemyAnalysisFile.revision(of: url) != before)
+    try fm.linkItem(at: url, to: other)
+    #expect(AlchemyAnalysisFile.revision(of: url) == nil)
+    try fm.removeItem(at: url)
+    try fm.createSymbolicLink(at: url, withDestinationURL: other)
+    #expect(AlchemyAnalysisFile.revision(of: url) == nil)
+}
+
+@MainActor @Test(arguments: ["wrong_selection", "late_source_edit", "project_changed", "editor_lost",
+                             "focus_lost", "different_panel", "other_sheet", "other_panel", "alert"])
+func alchemyAnalysisPickerRefusesAmbiguousTargetsAndChangedAudio(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault, audio: true)
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
+            pause: {}, permitted: { true })
+        Issue.record("Unexpected audio submission for \(fault)")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!failure.submitted)
+    }
+    #expect(f.submissions == 0)
+}
+
+@MainActor @Test(arguments: ["busy_after_open", "background_after_open"])
+func alchemyAudioBusyReadNeverRepeatsOpenOrIgnoresFocusLoss(fault: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: fault, audio: true)
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, audio: true,
+            pause: {}, permitted: { true })
+        #expect(fault == "busy_after_open")
+        #expect(f.b.attributeValue(f.app, "seen_busy") as? Bool == true)
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(fault == "background_after_open")
+        #expect(failure.reason == "panel_not_frontmost")
+        #expect(failure.submitted)
+    }
+    #expect(f.submissions == 1 && f.cancellations == 0)
+}
+
+@MainActor @Test(arguments: ["during_media_check", "during_press", "stalled_confirmation"], ["patch", "audio", "copy"])
+func alchemyPanelHostExitNeverReplaysOrCancels(stage: String, kind: String) async throws {
+    // Keep the original PID and the AX fixture available after the child
+    // exits. Neither is sufficient authority to act on the panel.
+    let child = Process()
+    let input = Pipe()
+    child.executableURL = URL(fileURLWithPath: "/bin/cat")
+    child.standardInput = input
+    child.standardOutput = FileHandle.nullDevice
+    try child.run()
+    let finish: @Sendable () -> Void = {
+        if child.isRunning {
+            input.fileHandleForWriting.closeFile()
+            child.waitUntilExit()
+        }
+    }
+    defer { finish() }
+    let beforePress = stage == "during_media_check"
+    let f = try AlchemyPanelFixture(saving: kind == "copy", fault: stage, audio: kind == "audio", pid: child.processIdentifier,
+                                    onSubmit: { if !beforePress { finish() } })
+    defer { f.cleanup() }
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: f.saving, runtime: f.runtime, keyboard: f.keyboard, audio: kind == "audio",
+            mediaUnchanged: {
+                if beforePress { finish() }
+                return true
+            }, pause: {}, permitted: { true })
+        Issue.record("The load completed after its host exited")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(failure.reason == "logic_host_exited")
+        #expect(failure.submitted == !beforePress)
+        #expect(!failure.uiRestored)
+        // Save A Copy As is an observation. Its temporary file is not
+        // a submitted change to the instrument.
+        let attempted = !f.saving && !beforePress
+        let operation = kind == "audio" ? "plugin.import_alchemy_audio" : "plugin.edit_alchemy_patch"
+        let result = PluginsDispatcher.alchemyHostExit(operation: operation, attempted: !f.saving && failure.submitted)
+        let body = try #require(sharedJSONObject(sharedToolText(result)))
+        #expect(body["state"] as? String == (attempted ? "B" : "C"))
+        #expect(body["write_attempted"] as? Bool == attempted)
+        #expect(body["safe_to_retry"] as? Bool == false)
+        #expect(body["ui_restored"] as? Bool == false)
+    }
+    #expect(f.host.exited)
+    #expect(f.submissions == (beforePress ? 0 : 1))
+    #expect(f.cancellations == 0)
+    #expect(f.escapes == 0)
+}
+
+@MainActor @Test func alchemyPanelRechecksSelectionAfterMediaVerification() async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    do {
+        try await f.run(mediaUnchanged: {
+            f.b.setAttribute(f.b.element(16), kAXURLAttribute, f.folder as NSURL)
+            return true
+        })
+        Issue.record("Submitted a different file after checking media")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!failure.submitted)
+        #expect(failure.uiRestored)
+    }
+    #expect(f.submissions == 0 && f.cancellations == 1)
+}
+
+@MainActor @Test(arguments: ["missingOwnerText", "missingCheckboxDescription", "duplicateInstrument",
+                            "duplicateOwner", "duplicateLink", "unreadableRole", "sheet", "menu"])
+func alchemyPeerRequiresUnambiguousControls(fault: String) throws {
+    let b = FakeAXRuntimeBuilder()
+    let window = b.element(100)
+    let instrument = b.element(101)
+    let owner = b.element(102)
+    let link = b.element(103)
+    let other = b.element(104)
+    b.setRole(window, kAXWindowRole)
+    b.setAttribute(window, kAXTitleAttribute, "Control")
+    b.setRole(instrument, kAXStaticTextRole)
+    b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+    b.setRole(owner, kAXStaticTextRole)
+    b.setAttribute(owner, kAXValueAttribute, "Control")
+    b.setRole(link, kAXCheckBoxRole)
+    b.setAttribute(link, kAXDescriptionAttribute, "link")
+    b.setAttribute(link, kAXValueAttribute, 0)
+    let ax = b.makeAXRuntime()
+    b.setChildren(window, [instrument, owner, link])
+    let peer = try AlchemyPeer(window, excluding: "Lead", ax: ax)
+    switch fault {
+    case "missingOwnerText": b.setRole(other, kAXStaticTextRole)
+    case "missingCheckboxDescription": b.setRole(other, kAXCheckBoxRole)
+    case "duplicateInstrument", "duplicateOwner":
+        b.setRole(other, kAXStaticTextRole)
+        b.setAttribute(other, kAXValueAttribute, fault == "duplicateOwner" ? "Control" : "Alchemy")
+    case "duplicateLink":
+        b.setRole(other, kAXCheckBoxRole)
+        b.setAttribute(other, kAXDescriptionAttribute, "link")
+        b.setAttribute(other, kAXValueAttribute, 0)
+    case "sheet": b.setRole(other, kAXSheetRole)
+    case "menu": b.setRole(other, kAXMenuRole)
+    default: break
+    }
+    b.setChildren(window, [instrument, owner, link, other])
+    #expect(throws: Error.self) {
+        try AlchemyPeer.withoutPeers([peer], in: [window], target: "Lead", ax: ax)
+    }
+}
+
+@MainActor @Test func alchemyPeerReadsEditorRolesOncePerCheckAndRenewsLinkState() {
+    let b = FakeAXRuntimeBuilder()
+    let children = (200..<216).map { b.element($0) }
+    for child in children { b.setRole(child, kAXGroupRole) }
+    for (index, label) in [(4, "View:"), (6, "Side Chain:"), (14, "Alchemy"), (15, "Lead")] {
+        b.setRole(children[index], kAXStaticTextRole)
+        b.setAttribute(children[index], kAXValueAttribute, label)
+    }
+    for (index, name) in [(2, "link"), (8, "compare")] {
+        b.setRole(children[index], kAXCheckBoxRole)
+        b.setAttribute(children[index], kAXDescriptionAttribute, name)
+        b.setAttribute(children[index], kAXValueAttribute, 0)
+    }
+    let roles = OSAllocatedUnfairLock(initialState: 0)
+    let ax = b.makeAXRuntime(attributeValueHandler: { _, attribute in
+        if attribute == kAXRoleAttribute as String { roles.withLock { $0 += 1 } }
+        return nil
+    }, setAttributeHandler: nil, performActionHandler: nil)
+    func matches(_ allowMenu: Bool) -> Bool {
+        AlchemyPeer.identifiesEditor(children, owner: "Lead", allowSettingsMenu: allowMenu, ax: ax)
+    }
+    #expect(matches(true))
+    #expect(roles.withLock { $0 } == children.count)
+    b.setAttribute(children[2], kAXValueAttribute, 1)
+    #expect(!matches(true))
+    #expect(roles.withLock { $0 } == 2 * children.count)
+    b.setAttribute(children[2], kAXValueAttribute, 0)
+    b.setRole(children[9], kAXMenuRole)
+    #expect(matches(true))
+    #expect(!matches(false))
+    b.setRole(children[9], kAXSheetRole)
+    #expect(!matches(true))
+}
+
+@MainActor @Test(arguments: ["identical", "changed", "linked", "directory", "collision"])
+func alchemyPanelKeepsThePreparedRevisionAcrossAcquisition(fault: String) async throws {
+    let saving = fault == "directory" || fault == "collision"
+    let f = try AlchemyPanelFixture(saving: saving)
+    defer { f.cleanup() }
+    let fm = FileManager.default
+    let prepared = try AlchemyPanelFile(url: f.file, saving: saving)
+    let original = f.folder.appendingPathExtension("original")
+    defer { if fault == "directory" { try? fm.removeItem(at: original) } }
+    switch fault {
+    case "directory":
+        try fm.moveItem(at: f.folder, to: original)
+        try fm.createDirectory(at: f.folder, withIntermediateDirectories: false)
+        #expect(!prepared.sameFolder())
+    case "linked":
+        try fm.linkItem(at: f.file, to: f.folder.appendingPathComponent("second.acp"))
+        #expect(throws: AlchemyPanel.Refusal.self) { try AlchemyPanelFile(url: f.file, saving: false) }
+    case "identical":
+        try Data([1, 2, 3]).write(to: f.file, options: .atomic)
+    default:
+        try Data([3, 2, 1]).write(to: f.file, options: .atomic)
+    }
+    #expect(!prepared.unchanged())
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: saving, runtime: f.runtime, keyboard: f.keyboard, prepared: prepared,
+            pause: {}, permitted: { true })
+        Issue.record("Accepted changed prepared setting for \(fault)")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(failure.reason == "panel_prepared_file_changed")
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(f.returns == 0 && f.submissions == 0 && f.cancellations == 1)
+}
+
+@Test func alchemyPanelReadsOnlyTheBoundedOriginalSetting() throws {
+    let fm = FileManager.default
+    let root = try #require(realpath(fm.temporaryDirectory.path, nil))
+    defer { free(root) }
+    let folder = URL(fileURLWithPath: String(cString: root)).appendingPathComponent(UUID().uuidString)
+    try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? fm.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("Test.acp")
+    let bytes = Data([1, 2, 3])
+    try bytes.write(to: url)
+    let file = try AlchemyPanelFile(url: url, saving: false)
+    #expect(try file.presetBytes() == bytes)
+    try bytes.write(to: url, options: .atomic)
+    #expect(throws: AlchemyLibrary.Failure.self) { try file.presetBytes() }
+    try Data(repeating: 1, count: AlchemyLibrary.maximumPresetBytes + 1).write(to: url)
+    let large = try AlchemyPanelFile(url: url, saving: false)
+    #expect(!large.validPresetSize)
+    #expect(throws: AlchemyLibrary.Failure.self) { try large.presetBytes() }
+}
+
+@MainActor @Test(arguments: ["focused", "project", "peer", "unreadable", "foreign", "changed", "lost",
+                            "linked", "lateInvalid", "failed", "failedButFocused", "menu"])
+func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async throws {
+    let b = FakeAXRuntimeBuilder()
+    let app = b.element(500), project = b.element(501), target = b.element(502)
+    let other = b.element(503), control = b.element(504)
+    let label = b.element(505), instrument = b.element(506), link = b.element(507)
+    b.setRole(control, kAXWindowRole)
+    b.setAttribute(control, kAXTitleAttribute, "Control")
+    b.setRole(label, kAXStaticTextRole)
+    b.setAttribute(label, kAXValueAttribute, "Control")
+    b.setRole(instrument, kAXStaticTextRole)
+    b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+    b.setRole(link, kAXCheckBoxRole)
+    b.setAttribute(link, kAXDescriptionAttribute, "link")
+    b.setAttribute(link, kAXValueAttribute, 0)
+    b.setChildren(control, [label, instrument, link])
+    let ax = b.makeAXRuntime()
+    let peer = try AlchemyPeer(control, excluding: "Lead", ax: ax)
+    func focus(_ window: AXUIElement) { b.setAttribute(app, kAXFocusedWindowAttribute, window) }
+    switch scenario {
+    case "focused": focus(target)
+    case "peer": focus(control)
+    case "foreign": focus(other)
+    case "unreadable": break
+    default: focus(project)
+    }
+    var raises = 0
+    let expected = ["focused", "project", "peer", "failedButFocused"].contains(scenario)
+    do {
+        let initial = try await AlchemyNative.focusEditor(app: app, editor: target, project: project, peers: [peer], ax: ax,
+            ready: {
+                if scenario == "changed" { focus(control) }
+                if scenario == "menu" { throw AlchemyNative.Failure.unavailable("preexisting_editor_menu") }
+                if scenario == "linked" { b.setAttribute(link, kAXValueAttribute, 1) }
+                let visible = try? AlchemyPeer.withoutPeers([peer], in: [project, target, control], target: "Lead", ax: ax)
+                return visible?.count == 2 && (scenario != "lateInvalid" || raises == 0)
+            }, raise: {
+                raises += 1
+                if scenario != "failed" { focus(target) }
+                return !scenario.hasPrefix("failed")
+            }, pause: {
+                if scenario == "lost" { focus(other) }
+            })
+        #expect(expected)
+        let owner: AlchemyNative.FocusOwner = scenario == "focused" ? .editor : scenario == "peer" ? .peer(0) : .project
+        #expect(initial == owner)
+        func restored() -> Bool {
+            AlchemyNative.FocusOwner.current(app: app, editor: target, project: project, peers: [peer], ax: ax) == initial
+        }
+        #expect(restored() == (scenario == "focused"))
+        focus(other)
+        #expect(!restored())
+        focus(scenario == "focused" ? target : scenario == "peer" ? control : project)
+        #expect(restored())
+    } catch AlchemyNative.Failure.unavailable(let reason) {
+        #expect(!expected)
+        #expect(reason == (scenario == "menu" ? "preexisting_editor_menu" : "editor_not_focused"))
+    }
+    let shouldRaise = ["project", "peer", "lost", "lateInvalid", "failed", "failedButFocused"].contains(scenario)
+    #expect(raises == (shouldRaise ? 1 : 0))
 }

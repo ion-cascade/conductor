@@ -22,8 +22,13 @@ final class AlchemyPanel {
     private let app: AXUIElement
     private var editor: AXUIElement
     private var rebind: (@MainActor (AXUIElement) -> Bool)?
+    private var audio = false
+    private var peers = [AlchemyPeer]()
+    private var target = ""
+    private var withdrewEditors = false
     private var returningFromFolder = false
-    private let pid: pid_t
+    private let host: LogicHostIdentity
+    private var pid: pid_t { host.pid }
     private let saving: Bool
     let runtime: AXLogicProElements.Runtime
     private let keyboard: MIDITrackExportPanel.Keyboard?
@@ -36,13 +41,13 @@ final class AlchemyPanel {
     private var submitted = false
 
     private init(
-        app: AXUIElement, editor: AXUIElement, pid: pid_t, saving: Bool, runtime: AXLogicProElements.Runtime,
+        app: AXUIElement, editor: AXUIElement, host: LogicHostIdentity, saving: Bool, runtime: AXLogicProElements.Runtime,
         keyboard: MIDITrackExportPanel.Keyboard?, pause: @escaping @MainActor () async throws -> Void,
         permitted: @escaping @MainActor () -> Bool
     ) {
         self.app = app
         self.editor = editor
-        self.pid = pid
+        self.host = host
         self.saving = saving
         self.runtime = runtime
         self.keyboard = keyboard
@@ -51,25 +56,37 @@ final class AlchemyPanel {
     }
 
     static func complete(
-        app: AXUIElement, editor: AXUIElement, pid: pid_t, url: URL, saving: Bool,
+        app: AXUIElement, editor: AXUIElement, host: LogicHostIdentity, url: URL, saving: Bool,
         runtime: AXLogicProElements.Runtime, keyboard: MIDITrackExportPanel.Keyboard? = nil,
+        peers: [AlchemyPeer] = [], target: String = "", audio: Bool = false,
         rebind: (@MainActor (AXUIElement) -> Bool)? = nil,
+        prepared: AlchemyPanelFile? = nil,
+        selectedPreset: AlchemyLibrary.Preset? = nil,
+        mediaUnchanged: @MainActor () -> Bool = { true },
         pause: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) },
         permitted: @escaping @MainActor () -> Bool
     ) async throws {
-        let session = AlchemyPanel(app: app, editor: editor, pid: pid, saving: saving, runtime: runtime,
+        let session = AlchemyPanel(app: app, editor: editor, host: host, saving: saving, runtime: runtime,
                                    keyboard: keyboard, pause: pause, permitted: permitted)
         do {
+            session.audio = audio
+            session.peers = peers
+            session.target = target
             session.rebind = rebind
-            try await session.run(url: url)
+            try await session.run(url: url, prepared: prepared, selectedPreset: selectedPreset, mediaUnchanged: mediaUnchanged)
+            guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_host_changed") }
         } catch {
             let reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
             let restored = await session.recover()
+            if host.exited {
+                throw Failure(reason: "logic_host_exited", submitted: session.submitted, uiRestored: false)
+            }
             throw Failure(reason: reason, submitted: session.submitted, uiRestored: restored)
         }
     }
 
-    private func run(url: URL) async throws {
+    private func run(url: URL, prepared: AlchemyPanelFile?, selectedPreset: AlchemyLibrary.Preset?,
+                     mediaUnchanged: @MainActor () -> Bool) async throws {
         guard permitted() else { throw Refusal("panel_target_lost") }
         try await wait("acquisition") {
             guard let candidate = try self.presentPanel() else { return false }
@@ -78,7 +95,15 @@ final class AlchemyPanel {
             return true
         }
         guard let panel = owned else { throw Refusal("panel_unavailable") }
-        let file = try AlchemyPanelFile(url: url, saving: saving)
+        let file: AlchemyPanelFile
+        if let prepared {
+            guard !audio, prepared.url == url, prepared.saving == saving, prepared.unchanged() else {
+                throw Refusal("panel_prepared_file_changed")
+            }
+            file = prepared
+        } else {
+            file = try AlchemyPanelFile(url: url, saving: saving, audio: audio)
+        }
         try await navigate(panel, file: file)
         try await wait("selection", retiring: true) {
             try self.check(panel)
@@ -95,6 +120,8 @@ final class AlchemyPanel {
             return try self.flag(self.button("OKButton", panel), kAXEnabledAttribute)
         }
         let button = try self.button("OKButton", panel)
+        // Factory media verification may outlive the selection or host.
+        guard mediaUnchanged() else { throw Refusal("alchemy_sample_changed") }
         // Renew the exact selection and filename after the caller's final
         // track and transport checks, which themselves involve native reads.
         try authorize(panel)
@@ -107,7 +134,10 @@ final class AlchemyPanel {
             }
         }
         try check(panel)
-        guard file.unchanged(), OperationTraceContext.claimDeadlineEffect(
+        if let selectedPreset, !selectedPreset.revisionIsCurrent() {
+            throw Refusal(AlchemyLibrary.Failure.stalePreset.rawValue)
+        }
+        guard file.unchanged(), host.matches(runtime.logicProPID()), OperationTraceContext.claimDeadlineEffect(
             saving ? "alchemy_save_copy" : "alchemy_load_setting", rejectTaskCancellationWithoutContext: true
         ) else { throw Refusal("panel_commit_scope_changed") }
         submitted = true
@@ -115,6 +145,16 @@ final class AlchemyPanel {
         // A panel press may return cannotComplete even after taking effect.
         // Observe the actual transition. Never replay the confirmation.
         try await wait("retirement", retiring: true) { try self.presentPanel() == nil }
+        // Logic rebuilds the source rows asynchronously on audio import.
+        // Spend the analysis settling interval here, before inspecting the
+        // slot. Reconfirm the same editor and document without another press.
+        if audio {
+            try await Task.sleep(for: .seconds(1))
+            try await wait("audio_settle", retiring: true) {
+                guard try self.presentPanel() == nil else { throw Refusal("panel_returned_after_commit") }
+                return true
+            }
+        }
         guard permitted() else { throw Refusal("panel_target_changed_after_commit") }
     }
 
@@ -199,12 +239,43 @@ final class AlchemyPanel {
     /// Keep one project and one editor throughout. A different panel with
     /// the same title and identifier cannot take over an existing transaction.
     private func presentPanel() throws -> AXUIElement? {
-        guard runtime.logicProPID() == pid else { throw Refusal("panel_pid_changed") }
+        guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_pid_changed") }
         guard let current = AXLogicProElements.appRoot(runtime: runtime), CFEqual(current, app) else {
             throw Refusal("panel_host_changed")
         }
-        guard flag(app, kAXFrontmostAttribute) else { throw Refusal("panel_not_frontmost") }
-        let windows = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
+        let front: Result<AnyObject?, AXHelpers.AXStatusError> =
+            AXHelpers.getAttributeResult(app, kAXFrontmostAttribute, runtime: runtime.ax)
+        // An audio analysis can leave Logic busy after Open. Only an AX
+        // timeout during retirement permits another observation. A negative
+        // foreground response still ends the transaction immediately.
+        if audio, submitted, case .failure(let error) = front,
+           error.raw == AXError.cannotComplete.rawValue { throw Refusal("retiring_panel_element") }
+        guard case .success(.some(let frontValue)) = front, CFGetTypeID(frontValue) == CFBooleanGetTypeID(),
+              (frontValue as? Bool) == true else { throw Refusal("panel_not_frontmost") }
+        let visible = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
+        let windows: [AXUIElement]
+        // Go to Folder can withdraw every floating editor. Only the
+        // independently retained sheet host and project may remain.
+        if let owned, let arrange, visible.count == 2,
+           visible.contains(where: { CFEqual($0, owned) }),
+           visible.contains(where: { CFEqual($0, arrange) }) {
+            if let sheet = try sheet(on: owned), try identifier(sheet) == "GoToWindow" {
+                withdrewEditors = true
+            }
+            windows = visible
+        } else {
+            if !peers.isEmpty, withdrewEditors, returningFromFolder, go != nil,
+               let owned, let arrange, let document,
+               visible.contains(where: { CFEqual($0, owned) }),
+               visible.contains(where: { CFEqual($0, arrange) }),
+               try sheet(on: owned) == nil, focused(owned),
+               try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true {
+                withdrewEditors = false
+                let editors = visible.filter { !CFEqual($0, owned) && !CFEqual($0, arrange) }
+                try AlchemyPeer.reconcile(peers, in: editors, target: target, ax: runtime.ax)
+            }
+            windows = try AlchemyPeer.withoutPeers(peers, in: visible, target: target, ax: runtime.ax)
+        }
         // The panel service may recreate the floating AX window when it
         // dismisses Go to Folder. Require the retained modal and project,
         // an observed navigation, and a newly corroborated instrument slot.
@@ -314,23 +385,33 @@ final class AlchemyPanel {
     }
 
     private func recover() async -> Bool {
-        guard let panel = owned else { return false }
+        guard host.matches(runtime.logicProPID()), let panel = owned else { return false }
         do {
             if try presentPanel() == nil { return true }
             if let attached = try sheet(on: panel) {
                 guard let go, CFEqual(go, attached) else { return false }
-                let close = try unique(in: children(go), role: kAXButtonRole, id: "CloseButton")
-                guard flag(close, kAXEnabledAttribute) else { return false }
+                // AppKit's CloseButton clears the path. Escape dismisses the sheet.
+                // Cleanup may run after cancellation, so authorize only this one
+                // dismissal against the retained panel, project and focused field.
+                let field = try unique(in: children(go), role: kAXTextFieldRole, id: "PathTextField")
+                let keys = keyboard ?? MIDITrackExportPanel.Keyboard.withFocus { [self] _, observedPID in
+                    observedPID == pid && ownsKeyboard(field: field) && (try? check(panel, sheet: go)) != nil
+                }
                 try check(panel, sheet: go)
-                _ = AXHelpers.performAction(close, kAXPressAction, runtime: runtime.ax)
+                guard let focus: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedUIElementAttribute, runtime: runtime.ax),
+                      CFEqual(focus, field), host.matches(runtime.logicProPID()), keys.post(53, []) else { return false }
+                returningFromFolder = true
                 try await wait("cancel_folder", retiring: true, cleanup: true) {
                     guard try self.presentPanel().map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
                     return try self.sheet(on: panel) == nil && self.focused(panel)
                 }
+                returningFromFolder = false
+                self.go = nil
             }
             let cancel = try button("CancelButton", panel)
             guard flag(cancel, kAXEnabledAttribute), CFEqual(cancel, try button("CancelButton", panel)) else { return false }
             try check(panel)
+            guard host.matches(runtime.logicProPID()) else { return false }
             _ = AXHelpers.performAction(cancel, kAXPressAction, runtime: runtime.ax)
             try await wait("cancel_panel", retiring: true, cleanup: true) { try self.presentPanel() == nil }
             return true

@@ -29,6 +29,173 @@ struct AlchemyLibraryTests {
         return url
     }
 
+    @Test(arguments: ["Analog Glide Lead", "Hydro Sub"])
+    func factoryChecksNeverFollowAReplacedPresetOrUserCopy(name: String) throws {
+        try fixture { library, root in
+            try install(root, "\(factory)/z_Legacy/Bass/\(name).acp", preset)
+            try install(root, "\(user)/Bass/\(name).acp", preset)
+            let result = try library.list(query: name)
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 2)
+            for row in rows {
+                #expect(row["editor_reopen_check"] == nil)
+                #expect(row["factory_audio_check"] == nil)
+                #expect(row["controls_audio_check"] == nil)
+                #expect(row["controls_audio_failures"] == nil)
+                #expect(row["editor_audio_failures"] == nil)
+                let factoryRow = row["origin"] == "factory"
+                #expect(row["load_policy"] == (factoryRow ? "browse_only" : nil))
+                #expect(row["load_block_reason"] == (factoryRow ? "unverified_factory_revision" : nil))
+            }
+        }
+    }
+
+    @Test func controlsRecallRejectsSubstitutionAtTheSameLocation() throws {
+        try fixture { library, root in
+            try install(root, "\(factory)/z_Legacy/Rhythmic/Streaming Strummer.acp", preset)
+            let result = try library.list(query: "Streaming Strummer")
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 1)
+            #expect(rows[0]["load_policy"] == "browse_only")
+            #expect(rows[0]["load_block_reason"] == "unverified_factory_revision")
+            #expect(rows[0]["required_reopen_view"] == nil)
+        }
+    }
+
+    @Test func crossfadeWarningDoesNotFollowTheTitle() throws {
+        try fixture { library, root in
+            try install(root, "\(factory)/z_Legacy/Drums/Pebble Snare.acp", preset)
+            try install(root, "\(factory)/z_Legacy/Other/Pebble Snare.acp", preset)
+            try install(root, "\(user)/Drums/Pebble Snare.acp", preset)
+            let result = try library.list(query: "Pebble Snare")
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 3)
+            for row in rows {
+                if row["origin"] == "user" {
+                    #expect(row["load_policy"] == nil)
+                    #expect(row["load_block_reason"] == nil)
+                } else {
+                    #expect(row["load_policy"] == "browse_only")
+                    let expected = row["category"] == "z_Legacy/Drums" ? "unverified_factory_revision" : nil
+                    #expect(row["load_block_reason"] == expected)
+                }
+            }
+        }
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"] != nil))
+    func installedSelectionsRetainTheirRevisionAtPanelConfirmation() throws {
+        let library = AlchemyLibrary()
+        let installed = try library.catalog().filter { $0.origin != "user" }
+        var verified = Set<String>()
+        for entry in installed {
+            let file = try library.read(entry)
+            let revision = try #require(AlchemyInstalledRevisions.digest(
+                origin: file.origin, category: file.category, name: file.name))
+            try #require(AlchemyLibrary.digest(file.data) == revision)
+            try #require(file.revisionIsCurrent(), "Revision changed for \(file.name)")
+            try #require(verified.insert(revision).inserted)
+        }
+        #expect(verified == Set(AlchemyInstalledRevisions.byLocation.values))
+        print("Installed Alchemy revisions verified", verified.count)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"] != nil))
+    func listWarnsBeforeInitializingKnownCrossfadeLosses() throws {
+        let library = AlchemyLibrary()
+        var blocked = Set<String>()
+        var audioBlocked = Set<String>()
+        var controls = Set<String>()
+        var offset = 0
+        repeat {
+            let result = try library.list(query: "factory", offset: offset, limit: 100)
+            let page = try #require(result["presets"] as? [[String: String]])
+            for row in page where row["origin"] == "factory" {
+                let category = try #require(row["category"])
+                let name = try #require(row["name"])
+                let revision = try #require(AlchemyInstalledRevisions.digest(
+                    origin: "factory", category: category, name: name))
+                let expected = AlchemyFactoryChecks.byRevision[revision]
+                #expect(row["editor_reopen_check"] == (expected?.editor ?? "pending"))
+                #expect(row["factory_audio_check"] == (expected?.audio ?? "pending"))
+                if row["load_policy"] == "keep_controls_view_after_initialize" {
+                    #expect(row["editor_reopen_check"] == "changed")
+                    #expect(["controls_passed", "controls_exact"].contains(row["factory_audio_check"] ?? ""))
+                    let verdict = expected?.audio == "controls_exact" ? "exact" : "passed"
+                    #expect(row["controls_audio_check"] == verdict)
+                    #expect(row["controls_audio_failures"] == nil)
+                    #expect(row["editor_audio_failures"] == nil)
+                    #expect(row["required_reopen_view"] == "controls")
+                    #expect(row["load_block_reason"] == nil)
+                    controls.insert(try #require(row["name"]))
+                } else if row["load_block_reason"] == "factory_audio_unverified" {
+                    #expect(row["load_policy"] == "browse_only")
+                    #expect(row["editor_reopen_check"] == "matched")
+                    #expect(row["factory_audio_check"] == "failed")
+                    #expect(row["editor_audio_failures"] == AlchemyFactoryChecks.failedAudioChecks[revision])
+                    if name == "Kaleidoscope Skies" { #expect(row["editor_audio_failures"] == "peak,centroid") }
+                    if name == "Longevity" { #expect(row["editor_audio_failures"] == "rms,centroid") }
+                    audioBlocked.insert(revision)
+                } else if let reason = row["load_block_reason"] {
+                    #expect(reason == "factory_crossfade_not_preserved")
+                    #expect(row["load_policy"] == "browse_only")
+                    #expect(row["controls_audio_check"] == "failed")
+                    let failures = [
+                        "The Sad Choir": "rms", "Contemporary Villain": "rms",
+                        "Nitrogen Port": "near_silent_output",
+                    ]
+                    #expect(row["controls_audio_failures"] == failures[name, default: "peak"])
+                    #expect(row["editor_audio_failures"] == nil)
+                    blocked.insert(try #require(row["name"]))
+                } else {
+                    #expect(row["controls_audio_check"] == nil)
+                    #expect(row["controls_audio_failures"] == nil)
+                    #expect(row["editor_audio_failures"] == nil)
+                    #expect(row["factory_audio_check"] != "failed")
+                    #expect(row["load_policy"] != "browse_only")
+                }
+            }
+            guard let next = result["next_offset"] as? Int else { break }
+            try #require(next > offset)
+            offset = next
+        } while true
+        #expect(controls == [
+            "Endless Strummer",
+            "Girls Choir-Staccato-Da",
+            "Girls Choir-Staccato-Ee",
+            "Girls Choir-Staccato-Pa",
+            "Old Vinyl Piano Mallet",
+            "Organic Android",
+            "Pebble Snare",
+            "Rock Kicks",
+            "Scanners",
+            "Sequential Acoustic Morphs",
+            "Sequential Acoustics",
+            "Space Pan Flute",
+            "Streaming Strummer",
+            "Ta Ta Arps",
+            "Those Insects",
+            "Traveller In Time"
+        ])
+        #expect(audioBlocked.count == 56)
+        #expect(blocked == ["Arp Psychedelic Chord", "Contemporary Villain", "Nitrogen Port", "The Sad Choir", "Vocal Percussion"])
+    }
+
+    @Test func onlyQualifiedFactoryViewsCanLoad() throws {
+        typealias Access = AlchemyLibrary.FactoryAccess
+        let catalog = Set(AlchemyInstalledRevisions.byLocation.values)
+        #expect(catalog.count == 458)
+        #expect(Set(AlchemyFactoryChecks.byRevision.keys) == catalog)
+        #expect(Access.forRevision("unknown") == .audioUnverified)
+        let groups = Dictionary(grouping: catalog, by: Access.forRevision)
+        #expect(groups[.editor]?.count == 381)
+        #expect(groups[.controlsOnly]?.count == 16)
+        #expect(groups[.crossfadeLoss]?.count == 5)
+        #expect(groups[.audioUnverified]?.count == 56)
+        let blocked = Set((groups[.audioUnverified] ?? []) + (groups[.crossfadeLoss] ?? []))
+        #expect(blocked == Set(AlchemyFactoryChecks.failedAudioChecks.keys))
+    }
+
     @Test func selectionsAreUnambiguousPagedAndBoundToFileVersions() throws {
         try fixture { library, root in
             let original = try install(root, "\(factory)/z_Legacy/Keys/Sound.acp", preset)
@@ -51,6 +218,58 @@ struct AlchemyLibraryTests {
             #expect(throws: Failure.invalidQuery) { try library.list(offset: -1) }
             #expect(throws: Failure.invalidQuery) { try library.list(limit: 101) }
             #expect(try library.list(offset: Int.max)["next_offset"] == nil)
+        }
+    }
+
+    @Test func presetRevisionMustSurviveTheWholeLoad() throws {
+        try fixture { library, root in
+            let first = try install(root, "\(factory)/Keys/Pad.acp", preset)
+            let next = try install(root, "\(factory)/Bass/Pad.acp", preset)
+            let entry = try #require(try library.catalog().first { $0.url == first })
+            let chosen = try library.read(entry)
+            try library.requireCurrent(chosen)
+            #expect(chosen.revisionIsCurrent())
+            let wrong = AlchemyLibrary.Preset(id: chosen.id, name: chosen.name, category: chosen.category,
+                                              origin: chosen.origin, url: next, data: chosen.data)
+            #expect(throws: Failure.stalePreset) { try library.requireCurrent(wrong) }
+            #expect(!wrong.revisionIsCurrent())
+            try chosen.data.write(to: first, options: .atomic)
+            #expect(!chosen.revisionIsCurrent())
+            #expect(throws: Failure.stalePreset) { try library.requireCurrent(chosen) }
+        }
+    }
+
+    @Test(arguments: ["#default", "#init"])
+    func bundledNamesRequireTheRootAndTheExactRevision(name: String) throws {
+        try fixture { library, root in
+            let resources = "Resources/Library.bundle/Plug-In Settings/Alchemy"
+            let original = try install(root, "\(resources)/\(name).acp", preset)
+            try install(root, "\(resources)/Other/\(name).acp", preset)
+            try install(root, "\(user)/\(name).acp", preset)
+            let result = try library.list(query: name)
+            let rows = try #require(result["presets"] as? [[String: String]])
+            try #require(rows.count == 3)
+            #expect(Set(rows.compactMap { $0["preset_id"] }).count == 3)
+            let installed = rows.filter { $0["origin"] == "bundled" && $0["category"] == "" }
+            try #require(installed.count == 1)
+            let selectedID = try #require(installed.first?["preset_id"])
+            #expect(try library.load(id: selectedID).url == original)
+            for row in rows {
+                let id = try #require(row["preset_id"])
+                let file = try library.load(id: id)
+                if file.url == original {
+                    #expect(file.category.isEmpty)
+                    #expect(row["load_policy"] == "browse_only")
+                    #expect(row["load_block_reason"] == "unverified_factory_revision")
+                    #expect(row["editor_reopen_check"] == nil)
+                    #expect(row["factory_audio_check"] == nil)
+                    try (preset + Data([10])).write(to: original, options: .atomic)
+                    #expect(throws: Failure.stalePreset) { try library.load(id: id) }
+                } else {
+                    #expect(row["load_policy"] == (file.origin == "user" ? nil : "browse_only"))
+                }
+                #expect(throws: Error.self) { try AlchemyInstalledPreset(file, home: library.home) }
+            }
         }
     }
 

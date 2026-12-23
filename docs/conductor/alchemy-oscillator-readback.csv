@@ -1,0 +1,17 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+3250,VA Volume A,source.a.oscillator.level,VA Volume A,0.517,5170
+3251,VA Volume B,source.b.oscillator.level,VA Volume B,0.536,5360
+3252,VA Volume C,source.c.oscillator.level,VA Volume C,0.552,5520
+3253,VA Volume D,source.d.oscillator.level,VA Volume D,0.573,5730
+3254,VA Symmetry A,source.a.oscillator.symmetry,VA Symmetry A,0.313,3130
+3255,VA Symmetry B,source.b.oscillator.symmetry,VA Symmetry B,0.427,4270
+3256,VA Symmetry C,source.c.oscillator.symmetry,VA Symmetry C,0.593,5930
+3257,VA Symmetry D,source.d.oscillator.symmetry,VA Symmetry D,0.634,6340
+3262,VA Detune A,source.a.oscillator.unison,VA Detune A,0.114,1140
+3263,VA Detune B,source.b.oscillator.unison,VA Detune B,0.172,1720
+3264,VA Detune C,source.c.oscillator.unison,VA Detune C,0.203,2030
+3265,VA Detune D,source.d.oscillator.unison,VA Detune D,0.246,2460
+3266,VA Num Osc A,source.a.oscillator.voices,VA Num Osc A,0.0667,667
+3267,VA Num Osc B,source.b.oscillator.voices,VA Num Osc B,0.1333,1333
+3268,VA Num Osc C,source.c.oscillator.voices,VA Num Osc C,0.2,2000
+3269,VA Num Osc D,source.d.oscillator.voices,VA Num Osc D,0.2667,2667

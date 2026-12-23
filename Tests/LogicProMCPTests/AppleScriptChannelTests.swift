@@ -1045,3 +1045,86 @@ private func requireTerminalPathUnavailableReceipt(
     #expect(AppleScriptChannel.newProjectExtras(.success("{\"result\":\"Untitled\"}"))["observed_name"] as? String == "Untitled")
     #expect(AppleScriptChannel.newProjectExtras(.success("{\"result\":\"\"}"))["observed_name"] == nil)
 }
+
+struct ProjectOpenHostTests {
+    enum Stage: Sendable, CaseIterable {
+        case beforeVerification, duringVerification, duringFallback, launchedThenExited, stable, rejected, uncertain
+    }
+
+    @Test(arguments: Stage.allCases)
+    func projectOpenBindsVerificationToOriginalProcess(_ stage: Stage) async throws {
+        let child = Process()
+        let input = Pipe()
+        child.executableURL = URL(fileURLWithPath: "/bin/cat")
+        child.standardInput = input
+        child.standardOutput = FileHandle.nullDevice
+        try child.run()
+        defer {
+            if child.isRunning {
+                input.fileHandleForWriting.closeFile()
+                child.waitUntilExit()
+            }
+        }
+        let original = try #require(LogicHostIdentity.read(child.processIdentifier))
+        let stop: @Sendable () -> Void = {
+            input.fileHandleForWriting.closeFile()
+            child.waitUntilExit()
+        }
+        let opens = OpenFileRecorder()
+        let scripts = AppleScriptRecorder()
+        let path = "/tmp/Host Test.logicx"
+        let channel = AppleScriptChannel(runtime: .init(
+            isLogicProRunning: { true },
+            hostIdentity: {
+                if stage == .launchedThenExited && opens.snapshot().isEmpty { return nil }
+                return original
+            },
+            openFile: { path in
+                _ = opens.open(path)
+                if stage == .beforeVerification { stop() }
+                return stage != .rejected
+            },
+            runScript: { source in
+                _ = await scripts.run(source)
+                if source.contains("character id 31") {
+                    if stage == .duringFallback { stop() }
+                    return stage == .uncertain ? .error("unavailable") : .success(path + "\u{001F}Host Test")
+                }
+                if stage == .duringVerification || stage == .launchedThenExited { stop() }
+                return stage == .duringVerification || stage == .launchedThenExited ? .success("opened") : .error("check front document")
+            },
+            executeTransportAction: { _ in .error("unexpected transport") }
+        ))
+        let cache = StateCache()
+        await cache.updateBlockingDialogButtons(["Save"])
+        await cache.updateProject(ProjectInfo(name: "Previous", filePath: "/tmp/Previous.logicx"))
+        let result = await channel.execute(operation: "project.open", params: ["path": path])
+        await ProjectDispatcher.invalidateAfterLifecycle(command: "open", result: result, cache: cache, targetRegistry: nil)
+        let lostHost = [.beforeVerification, .duringVerification, .duringFallback, .launchedThenExited].contains(stage)
+        #expect(await cache.getHasDocument() == !lostHost)
+        #expect(await cache.getBlockingDialogButtons() == (lostHost ? nil : ["Save"]))
+        #expect(await cache.getProject().filePath == (stage == .rejected ? "/tmp/Previous.logicx" : nil))
+        #expect(opens.snapshot() == [path])
+        let calls = await scripts.snapshot()
+        #expect(!calls.contains { $0.contains("close front document") })
+        #expect(result.isSuccess == (stage == .stable))
+        switch stage {
+        case .beforeVerification, .rejected: #expect(calls.isEmpty)
+        case .duringVerification, .launchedThenExited: #expect(calls.count == 1)
+        default: #expect(calls.count == 2)
+        }
+        guard stage != .rejected && stage != .stable else { return }
+        #expect(HonestContract.isFallbackUnsafeStateC(result.message))
+        let receipt = try #require(JSONSerialization.jsonObject(with: Data(result.message.utf8)) as? [String: Any])
+        try requireUnknownOpenEffect(receipt, frontDocumentObserved: false)
+        #expect(receipt["safe_to_retry"] as? Bool == false)
+        #expect(receipt["close_attempted"] as? Bool == false)
+        if stage == .uncertain {
+            #expect(receipt["identity_classification"] as? String == "front_document_identity_unavailable")
+        } else {
+            #expect(receipt["reason"] as? String == "logic_host_exited")
+            #expect(receipt["ui_restored"] as? Bool == false)
+            #expect(receipt["verified"] as? Bool == false)
+        }
+    }
+}

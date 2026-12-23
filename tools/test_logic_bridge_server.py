@@ -5,6 +5,8 @@ FAKE = '''import json,sys,time,os
 count=0
 for line in sys.stdin:
  r=json.loads(line)
+ if r['method']=='notifications/cancelled':
+  open(os.environ['MARKER'],'a').write('cancel '+str(r['params']['requestId'])+'\\n')
  if 'id' not in r: continue
  count+=1
  if r['method']=='crash': sys.exit(3)
@@ -18,6 +20,8 @@ for line in sys.stdin:
   end=time.monotonic()+10
   while not os.path.exists(os.environ['MARKER']+'.release') and time.monotonic()<end:
    time.sleep(.01)
+ if r['method']=='wait_for_cancel':
+  open(os.environ['MARKER'],'a').write('request '+str(r['id'])+'\\n')
  if r['method']=='write':
   open(os.environ['MARKER'],'a').write('write\\n')
  if r['method']=='slow':
@@ -276,6 +280,96 @@ class StalledFrameTests(PressureCase):
         self.assertEqual(self.recv(waiting)['id'], 7)
         self.assertEqual(waiting.readline(), b'')
         self.assertEqual((self.root / 'marker').read_text(), 'hold\nwrite\n')
+
+
+class CancellationTests(PressureCase):
+    @staticmethod
+    def cancel(client, ident):
+        client.sendall((json.dumps(dict(jsonrpc='2.0', method='notifications/cancelled',
+                                        params={'requestId': ident})) + '\n').encode())
+
+    def test_unrelated_cancellations_cannot_crowd_out_a_queued_write_cancel(self):
+        active = self.start_hold()
+        client, replies = self.connect()
+        for ident in range(64):
+            self.cancel(client, ident)
+        self.send(client, 'write', 100)
+        self.cancel(client, 100)
+        # The reader processes messages in order. This reply proves that
+        # the cancellation arrived before the worker was allowed to proceed.
+        client.sendall(b'[]\n')
+        self.assertEqual(self.recv(replies)['error']['code'], -32600)
+        (self.root / 'marker.release').touch()
+        self.assertEqual(self.recv(active)['id'], 6)
+        result = self.recv(replies)
+        self.assertEqual((self.root / 'marker').read_text(), 'hold\n')
+        self.assertEqual(result['error']['code'], -32800)
+
+    def test_cancellation_and_duplicate_ids_are_scoped_to_one_connection(self):
+        active = self.start_hold()
+        client, replies = self.connect()
+        peer, other = self.connect()
+        self.send(client, 'write', 10)
+        self.cancel(client, 10)
+        self.send(client, 'write', 10)
+        self.assertEqual(self.recv(replies)['error']['code'], -32600)
+        self.send(peer, 'echo', 10)
+        (self.root / 'marker.release').touch()
+        self.assertEqual(self.recv(active)['id'], 6)
+        self.assertEqual(self.recv(replies)['error']['code'], -32800)
+        self.assertIn('result', self.recv(other))
+        self.assertEqual((self.root / 'marker').read_text(), 'hold\n')
+
+    def test_unknown_cancel_never_targets_a_future_request(self):
+        client, replies = self.connect()
+        self.cancel(client, 'next')
+        self.send(client, 'echo', 'next')
+        self.assertIn('result', self.recv(replies))
+
+
+class ActiveCancellationTests(BrokerCase):
+    def server_command(self):
+        # Pause immediately before the first upstream byte. Wait until the
+        # client reader has actually tried to forward the cancellation.
+        code = """
+import os, threading
+from pathlib import Path
+import logic_bridge_server as bridge
+ready = Path(os.environ['MARKER'] + '.ready')
+attempt = threading.Event()
+class Paused(bridge.Broker):
+    def _write_upstream(self, obj):
+        if obj.get('method') == 'wait_for_cancel':
+            ready.touch()
+            if not attempt.wait(3):
+                raise ValueError('cancellation never reached the writer')
+        super()._write_upstream(obj)
+
+    def send(self, obj):
+        if obj.get('method') == 'notifications/cancelled':
+            attempt.set()
+        super().send(obj)
+bridge.Broker = Paused
+bridge.main()
+"""
+        self.env['PYTHONPATH'] = str(Path(__file__).resolve().parent)
+        return [sys.executable, '-c', code]
+
+    def test_active_cancel_follows_request_and_uses_its_upstream_id(self):
+        client, replies = self.connect()
+        self.send(client, 'wait_for_cancel', 'original')
+        deadline = time.monotonic() + 2
+        while not (self.root / 'marker.ready').exists() and time.monotonic() < deadline:
+            time.sleep(.01)
+        self.assertTrue((self.root / 'marker.ready').exists())
+        CancellationTests.cancel(client, 'original')
+        self.assertEqual(self.recv(replies)['id'], 'original')
+        # Process another frame so both preceding messages must have arrived.
+        self.send(client, 'echo', 3)
+        self.assertEqual(self.recv(replies)['id'], 3)
+        written, cancelled = (self.root / 'marker').read_text().splitlines()
+        self.assertRegex(written, r'^request broker_[0-9]+$')
+        self.assertEqual(cancelled, 'cancel ' + written.split()[1])
 
 
 class PressureTests(PressureCase):

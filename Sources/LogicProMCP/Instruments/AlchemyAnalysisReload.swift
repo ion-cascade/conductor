@@ -25,37 +25,76 @@ extension AlchemySampleReadback {
             let analysis: URL
         }
 
+        // The fresh file does not exist yet. Check its destination and the
+        // original PCM before publication, then use validateCandidate on disk.
+        func validateRetention(_ candidate: AlchemyPatch, project: URL?, observed: Observation,
+                               pending: AlchemyAnalysis, decoder: Decoder) throws {
+            let targets = try bindings(candidate, project: project)
+            guard targets.count == 1, let target = targets.first,
+                  candidate.samplePaths.elementsEqual(observed.patch.samplePaths, by: { $0.utf8.elementsEqual($1.utf8) }),
+                  target.analysis.path.utf8.elementsEqual(pending.url.path.utf8)
+            else { throw Failure.layout }
+            let key = AlchemyPatch.sourceIDs[target.source - 1]
+            var record = pcmRecord(try decoder.audio(target.original), key: key, role: 0)
+            record.append(analysisRecord(pending.digest, key: key))
+            guard observed.spectralIdentities[key]?.fresh == pending.digest,
+                  observed.sourceDigests[key] == AlchemyLibrary.digest(record) else { throw Failure.identity }
+            try decoder.renew()
+        }
+
         func validateCandidate(_ patch: AlchemyPatch, project: URL?) throws {
             guard patch.hasAnalysis else { return }
-            let target = try binding(patch, project: project)
             let decoder = Decoder()
-            _ = try decoder.audio(target.original)
-            _ = try asset(target, decoder)
+            for target in try bindings(patch, project: project) {
+                _ = try decoder.audio(target.original)
+                _ = try asset(target, decoder)
+            }
             try decoder.renew()
             try Task.checkCancellation()
         }
 
-        func matches(expected: AlchemyPatch, observed: AlchemyPatch, project: URL?) -> Bool {
+        func matches(expected: AlchemyPatch, observed: AlchemyPatch, project: URL?,
+                     pending: [String: AlchemyAnalysis] = [:], decoder: Decoder = Decoder()) -> Bool {
             do {
-                let before = try binding(expected, project: project)
-                let after = try binding(observed, project: project)
-                guard before.source == after.source,
-                      sameSource(before.original, after.original, project: project) else { return false }
-                var projected = observed
-                try projected.remapSamples { path in
-                    if path.utf8.elementsEqual(after.original.path.utf8) { return before.original.path }
-                    if path.utf8.elementsEqual(after.analysis.path.utf8) { return before.analysis.path }
-                    throw Failure.path
+                let before = try bindings(expected, project: project)
+                let after = try bindings(observed, project: project)
+                guard before.count == after.count else { return false }
+                guard pending.isEmpty || pending.count == after.count else { return false }
+                for (source, actual) in zip(before, after) {
+                    guard source.source == actual.source,
+                          sameSource(source.original, actual.original, project: project) else { return false }
+                    let pcm = try decoder.audio(source.original)
+                    guard try decoder.audio(actual.original) == pcm else { return false }
+                    let left = try asset(source, decoder)
+                    // Before publication, the canonical path may not exist yet.
+                    // Use only the export validated for this exact source and
+                    // destination. The post-publication check reopens the file.
+                    let right: Data
+                    if pending.isEmpty {
+                        right = try asset(actual, decoder)
+                    } else {
+                        let key = AlchemyPatch.sourceIDs[actual.source - 1]
+                        guard let entry = pending[key],
+                              entry.url.path.utf8.elementsEqual(actual.analysis.path.utf8),
+                              entry.predecessor == nil || entry.predecessor == source.analysis.deletingPathExtension().lastPathComponent
+                        else { return false }
+                        right = entry.payload
+                    }
+                    guard Self.samePayload(left, right, duration: Double(pcm.frames) / pcm.sampleRate) else {
+                        return false
+                    }
                 }
-                guard projected.snapshot == expected.snapshot else { return false }
-
-                let decoder = Decoder()
-                let pcm = try decoder.audio(before.original)
-                guard try decoder.audio(after.original) == pcm else { return false }
-                let left = try asset(before, decoder)
-                let right = try asset(after, decoder)
-                let duration = Double(pcm.frames) / pcm.sampleRate
-                guard Self.samePayload(left, right, duration: duration) else { return false }
+                // Remap by position after checking each pair. Several
+                // sources can intentionally use the same original WAV.
+                var projected = observed
+                let paths = expected.samplePaths
+                var index = 0
+                try projected.remapSamples { _ in
+                    guard paths.indices.contains(index) else { throw Failure.layout }
+                    defer { index += 1 }
+                    return paths[index]
+                }
+                guard index == paths.count, projected.snapshot == expected.snapshot else { return false }
                 try decoder.renew()
                 return !Task.isCancelled
             } catch { return false }
@@ -75,28 +114,30 @@ extension AlchemySampleReadback {
             return copy.path.utf8.elementsEqual(observed.path.utf8)
         }
 
-        private func binding(_ patch: AlchemyPatch, project: URL?) throws -> Binding {
-            var result: Binding?
+        private func bindings(_ patch: AlchemyPatch, project: URL?) throws -> [Binding] {
+            var result = [Binding]()
             func value(_ section: AlchemyPatch.Section, _ key: String) throws -> String {
                 guard let indices = section.fields[key], indices.count == 1,
                       let index = indices.first else { throw Failure.layout }
                 return String(patch.lines[index].dropFirst(key.count + 3))
             }
             let paths = patch.samplePaths
-            guard paths.count == 2 else { throw Failure.layout }
+            guard [2, 4, 6, 8].contains(paths.count) else { throw Failure.layout }
             for (index, section) in patch.sections.enumerated() where section.kind == "source" {
                 let path = try value(section, "SFile")
                 guard !path.isEmpty else { continue }
-                guard result == nil, patch.sections.indices.contains(index + 1),
+                let engines = try [value(section, "SAdOn"), value(section, "SAdMode"), value(section, "SSpOn")]
+                guard engines == ["1", "1", "0"] || (paths.count == 2 && engines == ["0", "0", "1"]),
+                      patch.sections.indices.contains(index + 1),
                       try value(section, "ZnNum") == "1",
-                      try value(section, "SOn") == "1", try value(section, "SAdOn") == "1",
-                      try value(section, "SAdMode") == "1", try value(section, "SVAOn") == "0",
-                      try value(section, "SGrOn") == "0", try value(section, "SNsOn") == "0",
-                      try value(section, "SSpOn") == "0" else { throw Failure.layout }
+                      try value(section, "SOn") == "1", try value(section, "SVAOn") == "0",
+                      try value(section, "SGrOn") == "0", try value(section, "SNsOn") == "0" else { throw Failure.layout }
                 let zone = patch.sections[index + 1]
                 guard zone.kind == "zone" else { throw Failure.layout }
                 let file = try value(zone, "ZnFile")
-                guard !file.isEmpty, paths[0].utf8.elementsEqual(path.utf8), paths[1].utf8.elementsEqual(file.utf8)
+                let offset = result.count * 2
+                guard !file.isEmpty, paths.indices.contains(offset + 1),
+                      paths[offset].utf8.elementsEqual(path.utf8), paths[offset + 1].utf8.elementsEqual(file.utf8)
                 else { throw Failure.layout }
                 let original = try absolute(path)
                 let music = home.appendingPathComponent("Music", isDirectory: true).path + "/"
@@ -104,9 +145,9 @@ extension AlchemySampleReadback {
                 guard ["wav", "wave", "aif", "aiff"].contains(original.pathExtension.lowercased()),
                       (!package && path.utf8.starts(with: music.utf8)) ||
                         (package && isPackageCopy(original, project: project)) else { throw Failure.path }
-                result = Binding(source: section.ordinal, original: original, analysis: try absolute(file))
+                result.append(Binding(source: section.ordinal, original: original, analysis: try absolute(file)))
             }
-            guard let result else { throw Failure.layout }
+            guard result.count * 2 == paths.count else { throw Failure.layout }
             return result
         }
 

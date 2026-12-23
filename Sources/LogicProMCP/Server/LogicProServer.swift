@@ -494,6 +494,13 @@ actor LogicProServer {
         // to whatever runtime arrives would hand a live AX reader to test runtimes that are inert
         // on purpose.
         var runtimeWithGate = pollerRuntime
+        if pollerRuntime.monitorsHost {
+            runtimeWithGate.hostLifetime = LogicHostLifetime {
+                await targetRegistry.bumpProjectEpoch()
+                await cache.retireLogicHost()
+                await PluginsDispatcher.retireAlchemySession()
+            }
+        }
         let pollerMutationGate = self.mutationGate
         runtimeWithGate.mutationInFlight = { pollerMutationGate.isHeldByEntitledHolder() }
         self.poller = StatePoller(
@@ -671,6 +678,7 @@ actor LogicProServer {
                     )
                 }
 
+                await poller.reconcileHost()
                 if let projectFailure = await TargetRefResolver.validateProjectReference(
                     cmdParams,
                     targetRegistry: targetRegistry,
@@ -757,6 +765,7 @@ actor LogicProServer {
                 // session must return a typed operation_timeout body, never leave
                 // the client with no JSON-RPC response.
                 try await Self.runResourceReadWithDeadline(uri: params.uri) {
+                    await poller.reconcileHost()
                     if ProcessInfo.processInfo.environment["LOGIC_MCP_COHERENT_READS"] == "1",
                        params.uri == "logic://tracks" || params.uri == "logic://mixer" || params.uri == "logic://project/info" {
                         if params.uri == "logic://mixer" { _ = await poller.refreshNowReceipt() }

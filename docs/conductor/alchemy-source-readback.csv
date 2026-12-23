@@ -1,0 +1,51 @@
+Logic ID,Logic name,Patch parameter,Controls label,Edited value,Reopened slider
+130,Vol A,source.a.level,Volume A,0.5451,5451
+3258,VA Phase A,source.a.oscillator.phase,VA Phase A,0,0
+3270,Noise Volume A,source.a.noise.level,Noise Volume A,0.1013,1013
+226,Filt 1 Cutoff,source.a.filter.1.cutoff,Filter 1 Cutoff A,0.8091,8091
+230,Filt 1 Res,source.a.filter.1.resonance,Filter 1 Res A,0.1022,1022
+3400,Filt 1 Drive,source.a.filter.1.drive,Filter 1 Drive A,0.0331,331
+234,Filt 2 Cutoff,source.a.filter.2.cutoff,Filter 2 Cutoff A,0.7991,7991
+238,Filt 2 Res,source.a.filter.2.resonance,Filter 2 Res A,0.1122,1122
+3404,Filt 2 Drive,source.a.filter.2.drive,Filter 2 Drive A,0.0431,431
+242,Filt 3 Cutoff,source.a.filter.3.cutoff,Filter 3 Cutoff A,0.7891,7891
+246,Filt 3 Res,source.a.filter.3.resonance,Filter 3 Res A,0.1222,1222
+3408,Filt 3 Drive,source.a.filter.3.drive,Filter 3 Drive A,0.0531,531
+131,Vol B,source.b.level,Volume B,0.5651,5651
+3259,VA Phase B,source.b.oscillator.phase,VA Phase B,0,0
+3271,Noise Volume B,source.b.noise.level,Noise Volume B,0.1113,1113
+227,Filt 1 Cutoff,source.b.filter.1.cutoff,Filter 1 Cutoff B,0.7791,7791
+231,Filt 1 Res,source.b.filter.1.resonance,Filter 1 Res B,0.1322,1322
+3401,Filt 1 Drive,source.b.filter.1.drive,Filter 1 Drive B,0.0631,631
+235,Filt 2 Cutoff,source.b.filter.2.cutoff,Filter 2 Cutoff B,0.7691,7691
+239,Filt 2 Res,source.b.filter.2.resonance,Filter 2 Res B,0.1422,1422
+3405,Filt 2 Drive,source.b.filter.2.drive,Filter 2 Drive B,0.0731,731
+243,Filt 3 Cutoff,source.b.filter.3.cutoff,Filter 3 Cutoff B,0.7591,7591
+247,Filt 3 Res,source.b.filter.3.resonance,Filter 3 Res B,0.1522,1522
+3409,Filt 3 Drive,source.b.filter.3.drive,Filter 3 Drive B,0.0831,831
+132,Vol C,source.c.level,Volume C,0.5851,5851
+3260,VA Phase C,source.c.oscillator.phase,VA Phase C,0,0
+3272,Noise Volume C,source.c.noise.level,Noise Volume C,0.1213,1213
+228,Filt 1 Cutoff,source.c.filter.1.cutoff,Filter 1 Cutoff C,0.7491,7491
+232,Filt 1 Res,source.c.filter.1.resonance,Filter 1 Res C,0.1622,1622
+3402,Filt 1 Drive,source.c.filter.1.drive,Filter 1 Drive C,0.0931,931
+236,Filt 2 Cutoff,source.c.filter.2.cutoff,Filter 2 Cutoff C,0.7391,7391
+240,Filt 2 Res,source.c.filter.2.resonance,Filter 2 Res C,0.1722,1722
+3406,Filt 2 Drive,source.c.filter.2.drive,Filter 2 Drive C,0.1031,1031
+244,Filt 3 Cutoff,source.c.filter.3.cutoff,Filter 3 Cutoff C,0.7291,7291
+248,Filt 3 Res,source.c.filter.3.resonance,Filter 3 Res C,0.1822,1822
+3410,Filt 3 Drive,source.c.filter.3.drive,Filter 3 Drive C,0.1131,1131
+133,Vol D,source.d.level,Volume D,0.6051,6051
+3261,VA Phase D,source.d.oscillator.phase,VA Phase D,0,0
+3273,Noise Volume D,source.d.noise.level,Noise Volume D,0.1313,1313
+229,Filt 1 Cutoff,source.d.filter.1.cutoff,Filter 1 Cutoff D,0.7191,7191
+233,Filt 1 Res,source.d.filter.1.resonance,Filter 1 Res D,0.1922,1922
+3403,Filt 1 Drive,source.d.filter.1.drive,Filter 1 Drive D,0.1231,1231
+237,Filt 2 Cutoff,source.d.filter.2.cutoff,Filter 2 Cutoff D,0.7091,7091
+241,Filt 2 Res,source.d.filter.2.resonance,Filter 2 Res D,0.2022,2022
+3407,Filt 2 Drive,source.d.filter.2.drive,Filter 2 Drive D,0.1331,1331
+245,Filt 3 Cutoff,source.d.filter.3.cutoff,Filter 3 Cutoff D,0.6991,6991
+249,Filt 3 Res,source.d.filter.3.resonance,Filter 3 Res D,0.2122,2122
+3411,Filt 3 Drive,source.d.filter.3.drive,Filter 3 Drive D,0.1431,1431
+592,Sequencer 16 Attack,sequencer.16.attack,Sequencer 16 Attack,0.4271,4271
+608,Sequencer 16 Hold,sequencer.16.sustain,Sequencer 16 Hold,0.6219,6219

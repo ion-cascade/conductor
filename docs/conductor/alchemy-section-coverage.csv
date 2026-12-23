@@ -1,0 +1,637 @@
+Section,Native key,Rows with direct parameter,Other rows,Binding review
+ahdsr,AhdAttcS,10,0,Direct
+ahdsr,AhdAttck,10,0,Direct
+ahdsr,AhdDecaS,10,0,Direct
+ahdsr,AhdDecay,10,0,Direct
+ahdsr,AhdHold,10,0,Direct
+ahdsr,AhdRelsS,10,0,Direct
+ahdsr,AhdRelse,10,0,Direct
+ahdsr,AhdSustn,10,0,Direct
+ahdsr,AhdSync,10,0,Direct
+ahdsr,AhdTrig,10,0,Direct
+alchemypreset,Attribs,0,8,Browser metadata
+alchemypreset,Author,0,8,Metadata
+alchemypreset,Browse1,0,8,Browser metadata
+alchemypreset,Browse2,0,8,Browser metadata
+alchemypreset,Comments,0,8,Metadata
+alchemypreset,DataLoc,0,8,Review
+alchemypreset,GuiMode,0,8,Review
+alchemypreset,LegAdGai,0,8,Legacy playback flag
+alchemypreset,LegArpSu,0,8,Legacy playback flag
+alchemypreset,LegBtRed,0,8,Legacy playback flag
+alchemypreset,LegClip,0,8,Legacy playback flag
+alchemypreset,LegEfAmp,0,8,Legacy playback flag
+alchemypreset,LegGrFB,0,8,Legacy playback flag
+alchemypreset,LegPorta,0,8,Legacy playback flag
+alchemypreset,LegSpGai,0,8,Legacy playback flag
+alchemypreset,LegSpVol,0,8,Legacy playback flag
+alchemypreset,Name,0,8,Metadata
+alchemypreset,PresetId,0,8,Metadata
+alchemypreset,Product,0,8,Metadata
+alchemypreset,PrsetLoc,0,8,Review
+alchemypreset,Quality,0,8,Review
+alchemypreset,RmOctKey,0,8,Review
+alchemypreset,SnapUpd,0,8,Snapshot update
+alchemypreset,SrchAttr,0,8,Browser metadata
+alchemypreset,SrchCols,0,8,Browser metadata
+alchemypreset,SrchText,0,8,Browser metadata
+alchemypreset,Stars,0,8,Metadata
+alchemypreset,Tags,0,8,Metadata
+alchemypreset,UserData,0,8,Review
+alchemypreset,Version,0,8,Metadata
+arp,Amp,18,0,Direct
+arp,ArpAmp,8,0,Direct
+arp,ArpCur,40,0,Direct
+arp,ArpDefault,0,640,Structure
+arp,ArpKVel,40,0,Direct
+arp,ArpLatch,40,0,Direct
+arp,ArpMode,40,0,Direct
+arp,ArpOct,40,0,Direct
+arp,ArpPan,8,0,Direct
+arp,ArpQuant,40,0,Direct
+arp,ArpRate,40,0,Direct
+arp,ArpShuff,40,0,Direct
+arp,ArpSourc,8,0,Direct
+arp,ArpSplit,40,0,Direct
+arp,ArpSrc,8,0,Direct
+arp,ArpSustn,40,0,Direct
+arp,ArpSync,40,0,Direct
+arp,ArpTCrs,8,0,Direct
+arp,ArpTFine,8,0,Direct
+arp,ArpTrig,40,0,Direct
+arp,LegArpKl,0,8,Legacy playback flag
+arp,LegV1Arp,0,8,Legacy playback flag
+arp,Pan,18,0,Direct
+arp,Swing,18,0,Direct
+arp,Tie,18,0,Direct
+arp,Tune,18,0,Direct
+arp,arpNumSteps,0,640,Step count
+effects,AcoDiffu,1,0,Direct
+effects,AcoDmpHA,1,0,Direct
+effects,AcoDmpHF,1,0,Direct
+effects,AcoDmpLA,1,0,Direct
+effects,AcoDmpLF,1,0,Direct
+effects,AcoEqHiF,1,0,Direct
+effects,AcoEqHiG,1,0,Direct
+effects,AcoEqLoF,1,0,Direct
+effects,AcoEqLoG,1,0,Direct
+effects,AcoGtAm,1,0,Direct
+effects,AcoGtAt,1,0,Direct
+effects,AcoGtRel,1,0,Direct
+effects,AcoHold,1,0,Direct
+effects,AcoMix,1,0,Direct
+effects,AcoPreDe,1,0,Direct
+effects,AcoQual,1,0,Direct
+effects,AcoSize,1,0,Direct
+effects,AcoTime,1,0,Direct
+effects,AcoVar,1,0,Direct
+effects,AcoWidth,1,0,Direct
+effects,AutomatableParams,0,10,Structure
+effects,DelCross,4,0,Direct
+effects,DelF1Cut,4,0,Direct
+effects,DelF1Fat,4,0,Direct
+effects,DelF1On,4,0,Direct
+effects,DelF1Res,4,0,Direct
+effects,DelF1Typ,4,0,Direct
+effects,DelF1Ver,0,4,Filter version
+effects,DelF2Cut,4,0,Direct
+effects,DelF2Fat,4,0,Direct
+effects,DelF2On,4,0,Direct
+effects,DelF2Res,4,0,Direct
+effects,DelF2Typ,4,0,Direct
+effects,DelF2Ver,0,4,Filter version
+effects,DelFbaR,4,0,Direct
+effects,DelFback,4,0,Direct
+effects,DelIPan,4,0,Direct
+effects,DelLOff,4,0,Direct
+effects,DelLRate,4,0,Direct
+effects,DelMix,4,0,Direct
+effects,DelMono,4,0,Direct
+effects,DelROff,4,0,Direct
+effects,DelRRate,4,0,Direct
+effects,DelSync,4,0,Direct
+effects,DisCrush,2,0,Direct
+effects,DisMech,2,0,Direct
+effects,DisPGain,2,0,Direct
+effects,DisTube,2,0,Direct
+effects,DisXcita,2,0,Direct
+effects,DsPrGain,2,0,Direct
+effects,EffectRack,0,10,Structure
+effects,EffectSlot,0,10,Structure
+effects,EffectType,0,10,Structure
+effects,EfxMastA,8,0,Direct
+effects,EfxMastB,8,0,Direct
+effects,EfxMastC,8,0,Direct
+effects,EfxMastD,8,0,Direct
+effects,Eq3HiBw,1,0,Direct
+effects,Eq3HiFrq,1,0,Direct
+effects,Eq3HiGai,1,0,Direct
+effects,Eq3LoBw,1,0,Direct
+effects,Eq3LoFrq,1,0,Direct
+effects,Eq3LoGai,1,0,Direct
+effects,Eq3MiBw,1,0,Direct
+effects,Eq3MiFrq,1,0,Direct
+effects,Eq3MiGai,1,0,Direct
+effects,ExtraData,0,10,Effect payload
+effects,LegacyMap1,0,8,Legacy effect slot
+effects,LegacyMap10,0,8,Legacy effect slot
+effects,LegacyMap11,0,8,Legacy effect slot
+effects,LegacyMap12,0,8,Legacy effect slot
+effects,LegacyMap13,0,8,Legacy effect slot
+effects,LegacyMap14,0,8,Legacy effect slot
+effects,LegacyMap15,0,8,Legacy effect slot
+effects,LegacyMap16,0,8,Legacy effect slot
+effects,LegacyMap17,0,8,Legacy effect slot
+effects,LegacyMap18,0,8,Legacy effect slot
+effects,LegacyMap19,0,8,Legacy effect slot
+effects,LegacyMap2,0,8,Legacy effect slot
+effects,LegacyMap20,0,8,Legacy effect slot
+effects,LegacyMap21,0,8,Legacy effect slot
+effects,LegacyMap22,0,8,Legacy effect slot
+effects,LegacyMap3,0,8,Legacy effect slot
+effects,LegacyMap4,0,8,Legacy effect slot
+effects,LegacyMap5,0,8,Legacy effect slot
+effects,LegacyMap6,0,8,Legacy effect slot
+effects,LegacyMap7,0,8,Legacy effect slot
+effects,LegacyMap8,0,8,Legacy effect slot
+effects,LegacyMap9,0,8,Legacy effect slot
+effects,ModDelay,2,0,Direct
+effects,ModDepth,2,0,Direct
+effects,ModFback,2,0,Direct
+effects,ModMix,2,0,Direct
+effects,ModRate,2,0,Direct
+effects,ModSte,2,0,Direct
+effects,NonAutomatableParams,0,10,Structure
+effects,NumEffects,0,8,Structure
+effects,Slt10On,0,40,Empty slot
+effects,Slt11On,0,40,Empty slot
+effects,Slt12On,0,40,Empty slot
+effects,Slt13On,0,40,Empty slot
+effects,Slt14On,0,40,Empty slot
+effects,Slt15On,0,40,Empty slot
+effects,Slt16On,0,40,Empty slot
+effects,Slt1On,4,36,Varies by occurrence
+effects,Slt2On,3,37,Varies by occurrence
+effects,Slt3On,2,38,Varies by occurrence
+effects,Slt4On,1,39,Varies by occurrence
+effects,Slt5On,0,40,Empty slot
+effects,Slt6On,0,40,Empty slot
+effects,Slt7On,0,40,Empty slot
+effects,Slt8On,0,40,Empty slot
+effects,Slt9On,0,40,Empty slot
+extensions,A-End,8,0,Direct
+extensions,A-GrTDel,8,0,Direct
+extensions,A-GrTInt,8,0,Direct
+extensions,A-NsTun,8,0,Direct
+extensions,A-SSTempo,8,0,Direct
+extensions,A-VAWideUnison,8,0,Direct
+extensions,ALPAudioDataLimitMB,0,8,Review
+extensions,ATransformPadResizable,0,8,Review
+extensions,ArpOverlappingNotesLegacyMode,0,8,Review
+extensions,B-End,8,0,Direct
+extensions,B-GrTDel,8,0,Direct
+extensions,B-GrTInt,8,0,Direct
+extensions,B-NsTun,8,0,Direct
+extensions,B-SSTempo,8,0,Direct
+extensions,B-VAWideUnison,8,0,Direct
+extensions,C-End,8,0,Direct
+extensions,C-GrTDel,8,0,Direct
+extensions,C-GrTInt,8,0,Direct
+extensions,C-NsTun,8,0,Direct
+extensions,C-SSTempo,8,0,Direct
+extensions,C-VAWideUnison,8,0,Direct
+extensions,ConvertedRingModMix,0,8,Review
+extensions,D-End,8,0,Direct
+extensions,D-GrTDel,8,0,Direct
+extensions,D-GrTInt,8,0,Direct
+extensions,D-NsTun,8,0,Direct
+extensions,D-SSTempo,8,0,Direct
+extensions,D-VAWideUnison,8,0,Direct
+extensions,FilterFreqNoteMode,0,8,Review
+extensions,HasExtraLoopAndTempoParameters,0,8,Review
+extensions,HasMidiCC74AutoAssignment,0,8,Review
+extensions,HasMidiModulators,0,8,Review
+extensions,HasMobileQualityMode,0,8,Review
+extensions,HasModTriggerModes,0,8,Review
+extensions,HasRescaledAcousticReverbGateAttack,0,8,Review
+extensions,HasSteppedNoteProperties,0,8,Review
+extensions,HasSyncedLfoAttackAndDelay,0,8,Review
+extensions,LegMorphLinXF,0,8,Review
+extensions,LegacyCRStartEnd,0,8,Review
+extensions,LegacySpectralFX,0,8,Effect layout
+extensions,MIDICtrlA,0,8,Review
+extensions,MIDICtrlB,0,8,Review
+extensions,MIDICtrlBipolar,8,0,Direct
+extensions,MIDICtrlC,0,8,Review
+extensions,MIDICtrlD,0,8,Review
+extensions,MaxPartials,0,8,Review
+extensions,MidiMonoMode,0,8,Review
+extensions,MidiMonoPitchbendRange,0,8,Review
+extensions,MorAutoGain,8,0,Direct
+extensions,MorTimeAlign,8,0,Direct
+extensions,NewAddMagnetRange,0,8,Review
+extensions,NewAdditiveEffects,0,8,Effect layout
+extensions,NormalisedLfos,0,8,Review
+extensions,OutputLimiterOn,8,0,Direct
+extensions,PresetMilestone,0,8,Review
+extensions,S1ArpCycleReset,8,0,Direct
+extensions,S1GrSync,8,0,Direct
+extensions,S1LegacySpectralNoiseGain,0,8,Review
+extensions,S2ArpCycleReset,8,0,Direct
+extensions,S2GrSync,8,0,Direct
+extensions,S2LegacySpectralNoiseGain,0,8,Review
+extensions,S3ArpCycleReset,8,0,Direct
+extensions,S3GrSync,8,0,Direct
+extensions,S3LegacySpectralNoiseGain,0,8,Review
+extensions,S4ArpCycleReset,8,0,Direct
+extensions,S4GrSync,8,0,Direct
+extensions,S4LegacySpectralNoiseGain,0,8,Review
+extensions,SAArpCycleReset,8,0,Direct
+extensions,TransformPadHeight,0,8,Review
+extensions,iOSAcousticReverbMaxQuality,0,8,Review
+extensions,iOSFilterOversampling,0,8,Review
+extensions,iOSGranularMaxDensity,0,8,Review
+extensions,iOSGranularMaxTaps,0,8,Review
+extensions,iOSMaxVoices,0,8,Review
+extensions,iOSPhaserMaxPoles,0,8,Review
+extensions,iOSStereoVoices,0,8,Review
+extensions,iOSThreeQuarterSR,0,8,Review
+filters,F1Cut,8,0,Direct
+filters,F1Drive,8,0,Direct
+filters,F1EfxRot,8,0,Direct
+filters,F1Fat,8,0,Direct
+filters,F1FxMix,8,0,Direct
+filters,F1On,8,0,Direct
+filters,F1Res,8,0,Direct
+filters,F1Type,8,0,Direct
+filters,F1Ver,0,8,Filter version
+filters,F2Cut,8,0,Direct
+filters,F2Drive,8,0,Direct
+filters,F2EfxRot,8,0,Direct
+filters,F2Fat,8,0,Direct
+filters,F2FxMix,8,0,Direct
+filters,F2On,8,0,Direct
+filters,F2Res,8,0,Direct
+filters,F2Type,8,0,Direct
+filters,F2Ver,0,8,Filter version
+filters,FSerMix,8,0,Direct
+lfo,LegLfRGS,0,17,Legacy playback flag
+lfo,LegLfoRG,0,17,Legacy playback flag
+lfo,LfoAttck,17,0,Direct
+lfo,LfoBiPol,17,0,Direct
+lfo,LfoDelay,17,0,Direct
+lfo,LfoPhase,17,0,Direct
+lfo,LfoRate,17,0,Direct
+lfo,LfoShape,17,0,Direct
+lfo,LfoSync,17,0,Direct
+lfo,LfoTrig,17,0,Direct
+master,Amp,8,0,Direct
+master,NmViPad1,0,8,Voice limit dependency
+master,NmViPad2,0,8,Voice limit dependency
+master,NmViPho3,0,8,Voice limit dependency
+master,NmViPho4,0,8,Voice limit dependency
+master,NmVoices,8,0,Direct
+master,Pan,8,0,Direct
+master,PbDown,8,0,Direct
+master,PbDownLk,8,0,Direct
+master,PbUp,8,0,Direct
+master,PerSrcVc,8,0,Direct
+master,PlayMode,8,0,Direct
+master,PortMode,8,0,Direct
+master,Porto,8,0,Direct
+master,Priority,8,0,Direct
+master,S1NmVoc,8,0,Direct
+master,S1PbDLk,8,0,Direct
+master,S1PbDown,8,0,Direct
+master,S1PbUp,8,0,Direct
+master,S1PlayMd,8,0,Direct
+master,S1PortMd,8,0,Direct
+master,S1Porta,8,0,Direct
+master,S1Priori,8,0,Direct
+master,S2NmVoc,8,0,Direct
+master,S2PbDLk,8,0,Direct
+master,S2PbDown,8,0,Direct
+master,S2PbUp,8,0,Direct
+master,S2PlayMd,8,0,Direct
+master,S2PortMd,8,0,Direct
+master,S2Porta,8,0,Direct
+master,S2Priori,8,0,Direct
+master,S3NmVoc,8,0,Direct
+master,S3PbDLk,8,0,Direct
+master,S3PbDown,8,0,Direct
+master,S3PbUp,8,0,Direct
+master,S3PlayMd,8,0,Direct
+master,S3PortMd,8,0,Direct
+master,S3Porta,8,0,Direct
+master,S3Priori,8,0,Direct
+master,S4NmVoc,8,0,Direct
+master,S4PbDLk,8,0,Direct
+master,S4PbDown,8,0,Direct
+master,S4PbUp,8,0,Direct
+master,S4PlayMd,8,0,Direct
+master,S4PortMd,8,0,Direct
+master,S4Porta,8,0,Direct
+master,S4Priori,8,0,Direct
+master,TunFile,0,8,File reference
+master,TuneCrs,8,0,Direct
+master,TuneFine,8,0,Direct
+master,Volume,8,0,Direct
+modmap,MmpMap,0,30,Curve header
+modmap,MmpMode,30,0,Direct
+modmap,MmpSnapX,30,0,Direct
+modmap,MmpSnapY,30,0,Direct
+modulators,AhdNum,0,8,Structure
+modulators,LfoNum,0,8,Structure
+modulators,MmpNum,0,8,Structure
+modulators,MsgNum,0,8,Structure
+modulators,SeqNum,0,8,Structure
+morph,EPXfade,8,0,Direct
+morph,LegLogN,0,8,Review
+morph,LegMorph,0,8,Legacy playback flag
+morph,LegPchMr,0,8,Legacy playback flag
+morph,LegXfad,0,8,Review
+morph,MorAddX,8,0,Direct
+morph,MorAddY,8,0,Direct
+morph,MorAll,8,0,Direct
+morph,MorAllX,8,0,Direct
+morph,MorAllY,8,0,Direct
+morph,MorFiltX,8,0,Direct
+morph,MorFiltY,8,0,Direct
+morph,MorLinMd,8,0,Direct
+morph,MorLock,8,0,Direct
+morph,MorPtchX,8,0,Direct
+morph,MorPtchY,8,0,Direct
+morph,MorSpecX,8,0,Direct
+morph,MorSpecY,8,0,Direct
+morph,MorTimeX,8,0,Direct
+morph,MorTimeY,8,0,Direct
+morph,S1MorOn,8,0,Direct
+morph,S2MorOn,8,0,Direct
+morph,S3MorOn,8,0,Direct
+morph,S4MorOn,8,0,Direct
+mseg,MsegEnv,0,12,Curve header
+mseg,MsgLoop,12,0,Direct
+mseg,MsgLoopE,12,0,Direct
+mseg,MsgLoopS,12,0,Direct
+mseg,MsgSnap,12,0,Direct
+mseg,MsgSync,12,0,Direct
+mseg,MsgTrig,12,0,Direct
+perform,AtkLock,8,0,Direct
+perform,Cont1Lbl,8,0,Direct
+perform,Cont2Lbl,8,0,Direct
+perform,Cont3Lbl,8,0,Direct
+perform,Cont4Lbl,8,0,Direct
+perform,Cont5Lbl,8,0,Direct
+perform,Cont6Lbl,8,0,Direct
+perform,Cont7Lbl,8,0,Direct
+perform,Cont8Lbl,8,0,Direct
+perform,Ctl1Lock,8,0,Direct
+perform,Ctl2Lock,8,0,Direct
+perform,Ctl3Lock,8,0,Direct
+perform,Ctl4Lock,8,0,Direct
+perform,Ctl5Lock,8,0,Direct
+perform,Ctl6Lock,8,0,Direct
+perform,Ctl7Lock,8,0,Direct
+perform,Ctl8Lock,8,0,Direct
+perform,DcyLock,8,0,Direct
+perform,Lbl10Ato,8,0,Direct
+perform,Lbl11Ato,8,0,Direct
+perform,Lbl12Ato,8,0,Direct
+perform,Lbl1Ato,8,0,Direct
+perform,Lbl2Ato,8,0,Direct
+perform,Lbl3Ato,8,0,Direct
+perform,Lbl4Ato,8,0,Direct
+perform,Lbl5Ato,8,0,Direct
+perform,Lbl6Ato,8,0,Direct
+perform,Lbl7Ato,8,0,Direct
+perform,Lbl8Ato,8,0,Direct
+perform,Lbl9Ato,8,0,Direct
+perform,PAhdLbl1,8,0,Direct
+perform,PAhdLbl2,8,0,Direct
+perform,PAhdLbl3,8,0,Direct
+perform,PAhdLbl4,8,0,Direct
+perform,Pad1Lbl,8,0,Direct
+perform,Pad2Lbl,8,0,Direct
+perform,Pad3Lbl,8,0,Direct
+perform,Pad4Lbl,8,0,Direct
+perform,Pad5Lbl,8,0,Direct
+perform,Pad6Lbl,8,0,Direct
+perform,Pad7Lbl,8,0,Direct
+perform,Pad8Lbl,8,0,Direct
+perform,PerCur,0,8,Review
+perform,PerModWl,8,0,Direct
+perform,PerNum,0,8,Review
+perform,PerOctav,0,8,Review
+perform,PerTime,8,0,Direct
+perform,PerVol,72,0,Direct
+perform,RelLock,8,0,Direct
+perform,RemxRate,8,0,Direct
+perform,SnapUpd,0,8,Snapshot update
+perform,SusLock,8,0,Direct
+perform,Xy1xLock,8,0,Direct
+perform,Xy1yLock,8,0,Direct
+perform,Xy2xLock,8,0,Direct
+perform,Xy2yLock,8,0,Direct
+perform,_Contrl1,72,0,Direct
+perform,_Contrl2,72,0,Direct
+perform,_Contrl3,72,0,Direct
+perform,_Contrl4,72,0,Direct
+perform,_Contrl5,72,0,Direct
+perform,_Contrl6,72,0,Direct
+perform,_Contrl7,72,0,Direct
+perform,_Contrl8,72,0,Direct
+perform,_EnvAtt,72,0,Direct
+perform,_EnvDec,72,0,Direct
+perform,_EnvRel,72,0,Direct
+perform,_EnvSust,72,0,Direct
+perform,_RemixX,8,0,Direct
+perform,_RemixY,8,0,Direct
+perform,_XyPad1x,80,0,Direct
+perform,_XyPad1y,80,0,Direct
+perform,_XyPad2x,80,0,Direct
+perform,_XyPad2y,80,0,Direct
+seq,SeqAttck,12,8,Varies by occurrence
+seq,SeqDur,12,8,Varies by occurrence
+seq,SeqNStep,0,20,Step count
+seq,SeqQuant,12,8,Varies by occurrence
+seq,SeqRelse,12,8,Varies by occurrence
+seq,SeqShuff,12,8,Varies by occurrence
+seq,SeqSustn,12,8,Varies by occurrence
+seq,SeqTrig,12,8,Varies by occurrence
+seq,Swing,12,8,Varies by occurrence
+seq,Tie,12,8,Varies by occurrence
+seq,Value,12,8,Varies by occurrence
+source,GpFadTim,13,19,Varies by occurrence
+source,GpName,13,19,Varies by occurrence
+source,GpNum,0,32,Structure
+source,GpPoly,13,19,Varies by occurrence
+source,GpTrig,13,19,Varies by occurrence
+source,SAEfxRot,8,24,Varies by occurrence
+source,SAdAmp,32,0,Direct
+source,SAdAmpS,32,0,Direct
+source,SAdDet,32,0,Direct
+source,SAdE1On,32,0,Direct
+source,SAdE2On,32,0,Direct
+source,SAdE3On,32,0,Direct
+source,SAdEP1,32,0,Direct
+source,SAdEP10,32,0,Direct
+source,SAdEP11,32,0,Direct
+source,SAdEP12,32,0,Direct
+source,SAdEP2,32,0,Direct
+source,SAdEP3,32,0,Direct
+source,SAdEP4,32,0,Direct
+source,SAdEP5,32,0,Direct
+source,SAdEP6,32,0,Direct
+source,SAdEP7,32,0,Direct
+source,SAdEP8,32,0,Direct
+source,SAdEP9,32,0,Direct
+source,SAdEfT1,32,0,Direct
+source,SAdEfT2,32,0,Direct
+source,SAdEfT3,32,0,Direct
+source,SAdMode,32,0,Direct
+source,SAdNOsc,32,0,Direct
+source,SAdOn,32,0,Direct
+source,SAdPVar,32,0,Direct
+source,SAdPan,32,0,Direct
+source,SAdPanS,32,0,Direct
+source,SAdPitS,32,0,Direct
+source,SAdPtch,32,0,Direct
+source,SAdShMd,32,0,Direct
+source,SAdShpe,32,0,Direct
+source,SAdSym,32,0,Direct
+source,SAdVol,32,0,Direct
+source,SAmp,32,0,Direct
+source,SBEfxRot,8,24,Varies by occurrence
+source,SCEfxRot,8,24,Varies by occurrence
+source,SDEfxRot,8,24,Varies by occurrence
+source,SF1Cut,32,0,Direct
+source,SF1Drv,32,0,Direct
+source,SF1Fat,32,0,Direct
+source,SF1On,32,0,Direct
+source,SF1Res,32,0,Direct
+source,SF1Type,32,0,Direct
+source,SF1Ver,0,32,Filter version
+source,SF2Cut,32,0,Direct
+source,SF2Drv,32,0,Direct
+source,SF2Fat,32,0,Direct
+source,SF2On,32,0,Direct
+source,SF2Res,32,0,Direct
+source,SF2Type,32,0,Direct
+source,SF2Ver,0,32,Filter version
+source,SF3Cut,32,0,Direct
+source,SF3Drv,32,0,Direct
+source,SF3Fat,32,0,Direct
+source,SF3On,32,0,Direct
+source,SF3Res,32,0,Direct
+source,SF3Type,32,0,Direct
+source,SF3Ver,0,32,Filter version
+source,SFiPar,32,0,Direct
+source,SFilMix,32,0,Direct
+source,SFile,0,32,File reference
+source,SFmtACe,32,0,Direct
+source,SFmtAKT,32,0,Direct
+source,SFmtAOn,32,0,Direct
+source,SFmtASh,32,0,Direct
+source,SFmtASi,32,0,Direct
+source,SFmtASm,32,0,Direct
+source,SFmtSCe,32,0,Direct
+source,SFmtSOn,32,0,Direct
+source,SFmtSS1,32,0,Direct
+source,SFmtSS2,32,0,Direct
+source,SFmtSS3,32,0,Direct
+source,SFmtSS4,32,0,Direct
+source,SFmtSSe,32,0,Direct
+source,SFmtSSh,32,0,Direct
+source,SFmtSSi,32,0,Direct
+source,SGrDens,32,0,Direct
+source,SGrMode,32,0,Direct
+source,SGrOn,32,0,Direct
+source,SGrRPan,32,0,Direct
+source,SGrRTim,32,0,Direct
+source,SGrSRev,32,0,Direct
+source,SGrSize,32,0,Direct
+source,SGrSpac,32,0,Direct
+source,SGrStOf,32,0,Direct
+source,SGrTaps,32,0,Direct
+source,SGrVol,32,0,Direct
+source,SGrWind,32,0,Direct
+source,SIntKSw,0,32,Review
+source,SKeyTrk,32,0,Direct
+source,SMorph,0,32,Review
+source,SNsHp,32,0,Direct
+source,SNsLp,32,0,Direct
+source,SNsOn,32,0,Direct
+source,SNsShpe,32,0,Direct
+source,SNsVol,32,0,Direct
+source,SOn,32,0,Direct
+source,SPCorAm,32,0,Direct
+source,SPCorMd,0,32,Review
+source,SPCorOn,32,0,Direct
+source,SPCorSp,32,0,Direct
+source,SPan,32,0,Direct
+source,SPos,32,0,Direct
+source,SSampVl,32,0,Direct
+source,SSpAmp,32,0,Direct
+source,SSpAmpS,32,0,Direct
+source,SSpE1On,32,0,Direct
+source,SSpE2On,32,0,Direct
+source,SSpEP1,32,0,Direct
+source,SSpEP2,32,0,Direct
+source,SSpEP3,32,0,Direct
+source,SSpEP4,32,0,Direct
+source,SSpEP5,32,0,Direct
+source,SSpEP6,32,0,Direct
+source,SSpEP7,32,0,Direct
+source,SSpEP8,32,0,Direct
+source,SSpEfT1,32,0,Direct
+source,SSpEfT2,32,0,Direct
+source,SSpHp,32,0,Direct
+source,SSpKtrk,32,0,Direct
+source,SSpLp,32,0,Direct
+source,SSpMode,32,0,Direct
+source,SSpOn,32,0,Direct
+source,SSpVol,32,0,Direct
+source,SStereo,32,0,Direct
+source,SStrtch,32,0,Direct
+source,STunCrs,32,0,Direct
+source,STunFin,32,0,Direct
+source,SVANOsc,32,0,Direct
+source,SVAOn,32,0,Direct
+source,SVAPhas,32,0,Direct
+source,SVAShpe,32,0,Direct
+source,SVASym,32,0,Direct
+source,SVASync,32,0,Direct
+source,SVAUnis,32,0,Direct
+source,SVAVol,32,0,Direct
+source,SWait,32,0,Direct
+source,StLgcOp,0,32,Group start rule
+source,StNum,0,32,Group start rule
+source,StType,0,32,Group start rule
+source,ZnNum,0,32,Structure
+tagging,Category,0,4,Metadata
+tagging,Name,0,4,Metadata
+zone,ZnFadMod,17,19,Varies by occurrence
+zone,ZnFadeB,17,19,Varies by occurrence
+zone,ZnFadeL,17,19,Varies by occurrence
+zone,ZnFadeR,17,19,Varies by occurrence
+zone,ZnFadeT,17,19,Varies by occurrence
+zone,ZnFile,0,36,File reference
+zone,ZnGroup,17,19,Varies by occurrence
+zone,ZnHiKey,17,19,Varies by occurrence
+zone,ZnHiVel,17,19,Varies by occurrence
+zone,ZnKey,17,19,Varies by occurrence
+zone,ZnLoKey,17,19,Varies by occurrence
+zone,ZnLoVel,17,19,Varies by occurrence
+zone,ZnLoopE,0,36,Zone boundary
+zone,ZnLoopMd,17,19,Varies by occurrence
+zone,ZnLoopS,0,36,Zone boundary
+zone,ZnLoopXE,17,19,Varies by occurrence
+zone,ZnLoopXF,17,19,Varies by occurrence
+zone,ZnPan,17,19,Varies by occurrence
+zone,ZnSlceMk,0,36,Marker header
+zone,ZnSmpEnd,0,36,Zone boundary
+zone,ZnSmpOff,0,36,Zone boundary
+zone,ZnTunCrs,17,19,Varies by occurrence
+zone,ZnTunFin,17,19,Varies by occurrence
+zone,ZnVolume,17,19,Varies by occurrence
+zone,ZnWarpMk,0,36,Marker header

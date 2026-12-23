@@ -75,9 +75,12 @@ enum MainEntrypoint {
             FileHandle.standardOutput.write(Data(message.utf8))
         },
         writeStderr: (String) -> Void = { message in
-            FileHandle.standardError.write(Data(message.utf8))
+            Log.writeDiagnostic(message)
         }
     ) async -> Int {
+        // CLI diagnostics can also lose their reader before server startup.
+        ignoreBrokenPipeSignal()
+
         // `--version` and `--help` are terminal global flags: print and exit
         // WITHOUT creating the approval store, checking permissions, or —
         // critically — starting the long-lived MCP server channels (#212/#213).
@@ -748,7 +751,6 @@ enum MainEntrypoint {
         let intSource = DispatchSource.makeSignalSource(signal: SIGINT, queue: signalQueue)
         signal(SIGTERM, SIG_IGN)
         signal(SIGINT, SIG_IGN)
-        ignoreBrokenPipeSignal()
 
         let shutdownTimeout = DispatchTimeInterval.seconds(3)
         let shutdown: @Sendable () -> Void = { [server] in

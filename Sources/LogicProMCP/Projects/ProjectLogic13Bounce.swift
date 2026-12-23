@@ -55,6 +55,18 @@ struct ProjectLogic13Bounce {
         return .failure("pcm_bounce_not_ready:\(pending)")
     }
 
+    /// Reuse only an already focused, idle Logic 13 Arrange window. The
+    /// executor checks the front document independently through AppleScript.
+    static func activeHost(for path: String) -> LogicHostIdentity? {
+        guard let host = ProcessUtils.currentHostIdentity(),
+              case .ready(let driver) = readiness(projectPath: path, runtime: .production),
+              let url = URL(string: driver.document), url.isFileURL,
+              AppleScriptChannel.normalizedProjectPathStatic(path).utf8.elementsEqual(
+                AppleScriptChannel.normalizedProjectPathStatic(url.path).utf8),
+              host.matches(driver.pid) else { return nil }
+        return host
+    }
+
     private enum Readiness {
         case ready(ProjectLogic13Bounce)
         case refused(String)
@@ -141,7 +153,10 @@ struct ProjectLogic13Bounce {
                 holdsProject()
             })
             saveWriter = writer
-            try await writer.saveOpenedPanel(panel, to: destination, stage: &saveStage) {
+            var completed: String?
+            try await writer.saveOpenedPanel(panel, to: destination, stage: &saveStage, afterCommit: {
+                completed = await self.completedFile(destination, settings: settings)
+            }) {
                 guard self.holdsProject(), self.focused(panel), self.text(panel, kAXTitleAttribute) == self.title, destinationAvailable(),
                       OperationTraceContext.claimDeadlineEffect("pcm_bounce_save") else {
                     throw Failure.unavailable("bounce_commit_scope")
@@ -149,7 +164,7 @@ struct ProjectLogic13Bounce {
                 fired = true
             }
             owned = nil
-            guard let output = await completedFile(destination, settings: settings) else {
+            guard let output = completed, await completedFile(destination, settings: settings) == output else {
                 throw Failure.unavailable("bounce_file_missing_incomplete_or_wrong_settings")
             }
             return .success(output, observedRange: settings.range)

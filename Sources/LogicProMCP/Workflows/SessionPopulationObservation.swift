@@ -22,6 +22,7 @@ enum SessionPopulationObservation {
         let beganAt: Date
         let endedAt: Date
         var stable: Bool
+        var accessibilityDisabled = false
         var uiEffects: UIEffects = .init()
         var mixerPresentation: MixerPresentation? = nil
         var presentationObservation: PresentationObservation? = nil
@@ -233,7 +234,7 @@ enum SessionPopulationObservation {
     }
 
     enum AcquisitionError: Error {
-        case cancelled, deadline, ownershipLost, pollerStopped, textEditing
+        case cancelled, deadline, ownershipLost, pollerStopped, textEditing, hostExited
     }
 
     struct NavigationAcquisitionError: Error {
@@ -316,6 +317,7 @@ enum SessionPopulationObservation {
         case routingGraphUnavailable = "routing_graph_unavailable"
         case colorDeferredToIssue970 = "color_deferred_to_issue_970"
         case livePopulationMoved = "live_population_moved"
+        case accessibilityDisabled = "accessibility_disabled"
         case freshTrackReadUnavailable = "fresh_track_read_unavailable"
         case freshStripReadUnavailable = "fresh_strip_read_unavailable"
         case domainNotRequested = "domain_not_requested"
@@ -1300,7 +1302,7 @@ enum SessionPopulationObservation {
             tracksReasons = [movementReason]
         } else if let population = capture.freshPopulation, population.tracks == nil {
             tracksCoverage = .unavailable
-            tracksReasons = [.freshTrackReadUnavailable]
+            tracksReasons = population.accessibilityDisabled ? [.freshTrackReadUnavailable, .accessibilityDisabled] : [.freshTrackReadUnavailable]
         } else if !capture.before.hasDocument {
             tracksCoverage = .unavailable
             tracksReasons = [.noDocument]
@@ -1400,7 +1402,7 @@ enum SessionPopulationObservation {
             stripsReasons = [movementReason]
         } else if let population = capture.freshPopulation, population.strips == nil {
             stripsCoverage = .unavailable
-            stripsReasons = [.freshStripReadUnavailable]
+            stripsReasons = population.accessibilityDisabled ? [.freshStripReadUnavailable, .accessibilityDisabled] : [.freshStripReadUnavailable]
         } else if stripSource == "mixer_not_visible" {
             stripsCoverage = .unavailable
             stripsReasons = [.mixerNotVisible]

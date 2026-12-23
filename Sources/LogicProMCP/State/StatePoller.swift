@@ -132,17 +132,24 @@ actor StatePoller {
         /// resource, the poller is allowed to persist it in the cache.
         let projectFileReader: LogicProjectFileReader.Runtime
 
-        static let production = Runtime(
-            hasVisibleWindow: { ProcessUtils.hasVisibleWindow() },
-            projectChooserVisible: {
-                AccessibilityChannel.projectChooserShellIsPositivelyObserved()
-            },
-            dialogPresent: { AXLogicProElements.dialogPresent() },
-            blockingDialogInfo: { AXLogicProElements.blockingDialogInfo() },
-            projectFileReader: .production,
-            keyboardFocus: { AccessibilityChannel.readLogicKeyboardFocus(runtime: .production) },
-            pollMixer: { ProcessInfo.processInfo.environment["LOGIC_MCP_SKIP_BACKGROUND_MIXER"] != "1" }
-        )
+        var hostLifetime: LogicHostLifetime?
+        var monitorsHost = false
+
+        static let production: Runtime = {
+            var live = Runtime(
+                hasVisibleWindow: { ProcessUtils.hasVisibleWindow() },
+                projectChooserVisible: {
+                    AccessibilityChannel.projectChooserShellIsPositivelyObserved()
+                },
+                dialogPresent: { AXLogicProElements.dialogPresent() },
+                blockingDialogInfo: { AXLogicProElements.blockingDialogInfo() },
+                projectFileReader: .production,
+                keyboardFocus: { AccessibilityChannel.readLogicKeyboardFocus(runtime: .production) },
+                pollMixer: { ProcessInfo.processInfo.environment["LOGIC_MCP_SKIP_BACKGROUND_MIXER"] != "1" }
+            )
+            live.monitorsHost = true
+            return live
+        }()
 
         /// Test-friendly runtime for lifecycle-only coverage. Short-circuits
         /// the poll cycle by reporting no visible window — the real
@@ -304,6 +311,10 @@ actor StatePoller {
     }
 
 
+    func reconcileHost() async {
+        await runtime.hostLifetime?.reconcile()
+    }
+
     func acquireSessionPopulation(
         request: SessionPopulationObservation.Request, targetRegistry: TargetRegistry?
     ) async throws -> SessionPopulationObservation.Capture {
@@ -313,6 +324,38 @@ actor StatePoller {
             throw SessionPopulationObservation.AcquisitionError.pollerStopped
         }
         defer { handOffCycle() }
+        // The host can exit while waiting for the cycle, during navigation,
+        // or while the capture issues references. Never let the old project
+        // cross any of those boundaries, even if its path is unchanged.
+        let host = await runtime.hostLifetime?.reconcile()
+        do {
+            return try await captureSessionPopulation(request: request, targetRegistry: targetRegistry, host: host)
+        } catch {
+            // AX may throw before it can supply a population or a UI receipt.
+            // Keep the navigation history, but the old host cannot establish
+            // restoration in a new process.
+            guard host?.exited == true else { throw error }
+            await reconcileHost()
+            let effects = (error as? SessionPopulationObservation.NavigationAcquisitionError)?.effects
+                ?? .init()
+            throw SessionPopulationObservation.NavigationAcquisitionError(
+                cause: SessionPopulationObservation.AcquisitionError.hostExited, effects: effects
+            )
+        }
+    }
+
+    // A window can appear before the first process lookup succeeds. Reading
+    // it now would create references with no lifetime to retire on restart.
+    // An unobserved process alone is not evidence of a host exit.
+    private func canReadVisibleHost(_ host: LogicHostIdentity?) -> Bool {
+        guard runtime.hostLifetime != nil else { return true }
+        guard let host else { return false }
+        return host.matches(host.pid)
+    }
+
+    private func captureSessionPopulation(
+        request: SessionPopulationObservation.Request, targetRegistry: TargetRegistry?, host: LogicHostIdentity?
+    ) async throws -> SessionPopulationObservation.Capture {
         let stop: @Sendable () -> Bool = {
             (try? SessionPopulationObservation.requireOwnedAcquisition()) == nil
         }
@@ -324,6 +367,7 @@ actor StatePoller {
         } else { navigationProject = nil }
         let population: SessionPopulationObservation.FreshPopulation
         if runtime.hasVisibleWindow() {
+            guard canReadVisibleHost(host) else { throw SessionPopulationObservation.AcquisitionError.ownershipLost }
             let focus = runtime.keyboardFocus
             let readFocusScope = AccessibilityChannel.OwnedTrackStackObservationNavigation.ReadFocusScope()
             let editingStopsRead: @Sendable () -> Bool = {
@@ -354,12 +398,14 @@ actor StatePoller {
                 )
             }
         } else {
+            Log.info("Fresh population has no visible Logic window", subsystem: "poller")
             let now = Date()
             population = .init(project: nil, tracks: nil, strips: nil, fileTrackCount: nil,
                                beganAt: now, endedAt: now, stable: true)
         }
         do {
             try SessionPopulationObservation.requireOwnedAcquisition()
+            guard host?.exited != true else { throw SessionPopulationObservation.AcquisitionError.hostExited }
             let acceptanceBoundary = population.associationReadbackBoundary ?? before
             // Selection feedback may precede a completely new post-restoration
             // observation. It cannot erase a project/occlusion transition, nor
@@ -381,6 +427,7 @@ actor StatePoller {
                 requestedProjectRef: request.projectRef, accepted: accepted, stoppingWhen: stop
             )
             try SessionPopulationObservation.requireOwnedAcquisition()
+            guard host?.exited != true else { throw SessionPopulationObservation.AcquisitionError.hostExited }
             return capture
         } catch {
             // Acquisition has already returned a UI receipt. Later refusal must retain
@@ -706,6 +753,7 @@ actor StatePoller {
     private func pollOnceReading(
         axChannel: AccessibilityChannel, cache: StateCache, yieldingToTextEditing: Bool
     ) async -> RefreshReceipt {
+        let host = await runtime.hostLifetime?.reconcile()
         var cacheKeys: [ResourceCacheKey] = []
         if runtime.projectChooserVisible() {
             consecutiveWindowMisses = 0
@@ -736,6 +784,7 @@ actor StatePoller {
             }
             return await finishPoll(cacheKeys, yieldingToTextEditing: yieldingToTextEditing)
         }
+        guard canReadVisibleHost(host) else { return yieldCycle(cacheKeys) }
         consecutiveWindowMisses = 0
         // #432: sample the authoritative blocking-dialog signal once per
         // visible-window cycle and cache it, so the cache-only audit resource can

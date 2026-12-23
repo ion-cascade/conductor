@@ -21,7 +21,7 @@ extension AlchemyLibrary {
         _ = try catalog(reserving: 1)
     }
 
-    func save(name: String, data: Data) throws -> Preset {
+    func save(name: String, data: Data, pair: AlchemyPortablePair? = nil) throws -> Preset {
         try preflight(name: name)
         let bytes = try Self.renamed(data, to: name)
         let base = open(home.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
@@ -52,6 +52,7 @@ extension AlchemyLibrary {
         }
         do {
             try FileHandle(fileDescriptor: fd, closeOnDealloc: false).write(contentsOf: bytes)
+            try pair?.install(on: fd, preset: bytes)
         } catch { throw Failure.saveFailed }
         guard fsync(fd) == 0, ours(temporary)?.st_size == Int64(bytes.count),
               Self.bound(parent, directory), !Task.isCancelled else { throw Failure.saveFailed }

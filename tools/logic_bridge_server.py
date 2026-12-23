@@ -65,12 +65,15 @@ class Broker:
 
     def send(self, obj):
         with self.input_lock:
-            data = memoryview((json.dumps(obj, separators=(',', ':'))+'\n').encode())
-            while data:
-                sent = self.child.stdin.write(data)
-                if not sent: raise OSError('upstream stdin closed')
-                data = data[sent:]
-            self.child.stdin.flush()
+            self._write_upstream(obj)
+
+    def _write_upstream(self, obj):
+        data = memoryview((json.dumps(obj, separators=(',', ':'))+'\n').encode())
+        while data:
+            sent = self.child.stdin.write(data)
+            if not sent: raise OSError('upstream stdin closed')
+            data = data[sent:]
+        self.child.stdin.flush()
 
     def read_upstream(self):
         try:
@@ -138,19 +141,22 @@ class Broker:
         forwarded = dict(request, id=upstream_id)
         if initialize:
             forwarded['params'] = dict(request['params'], capabilities={})
-        with self.lock:
-            state = self.clients.get(conn)
-            if state is None: return
-            cancelled = request['id'] in state['cancelled']
-            state['cancelled'].discard(request['id'])
-            # Half-close can drain a handshake or an already attempted action.
-            # Never start a queued action after observing a disconnect.
-            if not initialize and (state['eof'] or self.disconnected(conn)): cancelled = True
-            if not cancelled: self.active = (conn, request['id'], upstream_id)
+        # Reserve the upstream writer before announcing an active request.
+        # Its cancellation must never arrive ahead of the request itself.
+        with self.input_lock:
+            with self.lock:
+                state = self.clients.get(conn)
+                if state is None or self.stopped.is_set(): return
+                cancelled = state['queued'].pop(request['id']) if not initialize else False
+                # Half-close can drain a handshake or an already attempted action.
+                # Never start a queued action after observing a disconnect.
+                if not initialize and (state['eof'] or self.disconnected(conn)): cancelled = True
+                if not cancelled: self.active = (conn, request['id'], upstream_id)
+            if not cancelled:
+                self._write_upstream(forwarded)
         if cancelled:
             self.error(conn, request['id'], 'request cancelled before dispatch; no action sent', -32800)
             return
-        self.send(forwarded)
         while not self.stopped.is_set():
             try: response = self.responses.get(timeout=.25)
             except queue.Empty: continue
@@ -160,6 +166,7 @@ class Broker:
                 with self.lock:
                     self.initialization = (request['params']['protocolVersion'], response)
                     if conn in self.clients: self.clients[conn]['initialized'] = True
+            with self.lock: self.active = None
             self.emit(conn, dict(response, id=request['id']))
             return
 
@@ -180,7 +187,9 @@ class Broker:
                 with self.lock:
                     active = self.active
                     if active is None or active[0] is not conn or ident != active[1]:
-                        if len(state['cancelled']) < 64: state['cancelled'].add(ident)
+                        # Keep cancellation on the pending operation itself.
+                        # Unknown and completed IDs consume no queue capacity.
+                        if ident in state['queued']: state['queued'][ident] = True
                         return
                 self.send(dict(request, params=dict(params, requestId=active[2])))
             return
@@ -195,13 +204,21 @@ class Broker:
             return
         with self.lock:
             if conn not in self.clients: return
-            try:
-                self.requests.put_nowait((conn, request))
-                state['pending'] += 1
-                state['drained'].clear()
-                return
-            except queue.Full: pass
-        self.error(conn, request['id'], 'bridge queue full; request was not sent')
+            ident = request['id']
+            duplicate = (ident in state['queued'] or
+                         (self.active is not None and self.active[0] is conn and self.active[1] == ident))
+            if not duplicate:
+                try:
+                    self.requests.put_nowait((conn, request))
+                    if method != 'initialize': state['queued'][ident] = False
+                    state['pending'] += 1
+                    state['drained'].clear()
+                    return
+                except queue.Full: pass
+        if duplicate:
+            self.error(conn, ident, 'request ID already pending; the original request may still run', -32600)
+        else:
+            self.error(conn, ident, 'bridge queue full; request was not sent')
 
     def client(self, conn, state):
         buffer = bytearray()
@@ -236,8 +253,9 @@ class Broker:
             # An EOF with only queued actions releases its slot immediately.
             # Drain a pending initialization or an already-started response.
             with self.lock:
-                active = self.active is not None and self.active[0] is conn
-                drain = state['eof'] and state['pending'] and (not state['initialized'] or active)
+                # Pending also counts the handshake and a response still
+                # being emitted after its upstream ID has been retired.
+                drain = state['eof'] and state['pending'] > len(state['queued'])
             if drain: state['drained'].wait(DRAIN_TIMEOUT)
         except (OSError, ValueError): pass
         finally: self.drop(conn)
@@ -277,7 +295,7 @@ class Broker:
                     del self.clients[victim]
             admitted = len(self.clients) < MAX_CLIENTS
             if admitted:
-                state = dict(initialized=False, write_lock=threading.Lock(), cancelled=set(),
+                state = dict(initialized=False, write_lock=threading.Lock(), queued={},
                              idle_since=time.monotonic(), reading=False, pending=0,
                              drained=threading.Event(), eof=False)
                 self.clients[conn] = state
