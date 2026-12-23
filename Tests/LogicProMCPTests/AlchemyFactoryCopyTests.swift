@@ -13,12 +13,34 @@ struct AlchemyFactoryCopyTests {
     /// Pass the names under review separated by newlines. Resolve their copy
     /// filenames from the installed revisions, never from a supplied path.
     @Test(.enabled(if: batch != nil))
-    func checkFactoryBatch() throws {
+    func checkFactoryBatch() async throws {
         let names = try #require(Self.batch).split(separator: "\n").map(String.init)
         try #require(!names.isEmpty && Set(names).count == names.count)
-        for name in names {
-            try verify(name: name, legacyStem: nil)
+        // Only offline copies run concurrently. Each verification owns its
+        // decoder, file identities and temporary edit directory. Bound the
+        // number of decoders even when checking a whole bank.
+        try await withThrowingTaskGroup(of: String.self) { group in
+            var pending = names.makeIterator()
+            var checked = Set<String>()
+            for _ in 0..<min(4, names.count) {
+                if let name = pending.next() {
+                    group.addTask { try Self.verifyBatchEntry(name) }
+                }
+            }
+            while let finished = try await group.next() {
+                checked.insert(finished)
+                if let name = pending.next() {
+                    group.addTask { try Self.verifyBatchEntry(name) }
+                }
+            }
+            try #require(checked == Set(names))
         }
+    }
+
+    private static func verifyBatchEntry(_ name: String) throws -> String {
+        try Task.checkCancellation()
+        try AlchemyFactoryCopyTests().verify(name: name, legacyStem: nil)
+        return name
     }
 
     @Test(.enabled(if: path != nil), arguments: [
