@@ -613,6 +613,24 @@ We checked 24 factory pairs that failed the 1 dB level comparison. The larger ab
 
 Add `--level-bands` to the [factory pair checker](../../Scripts/check-alchemy-factory-pair.py) to reproduce the split. Each entry in `mean_square_by_second` uses eight consecutive one-second blocks from the first frame. The checker sums power in 1 Hz bins for each channel and averages the channels. It verifies that the bands sum to the original PCM mean square in every block. Average a band's eight values before converting to dB with 10 log₁₀. This diagnostic leaves the four-second spectral comparison and eight-second RMS limits unchanged.
 
+### Scorch Marks source C isolation
+
+**Bass remained with source C disabled.** On the Mac mini we loaded the same factory revision, switched off C, saved, reopened and reconnected. We then enabled C and repeated the cycle. The master and C both have coarse tune at 0.375. The other three sources use 0.500, so C is not the only possible source of low notes.
+
+| Capture | Overall dBFS RMS | Below 100 Hz | From 100 Hz | Dominant bin |
+| --- | ---: | ---: | ---: | ---: |
+| Factory load | −45.549 | −45.808 | −57.930 | 70 Hz |
+| C off | −44.550 | −44.776 | −57.495 | 60 Hz |
+| C off, reopened | −43.722 | −43.969 | −56.292 | 60 Hz |
+| C restored | −43.441 | −43.633 | −57.074 | 60 Hz |
+| C restored, reopened | −45.521 | −45.857 | −56.792 | 70 Hz |
+
+All five independent Logic copies matched the requested state. Only the third source’s `SOn` row changed in the patch body. Restoring C recovered the factory sound fingerprint. Both reopens retained 1,182 parameter values, 65 routes, sample identities and the eight MIDI notes. A browser tag changed the write snapshot on reopening. Each edit used a fresh read.
+
+The disabled pair passed. The restored pair failed level by 2.080 dB, with a 2.224 dB loss below 100 Hz. Its spectral centroid stayed within limits. One comparison per state cannot establish whether C causes the variation. The original level and centroid failures remain open.
+
+Run the [source isolation audit](../../Scripts/check-alchemy-source-isolation.py) with `c` followed by five groups in table order. Supply the state JSON, independent ACP, render JSONL and WAV for each. It compares both pairs and reports `factory_qualified: false` even if both pass.
+
 ### Earlier Editor recordings
 
 We remeasured seven [archived pairs](alchemy-factory-historical-audio.jsonl) to explain earlier Editor failures. The archive identifies the installed revisions, sound fingerprints, MIDI pitches, render logs and WAV files. These sessions lack a complete pair of independent preset exports. The measurements explain the original verdicts and cannot qualify a sound for release.
