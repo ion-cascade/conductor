@@ -23,6 +23,7 @@ REFUSED = {
     'Endless Strummer': ('alchemy-controls-recall.md#endless-strummer', 'Not rendered'),
     'Girls Choir-Staccato-Da': (CROSSFADE, 'Solo'),
     'Girls Choir-Staccato-Ee': (CROSSFADE, 'Solo'),
+    'Girls Choir-Staccato-Pa': (CROSSFADE, 'Solo'),
     'Nitrogen Port': (CROSSFADE, 'Failed'),
     'Old Vinyl Piano Mallet': (MORPH, 'Exact'),
     'Organic Android': (CROSSFADE, 'Failed'),

@@ -379,6 +379,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Girls Choir-Staccato-Oh** · Vocals, v166 — 2,749 parameters and 33 routes matched. Both solos had identical PCM at −36.699 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Staccato-La** · Vocals, v166 — 2,803 parameters and 33 routes matched. Both solos had identical PCM at −36.438 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Staccato-Aa** · Vocals, v166 — 2,857 parameters and 31 routes matched. Both solos had identical PCM at −33.944 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Oo** · Vocals, v166 — 2,739 parameters and 29 routes matched. Both solos had identical PCM at −34.307 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Oh** · Vocals, v166 — 2,685 parameters and 29 routes matched. Both solos had identical PCM at −33.482 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

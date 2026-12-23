@@ -755,6 +755,8 @@ struct AlchemyInstalledPreset {
         "19145df8833212c838f5d9dbf90587a7ac076fa2e8b792074d29d70d5bf29bb3": "855c4c0cdaa06b9cee1a56dd5fb2c9c2ce70dd50287eee2e8e2d83f477d96c38",
         "47037f9ed2237a30b5224d8071fc21226324f99057dad5769a32324326b98d19": "a88cd89d9a58262bc63d608842a807ab6783da1e52b1ec225f8f88716267e26e",
         "e05021205d0f0c4adfd373ea2f6c26615c728aecc693abe98ecec2f05057d053": "54c38faecad67992f242a863f8aeed96881d5b3661ee350b287752684f370f3a",
+        "0d33e29896e02bcf4a3a3963abd4400ed52e2fb61a5ac9b1285f974040dee6cc": "74a86505612b1c1dbb31f901cf8ea53952e02e575297806af6881d21a9dc628c",
+        "814560e7d80cd8d83fe89cec67c72197f6554cfcdd6814a7f006081e4819ec4a": "8fb10ad328c244f5b0903689c87351fe1e90448ca5735ae4e78f7178436e8939",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1198,6 +1200,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f":
+            "7ad10e1214701fd8d542e0ee57a30e38085044111bef4fb28121d7f692117df4",
         "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20":
             "6aec548df41dea4219fe2fff7abe36bb6386ad31731863d9cf0865ec5a44dff7",
         "1258f9c446a004da6de1fe0354b7a8c461e45d6b7c48abfb5d872a55308e811f":
@@ -1240,7 +1244,8 @@ struct AlchemyInstalledPreset {
     // factory revisions have a separate Controls-view recall path.
     static func controlsRecallSound(revision: String) -> String? {
         switch revision {
-        case "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20",
+        case "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f",
+             "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20",
              "1258f9c446a004da6de1fe0354b7a8c461e45d6b7c48abfb5d872a55308e811f",
              "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367",
              "a02cf7f98cb773d546775ed9e39bd518b75705114a15380542c982c105a3c354",

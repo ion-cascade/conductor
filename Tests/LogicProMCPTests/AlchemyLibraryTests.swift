@@ -139,6 +139,7 @@ struct AlchemyLibraryTests {
             "Endless Strummer",
             "Girls Choir-Staccato-Da",
             "Girls Choir-Staccato-Ee",
+            "Girls Choir-Staccato-Pa",
             "Old Vinyl Piano Mallet",
             "Organic Android",
             "Pebble Snare",
