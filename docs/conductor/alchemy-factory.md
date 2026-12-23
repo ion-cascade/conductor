@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**277 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**281 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **266** passed both checks in Editor.
+- **270** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **39** kept the saved patch in Editor but failed the audio comparison.
+- **41** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **137** still need individual tests.
+- **131** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -403,15 +403,15 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Persian Shack` · v166 · M2 | Match · Solo |
 | `Ring Mod Atmosphere` · v166 · M2 | Match · Solo |
 | `Scorch Marks` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Sleeping In The Hive` · v166 · M2 | Pending |
-| `Song of the Sea` · v166 · M2 | Pending |
-| `Subterranean Dream` · v166 · M2 | Pending |
-| `Uncertain Voices` · v166 · M2 | Pending |
-| `Voice Of Sun` · v166 · M2 | Pending |
+| `Sleeping In The Hive` · v166 · M2 | Match · Solo |
+| `Song of the Sea` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Subterranean Dream` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Uncertain Voices` · v166 · M2 | Match · Solo |
+| `Voice Of Sun` · v166 · M2 | Match · Solo |
 | `Water Reflects Light` · v166 · M2 | Match · Solo |
 | `Waves of Enlightenment` · v166 · M3 | Match · Solo |
 | `Weather Pipes` · v166 · M3 | Match · Solo |
-| `Whispered Dreams` · v166 · M2 | Pending |
+| `Whispered Dreams` · v166 · M2 | Match · Solo |
 
 ## Synth
 

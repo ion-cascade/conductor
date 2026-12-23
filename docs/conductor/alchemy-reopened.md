@@ -299,6 +299,12 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Whispered Dreams** · Soundscapes, v166 — 1,146 parameters and 42 routes matched. Solos measured −45.126 and −45.576 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Voice Of Sun** · Soundscapes, v166 — 1,376 parameters and 33 routes matched. Solos measured −29.651 and −29.898 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Uncertain Voices** · Soundscapes, v166 — 1,025 parameters and 23 routes matched. Solos measured −39.843 and −39.843 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Subterranean Dream** · Soundscapes, v166 — 1,553 parameters and 37 routes matched. Solos measured −35.927 and −35.921 dBFS RMS. The dominant band moved from 130 to 60 Hz. The audio comparison failed on dominant frequency, spectral centroid. Centroids measured 596.8 and 929.1 Hz. <!-- audio Failed --> |
+| **Song of the Sea** · Soundscapes, v166 — 2,081 parameters and 35 routes matched. Solos measured −42.126 and −42.909 dBFS RMS. The dominant band moved from 190 to 230 Hz. The audio comparison failed on dominant frequency. Both bands were present in both renders. The 230 Hz band trailed by 0.036 dB before reopening and led by 0.350 dB afterward. <!-- audio Failed --> |
+| **Sleeping In The Hive** · Soundscapes, v166 — 1,230 parameters and 31 routes matched. Solos measured −50.807 and −50.727 dBFS RMS. Both peaked at 150 Hz. <!-- audio Solo passed --> |
 | **Scorch Marks** · Soundscapes, v166 — 1,181 parameters and 65 routes matched. Solos measured −43.508 and −46.388 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level, spectral centroid. Centroids measured 877.0 and 734.7 Hz. Four consecutive solos without reopening, with matching MIDI and unchanged native state before and after, ranged from 736.7 to 959.2 Hz and −43.959 to −43.048 dBFS RMS. The spectral variation recurred. The larger level drop remains unexplained. <!-- audio Failed --> |
 | **Persian Shack** · Soundscapes, v166 — 1,454 parameters and 40 routes matched. Both solos had identical PCM at −37.044 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Obscured Voices** · Soundscapes, v166 — 1,190 parameters and 34 routes matched. Solos measured −51.294 and −51.370 dBFS RMS. The dominant band moved from 200 to 190 Hz. <!-- audio Solo passed --> |
