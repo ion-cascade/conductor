@@ -246,6 +246,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Retrotronics** · Pad, v166 — 1,107 parameters and 38 routes matched. Logic converted the type 36 effect filter resonance from 0.0000 to 1.0000 in both native exports. Both solos had identical PCM at −48.963 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Abstracted Possibilities** · Pad, v166 — 1,244 parameters and 32 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Both solos had identical PCM at −36.216 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **The Cave** · Pad, v166 — 1,086 parameters and 35 routes matched. Solos measured −36.290 and −35.119 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level and spectral centroid. Centroids measured 2,304.4 and 1,692.3 Hz. <!-- audio Failed --> |
 | **Glassy Sheen Pad** · Pad, v166 — 1,055 parameters and 27 routes matched. Both solos had identical PCM at −40.196 dBFS RMS. Both peaked at 200 Hz. The initial verification failed. Logic changed filter 2 resonance from 0.5000 to 0.7500 and added a second filter 1 cutoff route (type 9, ID 2, depth 0.8000). <!-- audio Solo passed --> |
 | **Distant Ocean Pad** · Pad, v166 — 1,073 parameters and 23 routes matched. Solos measured −31.091 and −32.594 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. The initial verification failed. Logic changed filter 2 resonance from 0.6800 to 0.6600 and added a second filter 1 cutoff route (type 9, ID 2, depth 0.8000). Four consecutive standard exports without a preset edit ranged from −33.307 to −30.626 dBFS RMS. All peaked at 130 Hz. Five of six pairs failed the level check. Each export requested a project open. <!-- audio Failed --> |
@@ -272,6 +274,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Suspense** · Rhythmic, v166 — 1,186 parameters and 44 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Solos measured −41.615 and −41.728 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Impact Suspense** · Rhythmic, v166 — 1,385 parameters and 43 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Solos measured −39.343 and −39.376 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **Water Gear** · Rhythmic, v166 — 1,063 parameters and 47 routes matched. Solos measured −32.682 and −31.961 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1400.0 and 1198.8 Hz. <!-- audio Failed --> |
 | **Thumping Loop** · Rhythmic, v166 — 1,136 parameters and 32 routes matched. Both solos had identical PCM at −30.695 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Messages From Space** · Rhythmic, v166 — 1,110 parameters and 32 routes matched. Solos measured −34.885 and −34.953 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
@@ -299,6 +303,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Let Her Go** · Soundscapes, v166 — 1,080 parameters and 35 routes matched. Logic converted the type 36 effect filter resonance from 1.0000 to 0.5000 and modulation depth from 0.0000 to 0.7500 in both native exports. After the test runner stopped, a fresh connection confirmed the reopened sound before the second bounce. Solos measured −26.571 and −26.336 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Whispered Dreams** · Soundscapes, v166 — 1,146 parameters and 42 routes matched. Solos measured −45.126 and −45.576 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Voice Of Sun** · Soundscapes, v166 — 1,376 parameters and 33 routes matched. Solos measured −29.651 and −29.898 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Uncertain Voices** · Soundscapes, v166 — 1,025 parameters and 23 routes matched. Solos measured −39.843 and −39.843 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
@@ -374,6 +379,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Slavic Lands** · Vocals, v166 — 1,101 parameters and 29 routes matched. Logic converted the type 36 effect filter resonance from 1.0000 to 0.5000 and modulation depth from 0.0000 to 0.7500 in both native exports. The 200 Hz band was 0.90 dB below the 260 Hz band on the first bounce. After reopening, 260 Hz was 0.24 dB below 200 Hz. Solos measured −32.786 and −32.979 dBFS RMS. The dominant band moved from 260 to 200 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Celtic Fairy** · Vocals, v166 — 1,080 parameters and 29 routes matched. Logic converted the type 36 effect filter resonance from 1.0000 to 0.5000 and modulation depth from 0.0000 to 0.7500 in both native exports. Solos measured −26.866 and −27.087 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Girls Choir 02** · Vocals, v166 — 2,806 parameters and 32 routes matched. Both solos had identical PCM at −42.539 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Sound Cloud** · Vocals, v166 — 1,697 parameters and 30 routes matched. Both solos had identical PCM at −39.285 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. Its modulation depth changed from 1 to 0.25. <!-- audio Solo passed --> |
 | **Random Vowels** · Vocals, v166 — 2,348 parameters and 29 routes matched. Solos measured −31.534 and −30.590 dBFS RMS. Both peaked at 70 Hz. The comparison failed for spectral centroid. It fell from 1,267 to 1,066 Hz, outside the 15% limit. <!-- audio Failed --> |

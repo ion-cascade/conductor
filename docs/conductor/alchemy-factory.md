@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**281 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**287 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **270** passed both checks in Editor.
+- **276** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **41** kept the saved patch in Editor but failed the audio comparison.
+- **42** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **131** still need individual tests.
+- **124** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -248,7 +248,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `90s Luscious Pad` · v166 · M3 | Match · Solo |
-| `Abstracted Possibilities` · v166 · M2 | Pending |
+| `Abstracted Possibilities` · v166 · M2 | Match · Solo |
 | `Altruistic Deception` · v166 · M2 | Pending |
 | `Aquaponics` · v166 · M2 | Match · Solo |
 | `Aquatic Symphony` · v166 · M2 | Pending |
@@ -292,7 +292,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Open Wormhole` · v166 · M2 | Pending |
 | `Orbital Engines` · v163 · M2 | Match · Solo |
 | `Positronic Consciousness` · v163 · M2 | Match · Solo |
-| `Retrotronics` · v166 · M2 | Pending |
+| `Retrotronics` · v166 · M2 | Match · Solo |
 | `Rippling Chaos` · v166 · M2 | Pending |
 | `Simple Space` · v166 · M2 | Pending |
 | `Siren Ensemble` · v166 · M2 | Pending |
@@ -342,7 +342,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Hawser Grunge` · v166 · M2 | Pending |
 | `Hold Me` · v166 · M2 | Match · Solo |
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
-| `Impact Suspense` · v166 · M2 | Pending |
+| `Impact Suspense` · v166 · M2 | Match · Solo |
 | `Jug Kalimba` · v166 · M2 | Pending |
 | `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Marching Forward` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
@@ -359,7 +359,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Strange Geology` · v166 · M2 | Pending |
 | `Streaming Strummer` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Stutter Mechanoid` · v166 · M2 | Pending |
-| `Suspense` · v166 · M2 | Pending |
+| `Suspense` · v166 · M2 | Match · Solo |
 | `Techno Tock` · v166 · M2 | Pending |
 | `Thumping Loop` · v166 · M2 | Match · Solo |
 | `Traveller In Time` · v166 · M2 | Pending |
@@ -395,7 +395,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Hit Me` · v166 · M2 | Match · Solo |
 | `Hush Voices` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
 | `Kaleidoscope Skies` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Let Her Go` · v166 · M2 | Pending |
+| `Let Her Go` · v166 · M2 | Match · Solo |
 | `Metal Pipes` · v166 · M2 | Match · Solo |
 | `Nitrogen Port` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#nitrogen-port) (near silence) |
 | `Obscured Voices` · v166 · M2 | Match · Solo |
@@ -457,7 +457,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Art Shimmer` · v162 · M3 | Match · Solo |
 | `Bell Vox` · v163 · M2 | Match · Solo |
 | `Call To Prayer` · v166 · M2 | Pending |
-| `Celtic Fairy` · v166 · M2 | Pending |
+| `Celtic Fairy` · v166 · M2 | Match · Solo |
 | `Choir Of Darkness` · v166 · M2 | Pending |
 | `Choir-Female-Ee` · v166 · M2 | Pending |
 | `Choir-Female-Eh` · v166 · M2 | Pending |
@@ -513,7 +513,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Rotating Vowels` · v166 · M2 | Pending |
 | `Scanners` · v166 · M2 | Pending |
 | `Serpent Singers` · v166 · M2 | Pending |
-| `Slavic Lands` · v166 · M2 | Pending |
+| `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
 | `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls failed](alchemy-controls-recall.md#the-sad-choir) (level) |
 | `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#vocal-percussion) (dominant frequency) |

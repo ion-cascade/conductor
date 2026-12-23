@@ -23,6 +23,13 @@ extension AlchemyPatchTests {
         ("z_Legacy/Brass", "Trumpet Fusion", "0.0000", "1.0000"),
         ("z_Legacy/Rhythmic", "War Of The Drums", "0.9350", "0.5325"),
         ("z_Legacy/Bass", "Water Creature Bass", "0.9800", "0.5100"),
+        ("z_Legacy/Soundscapes", "Let Her Go", "1.0000 0.0000 1", "0.5000 0.0000 1"),
+        ("z_Legacy/Vocals", "Celtic Fairy", "1.0000 0.0000 1", "0.5000 0.0000 1"),
+        ("z_Legacy/Vocals", "Slavic Lands", "1.0000 0.0000 1", "0.5000 0.0000 1"),
+        ("z_Legacy/Pad", "Abstracted Possibilities", "0.9350", "0.5325"),
+        ("z_Legacy/Pad", "Retrotronics", "0.0000", "1.0000"),
+        ("z_Legacy/Rhythmic", "Impact Suspense", "0.9350", "0.5325"),
+        ("z_Legacy/Rhythmic", "Suspense", "0.9350", "0.5325"),
     ])
     func rackResonanceMigrationRequiresTheOriginalSlot(
         category: String, name: String, before: String, after: String

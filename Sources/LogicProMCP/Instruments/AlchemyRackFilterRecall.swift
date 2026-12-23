@@ -22,6 +22,13 @@ extension AlchemyInstalledPreset {
         "70a05b109e94fc4e6efe1a458742ba33c9683b03a7da6cd5370c616a4c41f7d3": ("0.0000", "1.0000"), // Trumpet Fusion
         "2fbe4bb711ee4e4898ceb3283722677d6383dc365db8bd294615ce0199190312": ("0.9350", "0.5325"), // War Of The Drums
         "4bb82ad53d8ca32198bb43eaed72badfd6100ad6608753ccc692e9465899047c": ("0.9800", "0.5100"), // Water Creature Bass
+        "6a6ccd0cc725c53867285c7381ad2ab96238ac183dedc9e6c1d2fb32a8b3917f": ("1.0000 0.0000 1", "0.5000 0.0000 1"), // Let Her Go
+        "18c68facb07ac885b016b6acbbdcbbc7e6b5317917dcfb7686ddbb46be7eebf6": ("1.0000 0.0000 1", "0.5000 0.0000 1"), // Celtic Fairy
+        "b37e7c9c9408904da1a2734bd141af11d162562d0f7a225e477e2f4ab5406fd7": ("1.0000 0.0000 1", "0.5000 0.0000 1"), // Slavic Lands
+        "6c753c03b86dc17ec594f6a596e7fd79f73eb47283e1558df7a5d8931d87f3c6": ("0.9350", "0.5325"), // Abstracted Possibilities
+        "250d9aea60ff4a28935161bec6f3eabac6e4a9f39d6265688d4abbd30fcb969d": ("0.0000", "1.0000"), // Retrotronics
+        "166eb2687d797e7803400703577705c767ad39854cc81dc0f840f4f895a87fbf": ("0.9350", "0.5325"), // Impact Suspense
+        "53a1207cae9fa287b93864f97436e60ef8698b893687c57dae20ab95d5961a25": ("0.9350", "0.5325"), // Suspense
     ]
 
     static func migrateRackResonance(in controls: inout [String: [String]], revision: String) throws {

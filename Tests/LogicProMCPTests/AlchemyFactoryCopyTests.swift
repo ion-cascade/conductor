@@ -62,6 +62,19 @@ struct AlchemyFactoryCopyTests {
                 try checkFactoryLoopEnds(patch, candidate, zones: 53, sliceCount: 5,
                     endpoints: [(27, 4.86172342, 4.86174583)])
             }
+            if ["Let Her Go", "Celtic Fairy", "Slavic Lands"].contains(name) {
+                let route = ["  Type = 6", "  Id = 6", "  ModMap = 4", "  Depth = 0.7500"]
+                let index = try #require(patch.lines.firstIndex { $0.hasPrefix("FilRes = ") })
+                try #require(index + 4 < patch.lines.count)
+                try #require(Array(patch.lines[(index + 1)...(index + 4)]) == route)
+                var lines = patch.lines
+                lines[index + 4] = "  Depth = 0.0000"
+                let changed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+                #expect(candidate.matchesControls(in: changed))
+                let mutated = try AlchemySampleReadback.observe(changed, exportedAt: nil)
+                #expect(mutated.sourceDigests == observed.sourceDigests)
+                #expect(!candidate.matches(mutated))
+            }
             if let source = ["Hold Me": "5", "Hit Me": "0", "Sound Cloud": "11"][name] {
                 let row = try #require(patch.lines.firstIndex(of: "F2Res = 1.0000 0.0000 1"))
                 try #require(row + 4 < patch.lines.count)
