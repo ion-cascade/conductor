@@ -48,6 +48,33 @@ PENDING_BROWSER_TAGS = {
 }
 
 
+def check_native_bytes(first, reopened):
+    """Compare complete Logic 13 factory copies, including opaque rows and browser metadata."""
+    def split(raw):
+        data = raw.rstrip(b' ')
+        require(len(raw) % 4 == 0 and len(raw) - len(data) < 4 and data.endswith(b'\r\n'),
+                'Unexpected native export padding')
+        require(data.startswith(b'\r\n<alchemypreset>\r\n'), 'Unexpected native export header')
+        # Stop at the next section. Sources can have their own Name rows.
+        _, header, body = data.split(b'\r\n<', 2)
+        lines = header.split(b'\r\n')
+        fields = []
+        for key in (b'Name = ', b'Attribs = '):
+            matches = [i for i, line in enumerate(lines) if line.startswith(key)]
+            require(len(matches) == 1, 'Missing or repeated export header field')
+            i = matches[0]
+            fields.append(lines[i][len(key):])
+            lines[i] = key
+        return fields[0], fields[1], lines, body
+
+    name, tags, header, body = split(first)
+    other, indexed, after_header, after_body = split(reopened)
+    require(name.strip() and other.strip() and name != other, 'Expected distinct native copy names')
+    # Logic may append the browser index marker after the first save.
+    require(indexed in (tags, tags + b',1' if tags else b'1'), 'Unexpected browser tag change')
+    require(header == after_header and body == after_body, 'Native export bytes changed on reopen')
+
+
 def native_copy(path, *, allow_empty_tags=False):
     """Read the independent Logic 13 factory export, including empty zones."""
     rows = path.read_text(encoding='utf-8').splitlines()
@@ -656,7 +683,10 @@ def main():
                   controls_recall=args.controls_recall)
     require(not (args.native_exports and args.controls_exports), 'Supply only one native export pair')
     exports = args.native_exports or args.controls_exports
-    export_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in exports or []]
+    raw_exports = [path.read_bytes() for path in exports or []]
+    export_hashes = [hashlib.sha256(raw).hexdigest() for raw in raw_exports]
+    if exports and not args.crossfade_loss:
+        check_native_bytes(*raw_exports)
     if args.controls_recall:
         check_controls_copies(first, second, args.controls_exports)
     if args.native_exports or 'read_only_midi_extensions' in first:

@@ -268,6 +268,32 @@ def check_records(records, expected):
             raise ValueError('Factory outcome disagrees with evidence for ' + name)
 
 
+def check_native_archive(records, folder):
+    """Replay only measured pairs. Historical summaries have no export digests."""
+    check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['check_native_bytes']
+    wanted = {digest for record in records.values() for digest in record['native_exports']}
+    paths = {}
+    for path in folder.glob('*.acp'):
+        if path.is_symlink() or not path.is_file():
+            continue
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest in wanted:
+            paths[digest] = path
+    for name, record in records.items():
+        copies = []
+        for digest in record['native_exports']:
+            if digest not in paths:
+                raise ValueError('Missing native export for ' + name)
+            raw = paths[digest].read_bytes()
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise ValueError('Native export changed during audit for ' + name)
+            copies.append(raw)
+        try:
+            check(*copies)
+        except ValueError as error:
+            raise ValueError(f'{name} — {error}') from error
+
+
 def require_factory_complete(total, pending, failed_audio, changed_without_recall):
     if total != 458 or pending or failed_audio or changed_without_recall:
         raise ValueError(f'Factory qualification incomplete. {total} of 458 revisions indexed, '
@@ -492,6 +518,8 @@ if __name__ == '__main__':
                          help='Fail if any of the 458 revisions lack passing native and audio evidence')
     parser.add_argument('--record', type=Path, nargs='+', default=[], metavar='PAIR.json',
                         help='With --update, add new checked factory pair reports')
+    parser.add_argument('--native-directory', type=Path,
+                        help='Verify the full bytes of all measured ACP pairs by digest in this directory')
     args = parser.parse_args()
     if args.record and not args.update:
         parser.error('--record requires --update')
@@ -501,6 +529,9 @@ if __name__ == '__main__':
         statuses = {}
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
                        require_complete=args.require_complete, records=records, statuses=statuses)
+        if args.native_directory is not None:
+            check_native_archive(records, args.native_directory)
+            print(f'Checked {len(records)} measured native export pairs', file=sys.stderr)
     except ValueError as error:
         sys.exit(str(error))
     if args.render:
