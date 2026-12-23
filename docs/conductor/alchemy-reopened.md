@@ -379,6 +379,12 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Mournful** · Vocals, v166 — 1,649 parameters and 29 routes matched. Both solos had identical PCM at −41.459 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Lonely Dreams** · Vocals, v166 — 1,607 parameters and 34 routes matched. Solos measured −68.170 and −67.498 dBFS RMS. The dominant band moved from 260 to 30 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Land Of Snow And Ice** · Vocals, v166 — 1,318 parameters and 39 routes matched. Both solos had identical PCM at −67.779 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **LaLa Chorus** · Vocals, v166 — 2,122 parameters and 35 routes matched. Solos measured −39.511 and −40.231 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Intimate Weavers** · Vocals, v166 — 2,916 parameters and 32 routes matched. Both solos had identical PCM at −39.636 dBFS RMS. Both peaked at 160 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Staccato-Ta** · Vocals, v166 — 2,803 parameters and 33 routes matched. Both solos had identical PCM at −39.673 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Staccato-Oh** · Vocals, v166 — 2,749 parameters and 33 routes matched. Both solos had identical PCM at −36.699 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Staccato-La** · Vocals, v166 — 2,803 parameters and 33 routes matched. Both solos had identical PCM at −36.438 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Girls Choir-Staccato-Aa** · Vocals, v166 — 2,857 parameters and 31 routes matched. Both solos had identical PCM at −33.944 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

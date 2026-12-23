@@ -80,6 +80,15 @@ struct AlchemyFactoryCopyTests {
             try #require(patch.soundFingerprint == sound)
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: url)
             try #require(candidate.matches(observed))
+            if name == "Land Of Snow And Ice" {
+                let index = try #require(patch.lines.firstIndex(of: "Cont4Lbl = FX Pitch"))
+                for caption in [" FX Pitch", "FX  Pitch", "FX Pitch "] {
+                    var rows = patch.lines
+                    rows[index] = "Cont4Lbl = " + caption
+                    let altered = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+                    #expect(!candidate.matchesControls(in: altered))
+                }
+            }
             if name == "Underground Reservoir Tank FX Kit" {
                 try checkFactoryLoopEnds(patch, candidate, zones: 53, sliceCount: 5,
                     endpoints: [(27, 4.86172342, 4.86174583)])

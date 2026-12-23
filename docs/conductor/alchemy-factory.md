@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**329 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**334 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **315** passed both checks in Editor.
+- **320** passed both checks in Editor.
 - **14** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **43** kept the saved patch in Editor but failed the audio comparison.
+- **44** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **81** still need individual tests.
+- **75** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -500,12 +500,12 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Girls Choir-Staccato-La` · v166 · M2 | Match · Solo |
 | `Girls Choir-Staccato-Oh` · v166 · M2 | Match · Solo |
 | `Girls Choir-Staccato-Pa` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Girls Choir-Staccato-Ta` · v166 · M2 | Pending |
-| `Intimate Weavers` · v166 · M2 | Pending |
-| `LaLa Chorus` · v166 · M2 | Pending |
-| `Land Of Snow And Ice` · v166 · M2 | Pending |
-| `Lonely Dreams` · v166 · M2 | Pending |
-| `Mournful` · v166 · M2 | Pending |
+| `Girls Choir-Staccato-Ta` · v166 · M2 | Match · Solo |
+| `Intimate Weavers` · v166 · M2 | Match · Solo |
+| `LaLa Chorus` · v166 · M2 | Match · Solo |
+| `Land Of Snow And Ice` · v166 · M2 | Match · Solo |
+| `Lonely Dreams` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Mournful` · v166 · M2 | Match · Solo |
 | `Only Twilight` · v166 · M2 | Pending |
 | `Pagan Assembly` · v166 · M2 | Pending |
 | `Radiant Cosmos` · v166 · M2 | Pending |

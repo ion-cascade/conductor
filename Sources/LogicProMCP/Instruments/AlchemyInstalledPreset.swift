@@ -34,6 +34,7 @@ struct AlchemyInstalledPreset {
     private static let arcadia = "27115073bf1c4ef6d8d170dd021c936f76577be7848edc571635f8b1fa34b1cc"
     private static let knockingPercussion = "fc195cfaa42545ebf6391c170ea46a1e26abfeab9ca066c77b53465d56858a87"
     private static let positronicConsciousness = "488ad7abf666254b287227e8763561376603830bc17508d78e583f7dce39ea29"
+    private static let landOfSnowAndIce = "790d5000e81be76c359ada45ba9e554a334c05f4cce76e58a79c56bc74bfc65d"
     private static let quicksilverMultiSFX = "5e9d81c453f39a9e23ee12ad9d4e23a14f78bf077713e1c3867f6dadb374e965"
     private static let seaweedCrossfades = "cb8ac36f33cef09d28b1bee7b4f03eb8f93ae4ac64080ca12d4a045fa9e2c9f3"
     private static let hybridCrossfades = "fd34b08ab931f26f9cde7da9e0c1f11364893b0cd625693b1cc9f5e1a46697f8"
@@ -757,6 +758,12 @@ struct AlchemyInstalledPreset {
         "e05021205d0f0c4adfd373ea2f6c26615c728aecc693abe98ecec2f05057d053": "54c38faecad67992f242a863f8aeed96881d5b3661ee350b287752684f370f3a",
         "0d33e29896e02bcf4a3a3963abd4400ed52e2fb61a5ac9b1285f974040dee6cc": "74a86505612b1c1dbb31f901cf8ea53952e02e575297806af6881d21a9dc628c",
         "814560e7d80cd8d83fe89cec67c72197f6554cfcdd6814a7f006081e4819ec4a": "8fb10ad328c244f5b0903689c87351fe1e90448ca5735ae4e78f7178436e8939",
+        "a47be7cdd04629d312e4f296a64011dec7428b0ce1d500fc31e06d84fcd2eb8f": "ebd3bc5a042c1fa479b54bc5c8040e3d6115cdef1eafeb264a384f9424a1895d",
+        "776b6a931307b31e8c70ecdc912c5813cca7e970707f4e397d0da2ae6d27023f": "7bb4a55c96d7f6232c21fc742d155250c5d1c22e0cf0a8eb8b332a5f525adbef",
+        "61ff74eac811ca89cb2d6ce826e9a445d63f7468d99ad813809b5b137f6b6203": "df86038f02e6d3a5c155f7efafd5a5d01a4dc02688ee3a6d26b32f20a4cc1a88",
+        "790d5000e81be76c359ada45ba9e554a334c05f4cce76e58a79c56bc74bfc65d": "9b48c2b1e7265edaac39b71a280aabcda91e7fe873112aa2b55316003eb3c278",
+        "ddb4d565ad0c951a85332cf1f8f2ed239e757aa354b66624589c6f8e0e420406": "9c76ecaa804a70475f95d3dbf03dd3d970c152d8270e5a4245e5526cfeb716c4",
+        "7b9f380118d155bd91028fa587cf149813373eeabe1b82c87661092d012bba6c": "471abee33ccaf136cb65e6f312c6824e44f6311d0185992b91113f0496ea741f",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1100,6 +1107,15 @@ struct AlchemyInstalledPreset {
                 throw Failure.invalidPreset
             }
             performanceRows[index] = "_XyPad2y = Ring Mod Freq"
+        }
+        // Logic removes one leading space from the fourth macro label
+        // in this factory revision. Never trim observed captions.
+        if hash == Self.landOfSnowAndIce {
+            let indices = lines.indices.filter { lines[$0] == "Cont4Lbl =  FX Pitch" }
+            guard expectedSound != nil, indices.count == 1, let index = indices.first else {
+                throw Failure.invalidPreset
+            }
+            performanceRows[index] = "Cont4Lbl = FX Pitch"
         }
         guard let performance = AlchemyFactoryPerformance(performanceRows, installed: true) else {
             throw Failure.invalidPreset
