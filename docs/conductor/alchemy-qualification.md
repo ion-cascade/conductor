@@ -543,21 +543,21 @@ Each pair contains two eight-second stereo WAV exports at 48 kHz and 24 bits. Bo
 
 ### Variation without reopening
 
-**Five of eight sounds varied as much within a session as they did after reopening.** The Mac mini kept the same Logic document open and played the same eight notes for each solo. We rechecked 44 archived WAVs in nine separate runs. Each run retained its project and track references. Four native reads matched the saved sound and view.
+**Five of eight sounds varied as much within a session as they did after reopening.** The Mac mini kept the same Logic document open and played the same eight notes for each solo. We rechecked 44 archived WAVs in nine separate runs. Each run retained its project and track references. Four native reads per run matched the saved sound and view. Vocal Percussion used Controls. The other seven used Editor.
 
 The last column counts pairs that differed by at least as much as the original reopen test on **every** failed measure at once. For example, one Longevity pair reached both the original level difference and the original spectral centroid difference. Other pairs exceeded the usual limits without reaching both original differences.
 
-| Sound | Original difference | Pairs |
-| --- | --- | ---: |
-| Dissonant Voices | 270 Hz | 6 of 10 |
-| Fractal Strum | 60 Hz | 7 of 28 |
-| Longevity | 1.546 dB and 50.9% centroid | 1 of 6 |
-| Marching Forward | 30 Hz | 3 of 6 |
-| Vocal Percussion (Controls, three solos) | 20 Hz | 0 of 3 |
-| Vocal Percussion (Controls, eight solos) | 20 Hz | 16 of 28 |
-| Distant Reflection | 4.403 dB | 0 of 6 |
-| The Cave | 1.171 dB and 36.2% centroid | 0 of 6 |
-| Watery Bells | 1.776 dB | 0 of 6 |
+| Sound and original difference | Pairs reaching it |
+| --- | ---: |
+| Dissonant Voices · 270 Hz | 6 of 10 |
+| Fractal Strum · 60 Hz | 7 of 28 |
+| Longevity · 1.546 dB and 50.9% centroid | 1 of 6 |
+| Marching Forward · 30 Hz | 3 of 6 |
+| Vocal Percussion (3 solos) · 20 Hz | 0 of 3 |
+| Vocal Percussion (8 solos) · 20 Hz | 16 of 28 |
+| Distant Reflection · 4.403 dB | 0 of 6 |
+| The Cave · 1.171 dB and 36.2% centroid | 0 of 6 |
+| Watery Bells · 1.776 dB | 0 of 6 |
 
 Distant Reflection varied by up to 3.891 dB and Watery Bells by 1.040 dB. The Cave varied by up to 1.063 dB in level and 12.4% in spectral centroid. These shorter runs leave the larger changes unexplained. All eight factory failures remain open. The comparisons reuse recordings within each run, so the counts cannot predict the chance of a failure.
 
