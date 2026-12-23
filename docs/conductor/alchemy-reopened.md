@@ -274,6 +274,11 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Stutter Mechanoid** · Rhythmic, v166 — 1,119 parameters and 33 routes matched. Solos measured −32.135 and −32.043 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Strange Geology** · Rhythmic, v166 — 1,048 parameters and 45 routes matched. Solos measured −38.407 and −37.545 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |
+| **Steam Pressure** · Rhythmic, v166 — 1,100 parameters and 33 routes matched. Solos measured −38.447 and −38.365 dBFS RMS. Both peaked at 10 Hz. <!-- audio Solo passed --> |
+| **Spring Boing** · Rhythmic, v166 — 1,085 parameters and 27 routes matched. Both solos had identical PCM at −28.248 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Jug Kalimba** · Rhythmic, v166 — 1,024 parameters and 31 routes matched. Solos measured −41.778 and −41.791 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Hawser Grunge** · Rhythmic, v166 — 1,100 parameters and 32 routes matched. Solos measured −32.971 and −33.008 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **Hammer And Tongs** · Rhythmic, v166 — 1,060 parameters and 26 routes matched. Both solos had identical PCM at −34.077 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **Grunge Rider** · Rhythmic, v166 — 1,082 parameters and 41 routes matched. Solos measured −31.260 and −31.359 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |

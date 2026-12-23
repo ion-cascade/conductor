@@ -386,6 +386,12 @@ struct AlchemyFilterMigrationTests {
         try checkFirstMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
     }
 
+    @Test func springBoingReplacesExactlyOneMap() throws {
+        let revision = try #require(AlchemyInstalledRevisions.digest(
+            origin: "factory", category: "z_Legacy/Rhythmic", name: "Spring Boing"))
+        try checkFirstMap(revision, axisAfterLoad: "0.00000006\t0.99999994\t", duplicates: false)
+    }
+
     @Test func orientalNightsKeepsTheSecondCurve() throws {
         let revision = try #require(AlchemyInstalledRevisions.digest(
             origin: "factory", category: "z_Legacy/Guitars", name: "Oriental Nights"))

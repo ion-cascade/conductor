@@ -47,6 +47,7 @@ struct AlchemyInstalledPreset {
     private static let impactAtmosphere = "3e79bd42ddb4b5d9c91faf29e73e415b90b824bd571b4c536dd14fe3b1da3ea8"
     private static let caughtInADeepThought = "bf10f62e1c032aaff185186d7de64b2e9708e035397a2bc17e73ee65bed7f973"
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
+    private static let springBoing = "e341ade7471967cfba21e234584ebe5ee36bd54fd2a1cd1acb6314eac54611ce"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
     private static let icelandicChoirKit = "2aa3144ddeb5fc4dd010348f5f8689b63d5a49083c2dfc0abf5096694fa2d48d"
@@ -785,6 +786,11 @@ struct AlchemyInstalledPreset {
         "a42a59d8a51db68d8f10aed301ebc6f43d30e340e512b85cd3817fd9fa23eef2": "85d726181a532c227cc85dede517abcd2b21dd5818788f73156f475879e78c57",
         "bc77b2b869760e971bb3a802b37970307429d0d2e20f5549695b47518908509d": "5fc8558930fa63c2d69119ddca66745360c4082c50711ea4895ef21f6c867fce",
         "965d183c5903ecc2ec12d43bd7db09fcaca13782d69952dc4f5675712bcc11ea": "13b66d062123768dd0357fa6097e16fd1f29ef88a6ff67d800c71bf9b030a7cc",
+        "8cd5d519be5ece34bab10df20843f57a76a8b732f14055e01b5d4d649728025b": "f69b0d2374e6adc0f6187a60472dd363bcd84fed4f7b2cc0a20db1063da64044",
+        "e341ade7471967cfba21e234584ebe5ee36bd54fd2a1cd1acb6314eac54611ce": "313dfa314ddc5c29128e2b65cbddc2daae9e7a5cace0b17519fe73d3879364f9",
+        "85b5d4949f1ea44df436bec9590b8fd98e4b5f6e8edf0e89a0c9317350472c51": "96b484b6363cc3282f18561642ec003ed508c41a91ad9aa6ecdc6ff4a2218d85",
+        "26ef506f558d810bd34dde43ad1cf6aead8b61cbbf7ca92084e281de8f2b70d6": "70181e9a32f2cde25324911cdde9c7ce95b0e25583ada4f80ee91d28c1e60f40",
+        "76e838d06358990fe02fbf9cf64ed32d52abece23e265217b4c0e010216d6fc7": "e5360cfba4fcb9b5ee55eaf921de99fb3d089e792f8f8d04a3bc07d11b6d81ef",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -993,7 +999,7 @@ struct AlchemyInstalledPreset {
             count = 11
             originalShape = "0.63366336\t0.50000000\t"
             savedAxis = "0.04090464\t0.95909536\t"
-        case dreamtimePluck, monetsGarden:
+        case dreamtimePluck, monetsGarden, springBoing:
             appendCopy = false
             count = 1
             originalShape = midpoint

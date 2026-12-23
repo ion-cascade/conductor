@@ -286,7 +286,7 @@ For each preset, Conductor compares the original file bytes in source and zone o
 
 **Test the refusal.** With the reference library installed, set `CONDUCTOR_ALCHEMY_FIXTURES` to your fixture directory and `CONDUCTOR_ALCHEMY_CHIMES` to the path of a Chimes Of Our Life export from Logic. Run `swift test --filter 'installedMedia|alchemyPanelRejectsMediaChange'`. The replacement test changes a temporary copy of the WAV and leaves the installed file intact. A separate simulated panel test checks that a late change cancels the dialog without pressing Open.
 
-**What a match proves.** The [recall table](alchemy-reopened.md) covers 385 presets opened, saved, reopened and rendered in Logic. For 384 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
+**What a match proves.** The [recall table](alchemy-reopened.md) covers 390 presets opened, saved, reopened and rendered in Logic. For 389 of them Conductor checks the full sound fingerprint observed on load and after reopening. This includes routing, effects and inactive sources, while allowing known browser indexing changes. The four original measured profiles, including Analog Glide Lead, retain their existing snapshot checks.
 
 **Five presets with failed audio comparisons.** Random Phrase, Mud Flats, Tools Of Construction, Kaleidoscope Skies and Mystic Stringed Pluck each retained the same sound fingerprint after reopening. The Mac mini accepted all five original exports and rejected five copies with changed filter cutoff, with unchanged source digests. The legacy comparison originally missed these edits. It now rejects them independently of the fingerprint. Random Phrase has filter 1 disabled. Conductor refused the edit, so the test changed the cutoff in a copy of the exported file. All five [audio failures](#what-the-audio-checks-measure) remain open.
 
@@ -422,6 +422,8 @@ To repeat the checks, set `CONDUCTOR_ALCHEMY_MORPH_MARKERS` to the folder with t
 | Unstoppable Loop | `unstoppableraw118.acp` | `unstoppablerawback118.acp` |
 | Old Vinyl Piano Mallet | `vinylmalletraw118.acp` | `vinylmalletrawback118.acp` |
 | Sequential Acoustic Morphs | `seqraw118.acp` | `seqrawback118.acp` |
+
+**Spring Boing.** The first load reported a readback mismatch. Two native exports showed that Logic replaced the single modulation curve’s output endpoints with `0.00000006` and `0.99999994` and assigned map 1 to a source amplitude route. Conductor checks the original map shape and count on this revision. Restoring map 0 on that route failed the sound check even with identical media.
 
 **Land Of Snow And Ice.** Logic removed one leading space from the fourth performance caption, `FX Pitch`. The first load reported a readback mismatch. After independent exports confirmed the change before and after reopening, Conductor corrected the expected caption for that installed revision only. Native copies with extra leading, internal or trailing spaces still fail. The corrected load and [paired renders](alchemy-reopened.md#vocals) passed.
 

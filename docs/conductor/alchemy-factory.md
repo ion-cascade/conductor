@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**355 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**360 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **340** passed both checks in Editor.
+- **345** passed both checks in Editor.
 - **15** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **45** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **53** still need individual tests.
+- **48** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -343,7 +343,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Hold Me` · v166 · M2 | Match · Solo |
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
 | `Impact Suspense` · v166 · M2 | Match · Solo |
-| `Jug Kalimba` · v166 · M2 | Pending |
+| `Jug Kalimba` · v166 · M2 | Match · Solo |
 | `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Marching Forward` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Messages From Space` · v166 · M2 | Match · Solo |
@@ -354,11 +354,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Robotic Groove` · v166 · M2 | Match · Solo |
 | `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
-| `Spring Boing` · v166 · M2 | Pending |
-| `Steam Pressure` · v166 · M2 | Pending |
-| `Strange Geology` · v166 · M2 | Pending |
+| `Spring Boing` · v166 · M2 | Match · Solo |
+| `Steam Pressure` · v166 · M2 | Match · Solo |
+| `Strange Geology` · v166 · M2 | Match · Solo |
 | `Streaming Strummer` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
-| `Stutter Mechanoid` · v166 · M2 | Pending |
+| `Stutter Mechanoid` · v166 · M2 | Match · Solo |
 | `Suspense` · v166 · M2 | Match · Solo |
 | `Techno Tock` · v166 · M2 | Pending |
 | `Thumping Loop` · v166 · M2 | Match · Solo |
