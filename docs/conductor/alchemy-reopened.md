@@ -246,6 +246,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **High Tension** · Pad, v166 — 1,087 parameters and 37 routes matched. Both solos had identical PCM at −36.743 dBFS RMS. Both peaked at 310 Hz. <!-- audio Solo passed --> |
+| **Grey Worlds** · Pad, v166 — 1,487 parameters and 33 routes matched. Solos measured −57.015 and −57.599 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Glorious Sunrise** · Pad, v166 — 1,006 parameters and 41 routes matched. Solos measured −47.840 and −46.440 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Futuristic** · Pad, v166 — 998 parameters and 32 routes matched. Solos measured −51.513 and −51.085 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Fractal Wind** · Pad, v166 — 1,082 parameters and 37 routes matched. Solos measured −57.858 and −59.254 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Flickering Light Waves** · Pad, v166 — 1,030 parameters and 29 routes matched. Solos measured −49.085 and −48.700 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Fathers** · Pad, v166 — 1,027 parameters and 32 routes matched. Solos measured −39.739 and −39.295 dBFS RMS. The dominant band moved from 30 to 130 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **False Identity** · Pad, v166 — 1,000 parameters and 28 routes matched. Solos measured −49.924 and −50.614 dBFS RMS. The dominant band moved from 70 to 660 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Emerging From Ice** · Pad, v166 — 1,157 parameters and 54 routes matched. Solos measured −69.899 and −69.836 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on near silence. Conductor measured silence ratios of 0.990 and 0.989 and flagged both exports. <!-- audio Failed --> |
 | **Darkness Beyond** · Pad, v166 — 1,273 parameters and 32 routes matched. Both solos had identical PCM at −37.624 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Cistern Strings** · Pad, v166 — 1,129 parameters and 41 routes matched. Solos measured −35.116 and −35.629 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

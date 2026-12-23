@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**373 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**377 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **357** passed both checks in Editor.
+- **361** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **48** kept the saved patch in Editor but failed the audio comparison.
+- **52** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **32** still need individual tests.
+- **24** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -267,16 +267,16 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Distant Ocean Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |
 | `Emerging From Ice` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
-| `False Identity` · v166 · M2 | Pending |
-| `Fathers` · v166 · M2 | Pending |
-| `Flickering Light Waves` · v166 · M2 | Pending |
-| `Fractal Wind` · v166 · M2 | Pending |
-| `Futuristic` · v166 · M2 | Pending |
+| `False Identity` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Fathers` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Flickering Light Waves` · v166 · M2 | Match · Solo |
+| `Fractal Wind` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Futuristic` · v166 · M2 | Match · Solo |
 | `Glassy Sheen Pad` · v166 · M2 | Match · Solo |
 | `Gliding Through Space` · v163 · M2 | Match · Solo |
-| `Glorious Sunrise` · v166 · M2 | Pending |
-| `Grey Worlds` · v166 · M2 | Pending |
-| `High Tension` · v166 · M2 | Pending |
+| `Glorious Sunrise` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Grey Worlds` · v166 · M2 | Match · Solo |
+| `High Tension` · v166 · M2 | Match · Solo |
 | `Icarus` · v166 · M3 | Match · Solo |
 | `Ice Cutter` · v166 · M2 | Pending |
 | `Jupiter Red` · v166 · M2 | Pending |
