@@ -79,17 +79,18 @@ extension AlchemyNative {
 
     func loadFactory(_ preset: AlchemyLibrary.Preset) async throws {
         guard AlchemyFactoryProfile.resolve(preset) != nil else { throw AlchemyLibrary.Failure.invalidPreset }
-        try await loadData(preset.data, named: preset.name)
+        try await loadData(preset.data, named: preset.name, profile: preset)
     }
 
-    private func loadData(_ data: Data, named name: String, installed: AlchemyInstalledPreset? = nil) async throws {
+    private func loadData(_ data: Data, named name: String, installed: AlchemyInstalledPreset? = nil,
+                          profile: AlchemyLibrary.Preset? = nil) async throws {
         try await withSettingFile(name) { destination in
             let url = destination.url
             try data.write(to: url, options: .withoutOverwriting)
             guard destination.sameFolder() else { throw Failure.unavailable("staged_setting_changed") }
             let file = try AlchemyPanelFile(url: url, saving: false)
             guard try file.presetBytes() == data else { throw Failure.unavailable("staged_setting_changed") }
-            try await transfer(file, installed: installed)
+            try await transfer(file, installed: installed, profile: profile)
             guard try presetName() == (installed?.settingName ?? name) else { throw Failure.unavailable("loaded_setting_name") }
         }
     }

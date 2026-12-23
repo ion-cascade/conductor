@@ -342,7 +342,8 @@ final class AlchemyNative {
         return true
     }
 
-    func transfer(_ file: AlchemyPanelFile, installed: AlchemyInstalledPreset? = nil) async throws {
+    func transfer(_ file: AlchemyPanelFile, installed: AlchemyInstalledPreset? = nil,
+                  profile: AlchemyLibrary.Preset? = nil) async throws {
         let saving = file.saving
         let previousName = try presetName()
         try await performSetting(saving ? "Save A Copy As…" : "Load…") {
@@ -358,7 +359,8 @@ final class AlchemyNative {
                             return false
                         }
                         return true
-                    }, prepared: file, mediaUnchanged: { installed?.mediaUnchanged() ?? true },
+                    }, prepared: file, selectedPreset: installed?.preset ?? profile,
+                    mediaUnchanged: { installed?.mediaUnchanged() ?? true },
                     permitted: { self.holdsTarget(panel: true) })
                 filePanelRestored = true
                 if !saving { submitted = true }

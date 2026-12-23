@@ -302,6 +302,8 @@ To repeat the fingerprint test, save independent Logic copies in the order above
 
 For other indexed revisions, Conductor checks the installed file, the sample paths, the decoded media and the [performance bank](#factory-performance-snapshots). It compares 214 named fields when present, plus [master pan and its modulation](#master-pan-and-modulation) and the 14 filter cutoff values. The comparison includes 45 voice settings, covering play mode, polyphony, priority, portamento and pitch bend. Every installed revision had exactly one row for each of these 45 settings. A unique match identifies the preset. It cannot rule out every change to routing or effects. Edits still require the current full snapshot.
 
+**Selection during Open.** Conductor checks the selected factory file again just before pressing Open, after checking the media and panel selection. The staged copy alone cannot establish that the library entry is still current. On the Mac mini all 458 installed file revisions matched. In a simulated Open panel, removing the library entry or atomically replacing it with identical bytes cancelled the panel with zero submissions. An unchanged file submitted once. The live test below used an unchanged library file.
+
 **Pattern verification.** Conductor compares the selected arpeggiator source, the counts and default flags of all 80 patterns, each explicit pattern’s nine rows and every sequencer’s four rows. This includes the trailing seven-step record that Logic keeps outside the editable bank. All 458 installed entries parsed. Of those, 384 legacy files lack the extensions section required in native exports. Conductor checks their pattern data separately and still requires that section on native readback.
 
 Twenty independent Logic exports matched the installed controls. For each, changing only the arpeggiator source or one sequencer value failed the comparison even without checking the full sound fingerprint. Pluck Me also failed when offered as Mystic Stringed Pluck. To repeat the checks, set `CONDUCTOR_ALCHEMY_FACTORY_STEPS` to the directory containing the [named exports](../../Tests/LogicProMCPTests/AlchemyFactoryStepsTests.swift) and run `swift test --filter factorySteps`.
@@ -604,6 +606,17 @@ The last column counts pairs that differed by at least as much as the original r
 Distant Reflection varied by up to 3.891 dB and Watery Bells by 1.040 dB. The Cave varied by up to 1.063 dB in level and 12.4% in spectral centroid. These shorter runs leave the larger changes unexplained. All eight factory failures remain open. The comparisons reuse recordings within each run, so the counts cannot predict the chance of a failure.
 
 For the [repeatability check](alchemy-controls-recall.md#vocal-percussion), add `--existing --compare-factory`. The [checker](../../Scripts/check-alchemy-render-series.py) compares each earlier render to each later one in that run. It measures absolute differences in RMS level and dominant frequency. For centroid it divides the earlier value by the later value and measures the distance from 1. The report lists pair numbers that reached all the original differences under `pairs_reaching_all`, starting at 1. A series cannot change the [factory verdict](alchemy-factory.md).
+
+### Square Bell Patterns
+
+Two independent load and reopen cycles failed the dominant frequency check in opposite directions. On Logic Pro 13.0.1 the second cycle retained all 1,065 parameters, 32 routes, sample identities and the sound fingerprint after reconnecting. The two additional parameters compared with the first cycle are performance time and MIDI controller polarity. The original 1,063 values still matched.
+
+| Cycle | Before reopening | After reopening | RMS before and after |
+| --- | --- | --- | --- |
+| Original | 60 Hz led 130 Hz by 2.457 dB | 130 Hz led 60 Hz by 3.008 dB | −35.427 and −35.323 dBFS |
+| Repeat | 130 Hz led 60 Hz by 4.385 dB | 60 Hz led 130 Hz by 0.015 dB | −35.415 and −34.881 dBFS |
+
+Both frequencies were among the five strongest bins in all four solos. The winning bin changed, which does not establish a pitch shift. The 70 Hz difference exceeds the 10 Hz limit in both cycles. The cause of the changing balance remains open.
 
 ### Where the level changed
 

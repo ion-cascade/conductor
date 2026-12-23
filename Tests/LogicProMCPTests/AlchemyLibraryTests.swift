@@ -84,6 +84,23 @@ struct AlchemyLibraryTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"] != nil))
+    func installedSelectionsRetainTheirRevisionAtPanelConfirmation() throws {
+        let library = AlchemyLibrary()
+        let installed = try library.catalog().filter { $0.origin != "user" }
+        var verified = Set<String>()
+        for entry in installed {
+            let file = try library.read(entry)
+            let revision = try #require(AlchemyInstalledRevisions.digest(
+                origin: file.origin, category: file.category, name: file.name))
+            try #require(AlchemyLibrary.digest(file.data) == revision)
+            try #require(file.revisionIsCurrent(), "Revision changed for \(file.name)")
+            try #require(verified.insert(revision).inserted)
+        }
+        #expect(verified == Set(AlchemyInstalledRevisions.byLocation.values))
+        print("Installed Alchemy revisions verified", verified.count)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_CROSSFADE_COPIES"] != nil))
     func listWarnsBeforeInitializingKnownCrossfadeLosses() throws {
         let library = AlchemyLibrary()
         var blocked = Set<String>()
@@ -188,10 +205,13 @@ struct AlchemyLibraryTests {
             let entry = try #require(try library.catalog().first { $0.url == first })
             let chosen = try library.read(entry)
             try library.requireCurrent(chosen)
+            #expect(chosen.revisionIsCurrent())
             let wrong = AlchemyLibrary.Preset(id: chosen.id, name: chosen.name, category: chosen.category,
                                               origin: chosen.origin, url: next, data: chosen.data)
             #expect(throws: Failure.stalePreset) { try library.requireCurrent(wrong) }
+            #expect(!wrong.revisionIsCurrent())
             try chosen.data.write(to: first, options: .atomic)
+            #expect(!chosen.revisionIsCurrent())
             #expect(throws: Failure.stalePreset) { try library.requireCurrent(chosen) }
         }
     }

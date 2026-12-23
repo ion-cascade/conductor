@@ -29,6 +29,19 @@ struct AlchemyLibrary {
         let url: URL
         let data: Data
 
+        /// Recheck the selected leaf after panel navigation. Full catalog
+        /// resolution still runs before and after the native operation.
+        func revisionIsCurrent() -> Bool {
+            let fd = open(url.path, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { return false }
+            defer { close(fd) }
+            var info = stat()
+            guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+                  info.st_nlink == 1, info.st_size == Int64(data.count) else { return false }
+            let relative = category.isEmpty ? url.lastPathComponent : category + "/" + url.lastPathComponent
+            return Entry(origin: origin, relative: relative, url: url, info: info).id == id
+        }
+
         var report: [String: Any] {
             ["preset_id": id, "name": name, "category": category,
              "origin": origin, "sha256": AlchemyLibrary.digest(data)]

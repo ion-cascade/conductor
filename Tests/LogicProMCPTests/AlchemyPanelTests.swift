@@ -197,6 +197,45 @@ func alchemyPanelOpensOrSavesUsingActualSelectedReference(saving: Bool) async th
     }
 }
 
+#if DEBUG
+@MainActor @Test(arguments: ["unchanged", "replaced", "removed"])
+func alchemyPanelChecksOriginalPresetAfterNavigation(change: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    let resolved = try #require(realpath(f.folder.path, nil))
+    defer { free(resolved) }
+    let home = URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+    let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+    let source = home.appendingPathComponent("Music/Logic Pro Library.bundle/Plug-In Settings/Alchemy/Keys/Pad.ACP")
+    try FileManager.default.createDirectory(at: source.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let bytes = Data("<alchemypreset>".utf8)
+    try bytes.write(to: source)
+    let selected = try library.read(try #require(try library.catalog().first))
+    try #require(selected.revisionIsCurrent())
+    var changed = false
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file,
+            saving: false, runtime: f.runtime, keyboard: f.keyboard, selectedPreset: selected,
+            mediaUnchanged: {
+                do {
+                    if change == "removed" { try FileManager.default.removeItem(at: source) }
+                    if change == "replaced" { try bytes.write(to: source, options: .atomic) }
+                    changed = true
+                    return true
+                } catch { return false }
+            }, pause: {}, permitted: { true })
+        #expect(change == "unchanged")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(change != "unchanged")
+        #expect(failure.reason == AlchemyLibrary.Failure.stalePreset.rawValue)
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(changed)
+    #expect(f.submissions == (change == "unchanged" ? 1 : 0))
+    #expect(f.cancellations == (change == "unchanged" ? 0 : 1))
+}
+#endif
+
 @MainActor @Test func alchemyPanelRejectsMediaChangeBeforeConfirmation() async throws {
     let f = try AlchemyPanelFixture(saving: false)
     defer { f.cleanup() }
