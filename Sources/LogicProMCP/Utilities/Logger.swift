@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Structured stderr logger. MCP servers must not write to stdout (reserved for JSON-RPC).
@@ -52,12 +53,32 @@ enum Log {
         case json
     }
 
+    /// FileHandle.write can raise an Objective-C exception after a relay
+    /// disconnects. With SIGPIPE ignored at startup, write reports EPIPE
+    /// instead. Never log a diagnostic failure back through the same sink.
+    static func writeDiagnostic(_ message: String, to descriptor: Int32 = STDERR_FILENO) {
+        Data(message.utf8).withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+            guard let base = bytes.baseAddress else { return }
+            var offset = 0
+            while offset < bytes.count {
+                let count = Darwin.write(descriptor, base.advanced(by: offset), bytes.count - offset)
+                if count > 0 {
+                    offset += count
+                } else if count < 0 && errno == EINTR {
+                    continue
+                } else {
+                    return
+                }
+            }
+        }
+    }
+
     // MARK: - Configuration (mutable, lock-guarded)
 
     private static let configLock = NSLock()
 
     private nonisolated(unsafe) static var _output: @Sendable (String) -> Void = { msg in
-        FileHandle.standardError.write(Data(msg.utf8))
+        Log.writeDiagnostic(msg)
     }
 
     /// Testable output sink. Default writes to stderr.

@@ -174,7 +174,7 @@ actor SerializedStdioTransport: Transport {
     static let reportMidFrameStallToStderr: @Sendable (Int, TimeInterval) -> Void = { bytes, seconds in
         let line = "[stdio] a \(bytes)-byte frame has been writing for more than "
             + "\(String(format: "%.1f", seconds))s; the reader is stalling mid-frame\n"
-        FileHandle.standardError.write(Data(line.utf8))
+        Log.writeDiagnostic(line)
     }
 
     func send(_ data: Data) async throws {

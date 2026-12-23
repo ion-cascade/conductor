@@ -12,7 +12,7 @@ package enum LogicProMCPMain {
             FileHandle.standardOutput.write(Data(message.utf8))
         },
         writeStderr: (String) -> Void = { message in
-            FileHandle.standardError.write(Data(message.utf8))
+            Log.writeDiagnostic(message)
         }
     ) async -> Int {
         await MainEntrypoint.run(

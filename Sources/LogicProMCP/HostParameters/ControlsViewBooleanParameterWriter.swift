@@ -676,7 +676,7 @@ enum ControlsViewBooleanParameterWriter {
     }
 
     private static func noteUnconfirmedBoundView(_ observation: String) {
-        FileHandle.standardError.write(Data("[BoundPluginView] \(observation)\n".utf8))
+        Log.writeDiagnostic("[BoundPluginView] \(observation)\n")
     }
 
     private enum SliderEvidence {

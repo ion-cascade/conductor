@@ -38,6 +38,9 @@ struct SIGPIPERegressionTests {
         let payload: [UInt8] = Array("frame\n".utf8)
         let rawResult = payload.withUnsafeBytes { Darwin.write(rawWriteEnd, $0.baseAddress, $0.count) }
         let rawErrno = errno // capture immediately, before any other libc call
+        // Diagnostic failures must neither abort nor propagate into a request.
+        Log.writeDiagnostic("disconnected client", to: rawWriteEnd)
+        Log.writeDiagnostic("invalid descriptor", to: -1)
         close(rawWriteEnd)
 
         #expect(rawResult == -1) // write failed instead of killing us
@@ -63,5 +66,15 @@ struct SIGPIPERegressionTests {
         // let SIGPIPE kill the process. Bind + force-unwrap per house style.
         let posix = try #require(caught as? POSIXError)
         #expect(posix.code == .EPIPE)
+    }
+
+    @Test("connected diagnostics preserve UTF-8 and line breaks")
+    func diagnosticBytes() throws {
+        let channel = Pipe()
+        let message = "Alchemy — café\n"
+        Log.writeDiagnostic(message, to: channel.fileHandleForWriting.fileDescriptor)
+        try channel.fileHandleForWriting.close()
+        let received = try channel.fileHandleForReading.readToEnd()
+        #expect(received == Data(message.utf8))
     }
 }
