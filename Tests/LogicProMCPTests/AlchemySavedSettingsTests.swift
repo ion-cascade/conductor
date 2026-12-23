@@ -6,6 +6,52 @@ struct AlchemySavedSettingsTests {
     private static let root = ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_FACTORY_COPIES"]
 
     @Test(.enabled(if: root != nil))
+    func sourceTimingRequiresTheCompleteModernBank() throws {
+        let url = URL(fileURLWithPath: try #require(Self.root)).appendingPathComponent("Canonical118.acp")
+        var patch = try AlchemyPatch(data: Data(contentsOf: url))
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["source.a.granular.GrTDel": 0.2]) }
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["source.b.end": 0.2]) }
+        for source in ["a", "b", "c", "d"] {
+            try patch.importSample(url: url.deletingLastPathComponent().appendingPathComponent(source + ".wav"),
+                                   frames: 48000, source: source, mode: "granular")
+        }
+        let data = patch.data
+        var changes = [String: Any]()
+        var reset = [String: Any]()
+        var expected = patch.lines
+        for (index, source) in ["a", "b", "c", "d"].enumerated() {
+            for (suffix, name, value) in [("End", "end", 0.25), ("GrTDel", "granular.GrTDel", 0.375),
+                                          ("GrTInt", "granular.GrTInt", 0.5)] {
+                let id = "source." + source + "." + name
+                let key = source.uppercased() + "-" + suffix
+                let field = try #require(patch.fields[id])
+                #expect(!field.modulatable)
+                reset[id] = field.decoded
+                let v = value + Double(index) * 0.0625
+                changes[id] = v
+                let row = try #require(expected.firstIndex { $0.hasPrefix(key + " = ") })
+                expected[row] = key + " = " + (try AlchemyPatch.Kind.normalized(4).encode(v, id: id))
+                for bad in [true, "0.5", -0.1, 1.01, 0.00001] as [Any] {
+                    #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [id: bad, "master.pan": 0.3]) }
+                    #expect(patch.data == data)
+                }
+            }
+        }
+        try patch.apply(changes: changes)
+        #expect(patch.lines == expected)
+        try patch.apply(changes: reset)
+        #expect(patch.data == data)
+        for (key, bad) in [("HasExtraLoopAndTempoParameters", "0"), ("LegacyCRStartEnd", "1"),
+                           ("D-GrTDel", "0.12345"), ("A-End", "1.1000"), ("B-GrTInt", "nan")] {
+            var lines = patch.lines
+            let row = try #require(lines.firstIndex { $0.hasPrefix(key + " = ") })
+            lines[row] = key + " = " + bad
+            let malformed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+            #expect(changes.keys.allSatisfy { malformed.fields[$0] == nil })
+        }
+    }
+
+    @Test(.enabled(if: root != nil))
     func savedRowsAreScopedAndPrivate() throws {
         let url = URL(fileURLWithPath: try #require(Self.root)).appendingPathComponent("Canonical118.acp")
         let patch = try AlchemyPatch(data: Data(contentsOf: url))

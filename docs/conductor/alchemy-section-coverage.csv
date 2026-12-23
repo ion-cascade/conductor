@@ -179,31 +179,31 @@ effects,Slt6On,0,40,Empty slot
 effects,Slt7On,0,40,Empty slot
 effects,Slt8On,0,40,Empty slot
 effects,Slt9On,0,40,Empty slot
-extensions,A-End,0,8,Review
-extensions,A-GrTDel,0,8,Review
-extensions,A-GrTInt,0,8,Review
+extensions,A-End,8,0,Direct
+extensions,A-GrTDel,8,0,Direct
+extensions,A-GrTInt,8,0,Direct
 extensions,A-NsTun,8,0,Direct
 extensions,A-SSTempo,0,8,Review
 extensions,A-VAWideUnison,8,0,Direct
 extensions,ALPAudioDataLimitMB,0,8,Review
 extensions,ATransformPadResizable,0,8,Review
 extensions,ArpOverlappingNotesLegacyMode,0,8,Review
-extensions,B-End,0,8,Review
-extensions,B-GrTDel,0,8,Review
-extensions,B-GrTInt,0,8,Review
+extensions,B-End,8,0,Direct
+extensions,B-GrTDel,8,0,Direct
+extensions,B-GrTInt,8,0,Direct
 extensions,B-NsTun,8,0,Direct
 extensions,B-SSTempo,0,8,Review
 extensions,B-VAWideUnison,8,0,Direct
-extensions,C-End,0,8,Review
-extensions,C-GrTDel,0,8,Review
-extensions,C-GrTInt,0,8,Review
+extensions,C-End,8,0,Direct
+extensions,C-GrTDel,8,0,Direct
+extensions,C-GrTInt,8,0,Direct
 extensions,C-NsTun,8,0,Direct
 extensions,C-SSTempo,0,8,Review
 extensions,C-VAWideUnison,8,0,Direct
 extensions,ConvertedRingModMix,0,8,Review
-extensions,D-End,0,8,Review
-extensions,D-GrTDel,0,8,Review
-extensions,D-GrTInt,0,8,Review
+extensions,D-End,8,0,Direct
+extensions,D-GrTDel,8,0,Direct
+extensions,D-GrTInt,8,0,Direct
 extensions,D-NsTun,8,0,Direct
 extensions,D-SSTempo,0,8,Review
 extensions,D-VAWideUnison,8,0,Direct

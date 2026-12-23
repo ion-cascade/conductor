@@ -180,9 +180,30 @@ class ReviewFields(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 check(data.replace(old, new, 1).encode(), state)
 
+    def test_source_timing_requires_each_saved_value(self):
+        check = review['check_source_timing']
+        settings = {'HasExtraLoopAndTempoParameters': '1', 'LegacyCRStartEnd': '0'}
+        params = {}
+        for i, source in enumerate('abcd'):
+            for j, key in enumerate(('End', 'GrTDel', 'GrTInt')):
+                value = (i * 3 + j) / 16
+                settings[source.upper() + '-' + key] = f'{value:.4f}'
+                name = 'end' if j == 0 else 'granular.' + key
+                params['source.' + source + '.' + name] = value
+        check(settings, params)
+        check(settings, {})
+        for key in params:
+            for bad in [True, None, -1, 2, params[key] + 0.00001]:
+                with self.assertRaises(ValueError):
+                    check(settings, {**params, key: bad})
+        with self.assertRaises(ValueError):
+            check(dict(settings, LegacyCRStartEnd='1'), params)
+
     def test_saved_settings_compare_exact_values_and_redact_metadata(self):
         with (review['DOCS'] / 'alchemy-review.csv').open(newline='') as f:
             rows = list(csv.DictReader(f))
+        rows.extend({'Section': 'extensions', 'Native key': f'{s}-{k}'}
+                    for s in 'ABCD' for k in ('End', 'GrTDel', 'GrTInt'))
         skip = {'MidiMonoMode', 'MidiMonoPitchbendRange', 'MIDICtrlA', 'MIDICtrlB',
                 'MIDICtrlC', 'MIDICtrlD', 'MIDICtrlBipolar', 'HasMidiCC74AutoAssignment'}
         skip.update(f'S{i}LegacySpectralNoiseGain' for i in range(1, 5))
@@ -244,7 +265,7 @@ class ReviewFields(unittest.TestCase):
                          {'S1LegacySpectralNoiseGain': 2, 'S2LegacySpectralNoiseGain': 2,
                           'S3LegacySpectralNoiseGain': 2})
         self.assertEqual(sum(int(row[5]) == pairs for row in rows), 9)
-        self.assertEqual(sum(int(row[6]) == pairs for row in rows), 57)
+        self.assertEqual(sum(int(row[6]) == pairs for row in rows), 45)
         self.assertEqual({row[1]: int(row[7]) for row in rows if int(row[7])},
                          {'GuiMode': 5, 'Quality': pairs})
         for row in rows:

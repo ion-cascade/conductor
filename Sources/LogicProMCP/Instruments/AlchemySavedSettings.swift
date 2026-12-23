@@ -17,6 +17,25 @@ extension AlchemyPatch {
         ["End", "GrTDel", "GrTInt", "SSTempo"].map { source + "-" + $0 }
     }
 
+    /// The twelve extension values form a single bank in modern exports.
+    /// Leave incomplete or converted layouts available for readback only.
+    static func hasSourceTiming(_ lines: [String], _ section: Section) -> Bool {
+        func value(_ key: String) -> String? {
+            guard let rows = section.fields[key], rows.count == 1 else { return nil }
+            return String(lines[rows[0]].dropFirst(key.count + 3))
+        }
+        guard value("HasExtraLoopAndTempoParameters") == "1", value("LegacyCRStartEnd") == "0"
+        else { return false }
+        for source in sourceIDs {
+            for suffix in ["End", "GrTDel", "GrTInt"] {
+                let key = source.uppercased() + "-" + suffix
+                guard let raw = value(key), let number = Double(raw),
+                      (try? Kind.normalized(4).encode(number, id: key)) == raw else { return false }
+            }
+        }
+        return true
+    }
+
     var savedSettings: [String: String] {
         guard let header = sections.first, let extras = sections.first(where: { $0.kind == "extensions" })
         else { return [:] }

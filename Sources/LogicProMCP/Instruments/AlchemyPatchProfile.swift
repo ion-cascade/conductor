@@ -333,9 +333,15 @@ extension AlchemyPatch {
                 try optional("morph.time_align", "MorTimeAlign", .toggle)
                 try optional("master.output_limiter", "OutputLimiterOn", .toggle)
                 try optional("arp.global.cycle_reset", "SAArpCycleReset", .toggle)
+                let timing = hasSourceTiming(lines, section)
                 for (index, source) in sourceIDs.enumerated() {
                     let key = source.uppercased()
                     let prefix = "source.\(source)."
+                    if timing {
+                        try add(prefix + "end", key + "-End")
+                        try add(prefix + "granular.GrTDel", key + "-GrTDel")
+                        try add(prefix + "granular.GrTInt", key + "-GrTInt")
+                    }
                     try optional(prefix + "noise.tune", key + "-NsTun")
                     try optional(prefix + "oscillator.wide_unison", key + "-VAWideUnison", .toggle)
                     try optional(prefix + "granular.sync", "S\(index + 1)GrSync", .toggle)

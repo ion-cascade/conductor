@@ -41,6 +41,8 @@ def check_saved_settings(data, report):
                 if r['Section'] in ('alchemypreset', 'extensions')
                 and not r['Native key'].startswith(('MIDI', 'Midi', 'HasMidiCC74'))
                 and not r['Native key'].endswith('LegacySpectralNoiseGain')}
+    # The raw saved settings include the twelve rows that now have direct bindings.
+    keys.update(('extensions', f'{source}-{suffix}') for source in 'ABCD' for suffix in ('End', 'GrTDel', 'GrTInt'))
     if len(keys) != 49 or not isinstance(report, dict) or set(report) != {k for _, k in keys}:
         raise ValueError('Incomplete saved settings')
     raw = fields(data, keys)
@@ -55,6 +57,23 @@ def check_saved_settings(data, report):
             raise ValueError('Invalid numeric setting ' + key)
         if report[key] != value:
             raise ValueError('Saved setting mismatch for ' + key)
+
+
+def check_source_timing(settings, parameters):
+    """Match each exposed control to its own source in the independent export."""
+    bindings = {f'source.{source}.{name}': f'{source.upper()}-{key}' for source in 'abcd'
+                for name, key in [('end', 'End'), ('granular.GrTDel', 'GrTDel'), ('granular.GrTInt', 'GrTInt')]}
+    if not isinstance(parameters, dict):
+        raise ValueError('Invalid source timing parameters')
+    if not bindings.keys() & parameters.keys():
+        return  # Older readbacks predate editable source timing.
+    if settings.get('HasExtraLoopAndTempoParameters') != '1' or settings.get('LegacyCRStartEnd') != '0':
+        raise ValueError('Unexpected source timing layout')
+    for name, key in bindings.items():
+        value = parameters.get(name)
+        if (type(value) not in (float, int) or not 0 <= value <= 1
+                or settings.get(key) != f'{value:.4f}' or float(settings[key]) != value):
+            raise ValueError('Source timing mismatch for ' + name)
 
 
 def filter_value(rows, destination, sources):
@@ -312,6 +331,7 @@ def compare_readback(data, state):
         check_rack_filters(data, state)
     if 'read_only_saved_settings' in state:
         check_saved_settings(data, state['read_only_saved_settings'])
+    check_source_timing(state.get('read_only_saved_settings', {}), state.get('parameters', {}))
     groups = {
         ('perform', 'read_only_performance'): ('PerCur', 'PerNum', 'PerOctav', 'PerTime', 'PerModWl'),
         ('morph', 'read_only_compatibility'): ('LegLogN', 'LegXfad'),
