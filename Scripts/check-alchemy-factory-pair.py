@@ -214,11 +214,14 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
         # A pair must come from the same menu revision. Preserve the original
         # macro-only evidence without accepting partially populated menus.
         menu = first.get('choices', {}).get(wheel)
-        require(any(same_json(menu, list(range(size))) for size in (8, 16)), 'Unknown wheel menu')
+        current = list(range(16)) + [17]
+        require(any(same_json(menu, allowed) for allowed in (list(range(8)), list(range(16)), current)),
+                'Unknown wheel menu')
+        readable = current + [18, 19, 21, 23, 24, 25, 26, 27] if menu == current else menu
         for s in (first, second):
             value = s['parameters'].get(wheel)
             header = s.get('read_only_performance')
-            require(type(value) is int and value in menu and isinstance(header, dict)
+            require(type(value) is int and value in readable and isinstance(header, dict)
                     and header.get('PerModWl') == str(value)
                     and same_json(s.get('choices', {}).get(wheel), menu)
                     and s.get('units', {}).get(wheel) == 'native_index',

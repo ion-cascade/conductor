@@ -47,7 +47,7 @@ These 49 entries are read-only. An empty object means at least one required row 
 
 **Compare the performance bank.** Check `read_only_performance` after reopening. It reports `PerNum`, `PerCur`, `PerOctav`, `PerModWl` and `PerTime` as saved strings. Keep the decimal places when comparing values. An empty object means the header could not be verified. Leave these five raw names out of edits. On the initialized patch, moving `performance.x` and `performance.y` together from (0, 1) to (1, 0) changes `PerCur` from 0 to 7. Other moves still require exact readback. If verification fails, read the current state before making another edit.
 
-**Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, use its zero-based index. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
+**Assign the modulation wheel.** If `choices` includes `performance.mod_wheel_target`, send the listed native value. The menu skips 16. For example, the following `changes` assign MIDI CC1 to macro 1 and route that macro to source A pan on an initialized patch.
 
 ```json
 {
@@ -65,7 +65,11 @@ These 49 entries are read-only. An empty object means at least one required row 
 
 **Choose a wheel source.** Targets 0–7 drive `macro.1` through `macro.8`. Targets 8–15 drive `native.6.8` through `native.6.15`. For example, to route target 8 in the request above, change the index to `8` and the source to `"native.6.8"`. Use only sources in `route_sources`. These IDs describe the MIDI response. Setting the first XY pad to maximum did not reproduce the wheel movement.
 
-To change only the wheel assignment, omit `routes`. Check the chosen source already has a destination. If Logic has saved an assignment outside the supported list, the raw value remains visible in `read_only_performance` and the setter is unavailable. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
+To change only the wheel assignment, omit `routes`. Check the chosen source already has a destination.
+
+**Native value 17.** In the Wheel Probe project, switching from 0 to 17 left macro 1 at its saved setting during the CC1 pulses. The result does not establish the menu label or an inverted response.
+
+**Replace a saved assignment.** If the current value is 18, 19, 21 or 23–27, you can select a value in `choices`. Conductor cannot write those eight original values back. Save a copy first if you need to restore one. For an unrecognized value, the setter stays unavailable. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
 
 **Read-only zone keys.** Check `read_only_zone_values` before changing a sample map. Water Shredder and Echo Back Bass use an upper key of 139. Tools Of Construction has a root key of −1. Leave these values out of edits. You can still change the zone’s pan without moving the key. Imported samples require keys from 0 to 127.
 

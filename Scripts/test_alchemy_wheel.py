@@ -24,6 +24,17 @@ class AlchemyWheel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     wheel['target'](wrong, i, size)
 
+    def test_native_17_is_not_a_contiguous_menu(self):
+        key = wheel['TARGET']
+        params = {f'performance.macro.{n}': 0 for n in range(1, 9)}
+        params[key] = 17
+        state = dict(parameters=params, read_only_performance={'PerModWl': '17'},
+                     choices={key: list(range(16)) + [17]}, units={key: 'native_index'})
+        wheel['target'](state, 17, 17)
+        for menu in (list(range(17)), list(range(18)), list(range(16)) + [17, 18]):
+            with self.assertRaises(ValueError):
+                wheel['target'](dict(state, choices={key: menu}), 17, 17)
+
     def test_unknown_index_cannot_be_authorized_by_its_own_header(self):
         key = wheel['TARGET']
         for size, i in [(8, 8), (16, 16), (16, -1), (17, 16)]:

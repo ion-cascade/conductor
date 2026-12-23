@@ -18,10 +18,11 @@ CENTER = 'd3bf19e7967600fc1c3c69e326c52eb42250049066fca6682fd5b45220518500'
 
 def target(state, index, size=8):
     params = state['parameters']
-    require(size in (8, 16) and type(index) is int and index in range(size)
+    allowed = list(range(16)) + [17] if size == 17 else list(range(size))
+    require(size in (8, 16, 17) and type(index) is int and index in allowed
             and type(params.get(TARGET)) is int and params[TARGET] == index
             and state['read_only_performance']['PerModWl'] == str(index)
-            and same(state['choices'][TARGET], list(range(size))) and state['units'][TARGET] == 'native_index',
+            and same(state['choices'][TARGET], allowed) and state['units'][TARGET] == 'native_index',
             'Wrong wheel assignment or menu')
     require(all(params['performance.macro.' + str(i)] == 0 for i in range(1, 9)),
             'A macro was already raised')
@@ -173,10 +174,91 @@ def panel_controls(root):
     return ids
 
 
+def verify_refusals(root, reference):
+    read, edit = 'get_alchemy_state', 'edit_alchemy_patch'
+    info, initial, first, middle, second, final, closed, saved = session(
+        root, 'refuse290', [read, edit, read, edit, read, read, 'save'])
+    path, = root.glob('refuse290-[0-9]*.jsonl')
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    for patch in (initial, middle, final, closed):
+        target(patch, 17, 17)
+        require(patch['verified'] is True and patch['write_attempted'] is False
+                and patch['verify_source'] == 'native_alchemy_save_copy'
+                and patch['snapshot_hash'] == initial['snapshot_hash']
+                and patch['sound_fingerprint'] == reference['sound_fingerprint']
+                and patch['project_ref'] == info['project']['project_ref']
+                and patch['target_ref'] == info['tracks']['rows'][2]['track_ref'], 'Changed refusal control')
+    for index, row, result, prior in [(16, rows[3], first, initial), (18, rows[5], second, middle)]:
+        params = row['request']['params']['arguments']['params']
+        require(same(params['changes'], {TARGET: index}) and params['expected_snapshot'] == prior['snapshot_hash']
+                and all(params[k] == prior[k] for k in ('instrument_ref', 'project_ref', 'target_ref'))
+                and result['state'] == 'C' and result['write_attempted'] is False and result['verified'] is False
+                and result['reason'] == f'invalidValue("{TARGET}")', 'Wrong wheel refusal')
+    require(closed['editor_closed'] is True and saved['verified'] is True, 'Missing refusal cleanup')
+
+
+def verify_assignment_changes(root):
+    """Isolate native 17 on a fixed macro-1 route, then restore the original response."""
+    runs = []
+    baseline = None
+    previous = None
+    for stem, index, expected in [('neutral290', 17, CENTER), ('normal290', 0, PAN)]:
+        for suffix in ('', 'back'):
+            label = stem + suffix
+            commands = ['get_alchemy_state'] + ([] if suffix else ['edit_alchemy_patch']) + ['get_alchemy_state', 'save']
+            info, *actions, patch, closed, saved = session(root, label, commands)
+            target(patch, index, 17)
+            if not suffix:
+                prior, = actions
+                target(prior, 17 - index, 17)
+                require(prior['verified'] is True and prior['write_attempted'] is False
+                        and same(prior['routes'], patch['routes'])
+                        and same(patch['parameters'], {**prior['parameters'], TARGET: index})
+                        and same(patch['read_only_performance'], {**prior['read_only_performance'], 'PerModWl': str(index)}),
+                        'Unexpected change beyond wheel assignment')
+                if baseline is None:
+                    baseline = prior
+                else:
+                    require(prior['sound_fingerprint'] == previous['sound_fingerprint']
+                            and patch['sound_fingerprint'] == baseline['sound_fingerprint'], 'Failed reset')
+            else:
+                for key in ['project_ref', 'target_ref', 'instrument_ref']:
+                    require(previous[key] and patch[key] and previous[key] != patch[key], 'Stale wheel reference')
+                for key in ['sound_fingerprint', 'parameters', 'routes', 'read_only_performance', 'source_digests']:
+                    require(same(previous[key], patch[key]), 'Changed wheel ' + key)
+            require(patch['operation'] == 'plugin.' + commands[-3] and patch['verified'] is True
+                    and patch['state'] == 'A' and patch['success'] is True and patch['write_attempted'] is (not suffix)
+                    and patch['verify_source'] == 'native_alchemy_save_copy'
+                    and patch['project_ref'] == info['project']['project_ref']
+                    and patch['target_ref'] == info['tracks']['rows'][2]['track_ref']
+                    and closed['verified'] is True and closed['editor_closed'] is True
+                    and closed['snapshot_hash'] == patch['snapshot_hash'] and saved['success'] is True,
+                    'Unverified assignment, close or save')
+            routes = [r for r in patch['routes'] if r['destination'] == 'source.a.pan']
+            require(same(routes, [dict(source='macro.1', destination='source.a.pan', depth=1,
+                                       depth_unit='normalized', mod_map=0)]), 'Wrong assignment control route')
+            runs.append(render(root, label, patch, expected))
+            previous = patch
+        if index == 17:
+            verify_refusals(root, previous)
+        before, saved, closed, opened = session(root, stem + '-save', ['save', 'close', 'open'])
+        after, = session(root, stem + '-ready', [])
+        require(all(x['success'] is True for x in (saved, closed, opened))
+                and opened['path'] == before['project']['file_path'] == after['project']['file_path']
+                and after['project']['project_epoch'] > before['project']['project_epoch'], 'Missing project cycle')
+    require(len(set(runs)) == 4, 'Reused wheel bounce')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
-    directory = parser.parse_args().directory
+    parser.add_argument('--assignment-17', action='store_true', help='Check the native 17 and reset pairs')
+    args = parser.parse_args()
+    directory = args.directory
+    if args.assignment_17:
+        verify_assignment_changes(directory)
+        print('Verified native 17 and reset to 0 across four bounces.')
+        raise SystemExit(0)
     ids = [run for i in range(16) for run in verify(directory, i)]
     ids.extend(controls(directory))
     ids.extend(panel_controls(directory))

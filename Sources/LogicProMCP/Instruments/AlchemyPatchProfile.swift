@@ -353,10 +353,13 @@ extension AlchemyPatch {
                     try add("morph.\(source).enabled", "S\(index + 1)MorOn", .toggle)
                 }
             case "perform":
-                let targets = Array(0...15)
+                // A stored factory assignment can be replaced without offering
+                // that unverified value as a write. Keep 16 and unknown layouts out.
+                let targets = Array(0...15) + [17]
+                let storedOnly = [18, 19, 21, 23, 24, 25, 26, 27]
                 if let bank = AlchemyFactoryPerformance(lines, installed: false),
                    let raw = bank.header["PerModWl"], let index = Int(raw),
-                   String(index) == raw, targets.contains(index) {
+                   String(index) == raw, targets.contains(index) || storedOnly.contains(index) {
                     try add("performance.mod_wheel_target", "PerModWl", .index(targets))
                 }
                 try optional("performance.remix_rate", "RemxRate", .normalized(3))

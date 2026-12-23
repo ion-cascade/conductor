@@ -321,6 +321,22 @@ class FactoryPair(unittest.TestCase):
             else:
                 compare(*args)
 
+        menu = list(range(16)) + [17]
+        for index in (0, 15, 17, 18, 19, 21, 23, 24, 25, 26, 27):
+            change = dict(choices={key: menu}, parameters={key: index},
+                          read_only_performance=dict(metadata['read_only_performance'], PerModWl=str(index)))
+            compare(dict(first, **change), dict(second, **change), *self.references)
+        for index in (16, 20, 22, 28):
+            change = dict(choices={key: menu}, parameters={key: index},
+                          read_only_performance=dict(metadata['read_only_performance'], PerModWl=str(index)))
+            with self.assertRaises(ValueError):
+                compare(dict(first, **change), dict(second, **change), *self.references)
+        for bad_menu in (menu + [18], list(range(18)), list(range(16))):
+            change = dict(choices={key: bad_menu}, parameters={key: 18},
+                          read_only_performance=dict(metadata['read_only_performance'], PerModWl='18'))
+            with self.assertRaises(ValueError):
+                compare(dict(first, **change), dict(second, **change), *self.references)
+
     def test_performance_header_and_both_morph_rows_survive_reopen(self):
         header = dict(PerNum='8', PerCur='0', PerOctav='0', PerModWl='2', PerTime='0.000')
         flags = dict(LegLogN=['0.000'], LegXfad=['0.000'])
