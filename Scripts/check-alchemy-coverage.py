@@ -220,7 +220,7 @@ def check_records(records, expected):
     if combined.keys() != expected.keys():
         missing = ', '.join(sorted(combined.keys() ^ expected.keys()))
         raise ValueError('Missing or unexpected factory evidence: ' + missing)
-    differences = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['differences']
+    pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
     used_exports = set()
     for name, (revision, sound, outcome, controls) in expected.items():
         record = combined[name]
@@ -242,7 +242,7 @@ def check_records(records, expected):
         used_exports.update(copies)
         first, second = record['first'], record['reopened']
         for m in (first, second):
-            if (not isinstance(m, dict) or set(m) != {'pcm', 'peak_dbfs', 'rms', 'peak', 'centroid'}
+            if (not isinstance(m, dict) or set(m) != {'pcm', 'peak_dbfs', 'rms', 'peak', 'centroid', 'silent_frames'}
                     or not isinstance(m['pcm'], str) or not re.fullmatch('[a-f0-9]{64}', m['pcm'])
                     or not all(type(m[k]) in (int, float) and math.isfinite(m[k])
                                for k in ('peak_dbfs', 'rms', 'peak', 'centroid'))
@@ -251,11 +251,13 @@ def check_records(records, expected):
                 raise ValueError('Invalid factory metrics for ' + name)
         if first['pcm'] == second['pcm'] and first != second:
             raise ValueError('Conflicting metrics for identical PCM: ' + name)
-        failures = differences(first, second)
-        # The exporter also checks silence ratio, which cannot be
-        # reconstructed from RMS. Retain that refusal even for louder peaks.
-        if min(first['peak_dbfs'], second['peak_dbfs']) <= -60 or (
-                isinstance(record['failed_audio_checks'], list) and 'near_silent_output' in record['failed_audio_checks']):
+        failures = pair['differences'](first, second)
+        # Validate both sides even if the first bounce was already refused.
+        try:
+            silent = [pair['near_silent'](m) for m in (first, second)]
+        except ValueError as error:
+            raise ValueError('Invalid silence measurement for ' + name) from error
+        if any(silent):
             failures.append('near_silent_output')
         if failures != record['failed_audio_checks']:
             raise ValueError('Factory comparison disagrees with measurements for ' + name)

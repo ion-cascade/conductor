@@ -352,6 +352,23 @@ def check_pcm24_limits(low, high):
     require(low > -(1 << 23) and high < (1 << 23) - 1, 'Bounce reaches a PCM24 rail')
 
 
+def silence_ratio(metrics):
+    """Match AudioAnalyzer's three-place rounding on a 384,000-frame export."""
+    frames = metrics['silent_frames']
+    require(type(frames) is int and 0 <= frames <= 384000, 'Invalid silent frame count')
+    return ((frames * 1000 + 192000) // 384000) / 1000
+
+
+def near_silent(metrics):
+    """Match AudioAnalyzer's default verification of eight-second stereo bounces."""
+    import math
+    ratio = silence_ratio(metrics)
+    # Swift rounds to three decimal places, with ties away from zero.
+    # The peak is negative. Apply the same rounding to its magnitude.
+    return (math.floor(-metrics['peak_dbfs'] * 1000 + 0.5) >= 60000
+            or ratio >= 0.98)
+
+
 def analyze_audio(path):
     import numpy as np
     with wave.open(str(path), 'rb') as stream:
@@ -368,7 +385,9 @@ def analyze_audio(path):
     power = (np.abs(np.fft.rfft(blocks * np.hanning(4800)[None, :, None], axis=1)) ** 2).mean(axis=(0, 2))
     require(power.sum() > 0, 'Silent analysis window')
     frequencies = np.arange(len(power)) * 10
-    metrics = dict(peak_dbfs=float(20*np.log10(np.abs(values).max())), pcm=hashlib.sha256(pcm).hexdigest(),
+    # One frame is silent only when BOTH channels are below -60 dBFS.
+    quiet = int(np.count_nonzero((np.abs(values) < 0.001).all(axis=1)))
+    metrics = dict(silent_frames=quiet, peak_dbfs=float(20*np.log10(np.abs(values).max())), pcm=hashlib.sha256(pcm).hexdigest(),
                    rms=float(10*np.log10((values ** 2).mean())), peak=int(frequencies[np.argmax(power)]),
                    centroid=float(np.average(frequencies, weights=np.sqrt(power))))
     return metrics, power
@@ -574,9 +593,10 @@ def main():
         review = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py')))
         for path, state in zip(exports, states):
             review['compare_readback'](path.read_bytes(), state)
-    (p, one, peak_a), (q, two, peak_b) = [check_render(state, [json.loads(row) for row in log.read_text().splitlines()], wav,
-                                                      near_silent=silent)
-                          for state, (_, log, wav), silent in zip(states, pairs, args.near_silent)]
+    receipts = [[json.loads(row) for row in log.read_text().splitlines()] for _, log, _ in pairs]
+    (p, one, peak_a), (q, two, peak_b) = [
+        check_render(state, rows, wav, near_silent=silent)
+        for state, rows, (_, _, wav), silent in zip(states, receipts, pairs, args.near_silent)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
     if args.session_logs:
@@ -586,6 +606,14 @@ def main():
     (a, first_power), (b, reopened_power) = [analyze_audio(wav) for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
+    for metrics, rows in zip((a, b), receipts):
+        job, = rows[3]['response']['result']['structuredContent']['projects']
+        artifact, = job['artifacts']
+        reported = artifact['evidence']['silence_ratio']
+        require(type(reported) in (int, float) and reported == silence_ratio(metrics),
+                'WAV silent frame ratio disagrees with export evidence')
+    require((near_silent(a), near_silent(b)) == args.near_silent,
+            'PCM silence does not match the declared export failures')
     blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
     failures = audio_failures(a, b, near_silent=any(args.near_silent), blocked=blocked)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],

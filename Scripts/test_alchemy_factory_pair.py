@@ -387,6 +387,32 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair['peak_context']([1, 0], bad)
 
+    def test_silent_frame_requires_both_channels_below_threshold(self):
+        import tempfile
+        import wave
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest('PCM analysis requires NumPy')
+        low, high = (v.to_bytes(3, 'little', signed=True) for v in (8388, -8389))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'stereo.wav'
+            with wave.open(str(path), 'wb') as stream:
+                stream.setparams((2, 3, 48000, 384000, 'NONE', ''))
+                stream.writeframes((low + low + low + high + high + low + high + high) * 96000)
+            metrics = pair['audio'](path)
+            self.assertEqual(metrics['silent_frames'], 96000)
+            self.assertEqual(pair['silence_ratio'](metrics), 0.25)
+
+    def test_quiet_frame_and_peak_rounding_matches_exporter(self):
+        check = pair['near_silent']
+        self.assertFalse(check(dict(silent_frames=376127, peak_dbfs=-59.9994)))
+        self.assertTrue(check(dict(silent_frames=376128, peak_dbfs=-54)))
+        self.assertTrue(check(dict(silent_frames=0, peak_dbfs=-59.9995)))
+        for frames in (-1, 384001, True, 123.0):
+            with self.subTest(frames=frames), self.assertRaises(ValueError):
+                check(dict(silent_frames=frames, peak_dbfs=-67))
+
     def test_pcm24_asymmetric_rails(self):
         check = pair['check_pcm24_limits']
         check(-8388607, 8388606)

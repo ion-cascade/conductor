@@ -252,7 +252,7 @@ class FactorySessionEvidence(unittest.TestCase):
 
     def test_recomputes_audio_and_keeps_silent_exports_failed(self):
         for name in ('Warm Bell Pad', 'Gothic Bells', 'Water Keys', 'Drifting Choir',
-                     'Arp Psychedelic Chord', 'The Sad Choir'):
+                     "Siren's Call", 'Emerging From Ice', 'Arp Psychedelic Chord', 'The Sad Choir'):
             changed = {**self.records, name: {**self.records[name], 'failed_audio_checks': []}}
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'comparison disagrees'):
                 render(self.rows, self.report, records=changed)
@@ -260,7 +260,8 @@ class FactorySessionEvidence(unittest.TestCase):
     def test_requires_usable_comparable_audio(self):
         name = 'Cutie Pie'
         record = self.records[name]
-        for field, bad in [('pcm', 'invalid'), ('peak', True), ('peak', 391), ('centroid', float('nan')),
+        for field, bad in [('silent_frames', True), ('silent_frames', -1), ('silent_frames', 384001),
+                           ('pcm', 'invalid'), ('peak', True), ('peak', 391), ('centroid', float('nan')),
                            ('rms', 1), ('rms', record['first']['rms'] - 0.1)]:
             changed = {**self.records, name: {**record, 'first': {**record['first'], field: bad}}}
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, name):
