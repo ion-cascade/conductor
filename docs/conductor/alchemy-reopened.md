@@ -274,6 +274,9 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Wishing Well** · Rhythmic, v166 — 1,114 parameters and 32 routes matched. Solos measured −34.725 and −34.809 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Vocoder Jangle** · Rhythmic, v166 — 1,109 parameters and 32 routes matched. Solos measured −38.926 and −39.044 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
+| **Tribal House Atmosphere** · Rhythmic, v166 — 1,108 parameters and 32 routes matched. Solos measured −27.276 and −27.347 dBFS RMS. The dominant band moved from 90 to 70 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Techno Tock** · Rhythmic, v166 — 1,106 parameters and 36 routes matched. Solos measured −32.874 and −32.854 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |
 | **Stutter Mechanoid** · Rhythmic, v166 — 1,119 parameters and 33 routes matched. Solos measured −32.135 and −32.043 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Strange Geology** · Rhythmic, v166 — 1,048 parameters and 45 routes matched. Solos measured −38.407 and −37.545 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |

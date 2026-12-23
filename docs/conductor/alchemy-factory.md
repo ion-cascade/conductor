@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**362 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**364 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **346** passed both checks in Editor.
+- **348** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **45** kept the saved patch in Editor but failed the audio comparison.
+- **46** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **46** still need individual tests.
+- **43** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -363,12 +363,12 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Techno Tock` · v166 · M2 | Match · Solo |
 | `Thumping Loop` · v166 · M2 | Match · Solo |
 | `Traveller In Time` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Tribal House Atmosphere` · v166 · M2 | Pending |
+| `Tribal House Atmosphere` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Unstoppable Loop` · v166 · M3 | Match · Solo |
-| `Vocoder Jangle` · v166 · M2 | Pending |
+| `Vocoder Jangle` · v166 · M2 | Match · Solo |
 | `War Of The Drums` · v163 · M2 | Match · Solo |
 | `Water Gear` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
-| `Wishing Well` · v166 · M2 | Pending |
+| `Wishing Well` · v166 · M2 | Match · Solo |
 
 ## Soundscapes
 
