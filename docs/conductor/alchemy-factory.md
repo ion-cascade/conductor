@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**347 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**355 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **332** passed both checks in Editor.
+- **340** passed both checks in Editor.
 - **15** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **45** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **61** still need individual tests.
+- **53** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -330,16 +330,16 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Clockwork Grooves` · v166 · M3 | Match · Solo |
 | `Clockwork Guitar` · v166 · M2 | Match · Solo |
 | `Coming Battle` · v166 · M2 | Match · Solo |
-| `Contrapuntal` · v166 · M2 | Pending |
-| `Corroded Mechanism` · v166 · M2 | Pending |
-| `Daylight Transformation` · v166 · M2 | Pending |
-| `Deep Air Patterns` · v166 · M2 | Pending |
-| `Differential Red` · v166 · M2 | Pending |
+| `Contrapuntal` · v166 · M2 | Match · Solo |
+| `Corroded Mechanism` · v166 · M2 | Match · Solo |
+| `Daylight Transformation` · v166 · M2 | Match · Solo |
+| `Deep Air Patterns` · v166 · M2 | Match · Solo |
+| `Differential Red` · v166 · M2 | Match · Solo |
 | `Endless Strummer` · v166 · M2 | [Changed](alchemy-controls-recall.md#endless-strummer) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
-| `Grunge Rider` · v166 · M2 | Pending |
+| `Grunge Rider` · v166 · M2 | Match · Solo |
 | `Guitar Machine Chaos` · v162 · M2 | Match · Solo |
-| `Hammer And Tongs` · v166 · M2 | Pending |
-| `Hawser Grunge` · v166 · M2 | Pending |
+| `Hammer And Tongs` · v166 · M2 | Match · Solo |
+| `Hawser Grunge` · v166 · M2 | Match · Solo |
 | `Hold Me` · v166 · M2 | Match · Solo |
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
 | `Impact Suspense` · v166 · M2 | Match · Solo |

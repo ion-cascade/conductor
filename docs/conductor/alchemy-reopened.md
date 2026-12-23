@@ -274,6 +274,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Hawser Grunge** · Rhythmic, v166 — 1,100 parameters and 32 routes matched. Solos measured −32.971 and −33.008 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
+| **Hammer And Tongs** · Rhythmic, v166 — 1,060 parameters and 26 routes matched. Both solos had identical PCM at −34.077 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
+| **Grunge Rider** · Rhythmic, v166 — 1,082 parameters and 41 routes matched. Solos measured −31.260 and −31.359 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |
+| **Differential Red** · Rhythmic, v166 — 1,095 parameters and 30 routes matched. Solos measured −28.734 and −28.716 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Deep Air Patterns** · Rhythmic, v166 — 1,213 parameters and 56 routes matched. Solos measured −32.477 and −32.001 dBFS RMS. Both peaked at 150 Hz. <!-- audio Solo passed --> |
+| **Daylight Transformation** · Rhythmic, v166 — 2,121 parameters and 41 routes matched. Solos measured −37.732 and −37.840 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Corroded Mechanism** · Rhythmic, v166 — 1,107 parameters and 49 routes matched. Solos measured −37.336 and −36.509 dBFS RMS. Both peaked at 180 Hz. <!-- audio Solo passed --> |
+| **Contrapuntal** · Rhythmic, v166 — 1,040 parameters and 42 routes matched. Solos measured −30.300 and −29.809 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Coming Battle** · Rhythmic, v166 — 1,250 parameters and 38 routes matched. Solos measured −30.158 and −30.088 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Clock Organ** · Rhythmic, v166 — 1,071 parameters and 44 routes matched. Solos measured −35.110 and −34.748 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **C64 Multiplexer** · Rhythmic, v166 — 1,030 parameters and 31 routes matched. Solos measured −35.394 and −35.133 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
