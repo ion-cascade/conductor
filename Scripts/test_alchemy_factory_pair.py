@@ -21,6 +21,14 @@ class FactoryPair(unittest.TestCase):
         location = hashlib.sha256(b'factory/z_Legacy/Pad/Example.acp').hexdigest()
         self.references = ({location: 'a'*64}, {'a'*64: 'b'*64})
 
+    def test_effect_readback_survives_reopening(self):
+        setup = {'effects.1.1.type_22': {'CoPBasMd': '0.000'}}
+        a = dict(self.first, read_only_effect_settings=setup, rack_filter_settings={})
+        for b in (self.second, dict(self.second, read_only_effect_settings={}),
+                  dict(self.second, read_only_effect_settings={'effects.1.1.type_22': {'CoPBasMd': 0}})):
+            with self.assertRaisesRegex(ValueError, 'read-only effect settings'):
+                pair['compare_state'](a, b, *self.references)
+
     def test_rack_filter_readback_must_survive_reopening(self):
         compare = pair['compare_state']
         settings = {'effects.1.2.type_5': dict(FilType='0', FilVer='1.000', FilFat='0.000')}

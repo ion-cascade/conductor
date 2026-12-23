@@ -114,8 +114,88 @@ def filter_value(rows, destination, sources):
     return result
 
 
-def rack_filter_rows(data, controls=None):
-    """Read type 5 setup independently of the automation field count."""
+EFFECT_LAYOUTS = {
+    22: (['CoPAttck', 'CoPRelse', 'CoPThrsh', 'CoPRatio', 'CoPIGain', 'CoPOGain'], ['CoPBasMd']),
+    23: (['WSMix', 'WSPrGain', 'WSPrFreq', 'WSPoGain', 'WSPoFreq'], ['WSPrRoll', 'WSPoRoll', 'WsBipolr']),
+}
+SETUP_NAMES = {name for _, names in EFFECT_LAYOUTS.values() for name in names}
+
+
+def effect_settings(block, effect, offsets):
+    keys = [line.partition(' = ')[0] for line in block[6:]]
+    present = SETUP_NAMES.intersection(keys)
+    if effect not in EFFECT_LAYOUTS:
+        if present:
+            raise ValueError('Setup in wrong effect')
+        return None
+    controls, setup = EFFECT_LAYOUTS[effect]
+    counts = ['ExtraData = n/a', f'AutomatableParams = {len(controls)}', f'NonAutomatableParams = {len(setup)}']
+    if not present and block[5:6] != counts[2:]:
+        return None
+    size = len(controls) + len(setup)
+    if (block[3:6] != counts or keys[:size] != controls + setup
+            or (SETUP_NAMES | set(controls)).intersection(keys[size:])):
+        raise ValueError('Unexpected effect setup layout')
+    saved = {}
+    for i, key in enumerate(setup, 6 + len(controls)):
+        value = block[i].partition(' = ')[2]
+        if offsets[i + 1] != offsets[i] + 1 or not re.fullmatch(r'0[.][0-9]{3}|1[.]000', value):
+            raise ValueError('Invalid effect setup row')
+        saved[key] = value
+    return saved
+
+
+def check_wave_controls(data, settings, state):
+    sections = re.split(r'(?m)^<waveshaperenv>\r?$', data.decode('utf-8'))[1:]
+    blocks = [re.split(r'(?m)^<', s, maxsplit=1)[0].splitlines() for s in sections]
+    expected = {}
+    for slot in list(settings):
+        if not slot.endswith('.type_23'):
+            continue
+        _, rack, index, _ = slot.split('.')
+        key = f'WaveshaperEnvR{int(rack)-1}S{int(index)-1} = '
+        matches = [(b, i) for b in blocks for i, row in enumerate(b) if row.startswith(key)]
+        if len(matches) != 1:
+            continue
+        block, start = matches[0]
+        if block[start] != key + '3 2' or start + 3 >= len(block):
+            continue
+        for axis, name in enumerate(('positions', 'levels', 'curves'), 1):
+            vector = block[start + axis]
+            if not re.fullmatch(r'(?:(?:0[.][0-9]{8}|1[.]00000000)\t){3}', vector):
+                raise ValueError('Malformed waveshaper vector')
+            points = [float(n) for n in vector.split()]
+            if axis == 1 and not (points[0] == 0 < points[1] < points[2] == 1):
+                raise ValueError('Invalid waveshaper positions')
+            expected[slot + '.' + name] = ([int(n) if n.is_integer() else n for n in points], 'normalized_points')
+        for name, raw in settings.pop(slot).items():
+            if name == 'WsBipolr':
+                if raw not in ('0.000', '1.000'):
+                    raise ValueError('Invalid waveshaper polarity')
+                expected[slot + '.' + name] = (raw == '1.000', 'bool')
+            else:
+                n = float(raw)
+                expected[slot + '.' + name] = (int(n) if n.is_integer() else n, 'normalized')
+    actual = {k for k in state['parameters'] if k.rsplit('.', 1)[-1] in SETUP_NAMES
+              or ('.type_23.' in k and k.endswith(('.positions', '.levels', '.curves')))}
+    if actual != set(expected):
+        raise ValueError('Unexpected editable effect settings')
+    for key, (value, unit) in expected.items():
+        if (json.dumps(state['parameters'][key]) != json.dumps(value) or state['units'].get(key) != unit
+                or key in state['route_destinations']):
+            raise ValueError('Waveshaper control mismatch for ' + key)
+
+
+def check_effect_settings(data, state):
+    expected = {}
+    rack_filter_rows(data, saved_effects=expected)
+    check_wave_controls(data, expected, state)
+    if state['read_only_effect_settings'] != expected:
+        raise ValueError('Effect settings differ from native export')
+
+
+def rack_filter_rows(data, controls=None, saved_effects=None):
+    """Read effect setup independently of the automation field count."""
     sections = re.split(r'(?m)^<effects>\r?$', data.decode('utf-8'))
     if len(sections) == 1:
         return {}
@@ -139,6 +219,10 @@ def rack_filter_rows(data, controls=None):
             raise ValueError('Ambiguous effect slot')
         occupied.add(match.groups()[:2])
         rack, slot, effect = map(int, match.groups())
+        if saved_effects is not None:
+            saved = effect_settings(block, effect, offsets[start:end + 1])
+            if saved is not None:
+                saved_effects[f'effects.{rack+1}.{slot+1}.type_{effect}'] = saved
         if effect != 5:
             continue
         expected = ['FilCut', 'FilRes', 'FilDrive', 'FilMix', 'FilType', 'FilVer', 'FilFat']
@@ -198,6 +282,8 @@ def check_filter_values(controls, state):
 
 def compare_readback(data, state):
     """Check raw fields in their own sections, including repeated source rows."""
+    if 'read_only_effect_settings' in state:
+        check_effect_settings(data, state)
     if 'rack_filter_settings' in state:
         check_rack_filters(data, state)
     if 'read_only_saved_settings' in state:

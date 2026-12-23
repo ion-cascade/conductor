@@ -66,6 +66,28 @@ python3 Scripts/check-alchemy-rack-filter.py \
 
 The [checker](../../Scripts/check-alchemy-rack-filter.py) requires matching baseline fingerprints and PCM across all three comparisons. Each manifest pairs the MCP state, independent Logic export, render log and WAV before and after reopening. The saved MIDI settings must match the native copies. To check one manifest, use `original.json` alone, `extra.json --extended` or `fat.json --negative` for Fat.
 
+## Waveshaper
+
+We tested [three-point edits](alchemy.md#edit-a-three-point-waveshaper) on a fixed-phase oscillator with the type 22 compressor in Main slot 1 and the type 23 Waveshaper in Main slot 2. The Waveshaper mix was fully wet. Each comparison used the same eight notes and changed only the listed setting from the reference sound. The table shows RMS level in dBFS and the dominant frequency band.
+
+| Change | RMS level and frequency |
+| --- | --- |
+| Reference | −46.366 dBFS · 1,050 Hz |
+| Middle level to 0.75 | −44.607 dBFS · 130 Hz |
+| Middle position to 0.25 | −52.271 dBFS · 1,050 Hz |
+| First curve value to 0.875 | −52.884 dBFS · 130 Hz |
+| Pre-filter shape to 0.75 | −49.820 dBFS · 1,050 Hz |
+| Post-filter shape to 0.25 | −52.458 dBFS · 130 Hz |
+| Bipolar off | −54.150 dBFS · 1,050 Hz |
+| Experimental `CoPBasMd` on | −46.366 dBFS · 1,050 Hz |
+| Reset | −46.366 dBFS · 1,050 Hz |
+
+All nine pairs had identical samples before and after reopening and reconnecting. The six Waveshaper changes produced distinct audio. Reset restored the original sound fingerprint and samples. For the middle-level edit, the test client expected a sample digest on a patch with no sample media. We kept the verified write and read the patch through a fresh connection before the first bounce.
+
+**Combined edit.** The final candidate applied all six Waveshaper changes in one request. All 957 parameters and four routes matched after reopening and reconnecting. Both bounces measured −54.311 dBFS RMS and had identical samples. Reset recovered the original fingerprint and audio. A request with a duplicate endpoint and a request mixing a valid edit with the read-only compressor setting both failed before writing. Fresh native reads confirmed the original sound after each refusal.
+
+**Compressor limitation.** Logic saved `CoPBasMd` as `1.000` in both independent exports, but its audio matched the reference exactly. Conductor reports the saved value in `read_only_effect_settings`. The [comparison script](../../Scripts/check-alchemy-waveshaper.py) reports unchanged controls separately and exits with a failure for the experimental compressor comparison. The test does not establish a purpose for this setting.
+
 ## Phat switches
 
 Across 458 installed presets, Conductor found 98 legacy compressors (type 7) and 23 Bass Enhancers (type 8). Seven instances of each had Phat enabled. Both layouts have two automatable parameters and a separate Boolean switch. They differ from the type 22 compressor.

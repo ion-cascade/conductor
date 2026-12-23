@@ -399,6 +399,28 @@ Look for `BEnhPhat` (Bass Enhancer) or `ComPhat` (legacy compressor) in `get_alc
 
 Use `false` to turn a switch off. These switches take Boolean values and cannot be modulation targets. The type 22 compressor uses a different layout. Logic retained both switches after reopening. Compressor Phat changed the audio. Bass Enhancer Phat produced identical samples in two controlled tests. See the [Phat switch checks](alchemy-effects-checks.md#phat-switches) for the measured results.
 
+### Edit a three-point Waveshaper
+
+Open a patch with [Waveshaper](https://support.apple.com/guide/logicpro/filter-effects-lgsi3cb6f574/mac) and call `get_alchemy_state`. Find `WSMix` in `parameters`. Use its rack and slot prefix for every change. Check that the slot is enabled and the mix is above zero.
+
+For a three-point curve, copy the current `levels` array and change just the middle value. For example, with the effect on Main in slot 2 and endpoints at 0 and 1, send this `changes` object to `edit_alchemy_patch`.
+
+```json
+{
+  "effects.1.2.type_23.levels": [
+    0, 0.75, 1
+  ]
+}
+```
+
+- `positions` sets the three horizontal positions. Keep the first at 0 and the last at 1. Place the middle point strictly between them.
+- `levels` sets the three heights from 0 to 1.
+- `curves` takes three values from 0 to 1. Copy unchanged values from the current array.
+- `WSPrRoll` and `WSPoRoll` set the pre-filter and post-filter shape from 0 to 1, with up to three decimal places.
+- `WsBipolr` takes `true` for bipolar or `false` for unipolar.
+
+Use up to eight decimal places for point values. Check the returned values after Logic rounds them to its native precision. These six controls accept direct changes only. If Conductor cannot identify one matching three-point curve, leave the curve untouched and check `read_only_effect_settings` for saved setup values. The [reopen and bounce checks](alchemy-effects-checks.md#waveshaper) also explain why the type 22 compressor setting `CoPBasMd` stays read-only.
+
 ### Edit Acoustic Reverb
 
 Choose a patch that already uses [Acoustic Reverb](https://support.apple.com/en-ca/guide/logicpro/lgsi01e3bbbf/mac). In `get_alchemy_state`, look for `AcoMix` and copy its rack and slot prefix. Check that the effect is enabled and its mix is audible. The example below uses rack 1, slot 1.

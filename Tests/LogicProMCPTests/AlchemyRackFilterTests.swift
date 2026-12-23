@@ -159,7 +159,7 @@ struct AlchemyRackFilterTestsForCopies {
             let filters = types.filter { lines[$0] == "EffectType = 5" }
             guard !filters.isEmpty else { continue }
             var fields = [String: AlchemyPatch.Field]()
-            let report = try AlchemyPatch.bindEffects(lines, section, into: &fields)
+            let report = try AlchemyPatch.bindEffects(lines, section, into: &fields).filters
             try #require(report.count == filters.count)
             for index in filters {
                 try #require(index >= section.range.lowerBound + 2)

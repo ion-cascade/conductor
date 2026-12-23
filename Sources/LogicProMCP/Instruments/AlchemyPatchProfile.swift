@@ -38,7 +38,7 @@ extension AlchemyPatch {
     /// physical units on the editor (seconds, Hz, semitones or decibels).
     static func bind(_ lines: [String], _ sections: [Section], nativeKeys: inout [String: Int],
                      filterProfiles: inout [String: FilterProfile],
-                     rackFilters: inout [String: [String: String]]) throws -> [String: Field] {
+                     effectSetup: inout EffectSetup) throws -> [String: Field] {
         var result: [String: Field] = [:]
         var sourceID: String?
         let sequencerCount = activeSequencers(lines, sections)
@@ -93,7 +93,7 @@ extension AlchemyPatch {
                 try optional(prefix + "loop", "MsgLoop", .index(Array(0...3)))
             case "effects":
                 guard section.ordinal == 1 else { throw Failure.unsupportedLayout("effects") }
-                rackFilters = try bindEffects(lines, section, into: &result)
+                effectSetup = try bindEffects(lines, section, into: &result)
                 // Rack 1 is Main. The four auxiliary racks follow in A–D order.
                 for (offset, letter) in ["A", "B", "C", "D"].enumerated() {
                     try optional("effects.\(offset + 2).main_mix", "EfxMast" + letter)

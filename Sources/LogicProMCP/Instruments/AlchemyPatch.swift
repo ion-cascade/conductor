@@ -24,7 +24,8 @@ struct AlchemyPatch: Sendable {
     let sections: [Section]
     let fields: [String: Field]
     let filterProfiles: [String: FilterProfile]
-    let rackFilterSettings: [String: [String: String]]
+    let effectSetup: EffectSetup
+    var rackFilterSettings: [String: [String: String]] { effectSetup.filters }
     let readOnlyZoneValues: [String: Int]
     let readOnlyPairs: [String: [Double]]
     let snapshot: String
@@ -58,10 +59,11 @@ struct AlchemyPatch: Sendable {
         self.sections = sections
         var nativeKeys = [String: Int]()
         var profiles = [String: FilterProfile]()
-        var rackFilters = [String: [String: String]]()
-        let bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys,
-                                     filterProfiles: &profiles, rackFilters: &rackFilters)
-        self.rackFilterSettings = rackFilters
+        var setup = EffectSetup()
+        var bindings = try Self.bind(entries, sections, nativeKeys: &nativeKeys,
+                                     filterProfiles: &profiles, effectSetup: &setup)
+        try Self.bindWaveshapers(entries, sections: sections, setup: &setup, into: &bindings)
+        self.effectSetup = setup
         self.filterProfiles = profiles
         self.readOnlyZoneValues = nativeKeys
         self.readOnlyPairs = bindings.compactMapValues(\.nativePair)
@@ -200,6 +202,7 @@ struct AlchemyPatch: Sendable {
                 ["index": index, "left": pair.left, "right": pair.right]
             },
             "rack_filter_settings": rackFilterSettings,
+            "read_only_effect_settings": effectSetup.readOnly,
             "filter_versions": filterProfiles.mapValues { $0.version },
             "filter_fat_types": filterFatTypes,
             "read_only_zone_values": readOnlyZoneValues,

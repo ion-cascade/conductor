@@ -7,6 +7,63 @@ review = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py'))
 
 
 class ReviewFields(unittest.TestCase):
+    def test_wave_vectors_require_one_identified_owner(self):
+        check = review['check_effect_settings']
+        effect = ('<effects>\nNumEffects = 1\nEffectRack = 2\nEffectSlot = 3\nEffectType = 23\nExtraData = n/a\n'
+                  'AutomatableParams = 5\nNonAutomatableParams = 3\n'
+                  'WSMix = 1.0000\nWSPrGain = 0.3374\nWSPrFreq = 0.5037\nWSPoGain = 0.3335\nWSPoFreq = 0.5000\n'
+                  'WSPrRoll = 0.500\nWSPoRoll = 0.250\nWsBipolr = 1.000\n')
+        curve = ('<waveshaperenv>\nWaveshaperEnvR2S3 = 3 2\n0.00000000\t0.25000000\t1.00000000\t\n'
+                 '0.00000000\t0.75000000\t1.00000000\t\n0.87500000\t0.50000000\t0.50000000\t\n')
+        slot = 'effects.3.4.type_23'
+        params = {slot + '.' + key: value for key, value in dict(
+            WSPrRoll=.5, WSPoRoll=.25, WsBipolr=True, positions=[0, .25, 1],
+            levels=[0, .75, 1], curves=[.875, .5, .5]).items()}
+        units = {k: 'normalized_points' if isinstance(v, list) else 'bool' if type(v) is bool else 'normalized'
+                 for k, v in params.items()}
+        state = dict(read_only_effect_settings={}, parameters=params, units=units, route_destinations=[])
+        saved = dict(parameters={}, read_only_effect_settings={
+            slot: dict(WSPrRoll='0.500', WSPoRoll='0.250', WsBipolr='1.000')})
+        for suffix in ['', curve * 2, curve.replace('R2S3', 'R3S2'), curve.replace('3 2', '4 2')]:
+            check((effect + suffix).encode(), saved)
+            with self.assertRaises(ValueError):
+                check((effect + suffix).encode(), state)
+        data = (effect + curve).encode()
+        check(data, state)
+        for k in params:
+            with self.subTest(key=k), self.assertRaises(ValueError):
+                check(data, dict(state, parameters={**params, k: 1}))
+            with self.assertRaises(ValueError):
+                check(data, dict(state, route_destinations=[k]))
+        for mutation in [curve.replace('0.25000000', '0.00000000'), curve.replace('0.87500000', '0.875')]:
+            with self.assertRaises(ValueError):
+                check((effect + mutation).encode(), state)
+
+    def test_slot_specific_saved_effect_settings(self):
+        check = review['check_effect_settings']
+        compressor = ('EffectRack = 0\nEffectSlot = 2\nEffectType = 22\nExtraData = n/a\n'
+                      'AutomatableParams = 6\nNonAutomatableParams = 1\n'
+                      'CoPAttck = 0.7179\nCoPRelse = 0.2935\nCoPThrsh = 0.7604\nCoPRatio = 0.6552\n'
+                      'CoPIGain = 0.3714\nCoPOGain = 0.3862\nCoPBasMd = 0.000\n')
+        wave = ('EffectRack = 4\nEffectSlot = 2\nEffectType = 23\nExtraData = n/a\n'
+                'AutomatableParams = 5\nNonAutomatableParams = 3\n'
+                'WSMix = 0.0000\nWSPrGain = 0.3374\nWSPrFreq = 0.5037\nWSPoGain = 0.3335\nWSPoFreq = 0.5000\n'
+                'WSPrRoll = 0.500\nWSPoRoll = 0.500\nWsBipolr = 1.000\n')
+        data = ('<effects>\nNumEffects = 2\n' + compressor + wave + 'LegacyMap1 = -1\n').encode()
+        a, b = 'effects.1.3.type_22', 'effects.5.3.type_23'
+        settings = {a: dict(CoPBasMd='0.000'), b: dict(WSPrRoll='0.500', WSPoRoll='0.500', WsBipolr='1.000')}
+        state = dict(parameters={}, read_only_effect_settings=settings)
+        check(data, state)
+        for old, new in [(b'CoPBasMd = 0.000', b'CoPBasMd = 1.000'), (b'WSPrRoll', b'WSPoRoll'),
+                         (b'0.500\nWsBipolr', b'0.500\n  Type = 6\nWsBipolr'),
+                         (b'EffectType = 23', b'EffectType = 24'), (b'Params = 6', b'Params = 7'),
+                         (b'WsBipolr = 1.000', b'WsBipolr = 1.00'), (b'EffectRack = 4', b'EffectRack = 3'),
+                         (b'LegacyMap1 = -1', b'WsBipolr = 1.000')]:
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                check(data.replace(old, new), state)
+        with self.assertRaises(ValueError):
+            check(data, dict(state, parameters={b + '.WsBipolr': True}))
+
     def test_rack_filter_setup_is_owned_by_one_slot_and_version(self):
         def slot(rack, version):
             return (f'EffectRack = {rack}\nEffectSlot = 1\nEffectType = 5\nExtraData = n/a\n'

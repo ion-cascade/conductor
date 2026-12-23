@@ -1,13 +1,18 @@
 import Foundation
 
 extension AlchemyPatch {
+    struct EffectSetup: Sendable {
+        var filters = [String: [String: String]]()
+        var readOnly = [String: [String: String]]()
+    }
+
     /// The effect type owns the meaning of the rows that follow. Bind the
     /// declared automation block and recognized type-specific settings.
     /// Preserve all other setup data, nested routing and rack order.
     @discardableResult
     static func bindEffects(_ lines: [String], _ section: Section,
-                            into fields: inout [String: Field]) throws -> [String: [String: String]] {
-        var filters = [String: [String: String]]()
+                            into fields: inout [String: Field]) throws -> EffectSetup {
+        var setup = EffectSetup()
         let rows = section.range.filter { !lines[$0].hasPrefix(" ") && lines[$0].contains(" = ") }
         func integer(_ position: Int, _ key: String) throws -> Int {
             guard rows.indices.contains(position), lines[rows[position]].hasPrefix(key + " = "),
@@ -38,6 +43,10 @@ extension AlchemyPatch {
             guard let switches = section.fields[key], switches.count == 5, fields[prefix + "enabled"] == nil
             else { throw Failure.unsupportedLayout(key) }
             fields[prefix + "enabled"] = try Field(lines, index: switches[rack], key: key, kind: .toggle, modulatable: false)
+            let id = prefix + "type_\(type)"
+            if let saved = try savedEffectSettings(lines, rows: rows[start..<end], type: type) {
+                setup.readOnly[id] = saved
+            }
             if type == 5 {
                 // A larger automation count would otherwise expose FilType, FilVer
                 // or FilFat as normalized controls, bypassing the version table.
@@ -46,8 +55,7 @@ extension AlchemyPatch {
                       lines[rows[start + 5]] == "NonAutomatableParams = 3" else {
                     throw Failure.unsupportedLayout("rack_filter")
                 }
-                let id = prefix + "type_5"
-                filters[id] = try bindRackFilter(lines, rows: rows[(start + 6)..<end], prefix: id + ".", into: &fields)
+                setup.filters[id] = try bindRackFilter(lines, rows: rows[(start + 6)..<end], prefix: id + ".", into: &fields)
             }
             for position in (start + 6)..<(start + 6 + controls) {
                 let row = rows[position]
@@ -84,7 +92,7 @@ extension AlchemyPatch {
                 try bindDelaySetup(lines, rows: block, prefix: prefix + "type_1.", into: &fields)
             }
         }
-        return filters
+        return setup
     }
 
     private static func bindRackFilter(_ lines: [String], rows: ArraySlice<Int>, prefix: String,
