@@ -435,6 +435,25 @@ class FactoryPair(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair['peak_context']([1, 0], bad)
 
+    def test_peak_windows_locate_a_single_reversal_without_changing_the_gate(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('PCM analysis requires NumPy')
+        a = np.zeros((4, 2401))
+        a[:3, 13] = 1
+        b = a.copy()
+        b[2, 6] = 4
+        full = [s.mean(axis=0) for s in (a, b)]
+        windows = pair['peak_windows']([a, b], full)
+        self.assertEqual([w['alone']['reopened_hz'] for w in windows], [130, 130, 60, None])
+        self.assertEqual([w['omitted']['reopened_hz'] for w in windows], [60, 60, 130, 60])
+        self.assertEqual(windows[2]['alone']['first_hz'], 130)
+        self.assertEqual(pair['peak_context'](*full)['reopened']['peak_hz'], 60)
+        for wrong in (a, b[:3], -b, np.full_like(b, np.nan)):
+            with self.assertRaises(ValueError):
+                pair['peak_windows']([a, wrong], full)
+
     def test_level_bands_split_at_100_hz_and_preserve_each_stereo_second(self):
         try:
             import numpy as np
@@ -467,7 +486,10 @@ class FactoryPair(unittest.TestCase):
                 stream.setparams((2, 3, 48000, 384000, 'NONE', ''))
                 stream.writeframes((low + low + low + high + high + low + high + high) * 96000)
             metrics = pair['audio'](path)
-            detailed, _ = pair['analyze_audio'](path, include_bands=True)
+            seconds = []
+            detailed, power = pair['analyze_audio'](path, include_bands=True, second_spectra=seconds)
+            windows = pair['peak_windows'](seconds * 2, [power, power])
+            self.assertEqual([w['alone']['first_hz'] for w in windows], [metrics['peak']] * 4)
             bands = detailed.pop('mean_square_by_second')
             self.assertEqual(metrics, detailed)
             self.assertAlmostEqual(10 * numpy.log10(sum(map(sum, bands.values())) / 8), metrics['rms'])

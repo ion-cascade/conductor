@@ -405,7 +405,7 @@ def level_bands(values):
                 from_100_hz=stereo[:, 100:].sum(axis=1).tolist())
 
 
-def analyze_audio(path, *, include_bands=False):
+def analyze_audio(path, *, include_bands=False, second_spectra=None):
     import numpy as np
     with wave.open(str(path), 'rb') as stream:
         require(stream.getparams()[:4] == (2, 3, 48000, 384000), 'Expected 8 seconds of 48 kHz stereo PCM24')
@@ -418,7 +418,10 @@ def analyze_audio(path, *, include_bands=False):
     require(np.all(np.sqrt((values ** 2).mean(axis=0)) > 1e-5),
             'Silent channel')
     blocks = values[:192000].reshape(40, 4800, 2)
-    power = (np.abs(np.fft.rfft(blocks * np.hanning(4800)[None, :, None], axis=1)) ** 2).mean(axis=(0, 2))
+    spectra = np.abs(np.fft.rfft(blocks * np.hanning(4800)[None, :, None], axis=1)) ** 2
+    power = spectra.mean(axis=(0, 2))
+    if second_spectra is not None:
+        second_spectra.append(spectra.reshape(4, 10, 2401, 2).mean(axis=(1, 3)))
     require(power.sum() > 0, 'Silent analysis window')
     frequencies = np.arange(len(power)) * 10
     # One frame is silent only when BOTH channels are below -60 dBFS.
@@ -454,6 +457,32 @@ def peak_context(first, reopened):
     require(len(first) == len(reopened) and len(first) > 0 and max(first) > 0 and max(reopened) > 0,
             'Expected comparable non-silent spectra')
     return dict(first=measure(first, reopened), reopened=measure(reopened, first))
+
+
+def peak_windows(spectra, full):
+    """Locate peak changes within the original four seconds. Never rescore a pair.
+
+    A second includes any overlapping tails and effects. The three-second
+    diagnostic omits the same second on both sides without splicing PCM.
+    """
+    import numpy as np
+    require(len(spectra) == len(full) == 2, 'Expected two spectra')
+    for seconds, measured in zip(spectra, full):
+        require(seconds.shape == (4, 2401) and measured.shape == (2401,)
+                and np.isfinite(seconds).all() and (seconds >= 0).all()
+                and np.allclose(seconds.mean(axis=0), measured, rtol=1e-12, atol=0),
+                'Per-second spectrum disagrees with full measurement')
+
+    def peak(power):
+        return int(np.argmax(power)) * 10 if power.max() > 0 else None
+
+    def compare(rows):
+        a, b = map(peak, rows)
+        return dict(first_hz=a, reopened_hz=b)
+
+    return [dict(start_second=i, alone=compare([s[i] for s in spectra]),
+                 omitted=compare([np.delete(s, i, axis=0).mean(axis=0) for s in spectra]))
+            for i in range(4)]
 
 
 def differences(a, b):
@@ -646,7 +675,9 @@ def main():
         on, load, cycle, ready, read, off = args.session_logs
         paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
         check_session_logs([[json.loads(row) for row in path.read_text().splitlines()] for path in paths], states, p)
-    (a, first_power), (b, reopened_power) = [analyze_audio(wav, include_bands=args.level_bands) for _, _, wav in pairs]
+    seconds = []
+    (a, first_power), (b, reopened_power) = [
+        analyze_audio(wav, include_bands=args.level_bands, second_spectra=seconds) for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     for metrics, rows in zip((a, b), receipts):
@@ -673,6 +704,7 @@ def main():
         report.update(diagnostic='sustained_7s', factory_qualified=False, controls_blocked=blocked)
     if 'peak' in failures:
         report['peak_context'] = peak_context(first_power, reopened_power)
+        report['peak_context']['windows'] = peak_windows(seconds, [first_power, reopened_power])
     print(json.dumps(report, indent=2))
     return int(args.sustained_diagnostic or args.crossfade_loss or bool(failures))
 
