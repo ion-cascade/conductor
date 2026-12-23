@@ -67,7 +67,11 @@ struct AlchemyPatch: Sendable {
         self.filterProfiles = profiles
         self.readOnlyZoneValues = nativeKeys
         self.readOnlyPairs = bindings.compactMapValues(\.nativePair)
-        self.fields = readOnlyPairs.isEmpty ? bindings : bindings.filter { $0.value.nativePair == nil }
+        for id in readOnlyPairs.keys {
+            guard let field = bindings.removeValue(forKey: id) else { continue }
+            if field.pairedSuffix != nil { bindings[id + ".primary"] = field }
+        }
+        self.fields = bindings
         self.snapshot = Self.fingerprint(entries, header)
     }
 

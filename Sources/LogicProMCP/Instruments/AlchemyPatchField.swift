@@ -148,6 +148,25 @@ extension AlchemyPatch {
             "F1Drive = 0.0350 0.0750", "F2Cut = 0.9950 0.1550", "Eq3LoBw = 0.1350 0.0033",
         ]
         private(set) var nativePair: [Double]?
+        private(set) var pairedSuffix: String?
+
+        // Crypt Crawlers has two adjacent controls with an identical fixed
+        // second token on granular source C. Neither row is a route.
+        static func hasPairedMix(_ lines: [String], _ section: Section) -> Bool {
+            func row(_ key: String) -> String? {
+                guard let positions = section.fields[key], positions.count == 1 else { return nil }
+                return lines[positions[0]]
+            }
+            guard section.kind == "source", section.ordinal == 3, row("SGrOn") == "SGrOn = 1",
+                  row("SFile")?.hasPrefix("SFile = LOGIC_CONTENT/") == true else { return false }
+            return ["SAmp", "SPan"].allSatisfy { key in
+                guard let line = row(key), line.hasPrefix(key + " = "),
+                      let token = line.dropFirst(key.count + 3).split(separator: " ").first,
+                      let number = Double(token),
+                      let encoded = try? Kind.normalized(4).encode(number, id: key) else { return false }
+                return line == key + " = " + encoded + " 0.0100"
+            }
+        }
         let key: String
         let kind: Kind
         let range: Range<Int>
@@ -180,16 +199,17 @@ extension AlchemyPatch {
             if case .curve = kind { return [text] }
             if case .steps = kind { return [key + text] }
             var row = "\(key) = \(text)"
+            if let pairedSuffix { return [row + pairedSuffix] }
             if !routes.isEmpty { row += " \(offset ?? "0.0000") \(routes.count)" }
             return [row] + routes.flatMap { $0.rendered(indent: "  ") }
         }
 
-        init(_ lines: [String], index: Int, key: String, kind: Kind, modulatable: Bool) throws {
+        init(_ lines: [String], index: Int, key: String, kind: Kind, modulatable: Bool, pairedMix: Bool = false) throws {
             let value = String(lines[index].dropFirst(key.count + 3))
             var next = index + 1
             self.key = key
             self.kind = kind
-            if case .normalized(4) = kind, modulatable, Self.pairedRows.contains(lines[index]),
+            if case .normalized(4) = kind, modulatable, Self.pairedRows.contains(lines[index]) || pairedMix,
                lines[index].hasPrefix(key + " = ") {
                 nativePair = value.split(separator: " ").compactMap { Double($0) }
             }
@@ -197,6 +217,11 @@ extension AlchemyPatch {
             self.routes = []
             self.offset = nil
             self.text = value
+            if pairedMix {
+                guard nativePair?.count == 2, value.hasSuffix(" 0.0100") else { throw Failure.unsupportedLayout(key) }
+                self.pairedSuffix = " 0.0100"
+                self.text = String(value.dropLast(7))
+            }
             switch kind {
             case .loopPoints:
                 let points = lines[index].split(separator: "\t")

@@ -77,3 +77,43 @@ func alchemyExportedPairs() throws {
         #expect(patch.readOnlyPairs == pairs)
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PAIRS"] != nil))
+func pairedSourceMixPreservesTheSecondToken() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PAIRS"])
+    let data = try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("crypt118.acp"))
+    var patch = try AlchemyPatch(data: data)
+    let original = patch.lines
+    let level = "source.c.level.primary", pan = "source.c.pan.primary"
+    #expect(patch.fields[level]?.decoded as? Double == 0.405)
+    #expect(patch.fields[pan]?.decoded as? Double == 0.5)
+    for id in [level, pan] {
+        #expect(patch.fields[id]?.modulatable == false)
+        for bad in [true, "0.4", 0.12345, 1.1, -0.1] as [Any] {
+            #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [id: bad, "master.pan": 0.1]) }
+            #expect(patch.lines == original)
+        }
+        #expect(throws: AlchemyPatch.Failure.self) {
+            try patch.apply(changes: ["routes": [["action": "add", "source": "macro.1", "destination": id, "depth": 1]]])
+        }
+        #expect(patch.lines == original)
+    }
+    let a = try #require(original.firstIndex(of: "SAmp = 0.4050 0.0100"))
+    let b = try #require(original.firstIndex(of: "SPan = 0.5000 0.0100"))
+    var expected = original
+    expected[a] = "SAmp = 0.7500 0.0100"
+    expected[b] = "SPan = 0.2500 0.0100"
+    try patch.apply(changes: [level: 0.75, pan: 0.25])
+    #expect(patch.lines == expected)
+    #expect(patch.readOnlyPairs["source.c.pan"] == [0.25, 0.01])
+    #expect(patch.readOnlyPairs["source.c.level"] == [0.75, 0.01])
+    try patch.apply(changes: [level: 0.405, pan: 0.5])
+    #expect(patch.data == data)
+    for bad in ["0.7500 0.0101", "0.75 0.0100", "1.1000 0.0100", "0.7500 0.0100 1"] {
+        var rows = expected
+        rows[a] = "SAmp = " + bad
+        #expect(throws: AlchemyPatch.Failure.self) {
+            try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+        }
+    }
+}

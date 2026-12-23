@@ -89,7 +89,15 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 
 **Read-only zone keys.** Check `read_only_zone_values` before changing a sample map. Water Shredder and Echo Back Bass use an upper key of 139. Tools Of Construction has a root key of −1. Leave these values out of edits. You can still change the zone’s pan without moving the key. Imported samples require keys from 0 to 127.
 
-**Check for paired values.** If `read_only_pairs` contains a control, keep both numbers together. For example, Crypt Crawlers stores `source.c.pan` as `[0.5, 0.01]`. Conductor preserves these values when you edit other controls. You cannot set them individually or use them as modulation destinations. See the [factory checks](alchemy-qualification.md#factory-readback).
+**Check for paired values.** `read_only_pairs` reports both numbers from the native row. The original control names remain unavailable for scalar edits and modulation. On Crypt Crawlers, for example, `source.c.pan` starts at `[0.5, 0.01]`.
+
+**Edit the first value on Crypt Crawlers.** When `parameters` lists both controls below, send this change to `edit_alchemy_patch` with the current references and snapshot. Each value accepts 0 to 1 with up to four decimal places. Keep granular source C enabled.
+
+```json
+{"changes": {"source.c.level.primary": 0.55, "source.c.pan.primary": 0.25}}
+```
+
+Read back `source.c.level` and `source.c.pan` in `read_only_pairs`. Expect `[0.55, 0.01]` and `[0.25, 0.01]`. The second number stays fixed. Neither primary control accepts modulation. Other paired layouts remain read-only. See the [native checks](alchemy-qualification.md#factory-readback).
 
 **Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). They cannot identify Alchemy’s internal Browse, Simple or Advanced tab.
 
