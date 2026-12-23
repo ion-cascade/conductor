@@ -379,6 +379,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Choir-Female-Mm-Oo-Ah-Eh** · Vocals, v166 — 1,781 parameters and 29 routes matched. Both solos had identical PCM at −40.038 dBFS RMS. Both peaked at 400 Hz. <!-- audio Solo passed --> |
+| **Choir-Female-Eh** · Vocals, v166 — 1,400 parameters and 28 routes matched. Both solos had identical PCM at −45.961 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Choir-Female-Ee** · Vocals, v166 — 1,400 parameters and 28 routes matched. Both solos had identical PCM at −45.211 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Choir Of Darkness** · Vocals, v166 — 1,401 parameters and 30 routes matched. Both solos had identical PCM at −31.445 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Call To Prayer** · Vocals, v166 — 1,373 parameters and 29 routes matched. Both solos had identical PCM at −43.244 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Art Duo** · Vocals, v166 — 1,488 parameters and 34 routes matched. Solos measured −29.420 and −28.953 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Angelic Host** · Vocals, v166 — 1,700 parameters and 26 routes matched. Both solos had identical PCM at −42.983 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Alchemists Choir** · Vocals, v166 — 1,313 parameters and 25 routes matched. Both solos had identical PCM at −31.947 dBFS RMS. Both peaked at 1,050 Hz. <!-- audio Solo passed --> |
 | **Slavic Lands** · Vocals, v166 — 1,101 parameters and 29 routes matched. Logic converted the type 36 effect filter resonance from 1.0000 to 0.5000 and modulation depth from 0.0000 to 0.7500 in both native exports. The 200 Hz band was 0.90 dB below the 260 Hz band on the first bounce. After reopening, 260 Hz was 0.24 dB below 200 Hz. Solos measured −32.786 and −32.979 dBFS RMS. The dominant band moved from 260 to 200 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Celtic Fairy** · Vocals, v166 — 1,080 parameters and 29 routes matched. Logic converted the type 36 effect filter resonance from 1.0000 to 0.5000 and modulation depth from 0.0000 to 0.7500 in both native exports. Solos measured −26.866 and −27.087 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
 | **Girls Choir 02** · Vocals, v166 — 2,806 parameters and 32 routes matched. Both solos had identical PCM at −42.539 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**287 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**295 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **276** passed both checks in Editor.
+- **284** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **42** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **124** still need individual tests.
+- **116** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -448,21 +448,21 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `Ah Breezes` · v162 · M2 | Match · Solo |
-| `Alchemists Choir` · v166 · M2 | Pending |
+| `Alchemists Choir` · v166 · M2 | Match · Solo |
 | `Amanda Ee-Aa Morph` · v162 · M2 | Match · Solo |
 | `Anastacia Phrase Morphs` · v166 · M3 | Match · Solo |
-| `Angelic Host` · v166 · M2 | Pending |
+| `Angelic Host` · v166 · M2 | Match · Solo |
 | `Arcadia` · v162 · M2 | Match · Solo |
-| `Art Duo` · v166 · M2 | Pending |
+| `Art Duo` · v166 · M2 | Match · Solo |
 | `Art Shimmer` · v162 · M3 | Match · Solo |
 | `Bell Vox` · v163 · M2 | Match · Solo |
-| `Call To Prayer` · v166 · M2 | Pending |
+| `Call To Prayer` · v166 · M2 | Match · Solo |
 | `Celtic Fairy` · v166 · M2 | Match · Solo |
-| `Choir Of Darkness` · v166 · M2 | Pending |
-| `Choir-Female-Ee` · v166 · M2 | Pending |
-| `Choir-Female-Eh` · v166 · M2 | Pending |
+| `Choir Of Darkness` · v166 · M2 | Match · Solo |
+| `Choir-Female-Ee` · v166 · M2 | Match · Solo |
+| `Choir-Female-Eh` · v166 · M2 | Match · Solo |
 | `Choir-Female-Mm` · v166 · M2 | Pending |
-| `Choir-Female-Mm-Oo-Ah-Eh` · v166 · M2 | Pending |
+| `Choir-Female-Mm-Oo-Ah-Eh` · v166 · M2 | Match · Solo |
 | `Choir-Female-Oh` · v166 · M2 | Pending |
 | `Choir-Female-Oo` · v166 · M2 | Pending |
 | `Choir-Male-Ee` · v166 · M2 | Pending |
