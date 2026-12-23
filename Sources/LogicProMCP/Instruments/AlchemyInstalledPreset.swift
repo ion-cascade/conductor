@@ -764,6 +764,10 @@ struct AlchemyInstalledPreset {
         "790d5000e81be76c359ada45ba9e554a334c05f4cce76e58a79c56bc74bfc65d": "9b48c2b1e7265edaac39b71a280aabcda91e7fe873112aa2b55316003eb3c278",
         "ddb4d565ad0c951a85332cf1f8f2ed239e757aa354b66624589c6f8e0e420406": "9c76ecaa804a70475f95d3dbf03dd3d970c152d8270e5a4245e5526cfeb716c4",
         "7b9f380118d155bd91028fa587cf149813373eeabe1b82c87661092d012bba6c": "471abee33ccaf136cb65e6f312c6824e44f6311d0185992b91113f0496ea741f",
+        "fcda7bbfd78624cdb9beef126a63098ce859130fc4bb19ff777835c084001000": "251d35bf21476fa8e7ce4bd773f1493f505e7a2360a50af7f0e3c76d385d5212",
+        "9d23c4bec12e6a31589a21d649fa8e4d779c8bcd16274079e6d4289eed12bc0e": "675cbc513452d1ce9ebe78c3857fe995f696c914d563224a710de4c0ee385c43",
+        "1b10014b3a688e64ac3978b0e9ed60b6df08b445c48f29387323473868c39cf4": "51586dc5a9806916e7f46cc8baf2b78d6618dbc36830e7fd5dae83d67939faeb",
+        "a4676bd86cee8c4ae39f3f3053048e4752fb97f5861056535ee326159cf41c13": "99ce197f7d026f23a18185103b8ff988ee3d627cf61bbfadfd92291e0fa5da47",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1216,6 +1220,8 @@ struct AlchemyInstalledPreset {
     // each failed revision with its exact pre-reopen sound. Never classify
     // by display name, disabled loop mode or a partial set of controls.
     private static let crossfadeLoss = [
+        "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374":
+            "02047e75a86c0272f10eea5e954eea3baea06f838cd0cf24ef1776141cf75355",
         "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f":
             "7ad10e1214701fd8d542e0ee57a30e38085044111bef4fb28121d7f692117df4",
         "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20":
@@ -1260,7 +1266,8 @@ struct AlchemyInstalledPreset {
     // factory revisions have a separate Controls-view recall path.
     static func controlsRecallSound(revision: String) -> String? {
         switch revision {
-        case "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f",
+        case "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374",
+             "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f",
              "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20",
              "1258f9c446a004da6de1fe0354b7a8c461e45d6b7c48abfb5d872a55308e811f",
              "f6ee91716cb682ad636ddc5858612b3d06d7b482fff2ca5f1253399b8ebf1367",

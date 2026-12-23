@@ -29,6 +29,7 @@ REFUSED = {
     'Organic Android': (CROSSFADE, 'Failed'),
     'Pebble Snare': (CROSSFADE, 'Solo'),
     'Rock Kicks': (CROSSFADE, 'Solo'),
+    'Scanners': (CROSSFADE, 'Solo'),
     'Sequential Acoustic Morphs': (MORPH, 'Exact'),
     'Sequential Acoustics': (CROSSFADE, 'Exact'),
     'Space Pan Flute': (CROSSFADE, 'Solo'),

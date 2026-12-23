@@ -144,6 +144,7 @@ struct AlchemyLibraryTests {
             "Organic Android",
             "Pebble Snare",
             "Rock Kicks",
+            "Scanners",
             "Sequential Acoustic Morphs",
             "Sequential Acoustics",
             "Space Pan Flute",

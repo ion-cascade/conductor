@@ -379,6 +379,10 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Rotating Vowels** · Vocals, v166 — 1,366 parameters and 31 routes matched. Solos measured −46.372 and −46.734 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Radiant Cosmos** · Vocals, v166 — 1,664 parameters and 32 routes matched. Solos measured −55.614 and −55.452 dBFS RMS. Both peaked at 740 Hz. <!-- audio Solo passed --> |
+| **Pagan Assembly** · Vocals, v166 — 1,584 parameters and 32 routes matched. Both solos had identical PCM at −43.638 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Only Twilight** · Vocals, v166 — 1,721 parameters and 36 routes matched. Solos measured −67.334 and −67.474 dBFS RMS. The dominant band moved from 660 to 390 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Mournful** · Vocals, v166 — 1,649 parameters and 29 routes matched. Both solos had identical PCM at −41.459 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Lonely Dreams** · Vocals, v166 — 1,607 parameters and 34 routes matched. Solos measured −68.170 and −67.498 dBFS RMS. The dominant band moved from 260 to 30 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
 | **Land Of Snow And Ice** · Vocals, v166 — 1,318 parameters and 39 routes matched. Both solos had identical PCM at −67.779 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

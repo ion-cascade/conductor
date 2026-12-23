@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**334 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**338 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **320** passed both checks in Editor.
-- **14** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **44** kept the saved patch in Editor but failed the audio comparison.
+- **323** passed both checks in Editor.
+- **15** passed both checks only in [Controls view](alchemy-controls-recall.md).
+- **45** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **75** still need individual tests.
+- **70** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -506,12 +506,12 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Land Of Snow And Ice` · v166 · M2 | Match · Solo |
 | `Lonely Dreams` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Mournful` · v166 · M2 | Match · Solo |
-| `Only Twilight` · v166 · M2 | Pending |
-| `Pagan Assembly` · v166 · M2 | Pending |
-| `Radiant Cosmos` · v166 · M2 | Pending |
+| `Only Twilight` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Pagan Assembly` · v166 · M2 | Match · Solo |
+| `Radiant Cosmos` · v166 · M2 | Match · Solo |
 | `Random Vowels` · v166 · M0 | Match · [Failed](alchemy-reopened.md#vocals) |
-| `Rotating Vowels` · v166 · M2 | Pending |
-| `Scanners` · v166 · M2 | Pending |
+| `Rotating Vowels` · v166 · M2 | Match · Solo |
+| `Scanners` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Serpent Singers` · v166 · M2 | Pending |
 | `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
