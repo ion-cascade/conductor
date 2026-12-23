@@ -125,6 +125,14 @@ On the Mac mini, we requested Controls row 2047 on Choir-Male-Oo. Logic had fewe
 
 Two earlier helper attempts stopped before moving the window. Only the independently measured movement counts here. The check covers the outer window during the request. It does not test the internal Alchemy tabs.
 
+### Editor changes during response preparation
+
+Conductor prepares the text and structured response before issuing the next instrument reference. It checks the Logic process on either side of a final accessibility check. For an open editor it rechecks the selected slot, unlinked editor, preset name and reported layout. For an explicit close it verifies that the project and original peer windows remain without the target editor.
+
+In a private Mac mini test build we paused for 1.5 seconds immediately after preparing the response. An independent helper moved the 100% Winds Of Change editor from (616, 140) to (632, 140). Conductor returned `target_changed`, with no instrument reference, no attempted write and `ui_restored: false`. A fresh read found the new position. The helper restored the original frame before the next read and close. All 1,085 settings and 50 routes matched. This test covers a late window move. It cannot detect every parameter change made after an export.
+
+After removing the pause and rebuilding, we repeated open, retained read and close before and after a save, reopen and relay restart. The project, track and instrument references were fresh. The same 1,085 settings, 50 routes, sample identities and sound fingerprint matched. Native MIDI exports confirmed the eight half-second notes. The eight-second stereo bounces measured −48.276 and −48.717 dBFS RMS with a 70 Hz dominant band. Both passed the audio comparison with different PCM.
+
 ### Editor at the display edge
 
 At 50% zoom, the 579 × 514 editor sat six points from the right and bottom edges of the second display. Switching to Controls and back, importing a WAV into source A in Additive mode without formant analysis and changing its additive level from 0.7943 to 0.5143 all preserved the exact frame at (5431, 1172).

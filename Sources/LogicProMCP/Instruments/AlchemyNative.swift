@@ -370,6 +370,15 @@ final class AlchemyNative {
         }
     }
 
+    func confirmedClosed() -> Bool {
+        guard let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax),
+              let remaining = try? AlchemyPeer.withoutPeers(peers, in: windows, target: slot.name, ax: runtime.ax)
+        else { return false }
+        let visible = remaining.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
+        return visible.count == 1 && CFEqual(visible[0], slot.physical.window)
+            && ProjectScore.foreground(pid, runtime: runtime) && slot.isCurrent()
+    }
+
     func close() async -> Bool {
         guard holdsTarget(), let buttons = try? children(editor).filter({
             AXHelpers.getRole($0, runtime: runtime.ax) == kAXButtonRole
@@ -380,11 +389,7 @@ final class AlchemyNative {
         _ = AXHelpers.performAction(buttons[0], kAXPressAction, runtime: runtime.ax)
         for _ in 0..<20 {
             guard identity.matches(runtime.logicProPID()) else { return false }
-            if let windows: [AXUIElement] = AXHelpers.getAttribute(app, kAXWindowsAttribute, runtime: runtime.ax),
-               let remaining = try? AlchemyPeer.withoutPeers(peers, in: windows, target: slot.name, ax: runtime.ax),
-               remaining.filter({ AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }).count == 1,
-               windows.contains(where: { CFEqual($0, slot.physical.window) }),
-               ProjectScore.foreground(pid, runtime: runtime), slot.isCurrent() {
+            if confirmedClosed() {
                 closeUnconfirmed = false
                 return true
             }

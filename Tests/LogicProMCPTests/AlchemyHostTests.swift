@@ -146,8 +146,8 @@ struct AlchemyHostTests {
         let answer = try PluginsDispatcher.finishAlchemyResponse(report, host: host, currentPID: {
             events.append("check")
             return getpid()
-        }) { events.append("publish") }
-        #expect(events == ["check", "publish"])
+        }, targetCurrent: { events.append("target"); return true }) { events.append("publish") }
+        #expect(events == ["check", "target", "check", "publish"])
         guard case .object(let body)? = answer.structuredContent,
               case .object(let parameters)? = body["parameters"] else {
             Issue.record("Missing structured controls")
@@ -158,7 +158,7 @@ struct AlchemyHostTests {
 
         for candidate: pid_t? in [nil, 0] {
             do {
-                _ = try PluginsDispatcher.finishAlchemyResponse(report, host: host, currentPID: { candidate }) {
+                _ = try PluginsDispatcher.finishAlchemyResponse(report, host: host, currentPID: { candidate }, targetCurrent: { false }) {
                     Issue.record("Published a stale reference")
                 }
                 Issue.record("Accepted an unobserved host")
@@ -173,10 +173,28 @@ struct AlchemyHostTests {
             _ = try PluginsDispatcher.finishAlchemyResponse(invalid, host: host, currentPID: {
                 Issue.record("Checked host before encoding succeeded")
                 return getpid()
-            }) { Issue.record("Published an unusable reference") }
+            }, targetCurrent: { false }) { Issue.record("Published an unusable reference") }
             Issue.record("Accepted a failed encoding")
         } catch AlchemyNative.Failure.unavailable(let reason) {
             #expect(reason == "alchemy_response_unavailable")
+        }
+    }
+
+    @MainActor @Test func staleTargetOrHostDuringFinalInspectionCannotPublish() throws {
+        let host = try #require(LogicHostIdentity.read(getpid()))
+        for targetMatches in [false, true] {
+            var inspected = false
+            do {
+                _ = try PluginsDispatcher.finishAlchemyResponse(report, host: host,
+                    currentPID: { inspected ? nil : getpid() },
+                    targetCurrent: { inspected = true; return targetMatches }) {
+                    Issue.record("Published a stale instrument")
+                }
+                Issue.record("Reported success after the final context changed")
+            } catch AlchemyNative.Failure.unavailable(let reason) {
+                #expect(inspected)
+                #expect(reason == (targetMatches ? "instrument_host" : "target_changed"))
+            }
         }
     }
 
@@ -219,7 +237,7 @@ struct AlchemyHostTests {
                 while status == -1 && errno == EINTR
                 #expect(status == 0)
                 return pid
-            }) { Issue.record("Published a reference after host exit") }
+            }, targetCurrent: { false }) { Issue.record("Published a reference after host exit") }
             Issue.record("Accepted an exited host")
         } catch AlchemyNative.Failure.unavailable(let reason) {
             #expect(reason == "instrument_host")

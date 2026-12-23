@@ -156,13 +156,19 @@ extension PluginsDispatcher {
     // original host is still alive. The caller handles exits and write state.
     @MainActor
     static func finishAlchemyResponse(_ result: [String: Any], host: LogicHostIdentity,
-                                      currentPID: () -> pid_t?, publish: () -> Void) throws -> CallTool.Result {
+                                      currentPID: () -> pid_t?, targetCurrent: () -> Bool,
+                                      publish: () -> Void) throws -> CallTool.Result {
         let response = toolTextResult(ResourceHandlers.encodeJSONObject(result))
         guard case .object(let body)? = response.structuredContent, body["state"] == .string("A"),
               body["success"] == .bool(true), body["verified"] == .bool(true),
               case .string? = body["instrument_ref"] else {
             throw AlchemyNative.Failure.unavailable("alchemy_response_unavailable")
         }
+        try Task.checkCancellation()
+        guard host.matches(currentPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
+        // Encoding thousands of parameters can outlive a selection or window.
+        // Recheck the actual target and bracket the AX reads with host checks.
+        guard targetCurrent() else { throw AlchemyNative.Failure.unavailable("target_changed") }
         try Task.checkCancellation()
         guard host.matches(currentPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
         publish()
@@ -749,7 +755,12 @@ extension PluginsDispatcher {
                 projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
                 additiveExports: observedAdditive, spectralIdentities: observedIdentities
             )
-            return try finishAlchemyResponse(result, host: host, currentPID: { physical.runtime.logicProPID() }) {
+            return try finishAlchemyResponse(result, host: host, currentPID: { physical.runtime.logicProPID() },
+                targetCurrent: {
+                    if request.close { return native.confirmedClosed() }
+                    return native.holdsTarget() && (try? native.presetName())?.utf8.elementsEqual(setting.utf8) == true
+                        && native.editorLayout() == finalLayout && native.holdsTarget()
+                }) {
                 AlchemySession.current = next
             }
         } catch {
