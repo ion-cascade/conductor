@@ -272,7 +272,7 @@ We imported separate WAVs on A and B with `formant_analysis` set to `false` each
 
 On the first reconnect the QA process reported `instrument_accessibility` before reading the instrument. A second read in the same process also failed. Starting the updated QA binary against the same open project restored access. Restarting that same binary again preserved access and returned all 773 settings. The cause of the first refusal remains unconfirmed. No import was repeated.
 
-Paired combined analysis with formants off remains open in [#75](https://github.com/ion-cascade/conductor/issues/75).
+For the paired Additive + Spectral results, including the differences between renders after recall, see [Two combined sources without formants](#two-combined-sources-without-formants).
 
 ### Switching from Spectral to Additive
 

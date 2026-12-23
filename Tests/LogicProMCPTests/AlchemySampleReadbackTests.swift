@@ -533,8 +533,16 @@ extension AlchemySampleReadbackTests {
         func read() throws -> Readback.Observation {
             try Readback.observe(replay, exportedAt: export, home: home, project: project)
         }
-        try proof.verify(read(), project: project)
+        let measured = try read()
+        try proof.verify(measured, project: project)
         let stored = URL(fileURLWithPath: requested.samplePaths[1])
+        // A newly transferred pair may have no project companion yet.
+        // A prior measurement cannot substitute for the managed file.
+        let original = try Data(contentsOf: stored)
+        try fm.removeItem(at: stored)
+        #expect(throws: Readback.Failure.self) { try proof.verify(measured, project: project) }
+        try original.write(to: stored)
+        try proof.verify(measured, project: project)
         let copy = media.appendingPathComponent(stored.lastPathComponent)
         try fm.copyItem(at: stored, to: copy)
         try proof.verify(read(), project: project)
@@ -664,6 +672,20 @@ extension AlchemySampleReadbackTests {
                 let snapshot = try pair.projectedSnapshot(requested, project: project)
                 #expect(snapshot == result.patch.snapshot)
                 try pair.verify(result, snapshot: snapshot)
+                // The unchanged #init companion must not stand in for a
+                // missing or replaced managed analysis in either slot.
+                for path in stored {
+                    let file = URL(fileURLWithPath: path)
+                    let bytes = try Data(contentsOf: file)
+                    try fm.removeItem(at: file)
+                    #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+                    var replacement = bytes
+                    replacement[replacement.count - 1] ^= 1
+                    try replacement.write(to: file)
+                    #expect(throws: Readback.Failure.identity) { try pair.originalPatch(for: result.patch, project: project) }
+                    try bytes.write(to: file)
+                    #expect(try pair.projectedSnapshot(requested, project: project) == snapshot)
+                }
                 #expect(throws: Readback.Failure.self) { try pair.verify(result, snapshot: requested.snapshot) }
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: nil) }
                 var swapped = requested

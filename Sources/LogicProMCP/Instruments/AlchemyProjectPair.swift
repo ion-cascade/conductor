@@ -64,6 +64,7 @@ extension AlchemySampleReadback {
             guard let project, project.path.utf8.elementsEqual(self.project.path.utf8),
                   combined == (requested.layeredCombinedSources.count == 2),
                   sources == identities.keys.sorted(), paths.count == 4, originals.count == 4,
+                  requested.samplePaths.count == originals.count,
                   zip(originals, requested.samplePaths).allSatisfy({ $0.utf8.elementsEqual($1.utf8) }) else { throw Failure.identity }
             let reader = Decoder()
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
@@ -77,11 +78,15 @@ extension AlchemySampleReadback {
                 let suffix = key.uppercased() + "0000-" + original.deletingPathExtension().lastPathComponent
                     + AlchemyAnalysis.suffix(spectral: true, combined: combined, formant: formant)
                 let package = media.appendingPathComponent("#init" + suffix)
+                // The package companion can be intact while the managed
+                // analysis referenced by the preset has changed since selection.
+                // Keep both revisions in the same decoder through renew().
+                let managed = URL(fileURLWithPath: originals[2 * i + 1])
                 guard let identity = identities[key],
                       copy.path.utf8.elementsEqual(paths[2 * i].utf8),
                       requested.samples[key]?.last == identity.packaged + ".aaz",
                       (paths[2 * i + 1] as NSString).lastPathComponent == identity.fresh + ".aaz",
-
+                      try AlchemyLibrary.digest(reader.analysisBytes(managed)) == identity.packaged,
                       try reader.audio(original) == reader.audio(copy) else { throw Failure.identity }
                 // An external WAV can still have a named #init analysis.
                 // Keep the observed binding even when a hash copy exists.
