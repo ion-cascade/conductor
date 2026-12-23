@@ -274,6 +274,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Coming Battle** · Rhythmic, v166 — 1,250 parameters and 38 routes matched. Solos measured −30.158 and −30.088 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Clock Organ** · Rhythmic, v166 — 1,071 parameters and 44 routes matched. Solos measured −35.110 and −34.748 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **C64 Multiplexer** · Rhythmic, v166 — 1,030 parameters and 31 routes matched. Solos measured −35.394 and −35.133 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
+| **Buss Bar** · Rhythmic, v166 — 1,091 parameters and 31 routes matched. Solos measured −37.846 and −37.718 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
+| **Bizarre Bits** · Rhythmic, v166 — 1,055 parameters and 29 routes matched. Solos measured −35.468 and −35.499 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
+| **Beautiful Layered Lead** · Rhythmic, v166 — 1,075 parameters and 32 routes matched. Solos measured −30.915 and −30.948 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Awaking** · Rhythmic, v166 — 1,103 parameters and 32 routes matched. Solos measured −24.597 and −24.498 dBFS RMS. Both peaked at 50 Hz. <!-- audio Solo passed --> |
+| **Artificial Brain** · Rhythmic, v166 — 1,296 parameters and 35 routes matched. Solos measured −37.166 and −37.121 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Suspense** · Rhythmic, v166 — 1,186 parameters and 44 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Solos measured −41.615 and −41.728 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Impact Suspense** · Rhythmic, v166 — 1,385 parameters and 43 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Solos measured −39.343 and −39.376 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **Water Gear** · Rhythmic, v166 — 1,063 parameters and 47 routes matched. Solos measured −32.682 and −31.961 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1400.0 and 1198.8 Hz. <!-- audio Failed --> |

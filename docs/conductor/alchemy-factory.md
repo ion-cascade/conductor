@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**339 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**347 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **324** passed both checks in Editor.
+- **332** passed both checks in Editor.
 - **15** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **45** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **69** still need individual tests.
+- **61** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -318,18 +318,18 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `Andromeda Probe` · v166 · M2 | Match · Solo |
-| `Artificial Brain` · v166 · M2 | Pending |
+| `Artificial Brain` · v166 · M2 | Match · Solo |
 | `At The Ruins` · v166 · M2 | Match · Solo |
-| `Awaking` · v166 · M2 | Pending |
-| `Beautiful Layered Lead` · v166 · M2 | Pending |
-| `Bizarre Bits` · v166 · M2 | Pending |
+| `Awaking` · v166 · M2 | Match · Solo |
+| `Beautiful Layered Lead` · v166 · M2 | Match · Solo |
+| `Bizarre Bits` · v166 · M2 | Match · Solo |
 | `Broken Pawnshop Guitar` · v163 · M2 | Match · Solo |
-| `Buss Bar` · v166 · M2 | Pending |
-| `C64 Multiplexer` · v166 · M2 | Pending |
-| `Clock Organ` · v166 · M2 | Pending |
+| `Buss Bar` · v166 · M2 | Match · Solo |
+| `C64 Multiplexer` · v166 · M2 | Match · Solo |
+| `Clock Organ` · v166 · M2 | Match · Solo |
 | `Clockwork Grooves` · v166 · M3 | Match · Solo |
 | `Clockwork Guitar` · v166 · M2 | Match · Solo |
-| `Coming Battle` · v166 · M2 | Pending |
+| `Coming Battle` · v166 · M2 | Match · Solo |
 | `Contrapuntal` · v166 · M2 | Pending |
 | `Corroded Mechanism` · v166 · M2 | Pending |
 | `Daylight Transformation` · v166 · M2 | Pending |
