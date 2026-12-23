@@ -959,7 +959,22 @@ To repeat the comparison on a Mac, set `CONDUCTOR_ALCHEMY_INVENTORY` to a colon-
 
 ### Playback compatibility
 
-**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. The wheel setter covers 0–15 and 17. Eight installed values remain read-only (18, 19, 21 and 23–27). The parser permits replacing those eight values with a writable assignment. Swift tests replaced each with 0, 15 and 17 in two native exports per value, one before reopening and one after. Only the target row changed in all 48 edits. These replacements have not been tested live for all eight starting values. The other four raw fields remain read-only.
+**Performance header.** `read_only_performance` preserves five values from the saved performance bank. All 458 installed entries stored `PerCur = 0`, `PerOctav = 0` and `PerTime = 0.000`. We observed 22 distinct `PerModWl` values. The two bundled entries used `PerNum = 7` and the other 456 used `8`. The wheel setter covers 0–15 and 17. Eight installed values remain read-only (18, 19, 21 and 23–27). The parser permits replacing those eight values with a writable assignment. Swift tests replaced each with 0, 15 and 17 in two native exports per value, one before reopening and one after. Only the target row changed in all 48 edits. The other four raw fields remain read-only.
+
+**Replacing a stored assignment with 0.** On the Mac mini, one factory preset per starting value passed native verification. In each case the only change in the saved patch body was `PerModWl`. After reopening and reconnecting, the full body matched the edited copy. The 16 MIDI exports kept the same note and controller events. Each audio comparison uses the edited patch before and after reopening. It does not measure the original assignment’s response.
+
+| Stored value | Preset | Reopened audio |
+| --- | --- | --- |
+| 18 | Spring Boing | Identical PCM |
+| 19 | Harmonies | Identical PCM |
+| 21 | Uncertain Voices | Within limits |
+| 23 | Angle Of Elevation | Identical PCM |
+| 24 | Droplet Harp | Identical PCM |
+| 25 | Sun Setting in Bora Bora | Identical PCM |
+| 26 | Europa X-12 | **Failed on level** |
+| 27 | Antique Oriental | Within limits |
+
+**Europa X-12 remains open.** All 2,053 parameters and 95 routes matched. RMS fell from −34.607 to −35.609 dBFS. The 1.002 dB difference exceeded the 1 dB limit. The dominant band stayed at 520 Hz. This edited-patch failure is separate from the [factory recall results](alchemy-factory.md). Recheck the private Wheel Probe sessions with `python3 Scripts/check-alchemy-wheel-replacement.py DIRECTORY`. The checker expects the independent ACP copies in the parent directory and returns 1 for the failed comparison.
 
 **Modulation wheel.** The first experiment sent live CC1 through a temporary CoreMIDI source. The messages did not change the exported macro values. A second test used a MIDI region in a disposable project so Logic could export the events and render them offline. A test-only MIDI writer seeded the region. The candidate did the patch edits and bounces. The public note writer does not create arbitrary controller sequences.
 

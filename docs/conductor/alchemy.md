@@ -69,7 +69,9 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 
 **Native value 17.** In the Wheel Probe project, switching from 0 to 17 left macro 1 at its saved setting during the CC1 pulses. The result does not establish the menu label or an inverted response.
 
-**Replace a saved assignment.** If the current value is 18, 19, 21 or 23–27, you can select a value in `choices`. Conductor cannot write those eight original values back. Save a copy first if you need to restore one. For an unrecognized value, the setter stays unavailable. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
+**Replace a saved assignment.** If the current value is 18, 19, 21 or 23–27, you can select a value in `choices`. Conductor cannot write those eight original values back. Save a copy first if you need to restore one. For an unrecognized value, the setter stays unavailable.
+
+**Europa X-12.** Changing 26 to 0 preserved the setting, but the reopened bounce was 1.002 dB quieter. Check the audio before relying on that edit. See the [wheel checks](alchemy-qualification.md#playback-compatibility).
 
 **Read-only zone keys.** Check `read_only_zone_values` before changing a sample map. Water Shredder and Echo Back Bass use an upper key of 139. Tools Of Construction has a root key of −1. Leave these values out of edits. You can still change the zone’s pan without moving the key. Imported samples require keys from 0 to 127.
 
