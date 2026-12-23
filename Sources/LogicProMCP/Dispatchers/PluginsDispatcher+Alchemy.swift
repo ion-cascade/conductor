@@ -7,7 +7,7 @@ struct AlchemyRequest {
     private static let extra: [String: Set<String>] = [
         "get_alchemy_state": ["open_editor", "close_editor", "include_controls", "controls_row"], "list_alchemy_presets": ["query", "offset", "limit"],
         "edit_alchemy_patch": ["changes"], "initialize_alchemy": ["confirmed"],
-        "save_alchemy_patch": ["name"], "load_alchemy_preset": ["preset_id", "keep_controls_view"],
+        "save_alchemy_patch": ["name", "expected_packaged_analysis_sha256"], "load_alchemy_preset": ["preset_id", "keep_controls_view"],
         "import_alchemy_audio": ["path", "source", "mode", "zones", "formant_analysis"],
     ]
     static let commands = Set(extra.keys)
@@ -31,7 +31,7 @@ struct AlchemyRequest {
         if writing {
             specific.insert("close_editor")
             required.formUnion(["instrument_ref", "expected_snapshot"])
-            required.formUnion(specific.subtracting(["changes", "close_editor", "keep_controls_view", "confirmed", "zones", "formant_analysis"]))
+            required.formUnion(specific.subtracting(["changes", "close_editor", "keep_controls_view", "confirmed", "zones", "formant_analysis", "expected_packaged_analysis_sha256"]))
             if command == "import_alchemy_audio", params["zones"] != nil { required.remove("path") }
         }
         let keys = Set(params.keys)
@@ -39,6 +39,10 @@ struct AlchemyRequest {
         strings = params.compactMapValues { value in
             if case .string(let string) = value { return string }
             return nil
+        }
+        if let raw = params["expected_packaged_analysis_sha256"] {
+            guard case .string(let hash) = raw, hash.utf8.count == 64,
+                  hash.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return nil }
         }
         for key in required {
             guard let text = strings[key], !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
@@ -363,6 +367,16 @@ extension PluginsDispatcher {
                 (command == "edit_alchemy_patch" && before.canEditLayerA(request.changes))
             let paired = initial.spectralIdentities.isEmpty || Set(initial.spectralIdentities.keys) == before.managedAnalysisSources
             let savingPair = command == "save_alchemy_patch" ? AlchemySampleReadback.ProjectPair(initial, project: projectURL) : nil
+            let packagedHash = args["expected_packaged_analysis_sha256"]
+            var combinedOriginal: AlchemyPatch?
+            if let packagedHash {
+                guard let key = before.combinedSource, initial.spectralIdentities[key]?.packaged == packagedHash else {
+                    return refuse(.staleSnapshot, "Check the original combined analysis before saving.",
+                                  reason: "packaged_analysis_mismatch")
+                }
+                combinedOriginal = try AlchemySampleReadback.ProjectPair.combinedOriginal(
+                    initial, project: projectURL, digest: packagedHash)
+            }
             if command == "save_alchemy_patch", before.spectralOnlySources.count == 2, savingPair == nil {
                 return refuse(.invalidParams, "Reopen the project and verify both spectral analyses before saving this preset.",
                               reason: "spectral_pair_reference_required")
@@ -375,7 +389,7 @@ extension PluginsDispatcher {
             }
             var expected = before
             if command == "edit_alchemy_patch" { try expected.apply(changes: request.changes) }
-            if savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+            if combinedOriginal == nil && savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
                                   reason: "combined_analysis_changed")
@@ -401,13 +415,16 @@ extension PluginsDispatcher {
             case "initialize_alchemy":
                 try await native.initialize()
             case "save_alchemy_patch":
-                let toSave = try savingPair?.originalPatch(for: before, project: projectURL) ?? before
-                if savingPair != nil {
+                let toSave = try savingPair?.originalPatch(for: before, project: projectURL) ?? combinedOriginal ?? before
+                if savingPair != nil || combinedOriginal != nil {
                     let original = try AlchemySampleReadback.observe(toSave, exportedAt: nil, project: projectURL)
-                    portable = try AlchemyPortablePair(original: original, measured: initial, project: projectURL)
+                    if savingPair != nil {
+                        portable = try AlchemyPortablePair(original: original, measured: initial, project: projectURL)
+                    }
                     expectedSamples = AlchemySampleExpectation(original)
                 }
                 if try toSave.combinedRecipe(library: library, project: projectURL) == nil {
+                    guard combinedOriginal == nil else { throw AlchemySampleReadback.Failure.layout }
                     try AlchemySampleReadback.validateAnalysisCandidate(toSave, project: projectURL)
                 }
                 try expectedSamples.verifyOriginals(toSave, project: projectURL)
@@ -424,6 +441,10 @@ extension PluginsDispatcher {
                 if let portable {
                     guard try AlchemyPortablePair.read(result) == portable else { throw AlchemyLibrary.Failure.unverified }
                     extras["cross_project_pair"] = true
+                }
+                if let packagedHash {
+                    extras["saved_analysis_origin"] = "verified_packaged_original"
+                    extras["saved_analysis_sha256"] = packagedHash
                 }
                 extras["saved_preset"] = result.report
             case "load_alchemy_preset":

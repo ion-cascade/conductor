@@ -609,7 +609,10 @@ extension OperationRegistry {
                              "high_key": 127, "low_velocity": 0, "high_velocity": 127]),
                 ])),
             ], alternatives: ["path", "zones"], optional: ["formant_analysis"]),
-            "plugins.save_alchemy_patch": alchemyWrite(["name": .enforced(.string, "Fixture Lead")]),
+            "plugins.save_alchemy_patch": alchemyWrite([
+                "name": .enforced(.string, "Fixture Lead"),
+                "expected_packaged_analysis_sha256": .enforced(.string, .string(String(repeating: "a", count: 64))),
+            ], optional: ["expected_packaged_analysis_sha256"]),
             "plugins.get_retro_synth_state": .init(params: [
                 "project_ref": .enforced(.string, "prj_lpm_reference"), "target_ref": trackReference,
                 "options_for": .enforced(.string, "amp_attack"),

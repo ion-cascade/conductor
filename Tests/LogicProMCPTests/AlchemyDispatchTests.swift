@@ -10,6 +10,25 @@ struct AlchemyDispatchTests {
         read.merging(["instrument_ref": "alc_qa", "expected_snapshot": "snapshot"]) { _, new in new }
     }
 
+    @Test func packagedAnalysisBindingIsOptionalAndSaveOnly() {
+        var params = edit
+        params["name"] = "Original"
+        #expect(AlchemyRequest("save_alchemy_patch", params) != nil)
+        let key = "expected_packaged_analysis_sha256"
+        let digest = String(repeating: "1234abcd", count: 8)
+        params[key] = .string(digest)
+        #expect(AlchemyRequest("save_alchemy_patch", params)?.strings[key] == digest)
+        for invalid: Value in [.bool(true), .string(digest.uppercased()), .string(digest + "f"),
+                               .string(String(digest.dropLast())), .string(String(repeating: "g", count: 64))] {
+            params[key] = invalid
+            #expect(AlchemyRequest("save_alchemy_patch", params) == nil)
+        }
+        var load = edit
+        load["preset_id"] = "id"
+        load[key] = .string(digest)
+        #expect(AlchemyRequest("load_alchemy_preset", load) == nil)
+    }
+
     @Test func combinedAnalysisRequiresOneNamedSourceAndOneFile() {
         var params = edit
         params["source"] = "a"

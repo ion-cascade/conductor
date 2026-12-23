@@ -186,7 +186,7 @@ struct OperationCatalogTests {
         .pluginsLoadAlchemyPreset: ["instrument_ref", "expected_snapshot", "preset_id", "keep_controls_view", "close_editor"],
         .pluginsEditAlchemyPatch: ["instrument_ref", "expected_snapshot", "changes", "close_editor"],
         .pluginsImportAlchemyAudio: ["instrument_ref", "expected_snapshot", "source", "path", "mode", "zones", "formant_analysis", "close_editor"],
-        .pluginsSaveAlchemyPatch: ["instrument_ref", "expected_snapshot", "name", "close_editor"],
+        .pluginsSaveAlchemyPatch: ["instrument_ref", "expected_snapshot", "name", "expected_packaged_analysis_sha256", "close_editor"],
         .pluginsGetRetroSynthState: ["options_for", "open_editor", "close_editor"],
         .pluginsInitializeRetroSynth: ["confirmed"],
         .pluginsSetRetroSynthParameter: ["instrument_ref", "expected_snapshot", "param", "unit", "value"],

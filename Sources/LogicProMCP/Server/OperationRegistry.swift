@@ -840,7 +840,7 @@ enum OperationRegistry {
          ["instrument_ref", "expected_snapshot", "path", "source", "mode", "zones", "formant_analysis", "close_editor"]),
         (.pluginsSaveAlchemyPatch, "save_alchemy_patch", Mutability.mutating, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget,
-         ["instrument_ref", "expected_snapshot", "name", "close_editor"]),
+         ["instrument_ref", "expected_snapshot", "name", "expected_packaged_analysis_sha256", "close_editor"]),
         (.pluginsGetRetroSynthState, "get_retro_synth_state", Mutability.readOnly, DeadlineClass.long,
          VerificationPolicy.readbackRequired, TargetPolicy.acceptsStableTarget, ["options_for", "open_editor", "close_editor"]),
         (.pluginsInitializeRetroSynth, "initialize_retro_synth", Mutability.mutating, DeadlineClass.long,

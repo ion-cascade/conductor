@@ -771,6 +771,28 @@ extension AlchemySampleReadbackTests {
             #expect(reopened.sampleDigest != before.sampleDigest)
             #expect(!Readback.matches(reopened, expected: before.patch, digest: before.sampleDigest, project: project))
             let destination = try #require(reopened.patch.samplePaths.last)
+            let digest = AlchemyLibrary.digest(analysis())
+            #expect(Readback.ProjectPair(reopened, project: project) == nil)
+            #expect(throws: Readback.Failure.self) {
+                try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: AlchemyLibrary.digest(fresh))
+            }
+            if combined {
+                let saved = try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
+                #expect(saved.snapshot == before.patch.snapshot)
+                #expect(saved.snapshot != reopened.patch.snapshot)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.ProjectPair.combinedOriginal(reopened, project: nil, digest: digest)
+                }
+                try fresh.write(to: companion)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
+                }
+                try analysis().write(to: companion)
+            } else {
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
+                }
+            }
             if combined {
                 #expect(throws: Readback.Failure.layout) {
                     try reopened.retainForWrite(candidate: reopened.patch, project: project, home: home)
