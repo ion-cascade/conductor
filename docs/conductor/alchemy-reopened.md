@@ -246,6 +246,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Luscious Ambient Patterns** · Pad, v166 — 1,036 parameters and 35 routes matched. Solos measured −31.928 and −31.660 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Klystron** · Pad, v166 — 1,073 parameters and 35 routes matched. Solos measured −31.169 and −31.166 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Jupiter Red** · Pad, v166 — 1,143 parameters and 46 routes matched. Solos measured −41.125 and −40.978 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Ice Cutter** · Pad, v166 — 1,115 parameters and 28 routes matched. Both solos had identical PCM at −47.862 dBFS RMS. Both peaked at 780 Hz. <!-- audio Solo passed --> |

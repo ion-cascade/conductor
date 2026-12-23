@@ -49,6 +49,7 @@ struct AlchemyInstalledPreset {
     private static let orientalNights = "2a47f2bec204f967acd9bcdc80debf7d7964f8908a4201c45030239f9d65774b"
     private static let springBoing = "e341ade7471967cfba21e234584ebe5ee36bd54fd2a1cd1acb6314eac54611ce"
     private static let beneathTheWaves = "5cdce46064c90618dc258d0963813251906acb9b1a4a39a68b80f16dd1f5d4b4"
+    private static let lusciousAmbientPatterns = "d6b18258000993b1b1541133c793b172b98b9522b4e1e885c33af543e77362ff"
     private static let jupiterRed = "5c127322401dc0e3524258ccdecb7d97afcc3ff230db1f55b36858ee4ef4cf80"
     private static let monetsGarden = "a56866a7cbf3a912ac8f252d06c63f4970a6501ee825099c876a5941df56c58c"
     private static let dreamtimePluck = "498a1199e379a7f012705543b1f652d6aa15e6a3a7e5633447e350fc790358a9"
@@ -819,6 +820,7 @@ struct AlchemyInstalledPreset {
         "3b0da052115fa52a16ade10df37c749ef18e82e466a3c0aafdd228f018898263": "a09b1f595225fea42cde51534bc36f205c825720730907aa20735c0bc022730e",
         "5c127322401dc0e3524258ccdecb7d97afcc3ff230db1f55b36858ee4ef4cf80": "e3fa7cad70652d439699f91164a1b456ec8be9efc527cb6d471c5b9f0c58b081",
         "9641df7fc9df2936a11bafbb8cb1f86461a8cf21e86fb60d77bc5c9525643185": "874b228a4f5a5860097ebde56940d49f2b2dd66666e644a1a8cbdbbf1a3163ce",
+        "d6b18258000993b1b1541133c793b172b98b9522b4e1e885c33af543e77362ff": "dd6de9d8bb6c2655fd87edbd1aefdca59d44d1f59b35fb76aa78a8e22978b97a",
     ]
 
     let preset: AlchemyLibrary.Preset
@@ -1037,7 +1039,7 @@ struct AlchemyInstalledPreset {
             count = 4
             originalShape = midpoint
             savedAxis = "0.27659574\t0.72340429\t"
-        case jupiterRed:
+        case jupiterRed, lusciousAmbientPatterns:
             appendCopy = false
             count = 1
             originalShape = midpoint

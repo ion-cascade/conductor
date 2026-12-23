@@ -52,6 +52,19 @@ struct AlchemyFactoryCopyTests {
         try verify(name: name, legacyStem: stem + "raw")
     }
 
+    // Compare the full route, including depth modulation, before reverting
+    // just its primary map index in the negative test.
+    private static let migratedRoutes = [
+        "Spring Boing": ["SAmp = 0.5500 0.0000 2", "  Type = 1", "  Id = 1", "  ModMap = 1",
+            "  Depth = 0.5000 0.0000 1", "    Type = 6", "    Id = 6", "    ModMap = 0", "    Depth = 1.0000"],
+        "Beneath The Waves": ["STunCrs = 0.5521 0.0000 1", "  Type = 1", "  Id = 3", "  ModMap = 1",
+            "  Depth = 0.6875 0.0000 1", "    Type = 5", "    Id = 3", "    ModMap = 0", "    Depth = 1.0000"],
+        "Jupiter Red": ["SF1Cut = 0.6550 0.0000 2", "  Type = 1", "  Id = 4", "  ModMap = 1",
+            "  Depth = 0.5000 0.0000 1", "    Type = 6", "    Id = 2", "    ModMap = 0", "    Depth = 0.6750"],
+        "Luscious Ambient Patterns": ["SAmp = 0.8900 0.0000 1", "  Type = 1", "  Id = 0", "  ModMap = 1",
+            "  Depth = 0.5000 0.0000 1", "    Type = 6", "    Id = 2", "    ModMap = 0", "    Depth = 0.7250"]
+    ]
+
     private func verify(name: String, legacyStem: String?) throws {
         let directory = URL(fileURLWithPath: try #require(Self.path), isDirectory: true)
         let library = AlchemyLibrary()
@@ -80,37 +93,9 @@ struct AlchemyFactoryCopyTests {
             try #require(patch.soundFingerprint == sound)
             let observed = try AlchemySampleReadback.observe(patch, exportedAt: url)
             try #require(candidate.matches(observed))
-            if name == "Spring Boing" {
-                let start = try #require(patch.lines.firstIndex(of: "SAmp = 0.5500 0.0000 2"))
-                let route = ["  Type = 1", "  Id = 1", "  ModMap = 1", "  Depth = 0.5000 0.0000 1",
-                             "    Type = 6", "    Id = 6", "    ModMap = 0", "    Depth = 1.0000"]
-                try #require(patch.lines.dropFirst(start + 1).starts(with: route))
-                var lines = patch.lines
-                lines[start + 3] = "  ModMap = 0"
-                let reverted = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
-                #expect(candidate.matchesControls(in: reverted))
-                let result = try AlchemySampleReadback.observe(reverted, exportedAt: nil)
-                #expect(result.sourceDigests == observed.sourceDigests)
-                #expect(!candidate.matches(result))
-            }
-            if name == "Beneath The Waves" {
-                let start = try #require(patch.lines.firstIndex(of: "STunCrs = 0.5521 0.0000 1"))
-                let route = ["  Type = 1", "  Id = 3", "  ModMap = 1", "  Depth = 0.6875 0.0000 1",
-                             "    Type = 5", "    Id = 3", "    ModMap = 0", "    Depth = 1.0000"]
-                try #require(patch.lines.dropFirst(start + 1).starts(with: route))
-                var lines = patch.lines
-                lines[start + 3] = "  ModMap = 0"
-                let reverted = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
-                #expect(candidate.matchesControls(in: reverted))
-                let result = try AlchemySampleReadback.observe(reverted, exportedAt: nil)
-                #expect(result.sourceDigests == observed.sourceDigests)
-                #expect(!candidate.matches(result))
-            }
-            if name == "Jupiter Red" {
-                let start = try #require(patch.lines.firstIndex(of: "SF1Cut = 0.6550 0.0000 2"))
-                let route = ["  Type = 1", "  Id = 4", "  ModMap = 1", "  Depth = 0.5000 0.0000 1",
-                             "    Type = 6", "    Id = 2", "    ModMap = 0", "    Depth = 0.6750"]
-                try #require(patch.lines.dropFirst(start + 1).starts(with: route))
+            if let route = Self.migratedRoutes[name] {
+                let start = try #require(patch.lines.firstIndex(of: route[0]))
+                try #require(patch.lines.dropFirst(start + 1).starts(with: route.dropFirst()))
                 var lines = patch.lines
                 lines[start + 3] = "  ModMap = 0"
                 let reverted = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))

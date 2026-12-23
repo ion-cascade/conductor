@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**380 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**381 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **364** passed both checks in Editor.
+- **365** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **52** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **21** still need individual tests.
+- **20** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -282,7 +282,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Jupiter Red` · v166 · M2 | Match · Solo |
 | `Klystron` · v166 · M2 | Match · Solo |
 | `Living History` · v166 · M3 | Match · Solo |
-| `Luscious Ambient Patterns` · v166 · M2 | Pending |
+| `Luscious Ambient Patterns` · v166 · M2 | Match · Solo |
 | `Moving Through Clouds` · v166 · M2 | Pending |
 | `Noisy Organic Pad` · v166 · M2 | Pending |
 | `Ocean Dawning` · v166 · M2 | Pending |
