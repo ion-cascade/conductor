@@ -246,6 +246,11 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Steam Choir** · Pad, v166 — 1,241 parameters and 29 routes matched. Both solos had identical PCM at −37.620 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
+| **Sparse Beauty** · Pad, v166 — 1,293 parameters and 36 routes matched. Solos measured −39.719 and −38.131 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Space Walk** · Pad, v166 — 1,087 parameters and 37 routes matched. Solos measured −48.107 and −48.201 dBFS RMS. Both peaked at 1,050 Hz. <!-- audio Solo passed --> |
+| **Space Sentinel** · Pad, v166 — 1,079 parameters and 38 routes matched. Solos measured −49.438 and −49.632 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Slow Space Drift** · Pad, v166 — 1,323 parameters and 33 routes matched. Solos measured −54.041 and −54.225 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Siren's Call** · Pad, v166 — 1,044 parameters and 26 routes matched. Solos measured −69.240 and −68.870 dBFS RMS. Both peaked at 120 Hz. The audio comparison failed on near silence. Conductor flagged the first bounce as near-silent (0.983 silence ratio). The reopened bounce passed (0.971). <!-- audio Failed --> |
 | **Siren Ensemble** · Pad, v166 — 1,232 parameters and 32 routes matched. Solos measured −50.121 and −49.820 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Simple Space** · Pad, v166 — 1,060 parameters and 30 routes matched. Solos measured −35.647 and −34.768 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |

@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**389 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**393 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **373** passed both checks in Editor.
+- **377** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **53** kept the saved patch in Editor but failed the audio comparison.
+- **54** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **11** still need individual tests.
+- **6** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -297,11 +297,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Simple Space` · v166 · M2 | Match · Solo |
 | `Siren Ensemble` · v166 · M2 | Match · Solo |
 | `Siren's Call` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
-| `Slow Space Drift` · v166 · M2 | Pending |
-| `Space Sentinel` · v166 · M2 | Pending |
-| `Space Walk` · v166 · M2 | Pending |
-| `Sparse Beauty` · v166 · M2 | Pending |
-| `Steam Choir` · v166 · M2 | Pending |
+| `Slow Space Drift` · v166 · M2 | Match · Solo |
+| `Space Sentinel` · v166 · M2 | Match · Solo |
+| `Space Walk` · v166 · M2 | Match · Solo |
+| `Sparse Beauty` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Steam Choir` · v166 · M2 | Match · Solo |
 | `Sympathetic` · v166 · M2 | Pending |
 | `Tesla Waves` · v166 · M2 | Pending |
 | `The Cave` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
