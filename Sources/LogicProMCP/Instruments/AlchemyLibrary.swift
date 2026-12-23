@@ -79,6 +79,30 @@ struct AlchemyLibrary {
         return "\(info.st_dev):\(info.st_ino):\(info.st_size):\(m.tv_sec):\(m.tv_nsec):\(c.tv_sec):\(c.tv_nsec)"
     }
 
+    // Explicitly admit only the view with a passing reopen and audio pair.
+    // A passing Editor bounce alone cannot override a lost native setting.
+    enum FactoryAccess: Hashable {
+        case editor, controlsOnly, crossfadeLoss, audioUnverified
+
+        static func forRevision(_ revision: String) -> Self {
+            let loss = AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision)
+            guard let check = AlchemyFactoryChecks.byRevision[revision],
+                  AlchemyFactoryChecks.failedAudioChecks[revision] == nil else {
+                return loss ? .crossfadeLoss : .audioUnverified
+            }
+            if loss {
+                guard check.editor == "changed", ["controls_exact", "controls_passed"].contains(check.audio),
+                      AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil else {
+                    return .crossfadeLoss
+                }
+                return .controlsOnly
+            }
+            guard check.editor == "matched", ["solo_passed", "mix_passed", "retest_passed"].contains(check.audio)
+            else { return .audioUnverified }
+            return .editor
+        }
+    }
+
     struct Entry {
         let origin: String
         let relative: String
@@ -124,14 +148,15 @@ struct AlchemyLibrary {
             } else if checks?.audio == "controls_exact" || checks?.audio == "controls_passed" {
                 result["controls_audio_check"] = checks?.audio == "controls_exact" ? "exact" : "passed"
             }
-            if AlchemyInstalledPreset.losesCrossfadeOnReopen(revision: revision) {
-                if AlchemyInstalledPreset.controlsRecallSound(revision: revision) != nil {
-                    result["load_policy"] = "keep_controls_view_after_initialize"
-                    result["required_reopen_view"] = "controls"
-                } else {
-                    result["load_block_reason"] = "factory_crossfade_not_preserved"
-                }
-            } else {
+            switch FactoryAccess.forRevision(revision) {
+            case .controlsOnly:
+                result["load_policy"] = "keep_controls_view_after_initialize"
+                result["required_reopen_view"] = "controls"
+            case .crossfadeLoss:
+                result["load_block_reason"] = "factory_crossfade_not_preserved"
+            case .audioUnverified:
+                result["load_block_reason"] = "factory_audio_unverified"
+            case .editor:
                 result["load_policy"] = AlchemyFactoryProfile.recognizes(name: name, category: category, origin: origin)
                     ? "verified_revision_after_initialize" : "check_revision_and_media_after_initialize"
             }

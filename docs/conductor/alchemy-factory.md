@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**398 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**397 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **382** passed both checks in Editor.
+- **381** passed both checks in Editor.
 - **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **55** kept the saved patch in Editor but failed the audio comparison.
+- **56** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -12,7 +12,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 [Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
-**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
 
 **Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). When Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.
 
@@ -68,7 +68,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 | Preset | Reopen · Audio |
 | --- | --- |
-| `Analog Glide Lead` · v166 · M2 | Snapshot · Retest |
+| `Analog Glide Lead` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
 | `Aquifer Blockage` · v166 · M2 | Match · Solo |
 | `Bamboo Slurp` · v166 · M2 | Match · Solo |
 | `Blacksmith` · v166 · M2 | Match · Solo |

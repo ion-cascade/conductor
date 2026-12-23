@@ -141,8 +141,7 @@ class AlchemyInventory(unittest.TestCase):
                  for row in table.splitlines() if row.startswith('| **')]
         self.assertEqual(len(names), len(set(names)))
         self.assertIn('Analog Glide Lead', names)
-        # Analog Glide Lead uses the original snapshot instead of a full sound fingerprint.
-        fingerprints = len(names) - 1
+        fingerprints = len(names)
         self.assertIn(f'covers {len(names)} presets opened', report)
         self.assertIn(f'For {fingerprints} of them Conductor checks the full sound fingerprint', report)
         self.assertIn(f'rendered {len(names)} presets', compatibility)

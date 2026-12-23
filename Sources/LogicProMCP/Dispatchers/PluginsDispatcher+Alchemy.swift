@@ -310,18 +310,26 @@ extension PluginsDispatcher {
                                       reason: "performance_octave_unverified")
                     }
                     userPatch = copy
-                } else if AlchemyFactoryProfile.resolve(selected) == nil {
+                } else {
+                    let revision = AlchemyLibrary.digest(selected.data)
                     guard AlchemyInstalledRevisions.digest(origin: selected.origin, category: selected.category,
-                                                           name: selected.name) == AlchemyLibrary.digest(selected.data) else {
+                                                           name: selected.name) == revision else {
                         return refuse(.invalidParams, "Select a recognized library revision or a saved patch.",
                                       reason: "unverified_factory_revision")
                     }
-                    let candidate = try AlchemyInstalledPreset(selected, home: library.home)
-                    guard !candidate.losesCrossfadeOnReopen ||
-                            (request.keepControlsView && candidate.controlsRecallSound != nil) else {
+                    switch AlchemyLibrary.FactoryAccess.forRevision(revision) {
+                    case .audioUnverified:
+                        return refuse(.invalidParams, "This sound did not pass the audio comparison after reopening. Choose another preset.",
+                                      reason: "factory_audio_unverified")
+                    case .controlsOnly where request.keepControlsView: break
+                    case .crossfadeLoss, .controlsOnly:
                         return refuse(.invalidParams, "Logic clears this preset’s source A loop crossfade on reopening. Select another preset.",
                                       reason: "factory_crossfade_not_preserved")
+                    case .editor: break
                     }
+                }
+                if selected.origin != "user", AlchemyFactoryProfile.resolve(selected) == nil {
+                    let candidate = try AlchemyInstalledPreset(selected, home: library.home)
                     guard candidate.hasSliceEvidence else {
                         return refuse(.invalidParams, "Conductor cannot verify this preset’s slice markers. Select another preset.",
                                       reason: "unverified_factory_slices")

@@ -25,7 +25,7 @@ class FactoryIndex(unittest.TestCase):
             path = "factory/" + coverage["relative"](group, name)
             return statuses[revisions[hashlib.sha256(path.encode()).hexdigest()]]
         self.assertEqual(lookup("Arpeggiated", "Happy Splashes"), ("matched", "solo_passed"))
-        self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "retest_passed"))
+        self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "failed"))
         self.assertEqual(lookup("Bass", "Hydro Sub"), ("matched", "failed"))
         self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "not_rendered"))
         self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "failed"))
@@ -54,6 +54,21 @@ class FactoryIndex(unittest.TestCase):
         records['The Sad Choir']['failed_audio_checks'] = ['peak']
         with self.assertRaisesRegex(ValueError, 'comparison disagrees'):
             render(self.rows, self.report, records=records)
+
+    def test_118_scope_rejects_missing_new_or_swapped_results(self):
+        statuses = {}
+        render(self.rows, self.report, statuses=statuses)
+        check = coverage['require_118_scope']
+        check(statuses)
+        failed = next(k for k, v in statuses.items() if v == ('matched', 'failed'))
+        passed = next(k for k, v in statuses.items() if v == ('matched', 'solo_passed'))
+        missing = statuses.copy()
+        del missing[failed]
+        for altered in (missing, {**missing, '0'*64: statuses[failed]},
+                        {**statuses, failed: statuses[passed]},
+                        {**statuses, failed: statuses[passed], passed: statuses[failed]}):
+            with self.assertRaisesRegex(ValueError, 'Changed 1.18'):
+                check(altered)
 
     def test_release_check_rejects_each_factory_gap(self):
         check = coverage['require_factory_complete']
@@ -183,7 +198,7 @@ class FactoryIndex(unittest.TestCase):
         self.assertIn('Changed', result('Ta Ta Arps'))
         self.assertIn('Exact', result('Ta Ta Arps'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))
-        self.assertIn('Snapshot · Retest', result('Analog Glide Lead'))
+        self.assertIn('Match · [Failed]', result('Analog Glide Lead'))
 
     def test_result_bank_must_match_visible_heading(self):
         for text in (self.report.replace('## Bass\n', '## Drums\n'),
@@ -207,7 +222,7 @@ class FactoryIndex(unittest.TestCase):
         q, c = update(added, guide, compat)
         count = len(coverage['evidence'](self.report))
         self.assertIn(f'covers {count+1} presets', q)
-        self.assertIn(f'checks {count} of those', c)
+        self.assertIn(f'checks {count+1} of those', c)
         self.assertIn('New voice', c)
         self.assertEqual(update(self.report, q, c), (guide, compat))
         note = 'Keep this observation. '

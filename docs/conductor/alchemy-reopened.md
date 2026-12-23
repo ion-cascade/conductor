@@ -76,7 +76,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 | **Finders Keepers** · Bass, v166 — 1,035 parameters and 25 routes matched. Solos measured −36.575 and −36.632 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Disturbed Drone** · Bass, v166 — 1,122 parameters and 42 routes matched. Solos measured −27.120 and −27.211 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Deep Jab** · Bass, v166 — 1,103 parameters and 25 routes matched. Solos measured −32.787 and −32.747 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
-| **Analog Glide Lead** · Bass, v166 — 718 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
+| **Analog Glide Lead** · Bass, v166 — The earlier solo passed after a mix failure. In the newer solo check all 1,066 parameters and 32 routes matched. The peak comparison failed at 200 → 160 Hz at −31.799 and −31.277 dBFS RMS. Browse only. <!-- audio Failed --> |
 | **Aquifer Blockage** · Bass, v166 — 1,058 parameters and 29 routes matched. Solos measured −30.154 and −30.248 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Bamboo Slurp** · Bass, v166 — 1,069 parameters and 39 routes matched. Solos measured −28.070 and −28.131 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Blacksmith** · Bass, v166 — 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. <!-- audio Solo passed --> |

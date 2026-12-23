@@ -301,6 +301,14 @@ def require_factory_complete(total, pending, failed_audio, changed_without_recal
                          f'{changed_without_recall} changed without verified recall.')
 
 
+def require_118_scope(statuses):
+    """Pin each revision and both verdicts, including every deferred result in #73."""
+    rows = ''.join(f'{key} {view} {audio}\n' for key, (view, audio) in sorted(statuses.items()))
+    expected = '90aa0e2a220343edb9c6e9640b8fcf9d805e14a016c920bf39dcb5f95a025847'
+    if len(statuses) != 458 or hashlib.sha256(rows.encode()).hexdigest() != expected:
+        raise ValueError('Changed 1.18 factory scope. Review the individual revisions and their evidence under #82.')
+
+
 HISTORICAL_AUDIO = DOCS / 'alchemy-factory-historical-audio.jsonl'
 HISTORICAL_AUDIO_SHA256 = "e16354bde41efc54c94f7f4c90243a4d6791a226408e2b621f8bcc31dd917094"
 
@@ -388,8 +396,6 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
             if revisions[key] in pins:
                 measured.add(revisions[key])
                 state = 'Match'
-            elif name == 'Analog Glide Lead':
-                state = 'Snapshot'
             else:
                 raise ValueError('No native fingerprint: ' + name)
             if audio == 'Failed':
@@ -459,7 +465,7 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
         'The labels v and M give the installed file version and morph mode.', '', links, '',
         f'**Reopen** shows [native state]({RESULTS}). Changed and its audio result refer to the original Editor test. '
         f'The Controls result comes from a separate audio comparison with the instance kept in Controls. '
-        f'Match means the sound fingerprint was preserved. Analog Glide Lead uses a snapshot. '
+        f'Match means the sound fingerprint was preserved. '
         f'Pending means only the [library checks]({QUAL}#factory-readback) are recorded here. '
         f'[Factory coverage]({ISSUE}73) remains open.', '',
         f'**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. '
@@ -482,8 +488,6 @@ def summaries(results, qualification, compatibility):
     """Refresh only the two published recaps after checking the source records."""
     records = evidence(results)
     total = len(records)
-    if 'Analog Glide Lead' not in records:
-        raise ValueError('Missing snapshot-only result')
     failed = sorted(name for name, (_, _, outcome) in records.items() if outcome == 'Failed')
     failures = ', '.join(failed[:-1]) + ' and ' + failed[-1] if len(failed) > 1 else ''.join(failed)
     sentence = failures + ' failed the audio comparison.' if failed else 'All matched presets passed the audio comparison.'
@@ -496,12 +500,12 @@ def summaries(results, qualification, compatibility):
 
     qualification = replace(qualification,
         r'covers \d+ presets opened, saved, reopened and rendered in Logic\. For \d+ of them',
-        f'covers {total} presets opened, saved, reopened and rendered in Logic. For {total-1} of them')
+        f'covers {total} presets opened, saved, reopened and rendered in Logic. For {total} of them')
     compatibility = replace(compatibility,
         r'We reopened and rendered \d+ presets with matching native state\. Conductor checks \d+ of those',
-        f'We reopened and rendered {total} presets with matching native state. Conductor checks {total-1} of those')
+        f'We reopened and rendered {total} presets with matching native state. Conductor checks {total} of those')
     compatibility = replace(compatibility,
-        r'(?<=Analog Glide Lead against its original snapshot\. )'
+        r'(?<=the four original profile snapshots separately\. )'
         r'(?:[^.\n]+ failed the audio comparison|All matched presets passed the audio comparison)\.',
         sentence)
     compatibility = replace(compatibility, r'Of those \d+ presets,', f'Of those {len(REFUSED)} presets,')
@@ -514,6 +518,8 @@ if __name__ == '__main__':
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument('--render', action='store_true', help='Print the index to standard output')
     actions.add_argument('--update', action='store_true', help='Refresh the index and derived guide summaries')
+    actions.add_argument('--require-1-18', action='store_true',
+                         help='Check the reviewed 1.18 results including 61 blocked revisions')
     actions.add_argument('--require-complete', action='store_true',
                          help='Fail if any of the 458 revisions lack passing native and audio evidence')
     parser.add_argument('--record', type=Path, nargs='+', default=[], metavar='PAIR.json',
@@ -529,6 +535,8 @@ if __name__ == '__main__':
         statuses = {}
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
                        require_complete=args.require_complete, records=records, statuses=statuses)
+        if args.require_1_18:
+            require_118_scope(statuses)
         if args.native_directory is not None:
             check_native_archive(records, args.native_directory)
             print(f'Checked {len(records)} measured native export pairs', file=sys.stderr)
@@ -547,3 +555,5 @@ if __name__ == '__main__':
                 if not args.update:
                     sys.exit(f'{page.name} has changed. Review the evidence and run with --update.')
                 page.write_text(text)
+        if args.require_1_18:
+            print('1.18 factory evidence verified. 381 Editor, 16 Controls only, 61 browse only.')

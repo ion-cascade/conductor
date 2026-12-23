@@ -224,6 +224,8 @@ struct AlchemyInstalledPreset {
     // Keys are the installed file digests. Keep the source/media checks even
     // when the complete migrated sound is known.
     static let measuredSounds: [String: String] = [
+        "b12cee5612498186e8090627399b791621032afd7a5165430f0ea38effd11948":
+            "cad60a2c8703555eb42f628d6648f86f7f3c9d502ce00af7d27143fc8bb85361",
         "9347fee7e35ca7c0b5413029080c48b68db65573736e2f6d312ec186c118df23":
             "0f4061655047bc1356596d61ff1877172bd16e1be3b755e706432e4b2bb457e2",
         "fbacf4f3232c777b1ae7f608f4a3b2565e06206211b46977278caa58ce9a21ad":
