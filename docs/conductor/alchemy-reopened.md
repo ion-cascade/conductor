@@ -246,6 +246,13 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Simple Space** · Pad, v166 — 1,060 parameters and 30 routes matched. Solos measured −35.647 and −34.768 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
+| **Rippling Chaos** · Pad, v166 — 1,131 parameters and 93 routes matched. Solos measured −26.295 and −26.285 dBFS RMS. Both peaked at 790 Hz. <!-- audio Solo passed --> |
+| **Open Wormhole** · Pad, v166 — 1,101 parameters and 54 routes matched. Solos measured −45.917 and −46.043 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Oculus Euchronia** · Pad, v166 — 1,076 parameters and 34 routes matched. Solos measured −35.392 and −35.392 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Ocean Dawning** · Pad, v166 — 1,036 parameters and 25 routes matched. Solos measured −40.693 and −41.671 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Noisy Organic Pad** · Pad, v166 — 989 parameters and 29 routes matched. Solos measured −36.493 and −36.535 dBFS RMS. Both peaked at 520 Hz. <!-- audio Solo passed --> |
+| **Moving Through Clouds** · Pad, v166 — 1,529 parameters and 48 routes matched. Solos measured −54.022 and −53.939 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Luscious Ambient Patterns** · Pad, v166 — 1,036 parameters and 35 routes matched. Solos measured −31.928 and −31.660 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Klystron** · Pad, v166 — 1,073 parameters and 35 routes matched. Solos measured −31.169 and −31.166 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Jupiter Red** · Pad, v166 — 1,143 parameters and 46 routes matched. Solos measured −41.125 and −40.978 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
