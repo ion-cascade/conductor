@@ -379,6 +379,14 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 
 | Preset recall |
 | --- |
+| **Girls Choir-Ee** · Vocals, v166 — 2,685 parameters and 29 routes matched. Both solos had identical PCM at −38.066 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-AyEeAhOh** · Vocals, v166 — 1,713 parameters and 36 routes matched. Both solos had identical PCM at −30.877 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir-Aa** · Vocals, v166 — 2,901 parameters and 29 routes matched. Both solos had identical PCM at −35.381 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Girls Choir Phrase Morph** · Vocals, v166 — 1,731 parameters and 39 routes matched. Both solos had identical PCM at −38.150 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
+| **Girls Choir 01** · Vocals, v166 — 2,901 parameters and 33 routes matched. Both solos had identical PCM at −37.167 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Ghosted** · Vocals, v166 — 1,429 parameters and 31 routes matched. Solos measured −40.111 and −40.058 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Floating Dreams** · Vocals, v166 — 3,113 parameters and 33 routes matched. Solos measured −49.375 and −49.349 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
+| **Female Choir** · Vocals, v166 — 1,409 parameters and 32 routes matched. Both solos had identical PCM at −41.969 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Female Choir Morph** · Vocals, v166 — 1,584 parameters and 33 routes matched. Both solos had identical PCM at −42.554 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Epilogue** · Vocals, v166 — 2,034 parameters and 45 routes matched. Solos measured −47.977 and −47.811 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Disjointed** · Vocals, v166 — 2,444 parameters and 29 routes matched. Solos measured −40.436 and −39.330 dBFS RMS. Both peaked at 520 Hz. The audio comparison failed on level. <!-- audio Failed --> |

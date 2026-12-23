@@ -1,12 +1,12 @@
 # Alchemy factory presets
 
-**310 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**318 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **299** passed both checks in Editor.
+- **307** passed both checks in Editor.
 - **11** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **43** kept the saved patch in Editor but failed the audio comparison.
 - **5** changed in Editor with no passing Controls result.
-- **100** still need individual tests.
+- **92** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
@@ -479,16 +479,16 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Disjointed` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Drifting Choir` · v162 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Epilogue` · v166 · M2 | Match · Solo |
-| `Female Choir` · v166 · M2 | Pending |
+| `Female Choir` · v166 · M2 | Match · Solo |
 | `Female Choir Morph` · v166 · M2 | Match · Solo |
-| `Floating Dreams` · v166 · M2 | Pending |
-| `Ghosted` · v166 · M2 | Pending |
-| `Girls Choir 01` · v166 · M2 | Pending |
+| `Floating Dreams` · v166 · M2 | Match · Solo |
+| `Ghosted` · v166 · M2 | Match · Solo |
+| `Girls Choir 01` · v166 · M2 | Match · Solo |
 | `Girls Choir 02` · v166 · M2 | Match · Solo |
-| `Girls Choir Phrase Morph` · v166 · M2 | Pending |
-| `Girls Choir-Aa` · v166 · M2 | Pending |
-| `Girls Choir-AyEeAhOh` · v166 · M2 | Pending |
-| `Girls Choir-Ee` · v166 · M2 | Pending |
+| `Girls Choir Phrase Morph` · v166 · M2 | Match · Solo |
+| `Girls Choir-Aa` · v166 · M2 | Match · Solo |
+| `Girls Choir-AyEeAhOh` · v166 · M2 | Match · Solo |
+| `Girls Choir-Ee` · v166 · M2 | Match · Solo |
 | `Girls Choir-Eh` · v166 · M2 | Pending |
 | `Girls Choir-Mm` · v166 · M2 | Pending |
 | `Girls Choir-Morph Cloud` · v166 · M2 | Pending |
