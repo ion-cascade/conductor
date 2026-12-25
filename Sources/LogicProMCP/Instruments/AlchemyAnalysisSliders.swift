@@ -138,7 +138,7 @@ extension AlchemyNative.CombinedControls {
               (1...2048).contains(rows.count) else { throw AlchemyNative.Failure.unavailable("analysis_rows") }
         var matches = [String: Int]()
         func checked(_ row: AXUIElement, _ change: AlchemyPatch.AnalysisSlider) throws -> AXUIElement {
-            guard let slider = try match(row, name: change.label, role: kAXSliderRole),
+            guard let slider = try match(row, in: retained, name: change.label, role: kAXSliderRole),
                   (AXHelpers.getAttribute(slider, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
                   (AXHelpers.getAttribute(slider, kAXMinValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == 0,
                   (AXHelpers.getAttribute(slider, kAXMaxValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == 10000,
@@ -147,8 +147,7 @@ extension AlchemyNative.CombinedControls {
             return slider
         }
         try await visitVisible(context, rows, AlchemyNative.analysisSourceRows(rows.indices)) { index, row in
-            let cells = try native.children(row)
-            guard cells.count == 1, let first = try native.children(cells[0]).first else {
+            guard let first = try cellElements(row, in: retained).first else {
                 throw AlchemyNative.Failure.unavailable("analysis_cell")
             }
             guard let name: String = AXHelpers.getAttribute(first, kAXValueAttribute, runtime: ax),
@@ -177,7 +176,7 @@ extension AlchemyNative.CombinedControls {
             _ = AXHelpers.setAttribute(slider, kAXValueAttribute, NSNumber(value: change.target), runtime: ax)
             try await Task.sleep(for: .milliseconds(300))
             let after = try sliderRow(context, original: rows, index: index)
-            guard let live = try match(after, name: change.label, role: kAXSliderRole), CFEqual(live, slider),
+            guard let live = try match(after, in: retained, name: change.label, role: kAXSliderRole), CFEqual(live, slider),
                   (AXHelpers.getAttribute(live, kAXValueAttribute, runtime: ax) as NSNumber?)?.doubleValue == Double(change.target)
             else { throw AlchemyNative.Failure.unavailable("analysis_slider_readback") }
         }

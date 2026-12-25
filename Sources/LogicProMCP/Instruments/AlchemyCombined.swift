@@ -150,10 +150,8 @@ extension AlchemyNative {
             return (tables[0], bars[0])
         }
 
-        func match(_ row: AXUIElement, name: String, role: String) throws -> AXUIElement? {
-            let cells = try native.children(row)
-            guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
-            return matchNodes(try native.children(cells[0]), name: name, role: role)
+        func match(_ row: AXUIElement, in table: AXUIElement, name: String, role: String) throws -> AXUIElement? {
+            matchNodes(try cellElements(row, in: table), name: name, role: role)
         }
 
         private func matchNodes(_ nodes: [AXUIElement], name: String, role: String) -> AXUIElement? {
@@ -197,9 +195,7 @@ extension AlchemyNative {
             let formantLabel = "Import Mode Formant:"
             let candidates = AlchemyNative.analysisRows(rows.indices, label: name)
             try await visitVisible(context, rows, candidates) { index, row in
-                let cells = try native.children(row)
-                guard cells.count == 1 else { throw Failure.unavailable("combined_cells") }
-                let nodes = try native.children(cells[0])
+                let nodes = try cellElements(row, in: table)
                 if matchNodes(nodes, name: name, role: role) != nil { hits.append(index) }
                 if requireFormant, matchNodes(nodes, name: formantLabel, role: kAXCheckBoxRole) != nil {
                     formants.append(index)
@@ -221,14 +217,14 @@ extension AlchemyNative {
             guard CFEqual(try self.table().0, table) else { throw Failure.unavailable("combined_visibility") }
             let live = try visibleRows(table, count: rows.count, indices: targets)
             guard targets.allSatisfy({ CFEqual(live[$0], rows[$0]) }),
-                  let node = try match(rows[index], name: name, role: role),
-                  let current = try match(rows[index], name: name, role: role), CFEqual(current, node),
+                  let node = try match(rows[index], in: table, name: name, role: role),
+                  let current = try match(rows[index], in: table, name: name, role: role), CFEqual(current, node),
                   (AXHelpers.getAttribute(node, kAXEnabledAttribute, runtime: ax) as Bool?) == true
             else { throw Failure.unavailable("combined_visibility") }
             if requireFormant {
                 // Both controls live in the same import section. Never retain
                 // their cell children across a scroll or a change of view.
-                guard let check = try match(rows[targets[1]], name: formantLabel, role: kAXCheckBoxRole),
+                guard let check = try match(rows[targets[1]], in: table, name: formantLabel, role: kAXCheckBoxRole),
                       (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
                       case .success(.some(_)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
                 else { throw Failure.unavailable("combined_requires_formant") }
@@ -273,7 +269,7 @@ extension AlchemyNative {
             // Otherwise locate it again without repeating the press.
             let (current, _) = try table()
             if let visible: [AXUIElement] = AXHelpers.getAttribute(current, kAXVisibleRowsAttribute, runtime: ax) {
-                let matches = try visible.compactMap { try match($0, name: name, role: kAXCheckBoxRole) }
+                let matches = try visible.compactMap { try match($0, in: current, name: name, role: kAXCheckBoxRole) }
                 if matches.count == 1, let retained = matches.first, CFEqual(retained, button),
                    case .success(.some(let value)) = AXValueExtractors.extractButtonStateResult(retained, runtime: ax), value == enabled,
                    native.holdsTarget() { return }
@@ -318,9 +314,9 @@ extension AlchemyNative {
             let current = try table().0
             guard let index = location.formantIndex else { throw Failure.unavailable("import_formant_unavailable") }
             let rows = try visibleRows(current, count: location.count, indices: [location.index, index])
-            guard let popup = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole),
+            guard let popup = try match(rows[location.index], in: current, name: "Import Mode:", role: kAXPopUpButtonRole),
                   (AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: ax) as String?) == mode,
-                  let check = try match(rows[index], name: "Import Mode Formant:", role: kAXCheckBoxRole),
+                  let check = try match(rows[index], in: current, name: "Import Mode Formant:", role: kAXCheckBoxRole),
                   (AXHelpers.getAttribute(check, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
                   case .success(.some(let enabled)) = AXValueExtractors.extractButtonStateResult(check, runtime: ax)
             else { throw Failure.unavailable("import_formant_unavailable") }
@@ -375,7 +371,7 @@ extension AlchemyNative {
                 try await Self.confirmMode(from: from, to: to) {
                     let current = try self.table().0
                     let rows = try self.visibleRows(current, count: location.count, indices: [location.index])
-                    guard let popup = try self.match(rows[location.index], name: name, role: kAXPopUpButtonRole),
+                    guard let popup = try self.match(rows[location.index], in: current, name: name, role: kAXPopUpButtonRole),
                           (AXHelpers.getAttribute(popup, kAXEnabledAttribute, runtime: self.ax) as Bool?) == true
                     else { throw Failure.unavailable("combined_mode_row_changed") }
                     let value: String? = AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: self.ax)
@@ -405,7 +401,7 @@ extension AlchemyNative {
                 if let previousMode {
                     let current = try table().0
                     let rows = try visibleRows(current, count: location.count, indices: [location.index])
-                    guard let button = try match(rows[location.index], name: "Import Mode:", role: kAXPopUpButtonRole)
+                    guard let button = try match(rows[location.index], in: current, name: "Import Mode:", role: kAXPopUpButtonRole)
                     else { throw Failure.unavailable("combined_mode_row_changed") }
                     let refreshed = Location(button: button, index: location.index, count: rows.count, formantIndex: location.formantIndex)
                     try await choose(refreshed, name: "Import Mode:", from: previousMode.requested, to: previousMode.prior)

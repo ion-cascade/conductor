@@ -241,11 +241,7 @@ extension AlchemyNative {
             guard let live: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   live.count == page.count, zip(page, live).allSatisfy({ CFEqual($0, $1) })
             else { throw Failure.unavailable("controls_viewport_changed") }
-            let cells = try children(row)
-            guard cells.count == 1, let cell = cells.first, AXHelpers.getRole(cell, runtime: ax) == kAXCellRole else {
-                throw Failure.unavailable("controls_cell")
-            }
-            let elements = try children(cell)
+            let elements = try controls.cellElements(row, in: table)
             var values = [[String: Any]]()
             for node in elements {
                 // One AX round trip per element. Preserve the positional
