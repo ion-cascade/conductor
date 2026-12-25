@@ -46,50 +46,84 @@ extension AlchemyNative {
         try await loadData(patch.data, named: name)
     }
 
-    // Only on an initialized instance. Directly loading in Controls drops
-    // delay settings, macro labels and routes. Reopening in Editor can
-    // instead clear the first loop crossfade.
-    func loadForControlsRecall(_ selected: AlchemyInstalledPreset) async throws {
-        let initial = try viewTitle()
-        let restored = controlsRestored
-        if initial == "Controls" {
-            controlsRestored = false
-            try await switchView(from: initial, to: "Editor")
+    // Logic 13 can silently drop routes and change effect settings on a
+    // direct Controls load. Load initialized factory instances in Editor.
+    // The crossfade opt-in also finishes in Controls when starting in Editor.
+    func loadInstalled(_ selected: AlchemyInstalledPreset, keepControlsView: Bool) async throws {
+        try await loadInEditor(named: selected.settingName, keepControlsView: keepControlsView) { zoom, setting in
+            guard selected.mediaUnchanged() else { throw AlchemySampleReadback.Failure.identity }
+            try await loadData(selected.preset.data, named: selected.preset.name, installed: selected,
+                               editor: (zoom, setting))
         }
-        let zoom = try viewTitle()
-        guard Self.editorZoomTitles.contains(zoom) else {
-            throw Failure.unavailable("controls_recall_view")
-        }
-        try await loadInstalled(selected)
-        guard try viewTitle() == zoom, holdsTarget() else {
-            throw Failure.unavailable("controls_recall_view")
-        }
-        controlsRestored = false
-        try await switchView(from: zoom, to: "Controls")
-        guard try viewTitle() == "Controls", try presetName() == selected.preset.name else {
-            throw Failure.unavailable("controls_recall_view")
-        }
-        controlsRestored = restored && initial == "Controls"
-    }
-
-    func loadInstalled(_ selected: AlchemyInstalledPreset) async throws {
-        guard selected.mediaUnchanged() else { throw AlchemySampleReadback.Failure.identity }
-        try await loadData(selected.preset.data, named: selected.preset.name, installed: selected)
     }
 
     func loadFactory(_ preset: AlchemyLibrary.Preset) async throws {
         guard AlchemyFactoryProfile.resolve(preset) != nil else { throw AlchemyLibrary.Failure.invalidPreset }
-        try await loadData(preset.data, named: preset.name, profile: preset)
+        try await loadInEditor(named: preset.name, keepControlsView: false) { zoom, setting in
+            try await loadData(preset.data, named: preset.name, profile: preset, editor: (zoom, setting))
+        }
+    }
+
+    nonisolated static func factoryEditorMatches(initial: String, current: String,
+                                                 previousSetting: String, currentSetting: String) -> Bool {
+        editorZoomTitles.contains(current) && (initial == "Controls" || initial == current)
+            && !previousSetting.isEmpty && previousSetting.utf8.elementsEqual(currentSetting.utf8)
+    }
+
+    private func loadInEditor(named name: String, keepControlsView: Bool,
+                              load: @MainActor (String, String) async throws -> Void) async throws {
+        let initial = try measuredLayout()
+        let restored = controlsRestored
+        let switching = initial.title == "Controls"
+        let previous = try presetName()
+        if switching { controlsRestored = false }
+        do {
+            if switching { try await switchView(from: initial.title, to: "Editor") }
+            let zoom = try viewTitle()
+            guard holdsTarget(), Self.factoryEditorMatches(initial: initial.title, current: zoom,
+                previousSetting: previous, currentSetting: try presetName()) else {
+                throw Failure.unavailable("controls_recall_view")
+            }
+            try await load(zoom, previous)
+            guard holdsTarget(), try viewTitle() == zoom, try presetName() == name else {
+                throw Failure.unavailable("controls_recall_view")
+            }
+            if switching || keepControlsView {
+                controlsRestored = false
+                try await switchView(from: zoom, to: "Controls")
+                guard holdsTarget(), try viewTitle() == "Controls", try presetName() == name else {
+                    throw Failure.unavailable("controls_recall_view")
+                }
+                controlsRestored = restored && switching
+            }
+        } catch {
+            // Never submit again or switch an uncertain post-write setting.
+            if switching, !submitted, settingPanelsRestored, holdsTarget(),
+               (try? presetName()) == previous, let current = try? viewTitle(),
+               Self.editorZoomTitles.contains(current) {
+                try? await switchView(from: current, to: "Controls")
+                controlsRestored = restored && holdsTarget() && (try? measuredLayout()) == initial
+            }
+            throw error
+        }
     }
 
     private func loadData(_ data: Data, named name: String, installed: AlchemyInstalledPreset? = nil,
-                          profile: AlchemyLibrary.Preset? = nil) async throws {
+                          profile: AlchemyLibrary.Preset? = nil, editor: (zoom: String, setting: String)? = nil) async throws {
         try await withSettingFile(name) { destination in
             let url = destination.url
             try data.write(to: url, options: .withoutOverwriting)
             guard destination.sameFolder() else { throw Failure.unavailable("staged_setting_changed") }
             let file = try AlchemyPanelFile(url: url, saving: false)
             guard try file.presetBytes() == data else { throw Failure.unavailable("staged_setting_changed") }
+            if installed != nil || profile != nil {
+                // Check again after media validation and staging.
+                guard let editor, holdsTarget(),
+                      Self.factoryEditorMatches(initial: editor.zoom, current: try viewTitle(),
+                          previousSetting: editor.setting, currentSetting: try presetName()) else {
+                    throw Failure.unavailable("controls_recall_view")
+                }
+            }
             try await transfer(file, installed: installed, profile: profile)
             guard try presetName() == (installed?.settingName ?? name) else { throw Failure.unavailable("loaded_setting_name") }
         }

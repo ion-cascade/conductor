@@ -467,11 +467,7 @@ extension PluginsDispatcher {
                                       reason: "initialization_required")
                     }
                     try library.requireCurrent(preset)
-                    if request.keepControlsView {
-                        try await native.loadForControlsRecall(installed)
-                    } else {
-                        try await native.loadInstalled(installed)
-                    }
+                    try await native.loadInstalled(installed, keepControlsView: request.keepControlsView)
                 } else if let profile = AlchemyFactoryProfile.resolve(preset) {
                     guard before.isInitialized else {
                         return refuse(.invalidParams, "Start from an initialized instance for factory sound recall.",

@@ -32,7 +32,8 @@ final class AlchemyNative {
 
     var controlsRestored = true
     var controlsScrollRestored = true
-    var panelRestored: Bool { controlsRestored && controlsScrollRestored && settingsMenu.restored && filePanelRestored && !closeUnconfirmed }
+    var settingPanelsRestored: Bool { settingsMenu.restored && filePanelRestored && !closeUnconfirmed }
+    var panelRestored: Bool { controlsRestored && controlsScrollRestored && settingPanelsRestored }
     struct AcquisitionFailure: Error {
         let reason: String
         let uiRestored: Bool
