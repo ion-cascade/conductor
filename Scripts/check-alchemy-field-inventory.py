@@ -1,4 +1,4 @@
-"""Check additional effect and round-robin rows against paired private exports.
+"""Check engine and morph modes, additional effect and round-robin rows against paired private exports.
 
 The input index maps each native SHA-256 to [ACP path, MCP response path].
 Paths are relative to the index. No sample paths or names enter the summary.
@@ -89,6 +89,40 @@ def effects(data, state):
     return counts
 
 
+def modes(data, state):
+    """Bind mode strings to their own sections. Do not infer writability from a stored value."""
+    sections = {'source': [], 'morph': []}
+    current = None
+    for line in data.decode().splitlines():
+        if line.startswith('<') and line.endswith('>'):
+            current = None
+            if line[1:-1] in sections:
+                current = []
+                sections[line[1:-1]].append(current)
+        elif current is not None:
+            current.append(line)
+    if len(sections['source']) != 4 or len(sections['morph']) != 1:
+        raise ValueError('Unexpected engine or morph section count')
+    counts = Counter()
+
+    def check(lines, key, field, size):
+        values = [s.partition(' = ')[2] for s in lines if s.startswith(key+' = ')]
+        choices = [str(i) for i in range(size)]
+        if (len(values) != 1 or values[0] not in choices
+                or state['parameters'].get(field) != values[0]
+                or state['units'].get(field) != 'native_mode'
+                or state['choices'].get(field) != choices):
+            raise ValueError('Mode value, type or choices mismatch for '+field)
+        counts[field+'='+values[0]] += 1
+
+    for name, lines in zip('abcd', sections['source']):
+        check(lines, 'SGrMode', f'source.{name}.granular.mode', 2)
+        check(lines, 'SAdMode', f'source.{name}.additive.mode', 2)
+    check(sections['morph'][0], 'MorAll', 'morph.mode', 6)
+    check(sections['morph'][0], 'MorLinMd', 'morph.linear_mode', 3)
+    return counts
+
+
 def rotations(data, state):
     counts = Counter()
     sources = re.split(r'(?m)^<source>\r?$', data.decode())[1:]
@@ -140,7 +174,7 @@ def audit(path):
                 raise ValueError('Unmatched native evidence')
             states.append(state)
             copies.append(data)
-            observations.append(effects(data, state) + rotations(data, state))
+            observations.append(effects(data, state) + rotations(data, state) + modes(data, state))
         if states[0]['loaded_preset']['sha256'] != record['revision']:
             raise ValueError('Factory revision mismatch')
         alternate = states[0].get('recall_method') == 'factory_controls_view'

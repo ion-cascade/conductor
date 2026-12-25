@@ -6,6 +6,31 @@ audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-field-invento
 
 
 class FactoryFields(unittest.TestCase):
+    def test_modes_are_bound_to_each_source_and_morph_section(self):
+        raw = ['<morph>', 'MorAll = 5', 'MorLinMd = 1']
+        values = {'morph.mode': '5', 'morph.linear_mode': '1'}
+        for i, source in enumerate('abcd'):
+            raw.extend(['<source>', f'SGrMode = {i % 2}', f'SAdMode = {i // 2}'])
+            values[f'source.{source}.granular.mode'] = str(i % 2)
+            values[f'source.{source}.additive.mode'] = str(i // 2)
+        data = ('\r\n'.join(raw)+'\r\n').encode()
+        choices = {k: ['0', '1'] for k in values}
+        choices['morph.mode'] = list('012345')
+        choices['morph.linear_mode'] = list('012')
+        state = dict(parameters=values, choices=choices, units={k: 'native_mode' for k in values})
+        self.assertEqual(audit['modes'](data, state), {k+'='+v: 1 for k, v in values.items()})
+        for key, value in values.items():
+            for table, bad in [('parameters', int(value)), ('parameters', '0' if value != '0' else '1'),
+                               ('choices', [0, 1]), ('choices', choices[key][:-1]), ('units', 'index')]:
+                altered = {**state, table: {**state[table], key: bad}}
+                with self.subTest(key=key, table=table, bad=bad), self.assertRaises(ValueError):
+                    audit['modes'](data, altered)
+        for wrong in [data + b'<source>', data + b'<morph>', data + b'SAdMode = 1',
+                      data.replace(b'SGrMode = 0', b'SGrMode = 2', 1),
+                      data.replace(b'MorAll = 5', b'<other>\nMorAll = 5')]:
+            with self.assertRaises(ValueError):
+                audit['modes'](wrong, state)
+
     def test_slot_and_switch_identity(self):
         data = (b'<effects>\nNumEffects = 1\nEffectRack = 2\nEffectSlot = 1\nEffectType = 7\n'
                 b'ExtraData = n/a\nAutomatableParams = 2\nNonAutomatableParams = 1\n'
