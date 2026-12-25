@@ -521,6 +521,32 @@ class FactoryPair(unittest.TestCase):
         self.assertEqual(check(metrics, dict(metrics, rms=-72), near_silent=True, blocked=True),
                          ['rms', 'near_silent_output'])
 
+    def test_sustained_diagnostic_is_bound_to_a_measured_quiet_pair(self):
+        check = pair['check_sustained_source']
+        for view in ('controls', 'editor'):
+            flags = ['--controls-recall', '--controls-exports'] if view == 'controls' else ['--native-exports']
+            args = pair['parse_args'](['a']*6 + ['--sustained-diagnostic', *flags, 'x', 'y',
+                                               '--session-logs'] + ['log']*6)
+            record = dict(revision='r', sound='s', native_match=True, session_logs_checked=True,
+                          failed_audio_checks=['near_silent_output'])
+            state = dict(preset='test', loaded_preset=dict(sha256='r'), sound_fingerprint='s',
+                         editor_layout=dict(view=view))
+            records = {'test': record}
+            check(args, [state, state], records)
+            for change in [dict(sound='other'), dict(revision='old'), dict(native_match=False),
+                           dict(session_logs_checked=False), dict(failed_audio_checks=['peak'])]:
+                with self.assertRaises(ValueError):
+                    check(args, [state, state], {'test': dict(record, **change)})
+            for change in [dict(editor_layout={}), dict(sound_fingerprint='other')]:
+                with self.assertRaises(ValueError):
+                    check(args, [state, dict(state, **change)], records)
+            for change in [dict(session_logs=None), dict(native_exports=None, controls_exports=None),
+                           dict(crossfade_loss=True)]:
+                bad = deepcopy(args)
+                vars(bad).update(change)
+                with self.assertRaises(ValueError):
+                    check(bad, [state, state], records)
+
     def test_sustained_diagnostic_cannot_substitute_for_factory_phrase(self):
         check = pair['check_phrase']
         midi = dict(verified=True, state='A', success=True, provider='native_whole_project_smf_export',

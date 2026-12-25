@@ -202,6 +202,8 @@ def load_records(text, additions=()):
         if not isinstance(row, dict) or not isinstance(row.get('preset'), str) or not row['preset']:
             raise ValueError('Missing preset in factory evidence')
         name = row['preset']
+        if 'diagnostic' in row or 'factory_qualified' in row:
+            raise ValueError('Diagnostic cannot replace factory evidence for ' + name)
         if name in records:
             raise ValueError('Duplicate factory evidence for ' + name)
         row.pop('peak_context', None)  # Optional diagnostic, never a pass criterion.

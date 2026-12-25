@@ -648,7 +648,7 @@ def parse_args(argv=None):
     mode.add_argument('--crossfade-loss', action='store_true',
                         help='Audit a recorded crossfade loss. A confirmed failure still returns 1.')
     parser.add_argument('--sustained-diagnostic', action='store_true',
-                        help='Audit a seven-second Controls note separately. Never qualifies a factory preset.')
+                        help='Audit a seven-second note separately in Editor or Controls. Never qualifies a factory preset.')
     silence = parser.add_mutually_exclusive_group()
     for flag, sides in [('--near-silent', (True, True)), ('--near-silent-first', (True, False)),
                         ('--near-silent-reopened', (False, True))]:
@@ -664,14 +664,41 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
+def check_sustained_source(args, states, records):
+    """Only change note duration and repetition relative to a measured quiet pair."""
+    first, second = states
+    require(not args.crossfade_loss and args.session_logs and (args.native_exports or args.controls_exports),
+            'Sustained diagnostic requires session logs and independent native exports')
+    original = records.get(first['preset'])
+    require(original and original['native_match'] is True and original['session_logs_checked'] is True
+            and original['failed_audio_checks'] == ['near_silent_output']
+            and original['revision'] == first['loaded_preset']['sha256']
+            and original['sound'] == first['sound_fingerprint'] == second['sound_fingerprint'],
+            'Expected the same near-silent factory sound')
+    view = 'controls' if args.controls_recall else 'editor'
+    require(all(s.get('editor_layout', {}).get('view') == view for s in states),
+            'Unexpected sustained diagnostic view')
+
+
 def main():
     args = parse_args()
     require(args.controls_recall == bool(args.controls_exports), 'Supply --controls-exports with --controls-recall')
-    require(not args.sustained_diagnostic or args.controls_recall, 'Sustained diagnostic requires Controls recall')
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     revisions, pins = coverage['reference_tables']()
     pairs = [args.first, args.reopened]
     first, second = states = [json.loads(s.read_text()) for s, _, _ in pairs]
+    if args.sustained_diagnostic:
+        records = coverage['load_records'](coverage['RECORDS'].read_text())
+        # Verify the original measurements and derive the view from the reviewed
+        # revision table, independent of the requested diagnostic mode.
+        statuses = {}
+        coverage['render'](coverage['from_page'](coverage['PAGE'].read_text()),
+                           (coverage['DOCS'] / coverage['RESULTS']).read_text(),
+                           records=records, statuses=statuses)
+        check_sustained_source(args, states, records)
+        expected = 'changed' if args.controls_recall else 'matched'
+        require(statuses.get(first['loaded_preset']['sha256']) == (expected, 'failed'),
+                'Diagnostic does not match original factory view')
     if args.crossfade_loss:
         pins = coverage['crossfade_losses']()
     if args.controls_recall:

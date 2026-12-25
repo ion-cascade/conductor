@@ -282,6 +282,15 @@ class FactorySessionEvidence(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, name):
                 render(self.rows, self.report, records=changed)
 
+    def test_diagnostic_cannot_replace_a_quiet_factory_record(self):
+        import json
+        for name in ('Drifting Choir', 'Nitrogen Port'):
+            row = self.records[name]
+            for extra in [dict(diagnostic='sustained_7s'), dict(factory_qualified=False),
+                          dict(diagnostic='sustained_7s', factory_qualified=True)]:
+                with self.subTest(name=name, extra=extra), self.assertRaisesRegex(ValueError, 'Diagnostic'):
+                    coverage['load_records']('', [json.dumps(dict(row, **extra))])
+
     def test_new_report_import_matches_original_index(self):
         import json
         new = self.records.pop('Dancing Horses')
