@@ -1,0 +1,159 @@
+"""Check additional effect and round-robin rows against paired private exports.
+
+The input index maps each native SHA-256 to [ACP path, MCP response path].
+Paths are relative to the index. No sample paths or names enter the summary.
+"""
+import argparse
+import hashlib
+import json
+import re
+import runpy
+from collections import Counter
+from pathlib import Path
+
+SCRIPTS = Path(__file__).parent
+review = runpy.run_path(str(SCRIPTS / 'check-alchemy-review.py'))
+pair = runpy.run_path(str(SCRIPTS / 'check-alchemy-factory-pair.py'))
+coverage = review['coverage']
+LAYOUTS = {
+    2: 'RevSize RevMix RevDamp RevDelay RevLoCut RevHiCut',
+    6: 'BpfLoCut BpfHiCut BpfLoRes BpfHiRes',
+    7: 'ComAmnt ComRelse ComPhat',
+    8: 'BEnhAmnt BEnhTune BEnhPhat',
+    10: 'AmpAmp',
+    13: 'BpfBRMix',
+}
+NAMES = set(' '.join(LAYOUTS.values()).split())
+
+
+def effects(data, state):
+    counts = Counter()
+    controls = {}
+    filters = review['rack_filter_rows'](data, controls)
+    if controls and 'rack_filter_settings' not in state:
+        review['check_filter_values'](controls, state)
+    if 'rack_filter_settings' in state:
+        review['check_rack_filters'](data, state)
+    for prefix in filters:
+        counts['rack_filter'] += 1
+        if 'rack_filter_settings' not in state:
+            counts['prior_filter_schema'] += 1
+        if prefix + '.FilType' in state['parameters']:
+            counts['editable_filter_type'] += 1
+    expected = set()
+    routes = []
+    sections = re.split(r'(?m)^<effects>\r?$', data.decode())
+    body = re.split(r'(?m)^<', sections[1], maxsplit=1)[0] if len(sections) == 2 else ''
+    for block in re.split(r'(?m)(?=^EffectRack = )', body)[1:]:
+        groups = []
+        for line in block.splitlines():
+            if line.startswith(' '):
+                groups[-1].append(line)
+            elif line:
+                groups.append([line])
+        rows = [g[0] for g in groups]
+        rack, slot, typ = (int(r.split(' = ')[1]) for r in rows[:3])
+        keys = [r.partition(' = ')[0] for r in rows[6:]]
+        if typ not in LAYOUTS:
+            if NAMES.intersection(keys):
+                raise ValueError('Effect control in unrelated slot')
+            continue
+        names = LAYOUTS[typ].split()
+        switches = int(typ in (7, 8))
+        if (keys[:len(names)] != names or NAMES.intersection(keys[len(names):])
+                or rows[3:6] != ['ExtraData = n/a', f'AutomatableParams = {len(names)-switches}',
+                                  f'NonAutomatableParams = {switches}']):
+            raise ValueError('Effect control layout mismatch')
+        for key, group in zip(names, groups[6:]):
+            dest = f'effects.{rack+1}.{slot+1}.type_{typ}.{key}'
+            expected.add(dest)
+            value = state['parameters'].get(dest)
+            unit = state['units'].get(dest)
+            if key.endswith('Phat'):
+                if type(value) is not bool or unit != 'bool' or group != [key + (' = 1.000' if value else ' = 0.000')]:
+                    raise ValueError('Effect switch mismatch')
+            else:
+                native, nested = review['filter_value'](group, dest, state['route_sources'])
+                if type(value) not in (float, int) or value != native or unit != 'normalized':
+                    raise ValueError('Effect control mismatch')
+                routes.extend(nested)
+            counts[key] += 1
+    def relevant(key):
+        return key.startswith('effects.') and key.split('.')[-1] in NAMES
+    for table in ('units', 'parameters'):
+        if {k for k in state[table] if relevant(k)} != expected:
+            raise ValueError('Unexpected control or slot')
+    actual = [r for r in state['routes'] if relevant(r['destination'])]
+    if not pair['same_json'](sorted(routes, key=lambda r: r['destination']), actual):
+        raise ValueError('Effect route mismatch')
+    return counts
+
+
+def rotations(data, state):
+    counts = Counter()
+    sources = re.split(r'(?m)^<source>\r?$', data.decode())[1:]
+    if len(sources) != 4:
+        raise ValueError('Expected four source sections')
+    orders = state['round_robin_orders']
+    if not isinstance(orders, dict) or set(orders) - set('abcd'):
+        raise ValueError('Unexpected source')
+    for name, block in zip('abcd', sources):
+        header = re.split(r'(?m)^<', block, maxsplit=1)[0].splitlines()
+        positions = [r.partition(' = ')[2] for r in header if r.startswith('StRRPos = ')]
+        if not positions:
+            if orders.get(name):
+                raise ValueError('Unexpected rotation')
+            continue
+        size = len(positions)
+        if (sorted(positions) != [str(i+1) for i in range(size)] or size > 4
+                or [s for s in header if s.startswith('GpNum = ')] != [f'GpNum = {size}']):
+            raise ValueError('Invalid rotation')
+        zones = re.findall(r'(?m)^ZnFile = ([^\r\n]*)', block)
+        if (header.count('StType = 1') != size or header.count('StNum = 1') != size
+                or header.count('StLgcOp = 0') != size or header.count('GpTrig = 1') != size
+                or [s for s in header if s.startswith('ZnNum = ')] != [f'ZnNum = {len(zones)}']):
+            raise ValueError('Unrecognized rotation layout')
+        if zones == [''] and size == 1 and 'SGrOn = 0' in header and name not in orders:
+            counts['empty_zone'] += 1
+            continue
+        order = [positions.index(str(i+1))+1 for i in range(size)]
+        if not zones or not all(zones) or not pair['same_json'](orders.get(name), order):
+            raise ValueError('Source playback order mismatch')
+        counts['populated_positions'] += size
+    return counts
+
+
+def audit(path):
+    index = json.loads(path.read_text(), object_pairs_hook=coverage['unique_fields'])
+    records = coverage['load_records'](coverage['RECORDS'].read_text())
+    revisions, pins = coverage['reference_tables']()
+    controls = coverage['crossfade_losses']()
+    result = Counter()
+    for record in records.values():
+        copies, observations, states = [], [], []
+        for digest in record['native_exports']:
+            acp, response = index[digest]
+            data = (path.parent / acp).read_bytes()
+            state = json.loads((path.parent / response).read_text(), object_pairs_hook=coverage['unique_fields'])
+            if (hashlib.sha256(data).hexdigest() != digest or state['verified'] is not True
+                    or state['sound_fingerprint'] != record['sound']):
+                raise ValueError('Unmatched native evidence')
+            states.append(state)
+            copies.append(data)
+            observations.append(effects(data, state) + rotations(data, state))
+        if states[0]['loaded_preset']['sha256'] != record['revision']:
+            raise ValueError('Factory revision mismatch')
+        alternate = states[0].get('recall_method') == 'factory_controls_view'
+        pair['compare_state'](*states, revisions, controls if alternate else pins, controls_recall=alternate)
+        pair['check_native_bytes'](*copies)
+        if observations[0] != observations[1]:
+            raise ValueError('Field coverage changed on reopening')
+        result.update(observations[0])
+        result['pairs'] += 1
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('index', type=Path)
+    print(json.dumps(audit(parser.parse_args().index), sort_keys=True))
