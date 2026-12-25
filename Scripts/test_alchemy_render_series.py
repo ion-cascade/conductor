@@ -47,15 +47,23 @@ class RepeatSeries(unittest.TestCase):
         add('save', dict(document_path=path, state='A', success=True, verified=True))
         self.path = path
 
-    def run_series(self, rows):
-        def check(refs, rows, wav):
+    def run_series(self, rows, *, held=False):
+        def check(refs, rows, wav, *, sustained):
+            self.assertIs(sustained, held)
             return self.path, wav, -6
 
         def audio(wav):
             return dict(peak_dbfs=-6, silent_frames=96000, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050}[wav], centroid=1200)
 
         with patch.dict(audit['pair'], check_render=check, audio=audio):
-            return audit['series'](rows, self.files, existing=True)
+            return audit['series'](rows, self.files, existing=True, sustained=held)
+
+    def test_held_series_is_diagnostic_and_requires_continuous_document(self):
+        report = self.run_series(self.rows, held=True)
+        self.assertIs(report['factory_qualified'], False)
+        self.assertEqual(report['diagnostic'], 'sustained_7s')
+        with self.assertRaisesRegex(ValueError, 'one open document'):
+            audit['series'](self.rows, self.files, sustained=True)
 
     def test_solo_is_bound_to_session_and_selected_lead(self):
         check = audit['check_solo']
@@ -131,7 +139,7 @@ class FactoryComparison(unittest.TestCase):
         self.assertEqual(self.compare()['pairs_reaching_all'], [])
 
     def test_rejects_unrelated_or_unverifiable_comparisons(self):
-        for changes in [dict(preset='Other'), dict(sound='changed'), dict(export_requested_open=True),
+        for changes in [dict(diagnostic='sustained_7s'), dict(preset='Other'), dict(sound='changed'), dict(export_requested_open=True),
                         dict(views=['editor']*3 + ['controls']), dict(views=[None]*4)]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 audit['compare_failure'](dict(self.report, **changes), self.original, 'editor')

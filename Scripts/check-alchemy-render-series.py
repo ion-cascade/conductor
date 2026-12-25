@@ -36,6 +36,8 @@ def compare_failure(report, original, view):
     require(report['export_requested_open'] is False, 'Expected one continuously open document')
     require(original and original['preset'] == report['preset'] and original['sound'] == report['sound'],
             'Series does not match the measured factory sound')
+    require(report.get('diagnostic') == original.get('diagnostic')
+            and report.get('diagnostic') in (None, 'sustained_7s'), 'Cannot compare different MIDI phrases')
     require(report['views'] == [view] * 4, 'Factory and series views differ')
     checks = original['failed_audio_checks']
     require(checks and set(checks) <= {'peak', 'rms', 'centroid'}, 'Expected a measured audio difference')
@@ -67,7 +69,8 @@ def compare_factory(report):
     return compare_failure(report, record, 'controls' if editor == 'changed' else 'editor')
 
 
-def series(rows, files, *, existing=False):
+def series(rows, files, *, existing=False, sustained=False):
+    require(not sustained or existing, 'Sustained diagnostic requires one open document')
     n = len(files)
     require(2 <= n <= 8 and len(rows) == 8 + 3*n and rows[0]['request']['method'] == 'initialize',
             'Expected one connection and two to eight renders')
@@ -124,7 +127,7 @@ def series(rows, files, *, existing=False):
         wav = files[group-1]
         export = bodies[i+2]
         require(export['projects'][0]['opened'] is (not existing), 'Unexpected export open policy')
-        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav)
+        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav, sustained=sustained)
         require(observed == path and run and run not in runs, 'Wrong project or duplicate run')
         runs.add(run)
         audio = pair['audio'](wav)
@@ -139,9 +142,12 @@ def series(rows, files, *, existing=False):
             and save['verified'] is True, 'Unverified save')
     failures = [{'renders': [a+1, b+1], 'checks': checks} for a, b in combinations(range(n), 2)
                 if (checks := pair['differences'](results[a], results[b]))]
-    return dict(preset=baseline['preset'], sound=baseline['sound_fingerprint'],
-                parameter_count=len(baseline['parameters']), project_epochs=epochs,
-                export_requested_open=not existing, views=views, renders=results, failures=failures)
+    result = dict(preset=baseline['preset'], sound=baseline['sound_fingerprint'],
+                  parameter_count=len(baseline['parameters']), project_epochs=epochs,
+                  export_requested_open=not existing, views=views, renders=results, failures=failures)
+    if sustained:
+        result.update(diagnostic='sustained_7s', factory_qualified=False)
+    return result
 
 
 if __name__ == '__main__':
@@ -149,18 +155,22 @@ if __name__ == '__main__':
     parser.add_argument('log', type=Path)
     parser.add_argument('wav', type=Path, nargs='+')
     parser.add_argument('--existing', action='store_true', help='Require every bounce to reuse the same open document and references')
+    parser.add_argument('--sustained-diagnostic', action='store_true',
+                        help='Check seven-second notes in one open document. Never qualifies a preset.')
     parser.add_argument('--compare-factory', action='store_true',
                         help='Compare an existing-document series with the measured factory failure')
     parser.add_argument('--solo-logs', required=True, type=Path, nargs=2, metavar=('ON', 'OFF'))
     options = parser.parse_args()
+    if options.sustained_diagnostic and (not options.existing or options.compare_factory):
+        parser.error('Use --sustained-diagnostic with --existing and without --compare-factory')
     if options.compare_factory and not options.existing:
         parser.error('--compare-factory requires --existing')
     rows = [json.loads(row) for row in options.log.read_text().splitlines()]
-    report = series(rows, options.wav, existing=options.existing)
+    report = series(rows, options.wav, existing=options.existing, sustained=options.sustained_diagnostic)
     for log, enabled, index in zip(options.solo_logs, (True, False), (1, -4)):
         check_solo([json.loads(row) for row in log.read_text().splitlines()], enabled,
                    rows[index]['response']['result']['structuredContent'])
     if options.compare_factory:
         report['factory_comparison'] = compare_factory(report)
     print(json.dumps(report, indent=2))
-    raise SystemExit(int(bool(report['failures'])))
+    raise SystemExit(int(options.sustained_diagnostic or bool(report['failures'])))
