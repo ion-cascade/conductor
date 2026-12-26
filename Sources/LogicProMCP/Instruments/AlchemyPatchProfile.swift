@@ -1,6 +1,10 @@
 import Foundation
 
 extension AlchemyPatch {
+    // Native exports can retain these wheel assignments. They remain
+    // readable and replaceable, never choices for a new assignment.
+    private static let storedWheelTargets = [18, 19, 21, 23, 24, 25, 26, 27]
+
     static let sourceIDs = ["a", "b", "c", "d"]
 
     // Each pair is ordered by SFilMix at 0 and 1. ACP selectors group
@@ -370,10 +374,9 @@ extension AlchemyPatch {
                 // A stored factory assignment can be replaced without offering
                 // that unverified value as a write. Keep 16 and unknown layouts out.
                 let targets = Array(0...15) + [17]
-                let storedOnly = [18, 19, 21, 23, 24, 25, 26, 27]
                 let bank = AlchemyFactoryPerformance(lines, installed: false)
                 if let bank, let raw = bank.header["PerModWl"], let index = Int(raw),
-                   String(index) == raw, targets.contains(index) || storedOnly.contains(index) {
+                   String(index) == raw, targets.contains(index) || storedWheelTargets.contains(index) {
                     try add("performance.mod_wheel_target", "PerModWl", .index(targets))
                 }
                 if let bank, let time = bank.header["PerTime"], let value = Double(time),
@@ -426,6 +429,14 @@ extension AlchemyPatch {
                 }
             default: continue
             }
+        }
+        // Check only published bindings. Some effect layouts intentionally
+        // retain unknown type rows without binding them to editable fields.
+        for (id, field) in result {
+            guard case .index(let choices) = field.kind else { continue }
+            guard let value = Int(field.text), String(value) == field.text,
+                  choices.contains(value) || (id == "performance.mod_wheel_target" && storedWheelTargets.contains(value))
+            else { throw Failure.unsupportedLayout(id) }
         }
         return result
     }

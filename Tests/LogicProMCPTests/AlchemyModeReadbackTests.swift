@@ -30,4 +30,24 @@ struct AlchemyModeReadbackTests {
             #expect(throws: AlchemyPatch.Failure.self) { try AlchemyPatch(data: Data(altered.utf8)) }
         }
     }
+
+    @Test func boundIndicesRequireCanonicalNativeChoices() throws {
+        let valid = AlchemyPatchTests().example()
+            .replacingOccurrences(of: "<master>", with: "<master>\r\nNmVoices = 8")
+            .replacingOccurrences(of: "<lfo>", with: "<lfo>\r\nLfoTrig = 2")
+        let patch = try AlchemyPatch(data: Data(valid.utf8))
+        for (id, key, value, invalid) in [
+            ("filter.1.type", "F1Type", 6, ["5", "99", "+6", "06", "-1"]),
+            ("master.voices", "NmVoices", 8, ["0", "33", "08", "-1"]),
+            ("lfo.1.trigger", "LfoTrig", 2, ["3", "-1", "02", "18"]),
+        ] {
+            #expect(patch.fields[id]?.decoded as? Int == value)
+            for raw in invalid {
+                let altered = valid.replacingOccurrences(of: "\(key) = \(value)", with: "\(key) = \(raw)")
+                #expect(throws: AlchemyPatch.Failure.unsupportedLayout(id)) {
+                    try AlchemyPatch(data: Data(altered.utf8))
+                }
+            }
+        }
+    }
 }
