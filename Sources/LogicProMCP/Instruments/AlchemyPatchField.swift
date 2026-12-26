@@ -270,12 +270,19 @@ extension AlchemyPatch {
                 let points = lines[index].split(separator: "\t")
                 guard points.count == 4 else { throw Failure.unsupportedLayout(key) }
                 self.text = points[1...2].joined(separator: "\t")
-            case .curve(let count, _, _):
+            case .curve(let count, let horizontal, _):
                 self.text = lines[index]
                 let points = text.split(separator: "\t", omittingEmptySubsequences: false)
-                guard points.count == count + 1, points.last == "", points.dropLast().allSatisfy({
-                    Double($0)?.isFinite == true
-                }) else { throw Failure.unsupportedLayout(key) }
+                guard points.count == count + 1, points.last == "" else { throw Failure.unsupportedLayout(key) }
+                // Native axes may be offset, coincident or extend beyond one.
+                // Preserve them verbatim while enforcing forward order.
+                var previous = 0.0
+                for token in points.dropLast() {
+                    guard let point = Double(token), point.isFinite, !horizontal || point >= previous else {
+                        throw Failure.unsupportedLayout(key)
+                    }
+                    previous = point
+                }
             case let .steps(count, ties):
                 self.text = String(lines[index].dropFirst(key.count))
                 let values = text.split(separator: " ")
