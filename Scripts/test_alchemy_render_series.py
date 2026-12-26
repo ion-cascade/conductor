@@ -155,3 +155,66 @@ class FactoryComparison(unittest.TestCase):
             compare(dict(self.report, preset='Liquid Chaos'), [])
         with self.assertRaisesRegex(ValueError, 'Wrong historical'):
             compare(dict(self.report, preset='The Rhythms'), [Path(__file__)] * 2)
+
+
+class SessionComparison(unittest.TestCase):
+    def test_balanced_series_keep_every_pair_and_direction(self):
+        def render(peak, centroid=1000):
+            return dict(peak=peak, rms=-23, centroid=centroid)
+
+        first = [render(i) for i in [70, 60, 130, 130]]
+        last = [render(i) for i in [130, 130, 60, 60]]
+        compare = audit['all_comparisons']
+        groups = compare(first, last)
+        for key, n, failed in [('before', 6, 4), ('after', 6, 4), ('across', 16, 8)]:
+            self.assertEqual(len(groups[key]), n)
+            self.assertEqual(len({tuple(r['renders']) for r in groups[key]}), n)
+            self.assertEqual(sum(r['checks'] == ['peak'] for r in groups[key]), failed)
+        a, b = [render(60, 1160)] * 2, [render(60)] * 2
+        self.assertTrue(all(r['checks'] == ['centroid'] for r in compare(a, b)['across']))
+        self.assertTrue(all(not r['checks'] for r in compare(b, a)['across']))
+        for bad in [([], []), (first, last[:2]), (a * 5, b * 5)]:
+            with self.assertRaises(ValueError):
+                compare(*bad)
+
+    def test_join_requires_disjoint_files_and_a_real_session_boundary(self):
+        from tempfile import TemporaryDirectory
+
+        def row(**fields):
+            return dict(response=dict(result=dict(structuredContent=fields)))
+
+        def capture(t):
+            time = f'2026-12-01T01:00:{t:02d}Z'
+            return row(capture=dict(began_at=time, ended_at=time), project=dict(file_path='/QA'),
+                       host_observation=dict(logic_build='test'))
+
+        def reads(i):
+            return dict(preset='P', snapshot_hash='S', sound_fingerprint='F', parameters={'p': True},
+                        routes=[], samples={}, source_digests={}, editor_layout=dict(view='editor'),
+                        project_ref=i, target_ref=i, instrument_ref=i)
+
+        def run(i):
+            return row(run_id=i, projects=[dict(opened=False)])
+
+        def session(i):
+            return [{}, capture(i), row(**reads(i)), {}, {}, {}, run(i), {}, {}, run(i+1), capture(i+2), {}, {}, {}]
+
+        logs = [[], [], [{}, capture(1), {}, run(1)], [{}, capture(6)], [], [],
+                [{}, capture(7), {}, run(7)], [{}, capture(13)]]
+        check = audit['repeat_sessions']
+        result = dict(views=['editor']*4, renders=[dict(peak=130, rms=-10, centroid=500)]*2)
+        with TemporaryDirectory() as folder, patch.dict(check.__globals__, series=lambda *a, **kw: result):
+            paths = [Path(folder) / str(i) for i in range(6)]
+            for path in paths:
+                path.touch()
+            def compare(second, files=paths[4:]):
+                return check(logs, [reads(1), reads(7)], [(session(2), paths[2:4]), (second, files)], paths[:2])
+            self.assertEqual(len(compare(session(8))['comparisons']['across']), 4)
+            for index, replacement in [(1, capture(6)), (10, capture(13)), (6, run(2)),
+                                       (2, row(**reads(2))), (2, row(**dict(reads(8), parameters={'p': 1})))]:
+                changed = session(8)
+                changed[index] = replacement
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    compare(changed)
+            with self.assertRaisesRegex(ValueError, 'Repeated export'):
+                compare(session(8), paths[3:5])

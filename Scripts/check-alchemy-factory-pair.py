@@ -684,6 +684,9 @@ def parse_args(argv=None):
                         help='Two independent native ACP files required for Controls recall')
     parser.add_argument('--native-exports', type=Path, nargs=2, metavar=('FIRST', 'REOPENED'),
                         help='Check both native patch copies against the MIDI extension reports')
+    for stage in ('before', 'after'):
+        parser.add_argument('--repeat-' + stage, nargs='+', type=Path, metavar='FILE',
+                            help='Existing-document series log followed by its WAVs in order. Diagnostic only.')
     parser.add_argument('--level-bands', action='store_true',
                         help='Report one-second stereo energy below and from 100 Hz separately')
     return parser.parse_args(argv)
@@ -758,7 +761,8 @@ def main():
     if args.session_logs:
         on, load, cycle, ready, read, off = args.session_logs
         paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
-        check_session_logs([[json.loads(row) for row in path.read_text().splitlines()] for path in paths], states, p)
+        logs = [[json.loads(row) for row in path.read_text().splitlines()] for path in paths]
+        check_session_logs(logs, states, p)
     seconds = []
     (a, first_power), (b, reopened_power) = [
         analyze_audio(wav, include_bands=args.level_bands, second_spectra=seconds) for _, _, wav in pairs]
@@ -789,8 +793,17 @@ def main():
     if 'peak' in failures:
         report['peak_context'] = peak_context(first_power, reopened_power)
         report['peak_context']['windows'] = peak_windows(seconds, [first_power, reopened_power])
+    if args.repeat_before or args.repeat_after:
+        require(args.repeat_before and args.repeat_after and args.session_logs and exports
+                and not args.sustained_diagnostic and not args.crossfade_loss and not any(args.near_silent),
+                'Repeat comparison requires two series, native exports and standard session evidence')
+        audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
+        repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
+                   for log, *files in (args.repeat_before, args.repeat_after)]
+        result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]])
+        report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=result)
     print(json.dumps(report, indent=2))
-    return int(args.sustained_diagnostic or args.crossfade_loss or bool(failures))
+    return int(bool(args.repeat_before) or args.sustained_diagnostic or args.crossfade_loss or bool(failures))
 
 
 if __name__ == '__main__':

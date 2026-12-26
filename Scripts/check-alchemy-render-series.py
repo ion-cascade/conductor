@@ -171,6 +171,67 @@ def series(rows, files, *, existing=False, sustained=False):
     return result
 
 
+def all_comparisons(before, after):
+    """Keep chronological denominators for the existing asymmetric centroid test."""
+    require(len(before) == len(after) and 2 <= len(before) <= 8, 'Expected balanced repeat series')
+
+    def checks(a, b, indices):
+        return [dict(renders=[i+1, j+1], checks=pair['differences'](a[i], b[j])) for i, j in indices]
+
+    indices = range(len(before))
+    return dict(before=checks(before, before, combinations(indices, 2)),
+                after=checks(after, after, combinations(indices, 2)),
+                across=checks(before, after, ((i, j) for i in indices for j in indices)))
+
+
+def repeat_sessions(logs, states, repeats, anchors):
+    """Bind two extra uninterrupted series to an independently verified load and project cycle."""
+    def body(row):
+        return row['response']['result']['structuredContent']
+
+    def moment(row, field):
+        value = datetime.fromisoformat(body(row)['capture'][field].replace('Z', '+00:00'))
+        require(value.tzinfo, 'Missing capture timezone')
+        return value
+
+    require(len(repeats) == len(anchors) == 2, 'Missing repeat session')
+    runs, files, reports = set(), set(), []
+    for row, wav in zip((logs[2][3], logs[6][3]), anchors):
+        require(body(row)['projects'][0]['opened'] is False, 'Anchor reopened project')
+        runs.add(body(row)['run_id'])
+        files.add((wav.stat().st_dev, wav.stat().st_ino))
+    require(len(runs) == len(files) == 2, 'Repeated anchor export or file')
+    for i, (rows, wavs) in enumerate(repeats):
+        report = series(rows, wavs, existing=True)
+        require(len(report['renders']) == len(wavs), 'Missing repeat measurements')
+        start = 2 if i == 0 else 6
+        reference, current = body(logs[start][1]), body(rows[1])
+        require(moment(logs[start][1], 'ended_at') < moment(rows[1], 'began_at')
+                and moment(rows[-4], 'ended_at') < moment(logs[start+1][1], 'began_at'),
+                'Series outside its session')
+        require(same(reference['host_observation'], current['host_observation'])
+                and reference['project']['file_path'] == current['project']['file_path'],
+                'Changed host or project')
+        read = body(rows[2])
+        require(all(same(read[k], states[i][k]) for k in
+                    ('preset', 'snapshot_hash', 'sound_fingerprint', 'parameters', 'routes', 'samples', 'source_digests'))
+                and report['views'] == [states[i]['editor_layout']['view']] * 4,
+                'Series differs from the native pair')
+        for j, wav in enumerate(wavs):
+            run = body(rows[6 + 3*j])['run_id']
+            identity = wav.stat().st_dev, wav.stat().st_ino
+            require(run not in runs and identity not in files, 'Repeated export or file')
+            runs.add(run)
+            files.add(identity)
+        reports.append(report)
+    prior, later = [body(rows[2]) for rows, _ in repeats]
+    for field in ('project_ref', 'target_ref', 'instrument_ref'):
+        require(prior[field] and later[field] and prior[field] != later[field], 'Stale series reference')
+    first, last = reports
+    return dict(comparisons=all_comparisons(first['renders'], last['renders']),
+                before=first['renders'], after=last['renders'])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('log', type=Path)
