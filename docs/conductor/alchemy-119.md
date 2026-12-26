@@ -224,3 +224,27 @@ Filter [the factory inventory](alchemy-factory-bindings.csv) to rows with zero i
 - Source `StRRPos` belongs to round-robin group ordering. Change the group mapping as a unit.
 
 A native key can describe a file, an empty slot or part of a group. Use the current patch’s advertised choices and ranges to decide which parameters can be edited.
+
+## Import modes on the Mac mini
+
+In the Alchemy Controls view on Logic Pro 13.0.1, the **Import Mode** menu contained five items. Use these values with `import_alchemy_audio`. Choose a source from `a` through `d` and get fresh state between imports.
+
+| Logic menu item | MCP mode | Input per source | Formant analysis |
+| --- | --- | --- | --- |
+| Additive | `additive` | One WAV | On or off |
+| Spectral | `spectral` | One WAV | On or off |
+| Add+Spec | `additive_spectral` | One WAV | On or off |
+| Granular | `granular` | One WAV or a zone map | Omit |
+| Sampler | `sampler` | One WAV or a zone map | Omit |
+
+For the first three modes, pass a Boolean for `formant_analysis` to choose explicitly. Omitting it requires the existing preference to be on. Use either `path` or `zones` for the last two modes. [Analysis instructions](alchemy.md#analyze-audio) cover layering and the files to keep.
+
+### If the import stops
+
+**Read the result before trying another import.** If `write_attempted` is true, reconnect and inspect the sound and samples. In one test the input file’s metadata changed during the request. Conductor returned `sample_changed` with retry disabled. A fresh read and independent Logic export showed the requested Add+Spec sound was already present.
+
+We also found that the Accessibility press could return `cannotComplete` (−25204) while the menu was open. Conductor now requires that popup to be attached to the verified row immediately after an uncertain press. It checks the same menu again before selecting the item. It never repeats the press.
+
+A separate project with stable input returned verified success. Both projects retained the expected 978 settings and four routes after reopening and reconnecting. Each pair of eight-second solo bounces peaked at 130 Hz and measured −19.4869 and −19.4902 dBFS RMS. The audio passed the comparison limits with different samples. The fresh analysis file differed from the packaged original, so their equivalence remains unverified.
+
+The editor kept its frame during each call. Logic opened the editor 20 points farther right and down on the next project open. The checks establish layout preservation within the operation only.
