@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/alchemy-modes.yml'
       - 'Sources/LogicProMCP/Instruments/AlchemyPatch*.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyCombined.swift'
       - 'Sources/LogicProMCP/Channels/AccessibilityChannel+Logic13MIDIExpression.swift'
       - 'Sources/LogicProMCP/MIDIReadback/Logic13MIDINoteEventList.swift'
       - 'Sources/LogicProMCP/Instruments/RetroSynthNative+Interface.swift'
@@ -48,8 +49,8 @@ jobs:
             cp "Tests/LogicProMCPTests/${suite}Tests.swift" "$stage/Tests/LogicProMCPTests/"
           done
           swift test --package-path "$stage" --disable-automatic-resolution --jobs 3 \
-            --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines' \
+            --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
             2>&1 | tee "$RUNNER_TEMP/modes.log"
-          for test in eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
+          for test in importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
             grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"
           done

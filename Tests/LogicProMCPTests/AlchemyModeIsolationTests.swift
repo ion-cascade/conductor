@@ -79,3 +79,55 @@ struct AlchemyModeIsolationTests {
                   choices: ["0", "1", "2"])
     }
 }
+
+extension AlchemyModeIsolationTests {
+    @MainActor @Test func importMenuRequiresSameMenuAndChoiceUntilCommit() throws {
+        typealias Controls = AlchemyNative.CombinedControls
+        for scenario in ["stable", "replaced", "late", "missing", "duplicate", "disabled", "other", "expired"] {
+            var menus = 0, reads = 0, claims = 0
+            func select() throws -> Int {
+                try Controls.importItem(menu: 1, equal: { $0 == $1 }, currentMenu: {
+                    menus += 1
+                    if scenario == "replaced" && menus == 2 { return 2 }
+                    if scenario == "late" && menus == 3 { return nil }
+                    return 1
+                }, choices: {
+                    reads += 1
+                    if reads == 2 {
+                        if scenario == "duplicate" { return [3, 4] }
+                        if scenario == "other" { return [4] }
+                        if scenario == "missing" { return [] }
+                    }
+                    return [3]
+                }, enabled: { _ in scenario != "disabled" || reads == 1 }, claim: {
+                    claims += 1
+                    return scenario != "expired"
+                })
+            }
+            if scenario == "stable" {
+                let selected = try select()
+                #expect(selected == 3)
+            } else {
+                #expect(throws: AlchemyNative.Failure.self) { try select() }
+            }
+            #expect(claims == (["stable", "expired"].contains(scenario) ? 1 : 0))
+        }
+    }
+
+    @MainActor @Test func importMenuCancellationDuringLookupCannotClaimSelection() async {
+        let refused = await Task { @MainActor in
+            var claims = 0
+            do {
+                _ = try AlchemyNative.CombinedControls.importItem(menu: 1, equal: { $0 == $1 },
+                    currentMenu: { 1 }, choices: {
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        return [3]
+                    }, enabled: { _ in true }, claim: { claims += 1; return true })
+                return false
+            } catch is CancellationError {
+                return claims == 0
+            } catch { return false }
+        }.value
+        #expect(refused)
+    }
+}

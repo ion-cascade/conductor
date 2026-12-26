@@ -417,29 +417,82 @@ extension AlchemyNative {
             try await choose(location, name: name, from: from, to: to)
         }
 
-        // The mode menu has just been resolved by its unique visible label.
-        // Reuse it only within this synchronous preflight, never across a view change.
+        // A popup may keep returning children after its row has been rebuilt.
+        // Require the same live hierarchy on both sides of the item lookup.
+        static func importItem<Node>(menu: Node, equal: (Node, Node) -> Bool,
+                                     currentMenu: () throws -> Node?, choices: () throws -> [Node],
+                                     enabled: (Node) -> Bool, claim: () -> Bool) throws -> Node {
+            func observed() throws -> Node {
+                try Task.checkCancellation()
+                guard let current = try currentMenu(), equal(current, menu) else {
+                    throw Failure.unavailable("combined_menu_unavailable")
+                }
+                let matches = try choices()
+                guard matches.count == 1, let item = matches.first, enabled(item) else {
+                    throw Failure.unavailable("combined_choice")
+                }
+                return item
+            }
+            let first = try observed()
+            let item = try observed()
+            guard equal(first, item), let current = try currentMenu(), equal(current, menu),
+                  !Task.isCancelled, claim() else { throw Failure.unavailable("combined_choice") }
+            return item
+        }
+
         private func choose(_ location: Location, name: String, from: String, to: String) async throws {
             let button = location.button
-            guard (AXHelpers.getAttribute(button, kAXValueAttribute, runtime: ax) as String?) == from,
-                  try native.children(button).isEmpty, native.holdsTarget(),
+            let original = try table().0
+            let row = try visibleRows(original, count: location.count, indices: [location.index])[location.index]
+            func currentButton() throws -> Bool {
+                let live = try table().0
+                guard CFEqual(original, live) else { return false }
+                let rows = try visibleRows(live, count: location.count, indices: [location.index])
+                guard CFEqual(rows[location.index], row),
+                      let popup = try match(row, in: live, name: name, role: kAXPopUpButtonRole),
+                      CFEqual(popup, button),
+                      (AXHelpers.getAttribute(popup, kAXValueAttribute, runtime: ax) as String?) == from,
+                      (AXHelpers.getAttribute(popup, kAXEnabledAttribute, runtime: ax) as Bool?) == true
+                else { return false }
+                return native.holdsTarget() && FocusOwner.permitsSetting(app: native.app, editor: native.editor,
+                    project: native.slot.physical.window, peers: native.peers, ax: ax)
+            }
+            func currentMenu() throws -> AXUIElement? {
+                guard try currentButton() else { return nil }
+                let menus = try native.children(button)
+                guard menus.count == 1, let menu = menus.first,
+                      AXHelpers.getRole(menu, runtime: ax) == kAXMenuRole else { return nil }
+                return menu
+            }
+            guard try currentButton(), try native.children(button).isEmpty,
                   OperationTraceContext.claimDeadlineEffect("alchemy_import_menu", rejectTaskCancellationWithoutContext: true)
             else { throw Failure.unavailable("combined_menu") }
+            // Do not restore a mode or move a scrollbar beneath an unconfirmed popup.
+            native.filePanelRestored = false
             _ = AXHelpers.performAction(button, kAXPressAction, runtime: ax)
             try await Task.sleep(for: .milliseconds(180))
-            let menus = try native.children(button)
-            guard menus.count == 1, let menu = menus.first, AXHelpers.getRole(menu, runtime: ax) == kAXMenuRole else {
-                throw Failure.unavailable("combined_menu_unavailable")
-            }
-            let items = try native.children(menu).filter {
-                AXHelpers.getRole($0, runtime: ax) == kAXMenuItemRole && AXHelpers.getTitle($0, runtime: ax) == to
-            }
-            guard items.count == 1, let item = items.first, native.holdsTarget(),
-                  (AXHelpers.getAttribute(item, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
-                  OperationTraceContext.claimDeadlineEffect("alchemy_import_choice", rejectTaskCancellationWithoutContext: true)
-            else {
-                if native.holdsTarget() { _ = AXHelpers.performAction(menu, kAXCancelAction, runtime: ax) }
-                throw Failure.unavailable("combined_choice")
+            guard let menu = try currentMenu() else { throw Failure.unavailable("combined_menu_unavailable") }
+            let item: AXUIElement
+            do {
+                item = try Self.importItem(menu: menu, equal: { CFEqual($0, $1) }, currentMenu: currentMenu,
+                    choices: {
+                        try self.native.children(menu).filter {
+                            AXHelpers.getRole($0, runtime: self.ax) == kAXMenuItemRole &&
+                            AXHelpers.getTitle($0, runtime: self.ax) == to
+                        }
+                    }, enabled: { (AXHelpers.getAttribute($0, kAXEnabledAttribute, runtime: self.ax) as Bool?) == true },
+                    claim: {
+                        self.native.holdsTarget() && OperationTraceContext.claimDeadlineEffect(
+                            "alchemy_import_choice", rejectTaskCancellationWithoutContext: true)
+                    })
+            } catch {
+                if let live = try? currentMenu(), CFEqual(menu, live) {
+                    _ = AXHelpers.performAction(menu, kAXCancelAction, runtime: ax)
+                    if (try? currentButton()) == true, (try? native.children(button).isEmpty) == true {
+                        native.filePanelRestored = true
+                    }
+                }
+                throw error
             }
             _ = AXHelpers.performAction(item, kAXPressAction, runtime: ax)
             if name == "Import Mode:" {
@@ -455,6 +508,7 @@ extension AlchemyNative {
                     guard self.native.holdsTarget() else { throw Failure.unavailable("combined_view") }
                     return value
                 }
+                native.filePanelRestored = true
             }
         }
 
