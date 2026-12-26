@@ -5,6 +5,7 @@ This is a repeatability diagnostic. It cannot qualify a factory recall.
 import argparse
 from datetime import datetime
 from itertools import combinations
+import hashlib
 import json
 from pathlib import Path
 import runpy
@@ -55,6 +56,26 @@ def compare_failure(report, original, view):
     return dict(revision=original['revision'], view=view, original_differences=target,
                 maximum_differences={k: max(v[k] for _, _, v in pairs) for k in checks},
                 pairs_checked=len(pairs), pairs_reaching_all=reached)
+
+
+def historical_comparison(report, logs):
+    """Require the original MIDI receipts before comparing an older failure."""
+    coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+    reasons = coverage['historical_failures']({})
+    archive = coverage['HISTORICAL_AUDIO'].read_bytes().replace(b'\r\n', b'\n')
+    require(hashlib.sha256(archive).hexdigest() == coverage['HISTORICAL_AUDIO_SHA256'], 'Changed archive')
+    records = coverage['load_records'](archive.decode())
+    original = records.get(report['preset'])
+    require(original and original['midi_pitches'] == [48] * 8,
+            'Historical pair did not use the standard eight notes')
+    require(len(logs) == len(original['render_logs']) == 2, 'Expected both historical render logs')
+    for log, digest in zip(logs, original['render_logs']):
+        data = log.read_bytes()
+        require(hashlib.sha256(data).hexdigest() == digest, 'Wrong historical render log')
+        rows = [json.loads(line) for line in data.splitlines()]
+        pair['check_phrase'](rows[2]['response']['result']['structuredContent'])
+    original['failed_audio_checks'] = reasons[original['revision']].split(',')
+    return compare_failure(report, original, 'editor')
 
 
 def compare_factory(report):
@@ -157,12 +178,17 @@ if __name__ == '__main__':
     parser.add_argument('--existing', action='store_true', help='Require every bounce to reuse the same open document and references')
     parser.add_argument('--sustained-diagnostic', action='store_true',
                         help='Check seven-second notes in one open document. Never qualifies a preset.')
-    parser.add_argument('--compare-factory', action='store_true',
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument('--compare-historical', nargs=2, type=Path, metavar=('FIRST', 'REOPENED'),
+                            help='Compare with the archived failure using both original render logs')
+    comparison.add_argument('--compare-factory', action='store_true',
                         help='Compare an existing-document series with the measured factory failure')
     parser.add_argument('--solo-logs', required=True, type=Path, nargs=2, metavar=('ON', 'OFF'))
     options = parser.parse_args()
     if options.sustained_diagnostic and (not options.existing or options.compare_factory):
         parser.error('Use --sustained-diagnostic with --existing and without --compare-factory')
+    if options.compare_historical and (not options.existing or options.sustained_diagnostic):
+        parser.error('--compare-historical requires --existing and the standard eight notes')
     if options.compare_factory and not options.existing:
         parser.error('--compare-factory requires --existing')
     rows = [json.loads(row) for row in options.log.read_text().splitlines()]
@@ -172,5 +198,8 @@ if __name__ == '__main__':
                    rows[index]['response']['result']['structuredContent'])
     if options.compare_factory:
         report['factory_comparison'] = compare_factory(report)
+    if options.compare_historical:
+        report['historical_comparison'] = historical_comparison(report, options.compare_historical)
+        report['factory_qualified'] = False
     print(json.dumps(report, indent=2))
     raise SystemExit(int(options.sustained_diagnostic or bool(report['failures'])))

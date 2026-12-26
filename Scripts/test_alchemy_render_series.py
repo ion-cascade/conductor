@@ -146,3 +146,12 @@ class FactoryComparison(unittest.TestCase):
         for checks in ([], ['near_silent_output'], ['rms', 'near_silent_output']):
             with self.assertRaises(ValueError):
                 audit['compare_failure'](self.report, dict(self.original, failed_audio_checks=checks), 'editor')
+
+    def test_historical_comparison_requires_matching_midi_and_both_pinned_logs(self):
+        compare = audit['historical_comparison']
+        with self.assertRaisesRegex(ValueError, 'eight notes'):
+            compare(dict(self.report, preset='Random Phrase'), [])
+        with self.assertRaisesRegex(ValueError, 'both historical'):
+            compare(dict(self.report, preset='Liquid Chaos'), [])
+        with self.assertRaisesRegex(ValueError, 'Wrong historical'):
+            compare(dict(self.report, preset='The Rhythms'), [Path(__file__)] * 2)
