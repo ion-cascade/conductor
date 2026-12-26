@@ -157,6 +157,36 @@ def rotations(data, state):
     return counts
 
 
+def review_rows(data, state):
+    """Count complete review coverage separately from earlier response shapes."""
+    # The archive spans five additions to the read-only schema. Only the full
+    # report can verify all 52 keys. Never synthesize missing values from ACP.
+    groups = ('compatibility', 'performance', 'spectral_noise_gain',
+              'midi_extensions', 'saved_settings')
+    present = [name for name in groups if 'read_only_' + name in state]
+    if present != list(groups[:len(present)]):
+        raise ValueError('Incomplete read-only response schema')
+    complete = len(present) == len(groups)
+    counts = Counter({'complete_review' if complete else 'partial_review_groups_' + str(len(present)): 1})
+    flags = {}
+    if complete:
+        review['compare_readback'](data, state)
+        flags['LegMorphLinXF'] = state['read_only_saved_settings']['LegMorphLinXF']
+    elif 'spectral_noise_gain' not in present:
+        return counts
+    for i, source in enumerate('abcd', 1):
+        flags[f'S{i}LegacySpectralNoiseGain'] = state['read_only_spectral_noise_gain'][source]
+    if not complete:
+        expected = {('extensions', key): (bit,) for key, bit in flags.items()}
+        if review['fields'](data, expected) != expected:
+            raise ValueError('Native spectral compatibility mismatch')
+    for name, bit in flags.items():
+        if bit not in ('0', '1'):
+            raise ValueError('Unexpected compatibility flag ' + name)
+        counts[name + '=' + bit] += 1
+    return counts
+
+
 def audit(path):
     index = json.loads(path.read_text(), object_pairs_hook=coverage['unique_fields'])
     records = coverage['load_records'](coverage['RECORDS'].read_text())
@@ -174,7 +204,8 @@ def audit(path):
                 raise ValueError('Unmatched native evidence')
             states.append(state)
             copies.append(data)
-            observations.append(effects(data, state) + rotations(data, state) + modes(data, state))
+            observations.append(effects(data, state) + rotations(data, state)
+                                + modes(data, state) + review_rows(data, state))
         if states[0]['loaded_preset']['sha256'] != record['revision']:
             raise ValueError('Factory revision mismatch')
         alternate = states[0].get('recall_method') == 'factory_controls_view'

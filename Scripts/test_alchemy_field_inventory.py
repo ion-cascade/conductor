@@ -6,6 +6,26 @@ audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-field-invento
 
 
 class FactoryFields(unittest.TestCase):
+    def test_legacy_schema_never_implies_complete_coverage(self):
+        rows = audit['review_rows']
+        self.assertEqual(rows(b'', {}), {'partial_review_groups_0': 1})
+        state = dict(read_only_compatibility={}, read_only_performance={},
+                     read_only_spectral_noise_gain=dict(zip('abcd', '0101')))
+        data = ('<extensions>\n' + ''.join(f'S{i}LegacySpectralNoiseGain = {v}\n'
+                                            for i, v in enumerate('0101', 1))).encode()
+        self.assertEqual(rows(data, state), {'partial_review_groups_3': 1,
+            'S1LegacySpectralNoiseGain=0': 1, 'S2LegacySpectralNoiseGain=1': 1,
+            'S3LegacySpectralNoiseGain=0': 1, 'S4LegacySpectralNoiseGain=1': 1})
+        for bad in (data.replace(b'= 1', b'= 0'), data + data, data.replace(b'extensions', b'source')):
+            with self.assertRaises(ValueError):
+                rows(bad, state)
+        state['read_only_saved_settings'] = {}
+        with self.assertRaisesRegex(ValueError, 'schema'):
+            rows(data, state)
+        state['read_only_midi_extensions'] = {}
+        with self.assertRaisesRegex(ValueError, 'Incomplete saved settings'):
+            rows(data, state)
+
     def test_modes_are_bound_to_each_source_and_morph_section(self):
         raw = ['<morph>', 'MorAll = 5', 'MorLinMd = 1']
         values = {'morph.mode': '5', 'morph.linear_mode': '1'}
