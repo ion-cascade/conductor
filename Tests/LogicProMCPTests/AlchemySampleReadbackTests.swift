@@ -679,6 +679,7 @@ extension AlchemySampleReadbackTests {
                     let bytes = try Data(contentsOf: file)
                     try fm.removeItem(at: file)
                     #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+                    #expect(throws: Readback.Failure.self) { try pair.verify(result, snapshot: snapshot) }
                     var replacement = bytes
                     replacement[replacement.count - 1] ^= 1
                     try replacement.write(to: file)
@@ -706,6 +707,7 @@ extension AlchemySampleReadbackTests {
                 try audio(original, changed: true)
                 if hasCopy { try fm.copyItem(at: original, to: copy) }
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
+                #expect(throws: Readback.Failure.identity) { try pair.verify(result, snapshot: snapshot) }
                 let changedPCM = try Readback.observe(requested, exportedAt: nil, home: home)
                 #expect(throws: Readback.Failure.self) { try proof.requireOriginal(changedPCM) }
                 try priorPCM.write(to: original)
@@ -717,6 +719,7 @@ extension AlchemySampleReadbackTests {
                     try fm.copyItem(at: originalB, to: media.appendingPathComponent(originalB.lastPathComponent))
                 }
                 try Data().write(to: companion)
+                #expect(throws: Readback.Failure.self) { try pair.verify(result, snapshot: snapshot) }
                 #expect(throws: Readback.Failure.self) { try pair.projectedSnapshot(requested, project: project) }
             } else {
                 #expect(Readback.ProjectPair(result, project: project) == nil)

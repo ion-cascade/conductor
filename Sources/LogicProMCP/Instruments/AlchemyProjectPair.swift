@@ -140,6 +140,11 @@ extension AlchemySampleReadback {
                 throw Failure.mismatch
             }
             guard digests == after.sourceDigests else { throw Failure.identity }
+            // The post-load export can refer to hash-named files even when
+            // the selection relied on #init companions. Recheck the original
+            // binding before accepting that export, including muted sources.
+            try Task.checkCancellation()
+            _ = try originalPatch(for: after.patch, project: project)
         }
     }
 }
