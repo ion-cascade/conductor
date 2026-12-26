@@ -6,6 +6,9 @@ import Foundation
 extension AlchemyLibrary {
     struct Sample {
         let url: URL
+        // Retain the file selected for this operation. Equal PCM or bytes
+        // alone cannot establish that a later open refers to that revision.
+        let revision: String
         let data: Data
         let sha256: String
         let sampleRate: Double
@@ -74,7 +77,7 @@ extension AlchemyLibrary {
         guard current >= 0 else { throw Failure.invalidSamplePath }
         defer { close(current) }
         guard fstat(current, &info) == 0, Self.revision(info) == revision else { throw Failure.invalidSamplePath }
-        return Sample(url: url, data: data, sha256: Self.digest(data),
+        return Sample(url: url, revision: revision, data: data, sha256: Self.digest(data),
                       sampleRate: audio.processingFormat.sampleRate,
                       channels: Int(audio.processingFormat.channelCount), frames: audio.length)
     }

@@ -2,6 +2,17 @@ import Testing
 @testable import LogicProMCP
 
 struct AlchemyControlsPageTests {
+    @MainActor @Test func refreshRequiresOnlyOneMislabeledFormantButton() {
+        typealias Controls = AlchemyNative.CombinedControls
+        #expect(Controls.needsFormantRefresh(mode: [434], checkboxes: [], buttons: [435]))
+        for (mode, checks, buttons) in [
+            ([434], [435], []), ([434], [], []), ([], [], [435]), ([434], [], [434]),
+            ([434], [435], [436]), ([434], [], [435, 436]), ([434, 435], [], [436])
+        ] {
+            #expect(!Controls.needsFormantRefresh(mode: mode, checkboxes: checks, buttons: buttons))
+        }
+    }
+
     @Test func rejectInconsistentPagesBeforeReadingAnyCell() throws {
         let rows = Array(0..<1114)
         var visited = [Int]()
@@ -136,5 +147,33 @@ extension AlchemyControlsPageTests {
         for height in [0.0, 752, .infinity, .nan] {
             #expect(throws: AlchemyNative.Failure.self) { try position(1, 659, height, 752) }
         }
+    }
+}
+
+extension AlchemyControlsPageTests {
+    @Test func changedPageNeverMaterializesAStaleCell() throws {
+        let page = Array(240..<263)
+        var calls = [Int]()
+        func read(_ before: [Int], _ after: [Int], cell: Int = 5000) throws -> [Int] {
+            calls.removeAll()
+            return try AlchemyNative.CombinedControls.readCell(
+                241, visible: { calls.isEmpty ? before : after }, equal: ==,
+                isCell: { $0 == 5000 }, children: { node in
+                    calls.append(node)
+                    return node == 241 ? [cell] : [6000]
+                })
+        }
+        #expect(try read(page, page) == [6000])
+        #expect(calls == [241, 5000])
+        for moved in [[], Array(263..<286), Array(241..<264), Array(page.dropLast()), Array(page.reversed())] {
+            #expect(throws: AlchemyNative.Failure.self) { try read(page, moved) }
+            #expect(calls == [241])
+        }
+        for invalid in [[], [241, 241], [242], Array(240..<305)] {
+            #expect(throws: AlchemyNative.Failure.self) { try read(invalid, page) }
+            #expect(calls.isEmpty)
+        }
+        #expect(throws: AlchemyNative.Failure.self) { try read(page, page, cell: 5001) }
+        #expect(calls == [241])
     }
 }

@@ -4,15 +4,26 @@ import Foundation
 extension AlchemySampleReadback {
     /// Logic only creates the hash-named companion on project save.
     /// A present file must match, including when a symlink is dangling.
-    static func checkPackageCopy(_ project: URL, hash: String, reader: Decoder) throws {
+    static func checkPackageCopy(_ project: URL, hash: String, reader: Decoder) throws -> Bool {
         guard project.isFileURL, project.pathExtension.lowercased() == "logicx" else { throw Failure.path }
         let file = project.appendingPathComponent("Media/Alchemy Samples/" + hash + ".aaz")
         var info = stat()
         if lstat(file.path, &info) != 0 {
             guard errno == ENOENT else { throw Failure.path }
-            return
+            return false
         }
         guard try AlchemyLibrary.digest(reader.analysisBytes(file)) == hash else { throw Failure.identity }
+        return true
+    }
+
+    /// Bind a spectral-only save to the explicitly requested project analysis.
+    /// Ordinary reads and pair verification must never infer this permission.
+    static func spectralOriginal(_ observation: Observation, project: URL?, digest: String) throws -> AlchemyPatch {
+        guard let key = observation.patch.singleSpectralSource,
+              observation.companions.named == [key],
+              observation.spectralIdentities[key]?.packaged == digest,
+              let binding = ProjectPair(observation, project: project, single: key) else { throw Failure.identity }
+        return try binding.originalPatch(for: observation.patch, project: project)
     }
 
     /// Capture both layers before replacing or editing a reopened pair.
@@ -23,7 +34,7 @@ extension AlchemySampleReadback {
         private let paths: [String]
         private let identities: [String: SpectralIdentity]
         private let digests: [String: String]
-        private let namedCompanions: Set<String>
+        private let companions: Companions
         private let combined: Bool
         private let project: URL
 
@@ -32,16 +43,16 @@ extension AlchemySampleReadback {
         }
 
         // Only a save with an explicit original digest can use a single
-        // combined import. Pair edits and loads still require two sources.
+        // import. Pair edits and loads still require two sources.
         static func combinedOriginal(_ observation: Observation, project: URL?, digest: String) throws -> AlchemyPatch {
             guard let key = observation.patch.combinedSource,
-                  observation.namedCompanions == [key],
+                  observation.companions.named == [key],
                   observation.spectralIdentities[key]?.packaged == digest,
                   let binding = Self(observation, project: project, single: key) else { throw Failure.identity }
             return try binding.originalPatch(for: observation.patch, project: project)
         }
 
-        private init?(_ observation: Observation, project: URL?, single: String?) {
+        fileprivate init?(_ observation: Observation, project: URL?, single: String?) {
             let sources = single.map { Set([$0]) } ?? observation.patch.analysisPairSources
             guard let project, project.isFileURL, project.pathExtension.lowercased() == "logicx",
                   sources == Set(observation.packagedInputs.keys),
@@ -50,8 +61,8 @@ extension AlchemySampleReadback {
                   sources == Set(observation.spectralIdentities.keys),
                   sources == Set(observation.sourceDigests.keys), observation.sampleDigest != nil else { return nil }
             originals = sources.sorted().flatMap { observation.packagedInputs[$0] ?? [] }
-            namedCompanions = observation.namedCompanions
-            combined = single != nil || observation.patch.layeredCombinedSources.count == 2
+            companions = observation.companions
+            combined = (single != nil && observation.patch.combinedSource != nil) || observation.patch.layeredCombinedSources.count == 2
             self.project = project
             paths = observation.patch.samplePaths
             identities = observation.spectralIdentities
@@ -78,7 +89,7 @@ extension AlchemySampleReadback {
         func projectedSnapshot(_ requested: AlchemyPatch, project: URL?) throws -> String {
             let sources: [String]
             if identities.count == 1 {
-                guard let key = requested.combinedSource else { throw Failure.identity }
+                guard let key = combined ? requested.combinedSource : requested.singleSpectralSource else { throw Failure.identity }
                 sources = [key]
             } else {
                 guard combined == (requested.layeredCombinedSources.count == 2) else { throw Failure.identity }
@@ -112,8 +123,11 @@ extension AlchemySampleReadback {
                       try reader.audio(original) == reader.audio(copy) else { throw Failure.identity }
                 // An external WAV can still have a named #init analysis.
                 // Keep the observed binding even when a hash copy exists.
-                if external && !namedCompanions.contains(key) {
-                    try checkPackageCopy(project, hash: identity.packaged, reader: reader)
+                if external && !companions.named.contains(key) {
+                    // An unsaved transfer may have no copy. A captured copy
+                    // cannot disappear between selection and verification.
+                    let present = try checkPackageCopy(project, hash: identity.packaged, reader: reader)
+                    guard present || !companions.hashed.contains(key) else { throw Failure.identity }
                 } else {
                     guard try AlchemyLibrary.digest(reader.analysisBytes(package)) == identity.packaged else {
                         throw Failure.identity
@@ -140,6 +154,11 @@ extension AlchemySampleReadback {
                 throw Failure.mismatch
             }
             guard digests == after.sourceDigests else { throw Failure.identity }
+            // The post-load export can refer to hash-named files even when
+            // the selection relied on #init companions. Recheck the original
+            // binding before accepting that export, including muted sources.
+            try Task.checkCancellation()
+            _ = try originalPatch(for: after.patch, project: project)
         }
     }
 }

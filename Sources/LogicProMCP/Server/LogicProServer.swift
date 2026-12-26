@@ -386,7 +386,7 @@ actor LogicProServer {
             )
         )
         let router = ChannelRouter()
-        let cache = StateCache()
+        let cache = StateCache(initialDocumentOpen: !pollerRuntime.monitorsHost && pollerRuntime.hostLifetime == nil)
         let targetRegistry = TargetRegistry()
         let resourceSubscriptions = ResourceSubscriptionRegistry()
         let resourceNotifier = ResourceUpdateNotifier(registry: resourceSubscriptions)

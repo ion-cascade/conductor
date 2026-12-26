@@ -16,12 +16,58 @@ enum AlchemySampleReadback {
         case limit = "alchemy_sample_limit"
     }
 
+    /// The zone editor walks contiguous zones. Never attribute a later
+    /// section to an earlier source, even if every file reference is empty.
+    static func validateMap(_ patch: AlchemyPatch, pathCount: Int) throws {
+        var remaining = 0
+        var nonempty = 0
+        for section in patch.sections {
+            if section.kind == "zone" {
+                guard remaining > 0 else { throw Failure.layout }
+                remaining -= 1
+            } else {
+                guard remaining == 0 else { throw Failure.layout }
+            }
+            var keys: Set<String> = []
+            for index in section.range {
+                let row = patch.lines[index]
+                guard let equal = row.firstIndex(of: "=") else { continue }
+                let key = row[..<equal].trimmingCharacters(in: .whitespaces).lowercased()
+                guard key == "sfile" || key == "znfile" || key == "znnum" else { continue }
+                guard section.kind == (key == "znfile" ? "zone" : "source"),
+                      keys.insert(key).inserted else { throw Failure.layout }
+                if key == "znnum" {
+                    guard let count = Int(row.dropFirst(8)), (0...256).contains(count),
+                          row == "ZnNum = \(count)" else { throw Failure.layout }
+                    remaining = count
+                } else {
+                    guard row.hasPrefix(key == "sfile" ? "SFile = " : "ZnFile = ") else { throw Failure.layout }
+                    if row.utf8.count > key.utf8.count + 3 { nonempty += 1 }
+                }
+            }
+            if section.kind == "source", keys != ["sfile", "znnum"] { throw Failure.layout }
+            if section.kind == "zone", !keys.contains("znfile") { throw Failure.layout }
+        }
+        guard remaining == 0, nonempty == pathCount else { throw Failure.layout }
+    }
+
     struct SpectralIdentity: Equatable, Sendable {
         let packaged: String
         let fresh: String
         var report: [String: String] {
             ["packaged_analysis_sha256": packaged, "fresh_analysis_sha256": fresh,
              "prior_analysis_equivalence": "unverified"]
+        }
+    }
+
+    /// Preserve each observed binding across an instrument read and a write.
+    /// Saving the project may add a copy between requests.
+    struct Companions: Sendable {
+        var named = Set<String>()
+        var hashed = Set<String>()
+
+        func retains(_ prior: Self) -> Bool {
+            prior.named.isSubset(of: named) && prior.hashed.isSubset(of: hashed)
         }
     }
 
@@ -35,7 +81,7 @@ enum AlchemySampleReadback {
         let spectralIdentities: [String: SpectralIdentity]
         // Validated original WAV and managed analysis, in source order.
         // Keep these separate from the freshly exported paths.
-        let namedCompanions: Set<String>
+        let companions: Companions
         let packagedInputs: [String: [String]]
         let spectralPayloads: [String: String]
 
@@ -57,9 +103,10 @@ enum AlchemySampleReadback {
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
                          spectralIdentities: [String: SpectralIdentity] = [:], additiveExports: [String: String] = [:],
-                         namedCompanions: Set<String> = [], packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
+                         companions: Companions = .init(),
+                         packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
             self.spectralPayloads = spectralPayloads
-            self.namedCompanions = namedCompanions
+            self.companions = companions
             self.packagedInputs = packagedInputs
             self.spectralIdentities = spectralIdentities
             self.additiveExports = additiveExports
@@ -151,6 +198,36 @@ enum AlchemySampleReadback {
         return candidate.soundFingerprint == observed.patch.soundFingerprint
     }
 
+    /// Keep the immediate comparison after the temporary export is retired.
+    /// No file paths, control values or reusable instrument reference leave this failure.
+    struct SettingMismatch: Error {
+        let prior: String
+        let predicted: String
+        let observed: String
+        let samplesMatch: Bool
+        let fieldsMatch: Bool
+
+        init(before: AlchemyPatch, expected: AlchemyPatch, actual: AlchemyPatch,
+             expectedDigest: String?, observedDigest: String?) {
+            prior = before.soundFingerprint
+            predicted = expected.soundFingerprint
+            observed = actual.soundFingerprint
+            samplesMatch = expectedDigest == observedDigest
+            fieldsMatch = expected.fields.count == actual.fields.count && expected.fields.allSatisfy { id, field in
+                guard let other = actual.fields[id] else { return false }
+                return expected.lines[field.range].elementsEqual(actual.lines[other.range]) {
+                    $0.utf8.elementsEqual($1.utf8)
+                }
+            }
+        }
+
+        var report: [String: Any] {
+            ["prior_sound_fingerprint": prior, "expected_sound_fingerprint": predicted,
+             "observed_sound_fingerprint": observed, "sample_digest_matches": samplesMatch,
+             "bound_rows_match": fieldsMatch]
+        }
+    }
+
     static func pcmRecord(_ pcm: PCM, key: String, role: Int) -> Data {
         var record = Data("pcm1|\(key)|\(role)|\(pcm.sampleRate.bitPattern)|\(pcm.channels)|\(pcm.frames)|".utf8)
         record.append(contentsOf: pcm.digest)
@@ -197,31 +274,11 @@ enum AlchemySampleReadback {
             var additiveExports = [String: String]()
             var spectralIdentities = [String: SpectralIdentity]()
             var deferred = [AlchemyAnalysis]()
-            var namedCompanions = Set<String>()
+            var companions = Companions()
             var inputs = [String: [String]]()
             var payloads = [String: String]()
-            // The patch reader recognizes only canonical top-level rows.
-            // A second or malformed file key must not evade validation.
-            var hasOwner = false
-            var nonempty = 0
-            for section in patch.sections {
-                if section.kind == "source" { hasOwner = true }
-                if section.kind == "zone", !hasOwner { throw Failure.layout }
-                var keys: Set<String> = []
-                for index in section.range {
-                    let row = patch.lines[index]
-                    guard let equal = row.firstIndex(of: "=") else { continue }
-                    let key = row[..<equal].trimmingCharacters(in: .whitespaces).lowercased()
-                    guard key == "sfile" || key == "znfile" else { continue }
-                    let synth = key == "sfile"
-                    guard section.kind == (synth ? "source" : "zone"),
-                          row.hasPrefix(synth ? "SFile = " : "ZnFile = "),
-                          keys.insert(key).inserted else { throw Failure.layout }
-                    if row.utf8.count > key.utf8.count + 3 { nonempty += 1 }
-                }
-            }
             let paths = patch.samplePaths
-            guard nonempty == paths.count else { throw Failure.layout }
+            try AlchemySampleReadback.validateMap(patch, pathCount: paths.count)
             guard !paths.isEmpty else { return Observation(patch: patch, records: [:]) }
             guard paths.count <= 256 else { throw Failure.limit }
             let folder = try exportedAt.map { try exportDirectory($0, data: patch.data) }
@@ -234,7 +291,7 @@ enum AlchemySampleReadback {
             var spectral = false
             var combined = false
             var formant = true
-            var companions = Set<String>()
+            var zoneStems = Set<String>()
             var factory = false
             let media = AlchemyFactoryMedia(home: home, decoder: decoder)
             for (position, section) in patch.sections.enumerated() {
@@ -248,13 +305,12 @@ enum AlchemySampleReadback {
                     guard remaining == 0, let count = Int(try value("ZnNum")),
                           (0...256).contains(count) else { throw Failure.layout }
                     ordinal = section.ordinal
-                    companions.removeAll()
+                    zoneStems.removeAll()
                     zones = count
                     remaining = count
                     let name = try value("SFile")
                     source = nil
-                    let mapped = patch.sections.dropFirst(position + 1).prefix { $0.kind != "source" }
-                        .filter { $0.kind == "zone" }
+                    let mapped = patch.sections.dropFirst(position + 1).prefix { $0.kind == "zone" }
                     guard mapped.count == count else { throw Failure.layout }
                     let names = try mapped.map { zone -> String in
                         guard let rows = zone.fields["ZnFile"], rows.count == 1, let row = rows.first
@@ -320,10 +376,10 @@ enum AlchemySampleReadback {
                             // A retained export proves the fresh bytes only. On
                             // subsequent reads, still check the project companion,
                             // its managed original and both decoded WAVs.
-                            // Logic can retain both external WAVs in a mixed
-                            // Add+Spec pair. Match each named analysis using
+                            // Logic can retain an external WAV in a single spectral
+                            // import with formants or a mixed Add+Spec pair. Use
                             // that source’s own formant setting.
-                            let external = spectral && (combined || !formant) && verified.predecessor == nil
+                            let external = spectral && verified.predecessor == nil
                             let linked = try external && hasSpectralCompanion(source, key: key, combined: combined,
                                                                               formant: formant)
                             if spectral && (linked || AlchemySampleReadback.isProjectSample(source, project: project)) {
@@ -340,7 +396,7 @@ enum AlchemySampleReadback {
                                     // A second import may coexist only with a
                                     // fully verified, byte-identical first analysis.
                                     guard targets.isEmpty else { throw Failure.layout }
-                                    namedCompanions.insert(key)
+                                    companions.named.insert(key)
                                     payloads[key] = AlchemyLibrary.digest(verified.payload)
                                     inputs[key] = [recovered.original.path, recovered.analysis.url.path]
                                     spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
@@ -357,7 +413,9 @@ enum AlchemySampleReadback {
                                 let prior = try AlchemyAnalysis(home: home, source: source, key: key, zone: stored,
                                                                 folder: nil, decoder: decoder)
                                 guard prior.payload.count == verified.payload.count else { throw Failure.mismatch }
-                                try AlchemySampleReadback.checkPackageCopy(project, hash: hash, reader: decoder)
+                                if try AlchemySampleReadback.checkPackageCopy(project, hash: hash, reader: decoder) {
+                                    companions.hashed.insert(key)
+                                }
                                 inputs[key] = [source.path, stored.path]
                                 payloads[key] = AlchemyLibrary.digest(verified.payload)
                                 spectralIdentities[key] = .init(packaged: prior.digest, fresh: verified.digest)
@@ -397,7 +455,7 @@ enum AlchemySampleReadback {
                             guard AlchemyPatch.ZoneInput.countRange.contains(zones),
                                   !stem.isEmpty, !stem.hasPrefix("."),
                                   !stem.contains(":"), !stem.contains("\\"),
-                                  companions.insert(stem.lowercased()).inserted,
+                                  zoneStems.insert(stem.lowercased()).inserted,
                                   source.pathExtension == "wav" else { throw Failure.layout }
                             let file = stem + ".wav"
                             if zones - remaining == 1 {
@@ -455,7 +513,7 @@ enum AlchemySampleReadback {
             }
             return Observation(patch: copy, records: records, deferred: deferred,
                                spectralIdentities: spectralIdentities, additiveExports: additiveExports,
-                               namedCompanions: namedCompanions,
+                               companions: companions,
                                packagedInputs: inputs, spectralPayloads: payloads)
         }
 
@@ -482,7 +540,7 @@ enum AlchemySampleReadback {
             let packagedWAV = AlchemySampleReadback.isProjectSample(copy, project: project)
             guard let project, project.isFileURL, project.host?.isEmpty != false,
                   project.pathExtension.lowercased() == "logicx",
-                  packagedWAV || !spectral || ((combined || !formant) && observed.predecessor == nil)
+                  packagedWAV || !spectral || observed.predecessor == nil
             else { throw Failure.path }
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
             let suffix = key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent

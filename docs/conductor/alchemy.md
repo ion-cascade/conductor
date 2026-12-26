@@ -1,12 +1,14 @@
 # Alchemy sound design
 
 Start with a short MIDI phrase on a disposable software instrument track. This guide covers the English desktop Logic Pro 13.0.1 profile, build 7801.111.1, on macOS 27.2.1. Native editing uses Alchemy’s version 166 patch format. [Apple’s source overview](https://support.apple.com/guide/logicpro/source-elements-overview-lgsid3c9346a/mac) explains the synthesis elements on sources A–D.
-[Check coverage and known limits in Conductor 1.18](alchemy-qualification.md)
+[Conductor 1.19 checks](alchemy-119.md) · [Factory restrictions](alchemy-restrictions.md) · [Earlier qualification](alchemy-qualification.md)
 
 
 ## Read the selected sound
 
 **Before opening an existing sound**, check the [factory preset index](alchemy-factory.md). If its state is marked **Changed**, work on a project copy. Opening Alchemy after reopening the project can clear a stored loop crossfade, even without an edit or export. [See the editor check](alchemy-qualification.md#opening-the-editor).
+
+**A read can trigger a save prompt.** Conductor asks Logic to export a copy of the patch for verification. Logic can mark the project as modified even when the request ends in a refusal. [Check what changed](alchemy-119.md#when-a-read-marks-the-project-as-modified) before saving or discarding changes.
 
 1. Save the project. Load **Alchemy** on one uniquely named track such as **Glass Lead**. The exact track name `Alchemy` is ambiguous. Select only that track and show its Inspector.
 2. Stop playback and recording. Keep Logic in front. Close other editors, menus and dialogs. If the Alchemy editor is already open, turn off **Link**.
@@ -99,7 +101,7 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 
 Read back `source.c.level` and `source.c.pan` in `read_only_pairs`. Expect `[0.55, 0.01]` and `[0.25, 0.01]`. The second number stays fixed. Neither primary control accepts modulation. See the [native checks](alchemy-qualification.md#factory-readback).
 
-**Source A pairs.** Send only a returned `.primary` name. Check the original name in `read_only_pairs` after the edit. The filter and EQ pairs remain read-only.
+**Source A pairs.** Send only a returned `.primary` name. Check the original name in `read_only_pairs` after the edit.
 
 | Sound | Editable name | Tested change | Fixed second value |
 | --- | --- | --- | --- |
@@ -111,7 +113,17 @@ Stretch persisted in the original sampler mode (`source.a.granular.mode` equal t
 
 **Kaleidoscope Skies limitation.** Leave the factory layout unchanged. The pan edit is unavailable while the legacy playback flag `LegSpVol` is set. Logic cleared that flag during two separate source isolation edits. Conductor reported a mismatch both times. Other edits can still encounter this mismatch. Stop and read fresh state if that happens. The pan comparison used a separate test copy where the flag was already zero.
 
-**Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). They cannot identify Alchemy’s internal Browse, Simple or Advanced tab.
+**Low-band EQ width on Mystic Stringed Pluck.** The factory load remains blocked. On an existing copy, Conductor 1.19 can edit `effects.1.1.type_12.Eq3LoBw.primary` when listed. The second value stays at 0.0033. [Check the EQ width on an existing copy](alchemy-119.md#mystic-stringed-pluck-eq-width).
+
+**Filter cutoff on Ashes Of Time.** The factory patch has filter 2 switched off. In Conductor 1.19, use `filter.2.cutoff.primary` when listed. Changing the cutoff leaves the filter switch and routing alone. [Check the cutoff with filter 2 enabled](alchemy-119.md#ashes-of-time-cutoff).
+
+**Filter drive on Aquatic Resonator.** In Conductor 1.19, use `filter.1.drive.primary` when it appears in `parameters`. Start with a small change. Raising drive from 0.035 to 0.85 made the test notes about 12 dB louder. The second value stays at 0.075. [Check the drive edit and reset](alchemy-119.md#aquatic-resonator-drive).
+
+**Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). In Conductor 1.19, [read the tab](alchemy-119.md#reading-the-alchemy-tab) from the paired native exports. Compare `editor_layout_before.tab` and `editor_layout.tab`. A missing tab gives no evidence of which tab is active.
+
+**With several Alchemy windows open**, `editor_layout_preserved` describes the selected editor. For `ui_restored: true`, Conductor also checks each other editor’s position, size and view, including zoom. If those measurements change or cannot be verified, it reports `ui_restored: false` and leaves the other windows in place. Check the windows before continuing. [See the two-editor checks](alchemy-119.md#checking-a-second-editor).
+
+**If an edit returns `native_setting_mismatch`**, the edit may already have taken effect. Leave the editors in place. Read the selected track again with `get_alchemy_state` and compare the requested value, other settings and routes before deciding what to do. Never automatically repeat the edit. [See the two-display recovery](alchemy-119.md#recovering-an-edit-across-two-displays).
 
 **Check focus separately.** A retained editor can keep its position and size while Logic returns keyboard focus to Tracks. Conductor checks that the focused window belongs to the project, the selected editor or a verified peer before bringing the selected editor forward. It verifies the resulting focus before using the editor. When a read starts in the editor and finishes on Tracks, `editor_layout_preserved` can be true while `ui_restored` is false. When a read starts and ends on Tracks, a temporary focus change alone does not count as lost focus.
 
@@ -155,7 +167,7 @@ Try a square wave, a lower cutoff and a short attack on the initialized patch.
 
 Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` and `d`. You can enable a source or filter and edit it in the same request. Send 1–128 keys in `changes`.
 
-- **Oscillator.** `source.a.waveform` accepts a returned waveform ID such as `saw`, `sine` or `Complex/Harmonic Edge` when the source and oscillator are enabled.
+- **Oscillator.** `source.a.waveform` accepts a waveform ID from its own `choices` list such as `saw`, `sine` or `Complex/Harmonic Edge` when the source and oscillator are enabled.
 - **Filter, envelope and LFO.** `filter.1.cutoff`, `envelope.1.release` and `lfo.1.rate` use normalized values from 0 to 1. For example, a cutoff of 0.42 represents a position on the control.
 - **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot. Read a fresh state before reusing values from earlier 1.18 development builds. Those builds treated the first saved snapshot as live.
 - **Sample controls.** Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine.
@@ -164,6 +176,8 @@ Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` a
 - **Sample mapping.** Use the returned zone number, for example `source.a.zone.1.low_key` and `source.a.zone.1.high_key`. Key and velocity bounds are integers from 0 to 127. Set both together when moving a range.
 
 Check `choices` for the exact JSON type. For example, `morph.mode` takes a string such as `"3"`. Use booleans for switches. Read `normalized_decimal_places` for each scalar and allow four decimal places for route depths. Conductor refuses extra precision.
+
+**Preserve unverified shapes and waveforms.** In Conductor 1.19, check `read_only_asset_references` before replacing a sound. If the parameter appears there, keep the original patch. You can select a supported replacement from `choices`, but Conductor cannot write the old reference back. [See the saved asset examples](alchemy-119.md#saved-shapes-and-waveforms).
 
 For arpeggiator pattern selection, use one of the 16 normalized values in `choices` for the bank. For instance, `{"arp.source": 4, "arp.d.pattern": 0.2}` selects source D and its fourth pattern. Logic rounds intermediate positions when it loads the active bank. Conductor rejects those values before writing. If an older patch has an intermediate position on an inactive bank, supply a valid pattern in the same edit when selecting that bank.
 
@@ -596,7 +610,52 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 }
 ```
 
-Use `set` to adjust an existing depth. If a `native.` source is absent from `route_sources`, copy the exact source and destination from the same row in `routes`. Only its depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+Use `set` to adjust an existing depth. Copy the source and destination from the same row in `routes`. Some native IDs allow depth changes only on an existing route. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each complete route path can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+
+**Edit a nested depth in Conductor 1.19.** In Alien Swarm, Macro 8 controls how much LFO 2 changes Filter 1 cutoff. It also controls a different LFO on Filter 2. To change only the first connection, find `lfo.2` on `filter.1.cutoff` in `routes` and confirm that its `depth_routes` contains `macro.8`. Send this object as `changes`.
+
+```json
+{
+  "routes": [
+    {
+      "action": "set",
+      "destination": "filter.1.cutoff",
+      "via": ["lfo.2"],
+      "source": "macro.8",
+      "depth": 0.05
+    }
+  ]
+}
+```
+
+Keep the original parameter as the destination. List the parent sources in `via`, starting at the parameter and ending just before the source you want to edit. By default, each name must match exactly one route at that level. An existing nested depth can be edited even if the destination does not accept new routes. The usual checks for active sources and effects still apply. Only `set` accepts `via`. Use one to seven parents and a depth from 0 to 1 with up to four decimal places.
+
+**If the name is missing from `route_sources`,** check the existing path in `routes`. For example, Acoustic Cascades has `lfo.2` on `source.c.tune_fine`. Its `depth_routes` contains `native.5.3`. Copy that ID exactly to adjust the existing depth. You cannot add a new route with that ID.
+
+This exception covers existing `native.5` IDs ending in 1, 3, 6, 7, 12, 13, 14 or 16 and existing `native.8` IDs ending in 0 through 6 on arpeggiator destinations. On the Mac mini, changing the Macro 3 depth under `native.5.6` on Alchemists Choir’s `morph.x` from 1 to 0.05 changed the audio. Reopening reproduced the edited audio exactly. Restoring 1 recovered the original audio exactly. This check covers that path only.
+
+**Choose between repeated sources.** In C64 Multiplexer, `source.a.tune_coarse` has two `lfo.1` routes. Read `routes` in the current snapshot. The first has map 1. The second has map 2 and a `macro.7` child with map 3. To edit that child, send this object as `changes`.
+
+```json
+{
+  "routes": [
+    {
+      "action": "set",
+      "destination": "source.a.tune_coarse",
+      "via": ["lfo.1"],
+      "source": "macro.7",
+      "occurrences": [2, 1],
+      "depth": 0.05
+    }
+  ]
+}
+```
+
+Count from 1 among rows with the same source on that destination. Here `[2, 1]` selects the second LFO 1 and the first Macro 7 inside it. Follow the order in `via`, then `source`. For the second LFO’s own depth, omit `via`, use `"source": "lfo.1"` and supply `"occurrences": [2]`.
+
+Use `occurrences` only for `set` when a name repeats. If the path is ambiguous or the requested occurrence is missing, Conductor refuses the edit. Read the patch again and check the order before submitting a new change. After a successful edit, verify the selected depth and its neighbours in the returned routes.
+
+**Missing modulators.** A saved route can refer to a module that the patch no longer contains. For example, Scrapyard Bass stores a route to the third LFO but contains only two. Conductor reports the stored ID `native.1.2` and leaves `lfo.3` out of `route_sources`. This route is read-only. Adding an LFO that would reconnect it is also refused.
 
 **Choose a native source.** On the initialized patch, adding `native.5.0` to `source.a.pan` at depth `1` moved all eight test notes fully right. With `native.5.11`, the pan varied between notes and the pattern changed after reopening. Use the first route for a repeatable [Source A pan test](alchemy-qualification.md#two-native-sources-on-source-a-pan). These IDs identify saved routes. Their panel names remain unverified.
 
@@ -764,7 +823,11 @@ For a map, replace the single `path` with `zones`. Supply 2–128 distinct WAV f
 }
 ```
 
+**If an input changes while Open is visible**, Conductor can return `alchemy_sample_changed` before submitting the load. Check `write_attempted` and `ui_restored`. Verify the original files and read the patch again before deciding whether to import. [See the missing sample test](alchemy-119.md#missing-sample-during-import).
+
 **After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
+
+**When loading a saved map**, use the current preset ID. Replacing the preset file can invalidate the previous ID even when its contents match. [Check recall across both zones](alchemy-119.md#recalling-a-two-zone-user-preset).
 
 **128-key test on Logic Pro 13.0.1.** We assigned a different half-second WAV to each MIDI key on source A. In both sampler and granular mode, all 128 key and velocity ranges, decoded samples, 3,374 parameters and four routes matched after saving, reopening and reconnecting. Conductor rejected a 129th zone before writing.
 
@@ -1188,13 +1251,17 @@ Logic calls the last two sliders **Center** and **Vowel**. You can edit them tog
 
 **Repeat a layered bounce.** With A and its VA oscillator on, send `{"source.a.oscillator.phase": 0}` as the only change to `edit_alchemy_patch`. This sets a fixed start phase and changes the sound. Use `1` to restore the initialized [random phase](https://support.apple.com/guide/logicpro/va-element-controls-lgsi20945160/10.7/mac/11.0). Conductor leaves phase alone unless you ask. On the Mac mini the edit took 35 seconds. For reuse in another project, save a custom preset before reopening.
 
-**Save a single combined source after reopening.** Logic sometimes rewrites the analysis. When this happens, a normal save returns `combined_analysis_changed`. To save the current settings against the original analysis, follow these steps.
+**Save a single spectral or combined source after reopening.** Logic can rewrite the analysis while keeping the original WAV outside the project. For a combined source a normal save then returns `combined_analysis_changed`. To save the current settings against the original analysis, follow these steps.
 
 1. Read `get_alchemy_state`. Check that `packaged_analysis_sha256` matches the original import’s managed `.aaz` filename without the extension. Keep the WAV and that managed file.
 2. Send `save_alchemy_patch` with a new name, the current references and snapshot, and `expected_packaged_analysis_sha256` set to the original 64 lowercase hex digits. A mismatch stops the save before writing a preset.
 3. Check that `saved_analysis_origin` is `verified_packaged_original` and `saved_analysis_sha256` matches your request. Initialize and load the saved preset, then compare the bounce before relying on it.
 
-The preset uses the original analysis and supported settings from the reopened instrument. Logic’s new export has its own `fresh_analysis_sha256`. Conductor keeps `prior_analysis_equivalence` at `unverified` because the two analyses can differ. This option requires one combined Additive + Spectral source with a verified project companion. It does not apply to spectral-only imports or pairs.
+The preset uses the original analysis and supported settings from the reopened instrument. Logic’s new export has its own `fresh_analysis_sha256`. Conductor keeps `prior_analysis_equivalence` at `unverified` because the two analyses can differ. This option requires a verified project companion for one Spectral or Additive + Spectral source. Keep the preset’s extended attributes when copying it. A single spectral preset uses them to verify the source before repeating the native analysis on an initialized instance. Paired imports use a separate recall path.
+
+**Verified on Logic Pro 13.0.1.** We imported a WAV into source A in Spectral mode with formants on, saved and reopened the project, then reconnected. Supplying the fresh analysis hash in place of the original returned `packaged_analysis_mismatch` before writing. The correct hash allowed a custom save. A second project loaded the preset after initialization and reproduced the original analysis. Both projects retained all 978 parameters and four routes after reopening. The four isolated bounces passed all six comparisons. The two projects matched each other sample for sample at the same stage. Within each project the level moved from −31.9598 to −31.9579 dBFS RMS on reopen.
+
+If an import reports `alchemy_sample_changed` after a write attempt, inspect the current state before taking further action. In one test the input’s file metadata changed during the import while its content hash stayed the same. Conductor could not verify that operation. A separate project with a stable input passed.
 
 ## Finish and check the result
 

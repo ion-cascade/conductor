@@ -1481,5 +1481,6 @@ struct AlchemyInstalledPreset {
 
     #if DEBUG
     var identity: [String: [String]] { controls }
+    static func nativeIdentity(_ patch: AlchemyPatch) -> [String: [String]] { collect(patch.lines) }
     #endif
 }

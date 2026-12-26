@@ -57,6 +57,8 @@ extension AlchemyPatch {
                 }
                 setup.filters[id] = try bindRackFilter(lines, rows: rows[(start + 6)..<end], prefix: id + ".", into: &fields)
             }
+            let width = type == 12 && rack == 0 && slot == 0
+                ? pairedLowWidth(lines, block: rows[start..<end]) : nil
             for position in (start + 6)..<(start + 6 + controls) {
                 let row = rows[position]
                 guard let split = lines[row].range(of: " = ") else { throw Failure.unsupportedLayout("effect") }
@@ -64,7 +66,8 @@ extension AlchemyPatch {
                 let id = prefix + "type_\(type)." + name
                 guard !name.isEmpty, name.utf8.count <= 32, name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }),
                       fields[id] == nil else { throw Failure.unsupportedLayout("effect_key") }
-                fields[id] = try Field(lines, index: row, key: name, kind: .normalized(4), modulatable: true)
+                fields[id] = try Field(lines, index: row, key: name, kind: .normalized(4), modulatable: true,
+                                       fixedSuffix: name == "Eq3LoBw" ? width : nil)
             }
             if type == 7 || type == 8 {
                 let names = type == 7 ? ["ComAmnt", "ComRelse", "ComPhat"] : ["BEnhAmnt", "BEnhTune", "BEnhPhat"]
@@ -187,5 +190,28 @@ extension AlchemyPatch {
             fields[prefix + key] = try Field(lines, index: data[7 + n], key: key,
                                              kind: .decimalToggle, modulatable: false)
         }
+    }
+
+    // Only the first EQ in this source layout has a measured second token.
+    // Bind by block position so another EQ in the same rack cannot inherit it.
+    private static func pairedLowWidth(_ lines: [String], block: ArraySlice<Int>) -> String? {
+        let names = ["Eq3LoGai", "Eq3MiGai", "Eq3HiGai", "Eq3LoFrq", "Eq3MiFrq", "Eq3HiFrq",
+                     "Eq3LoBw", "Eq3MiBw", "Eq3HiBw"]
+        let rows = block.map { lines[$0] }
+        guard rows.count == 15, rows[3] == "ExtraData = n/a", rows[4] == "AutomatableParams = 9",
+              rows[5] == "NonAutomatableParams = 0",
+              zip(rows.dropFirst(6), names).allSatisfy({ $0.hasPrefix($1 + " = ") }),
+              rows[12].hasSuffix(" 0.0033") else { return nil }
+        let tokens = rows[12].split(separator: " ")
+        guard tokens.count == 4, let value = Double(tokens[2]),
+              let text = try? Kind.normalized(4).encode(value, id: "Eq3LoBw"),
+              rows[12] == "Eq3LoBw = " + text + " 0.0033" else { return nil }
+        let prefix = "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/"
+        guard lines.filter({ $0.hasPrefix("SFile = ") }) == [
+            prefix + "Sound Effects/Ambience City/Reservoir/Reservoir Balloon FX 16-A-AS01.aaz",
+            prefix + "Guitars/Electric Guitars/Guitar Harmonics/Guitar Harmonics A2.wav",
+            "SFile = ", "SFile = "
+        ] else { return nil }
+        return " 0.0033"
     }
 }

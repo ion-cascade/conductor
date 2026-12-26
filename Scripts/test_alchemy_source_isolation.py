@@ -43,3 +43,31 @@ class Isolation(unittest.TestCase):
             states[4][field] = states[3][field] if field.endswith('_ref') else None
             with self.subTest(field=field), self.assertRaises(ValueError):
                 audit['validate'](states, self.bodies, 'c')
+
+    def test_mode_change_only_in_the_selected_section(self):
+        base = ['<source>', 'SOn = 1', 'SAdOn = 1', 'SAdMode = 1', '<zone>', 'SAdMode = 1'] * 4
+        for slot, source in enumerate('abcd'):
+            edited = base.copy()
+            edited[6*slot + 3] = 'SAdMode = 0'
+            states = deepcopy(self.states[:4])
+            for i, d in enumerate(states):
+                d.update(parameters={f'source.{source}.additive.mode': '0' if i in (1, 2) else '1'},
+                         source_digests={source: 'digest'}, samples={source: ['analysis.aaz']})
+            bodies = [base, edited, edited, base]
+            audit['validate'](states, bodies, source, additive=True)
+            for field, bad in [('samples', {source: ['input.wav']}), ('source_digests', {}),
+                               ('parameters', {f'source.{source}.additive.mode': 1})]:
+                with self.subTest(source=source, field=field), self.assertRaises(ValueError):
+                    audit['validate']([dict(states[0], **{field: bad}), *states[1:]], bodies, source, additive=True)
+            for index in (6*slot+2, 6*slot+5, 6*((slot+1)%4)+3):
+                wrong = edited.copy()
+                wrong[index] = wrong[index][:-1] + '0'
+                with self.assertRaises(ValueError):
+                    audit['validate'](states, [base, edited, wrong, base], source, additive=True)
+
+    def test_exact_mode_audio(self):
+        check = audit['check_mode_audio']
+        check([dict(pcm=h) for h in 'ABBA'])
+        for hashes in ('AAAA', 'ABCA', 'ABBC', 'ABB'):
+            with self.subTest(hashes=hashes), self.assertRaises(ValueError):
+                check([dict(pcm=h) for h in hashes])

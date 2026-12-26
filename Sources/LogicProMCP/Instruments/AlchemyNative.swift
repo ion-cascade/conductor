@@ -13,16 +13,30 @@ final class AlchemyNative {
     enum FocusOwner: Equatable {
         case project, editor, peer(Int)
 
-        @MainActor static func current(app: AXUIElement, editor: AXUIElement, project: AXUIElement,
+        @MainActor static func current(app: AXUIElement, editor: AXUIElement?, project: AXUIElement,
                             peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Self? {
             guard let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: ax)
             else { return nil }
-            if CFEqual(focused, editor) { return .editor }
+            if let editor, CFEqual(focused, editor) { return .editor }
             if CFEqual(focused, project) { return .project }
             return peers.firstIndex(where: { CFEqual($0.window, focused) }).map(Self.peer)
         }
+
+        @MainActor static func permitsSetting(app: AXUIElement, editor: AXUIElement, project: AXUIElement,
+                                              peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Bool {
+            peers.isEmpty || current(app: app, editor: editor, project: project, peers: peers, ax: ax) == .editor
+        }
+
+        // Closing a newly opened editor can leave a different peer focused.
+        // Compare logical owners so a verified AX rebind remains valid.
+        @MainActor static func restoredAfterClose(_ prior: Self?, app: AXUIElement, project: AXUIElement,
+                                                   peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Bool {
+            guard let prior, prior != .editor else { return false }
+            return current(app: app, editor: nil, project: project, peers: peers, ax: ax) == prior
+        }
     }
     private var initialFocus: FocusOwner?
+    private var focusBeforeOpen: FocusOwner?
 
     var originalFocusRestored: Bool {
         guard !openedEditor, let initialFocus else { return false }
@@ -32,7 +46,8 @@ final class AlchemyNative {
 
     var controlsRestored = true
     var controlsScrollRestored = true
-    var panelRestored: Bool { controlsRestored && controlsScrollRestored && settingsMenu.restored && filePanelRestored && !closeUnconfirmed }
+    var settingPanelsRestored: Bool { settingsMenu.restored && filePanelRestored && !closeUnconfirmed }
+    var panelRestored: Bool { controlsRestored && controlsScrollRestored && settingPanelsRestored }
     struct AcquisitionFailure: Error {
         let reason: String
         let uiRestored: Bool
@@ -109,10 +124,13 @@ final class AlchemyNative {
         let peers = try extras.map { try AlchemyPeer($0, excluding: slot.name, ax: runtime.ax) }
         guard Set(peers.map(\.owner)).count == peers.count, found.count <= 1 else { throw Failure.unavailable("other_editor_or_dialog") }
         guard !opened || openEditor else { throw Failure.unavailable("open_editor_required") }
+        for peer in peers { peer.captureLayout(ax: runtime.ax) }
+        var prior: FocusOwner?
         var pressedOpen = false
         var attemptedOpen = false
         do {
             if opened {
+                prior = FocusOwner.current(app: app, editor: nil, project: slot.physical.window, peers: peers, ax: runtime.ax)
                 let acknowledged = try pressOpen(identity: identity, currentPID: { runtime.logicProPID() }, ready: {
                     guard slot.isCurrent(), let activity = try? AXLogicProElements.observedTransportActivity(
                         in: slot.physical.window, runtime: runtime, checking: {}
@@ -183,6 +201,7 @@ final class AlchemyNative {
             let source = AlchemyNative(slot: slot, identity: identity, app: app, editor: editor, opened: opened, peers: peers)
             // A matching title and View menu do not prove ownership. Verify
             // the target, peers and absence of a menu before changing focus.
+            source.focusBeforeOpen = prior
             try await source.acquireFocus()
             return source
         } catch {
@@ -200,7 +219,8 @@ final class AlchemyNative {
                     if owned.count == 1, let editor = owned.first {
                         let cleanup = AlchemyNative(slot: slot, identity: identity, app: app,
                             editor: editor, opened: true, peers: peers)
-                        restored = await cleanup.close()
+                        cleanup.focusBeforeOpen = prior
+                        restored = await cleanup.closeAfterFailedOpen()
                     }
                 }
                 throw AcquisitionFailure(reason: String(describing: error), uiRestored: restored)
@@ -210,7 +230,7 @@ final class AlchemyNative {
     }
 
     private func acquireFocus() async throws {
-        initialFocus = try await Self.focusEditor(app: app, editor: editor, project: slot.physical.window,
+        let prior = try await Self.focusEditor(app: app, editor: editor, project: slot.physical.window,
                                    peers: peers, ax: runtime.ax, ready: {
             guard self.holdsTarget(), let population = try? self.children(self.editor) else { return false }
             for child in population {
@@ -224,6 +244,7 @@ final class AlchemyNative {
             else { throw Failure.unavailable("editor_not_focused") }
             return AXHelpers.performAction(self.editor, kAXRaiseAction, runtime: self.runtime.ax)
         })
+        if initialFocus == nil { initialFocus = prior }
     }
 
     /// Only transfer focus from the project or a known peer. A failed AX
@@ -312,8 +333,14 @@ final class AlchemyNative {
 
     private func choose(_ title: String) async throws {
         let ax = runtime.ax
+        // A completed panel can leave a peer active. Window membership
+        // alone does not establish which instrument Logic will export.
+        if !peers.isEmpty { try await acquireFocus() }
+        func ownsMenu() -> Bool {
+            FocusOwner.permitsSetting(app: app, editor: editor, project: slot.physical.window, peers: peers, ax: ax)
+        }
         let button = try settings()
-        guard holdsTarget(), try settingsMenu.visible(in: editor, ax: ax) == nil,
+        guard holdsTarget(), ownsMenu(), try settingsMenu.visible(in: editor, ax: ax) == nil,
               OperationTraceContext.claimDeadlineEffect("alchemy_settings", rejectTaskCancellationWithoutContext: true)
         else { throw Failure.unavailable("settings_context") }
         settingsMenu.begin()
@@ -327,7 +354,7 @@ final class AlchemyNative {
                 }
                 guard selected.count == 1, let item = selected.first,
                       (AXHelpers.getAttribute(item, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
-                      holdsTarget(), let current = try settingsMenu.visible(in: editor, ax: ax), CFEqual(current, menu),
+                      holdsTarget(), let current = try settingsMenu.visible(in: editor, ax: ax), CFEqual(current, menu), ownsMenu(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_choose", rejectTaskCancellationWithoutContext: true)
                 else { throw Failure.unavailable("setting_unavailable") }
                 if title == "Initialize Setting" { submitted = true }
@@ -359,7 +386,8 @@ final class AlchemyNative {
     func initialize() async throws {
         // Initializing in Controls clears Lbl1Ato...Lbl8Ato on Logic 13.0.1.
         // Use the native graphical reset and keep one exact baseline.
-        guard try viewTitle() == "Controls" else {
+        let initial = try measuredLayout()
+        guard initial.title == "Controls" else {
             try await performSetting("Initialize Setting") {}
             return
         }
@@ -370,13 +398,13 @@ final class AlchemyNative {
             guard Self.editorZoomTitles.contains(zoom) else { throw Failure.unavailable("initialize_view") }
             try await performSetting("Initialize Setting") {}
             try await switchView(from: zoom, to: "Controls")
-            controlsRestored = true
+            controlsRestored = restoreControlsWidth(initial, setting: "Manual")
         } catch {
             if holdsTarget(), let current = try? viewTitle() {
                 if Self.editorZoomTitles.contains(current), settingsMenu.restored {
                     try? await switchView(from: current, to: "Controls")
                 }
-                controlsRestored = (try? viewTitle()) == "Controls"
+                controlsRestored = holdsTarget() && (try? measuredLayout()) == initial
             }
             throw error
         }
@@ -394,7 +422,7 @@ final class AlchemyNative {
     }
 
     func transfer(_ file: AlchemyPanelFile, installed: AlchemyInstalledPreset? = nil,
-                  profile: AlchemyLibrary.Preset? = nil) async throws {
+                  selected: AlchemyLibrary.Preset? = nil, checkMedia: @MainActor () -> Bool = { true }) async throws {
         let saving = file.saving
         let previousName = try presetName()
         try await performSetting(saving ? "Save A Copy As…" : "Load…") {
@@ -410,8 +438,8 @@ final class AlchemyNative {
                             return false
                         }
                         return true
-                    }, prepared: file, selectedPreset: installed?.preset ?? profile,
-                    mediaUnchanged: { installed?.mediaUnchanged() ?? true },
+                    }, prepared: file, selectedPreset: installed?.preset ?? selected,
+                    mediaUnchanged: { (installed?.mediaUnchanged() ?? true) && checkMedia() },
                     permitted: { self.holdsTarget(panel: true) })
                 filePanelRestored = true
                 if !saving { submitted = true }
@@ -430,6 +458,13 @@ final class AlchemyNative {
         let visible = remaining.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
         return visible.count == 1 && CFEqual(visible[0], slot.physical.window)
             && ProjectScore.foreground(pid, runtime: runtime) && slot.isCurrent()
+    }
+
+    func closeAfterFailedOpen() async -> Bool {
+        guard openedEditor, await close() else { return false }
+        guard peers.allSatisfy({ $0.layoutRestored(ax: runtime.ax) }), confirmedClosed() else { return false }
+        return FocusOwner.restoredAfterClose(focusBeforeOpen, app: app, project: slot.physical.window,
+                                             peers: peers, ax: runtime.ax)
     }
 
     func close() async -> Bool {

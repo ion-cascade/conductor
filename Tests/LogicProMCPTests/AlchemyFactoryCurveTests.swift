@@ -74,8 +74,15 @@ func factoryCurvesMatchNativeExports() throws {
             for axis in 1...3 {
                 var lines = patch.lines
                 var values = lines[start + axis].components(separatedBy: "\t")
-                let point = axis == 1 ? 1 : 0
-                values[point] = values[point] == "0.50000000" ? "0.25000000" : "0.50000000"
+                if axis == 1 {
+                    // Change an ordered axis without making the patch unparseable.
+                    // The last component is empty after the trailing tab.
+                    let last = values.count - 2
+                    try #require(last > 0 && values[last - 1] != values[last])
+                    values[last - 1] = values[last]
+                } else {
+                    values[0] = values[0] == "0.50000000" ? "0.25000000" : "0.50000000"
+                }
                 lines[start + axis] = values.joined(separator: "\t")
                 let changed = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
                 let accepted = installed.matchesControls(in: changed)
@@ -121,4 +128,26 @@ func factoryCurvesInstalledInventory() throws {
     #expect(legacyCount == 456)
     #expect(triggerCount == 898)
     #expect(doubleSpaced == 21)
+}
+
+@Test func nativeCurveAxesKeepOffsetsAndRejectBacktracking() throws {
+    for envelope in [true, false] {
+        let key = envelope ? "MsegEnv" : "MmpMap"
+        let section = envelope ? "<mseg>" : "<modmap>"
+        let id = envelope ? "mseg.1.times" : "modulation_map.1.positions"
+        func parse(_ axis: String) throws -> AlchemyPatch {
+            let rows = [section, key + " = 3 2", axis,
+                        "1.00000000\t0.25000000\t0.00000000\t",
+                        "0.50000000\t0.20000000\t0.50000000\t", ""]
+            let text = AlchemyPatchTests().example() + rows.joined(separator: "\r\n")
+            return try AlchemyPatch(data: Data(text.utf8))
+        }
+        // Native maps may exceed one. Time offsets and coincident points are legal.
+        let patch = try parse("0.12500000\t0.12500000\t3.00000000\t")
+        #expect(patch.fields[id]?.decoded as? [Double] == [0.125, 0.125, 3.0])
+        for axis in ["-0.1\t0.5\t1.0\t", "0.2\t0.1\t1.0\t", "0.0\t0.5\t0.25\t",
+                     "0.0\tnan\t1.0\t", "0.0\t0.5\tinf\t", "0.0\t\t1.0\t"] {
+            #expect(throws: AlchemyPatch.Failure.self) { try parse(axis) }
+        }
+    }
 }

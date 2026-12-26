@@ -190,6 +190,16 @@ struct AlchemyPatch: Sendable {
     }
 
     func report() -> [String: Any] {
+        let values = fields.mapValues { $0.decoded }
+        var storedAssets = [String: String]()
+        for (id, field) in fields {
+            guard case .asset(let asset) = field.kind else { continue }
+            if asset.storedLabel(field.text) != nil {
+                storedAssets[id] = field.text
+            } else if let value = values[id] as? String, value.hasPrefix("unverified_sha256_") {
+                storedAssets[id] = value
+            }
+        }
         var choices = fields.compactMapValues { $0.kind.choices }
         for id in Self.arpPatterns where fields[id] != nil { choices[id] = Self.arpPositions }
         let sources = availableSources
@@ -224,7 +234,8 @@ struct AlchemyPatch: Sendable {
             "read_only_compatibility": AlchemyFactoryCompatibility(lines)?.report ?? [:],
             "read_only_spectral_noise_gain": AlchemySpectralGain(lines)?.values ?? [:],
             "read_only_pairs": readOnlyPairs,
-            "parameters": fields.mapValues { $0.decoded },
+            "read_only_asset_references": storedAssets,
+            "parameters": values,
             "units": fields.mapValues { $0.kind.unit },
             "normalized_range": ["minimum": 0, "maximum": 1],
             "normalized_decimal_places": fields.compactMapValues { field -> Int? in

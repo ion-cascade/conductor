@@ -28,6 +28,17 @@ struct AlchemySampleExpectation: Equatable, Sendable {
         try verify(Self(current))
     }
 
+    /// Reopen every dependency after panel navigation. The original selection
+    /// may have changed while Logic was waiting for the user interface.
+    func permitsLoad(inputs: [AlchemyLibrary.Sample], read: () throws -> AlchemySampleReadback.Observation) -> Bool {
+        do {
+            try Task.checkCancellation()
+            try Self.withVerifiedInputs(inputs[...]) { try verify(Self(read())) }
+            try Task.checkCancellation()
+            return true
+        } catch { return false }
+    }
+
     /// The selected empty source is the only permitted addition. Retain all
     /// earlier bindings, including sources that were silent in the preview.
     func adding(_ source: String, observed: Self) throws -> Self {
@@ -56,7 +67,8 @@ struct AlchemySampleExpectation: Equatable, Sendable {
             }
             let revision = AlchemyLibrary.revision(initial)
             pinned.append((fd, input.url.path, revision))
-            guard let bytes = try? AlchemyLibrary.bytes(fd, maximum: AlchemyLibrary.maximumSampleBytes,
+            guard revision == input.revision,
+                  let bytes = try? AlchemyLibrary.bytes(fd, maximum: AlchemyLibrary.maximumSampleBytes,
                                                         version: revision, failure: .invalidSample),
                   bytes == input.data else { throw AlchemySampleReadback.Failure.identity }
         }

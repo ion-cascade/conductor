@@ -28,11 +28,19 @@ Conductor connects an MCP client to your live Logic Pro session on a Mac. It rea
 
 Use the [compatibility matrix](docs/conductor/compatibility.md) to check the tested setup and the requirements for each workflow. The [latest release notes](https://github.com/ion-cascade/conductor/releases/latest) link to the source archive, checksums and native qualification receipt.
 
-## Alchemy in Conductor 1.18
+## Alchemy in Conductor 1.19
 
-Start with a saved project copy and a short MIDI phrase. [Find a sound](docs/conductor/alchemy.md#browse-save-and-recall), check its load policy before initializing, then edit and read back the patch. Of 458 tested factory settings, 381 passed in Editor and 16 require Controls. The other 61 are browse-only, including Analog Glide Lead and Glorious Sunrise.
+[Find a factory preset](docs/conductor/alchemy-factory.md) before initializing the instrument. Of 458 settings on the tested Mac, **397 passed** native readback and audio checks. Use Editor for 381 and [Controls view](docs/conductor/alchemy-controls-recall.md) for the other 16. You can browse the [61 restricted presets](docs/conductor/alchemy-restrictions.md), but Conductor will refuse to load them.
 
-**Save before opening Alchemy.** Logic Pro 13.0.1 has quit during long sessions, including while opening projects or plug-in windows. If that happens, reopen your saved project and read the instrument again before making another change. [Known limits and recovery](docs/conductor/compatibility.md#alchemy-in-118)
+**Save a project copy first.** Logic Pro 13.0.1 can quit during project opening, editor access or large Controls reads. If it quits, reopen the saved copy, reconnect and read the instrument again. Conductor rejects stale references and never automatically repeats an interrupted write.
+
+### What changed
+
+- [Shape a sound](docs/conductor/alchemy.md) with granular and additive modes on sources A–D and check both morph controls after reopening.
+- [Import samples](docs/conductor/alchemy-119.md#import-modes-on-the-mac-mini) and verify the media, zone mapping and selected instrument before committing an edit.
+- [Identify Browse, Simple and Advanced](docs/conductor/alchemy-119.md#reading-the-alchemy-tab) from native readback, including when editors share the same dimensions.
+
+[Mac mini results and recovery](docs/conductor/compatibility.md#alchemy-in-119) · [1.20.0 factory qualification](https://github.com/ion-cascade/conductor/milestone/25)
 
 ## Workflows
 

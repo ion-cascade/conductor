@@ -22,6 +22,20 @@ extension AlchemyNative {
             self.size = size
         }
 
+        // GuiMode comes from the paired native export. Browse and Advanced
+        // share the same frame. Controls can carry an inactive saved mode.
+        func report(guiMode: String?) -> [String: Any] {
+            var result = report
+            guard title != "Controls" else { return result }
+            switch guiMode {
+            case "0": result["tab"] = "browse"
+            case "1": result["tab"] = "simple"
+            case "2": result["tab"] = "advanced"
+            default: break
+            }
+            return result
+        }
+
         var report: [String: Any] {
             var result: [String: Any] = ["view": title == "Controls" ? "controls" : "editor",
                                          "x": Double(origin.x), "y": Double(origin.y),
@@ -60,7 +74,7 @@ extension AlchemyNative {
     }
 
     func restoredExistingEditor(_ original: EditorLayout?) -> Bool {
-        guard originalFocusRestored else { return false }
+        guard originalFocusRestored, peers.allSatisfy({ $0.layoutRestored(ax: runtime.ax) }) else { return false }
         return Self.retainedLayoutMatches(original, panelsRestored: panelRestored,
                                           holds: { self.holdsTarget() && self.originalFocusRestored }, measure: { try? self.measuredLayout() })
     }
@@ -241,11 +255,7 @@ extension AlchemyNative {
             guard let live: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
                   live.count == page.count, zip(page, live).allSatisfy({ CFEqual($0, $1) })
             else { throw Failure.unavailable("controls_viewport_changed") }
-            let cells = try children(row)
-            guard cells.count == 1, let cell = cells.first, AXHelpers.getRole(cell, runtime: ax) == kAXCellRole else {
-                throw Failure.unavailable("controls_cell")
-            }
-            let elements = try children(cell)
+            let elements = try controls.cellElements(row, in: table)
             var values = [[String: Any]]()
             for node in elements {
                 // One AX round trip per element. Preserve the positional

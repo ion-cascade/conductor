@@ -472,6 +472,64 @@ class FactoryPair(unittest.TestCase):
         with self.assertRaises(ValueError):
             pair['level_bands'](x.reshape(-1, 2)[:-1])
 
+    def test_level_changes_use_linear_energy_and_preserve_order(self):
+        import math
+        first = dict(below_100_hz=[.125]*8, from_100_hz=[.125]*8)
+        second = dict(below_100_hz=[.125]*7+[.5], from_100_hz=[.125]*7+[0])
+        report = pair['level_changes'](first, second)
+        self.assertAlmostEqual(report['stereo']['full_db'], 10*math.log10(9/8))
+        self.assertAlmostEqual(report['stereo']['omitting_second_db'][0], 10*math.log10(8/7))
+        self.assertEqual(report['stereo']['omitting_second_db'][-1], 0)
+        self.assertAlmostEqual(report['below_100_hz']['by_second_db'][-1], 10*math.log10(4))
+        self.assertIsNone(report['from_100_hz']['by_second_db'][-1])
+        self.assertAlmostEqual(pair['level_changes'](second, first)['stereo']['full_db'],
+                               -report['stereo']['full_db'])
+
+    def test_level_changes_do_not_lose_the_quiet_tail(self):
+        a = dict(below_100_hz=[.5]+[0]*7, from_100_hz=[0]*7+[1e-24])
+        b = dict(a, from_100_hz=[0]*7+[2e-24])
+        levels = pair['level_changes'](a, b)
+        self.assertAlmostEqual(levels['stereo']['omitting_second_db'][0], 3.0103, places=4)
+        self.assertIsNone(levels['below_100_hz']['omitting_second_db'][0])
+        self.assertIsNone(levels['stereo']['by_second_db'][1])
+        for invalid in ([], [0]*7, [0]*9, [True]*8, [float('nan')]*8, [-.1]*8, [1.2]*8):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                pair['level_changes'](a, dict(b, from_100_hz=invalid))
+
+    def test_phrase_halves_preserve_gate_and_separate_silent_tail(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('PCM analysis requires NumPy')
+        t = np.arange(192000) / 48000
+
+        def tone(hz, scale):
+            x = (np.sin(2 * np.pi * hz * t) * scale).round().astype('<i4')
+            return np.column_stack((x, -x)).view('u1').reshape(-1, 4)[:, :3].tobytes()
+
+        head = tone(270, 100000)
+        tail = tone(130, 200000)
+        halves = []
+        original, power = pair['analyze_pcm'](head + tail)
+        measured, spectrum = pair['analyze_pcm'](head + tail, halves=halves)
+        self.assertEqual(original, measured)
+        np.testing.assert_array_equal(power, spectrum)
+        first, last = halves[0]
+        self.assertEqual((first['peak'], last['peak']), (270, 130))
+        self.assertEqual(first['centroid'], original['centroid'])
+        self.assertAlmostEqual(last['centroid'], pair['analyze_pcm'](tail + head)[0]['centroid'])
+        self.assertAlmostEqual(last['rms'] - first['rms'], 6.0206, places=4)
+        pair['analyze_pcm'](head + bytes(len(tail)), halves=halves)
+        self.assertEqual(halves[1][1], dict(rms=None, peak=None, centroid=None))
+
+    def test_phrase_halves_require_repeated_notes(self):
+        import contextlib
+        import io
+        args = ['x'] * 6 + ['--phrase-halves']
+        self.assertTrue(pair['parse_args'](args).phrase_halves)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            pair['parse_args'](args + ['--sustained-diagnostic'])
+
     def test_silent_frame_requires_both_channels_below_threshold(self):
         import tempfile
         import wave
@@ -512,6 +570,19 @@ class FactoryPair(unittest.TestCase):
             with self.subTest(low=low, high=high), self.assertRaises(ValueError):
                 check(low, high)
 
+    def test_blocked_controls_require_a_measured_failure_even_with_repeats(self):
+        metrics = dict(rms=-40, peak=130, centroid=800)
+        check = pair['audio_failures']
+        repeats = dict(including_anchors=dict(before=[dict(checks=[])], after=[], across=[]))
+        with self.assertRaisesRegex(ValueError, 'Blocked Controls'):
+            check(metrics, metrics, near_silent=False, blocked=True, repeats=repeats)
+        for group in ('before', 'after', 'across'):
+            with self.subTest(group=group):
+                rows = repeats['including_anchors'][group]
+                rows.append(dict(checks=['rms']))
+                self.assertEqual(check(metrics, metrics, near_silent=False, blocked=True, repeats=repeats), [])
+                rows.pop()
+
     def test_identical_near_silent_controls_renders_remain_a_failure(self):
         metrics = dict(rms=-74, peak=1310, centroid=2800)
         check = pair['audio_failures']
@@ -520,6 +591,32 @@ class FactoryPair(unittest.TestCase):
             check(metrics, metrics, near_silent=False, blocked=True)
         self.assertEqual(check(metrics, dict(metrics, rms=-72), near_silent=True, blocked=True),
                          ['rms', 'near_silent_output'])
+
+    def test_sustained_diagnostic_is_bound_to_a_measured_quiet_pair(self):
+        check = pair['check_sustained_source']
+        for view in ('controls', 'editor'):
+            flags = ['--controls-recall', '--controls-exports'] if view == 'controls' else ['--native-exports']
+            args = pair['parse_args'](['a']*6 + ['--sustained-diagnostic', *flags, 'x', 'y',
+                                               '--session-logs'] + ['log']*6)
+            record = dict(revision='r', sound='s', native_match=True, session_logs_checked=True,
+                          failed_audio_checks=['near_silent_output'])
+            state = dict(preset='test', loaded_preset=dict(sha256='r'), sound_fingerprint='s',
+                         editor_layout=dict(view=view))
+            records = {'test': record}
+            check(args, [state, state], records)
+            for change in [dict(sound='other'), dict(revision='old'), dict(native_match=False),
+                           dict(session_logs_checked=False), dict(failed_audio_checks=['peak'])]:
+                with self.assertRaises(ValueError):
+                    check(args, [state, state], {'test': dict(record, **change)})
+            for change in [dict(editor_layout={}), dict(sound_fingerprint='other')]:
+                with self.assertRaises(ValueError):
+                    check(args, [state, dict(state, **change)], records)
+            for change in [dict(session_logs=None), dict(native_exports=None, controls_exports=None),
+                           dict(crossfade_loss=True)]:
+                bad = deepcopy(args)
+                vars(bad).update(change)
+                with self.assertRaises(ValueError):
+                    check(bad, [state, state], records)
 
     def test_sustained_diagnostic_cannot_substitute_for_factory_phrase(self):
         check = pair['check_phrase']
@@ -725,6 +822,39 @@ class FactorySessions(unittest.TestCase):
         with self.assertRaises(ValueError):
             pair['check_session_logs'](self.logs, states, self.project)
 
+    def test_initial_view_requires_load_authority_solo_and_matching_view(self):
+        check = pair['check_initial_load']
+        logs = self.logs[:3]
+        state = logs[1][5]['response']['result']['structuredContent']
+        state.update(editor_layout={'view': 'editor'}, write_attempted=True,
+                     verify_source='native_alchemy_save_copy')
+        check(logs, state, self.project, 'editor')
+        with self.assertRaises(ValueError):
+            check(logs, state, self.project, 'controls')
+        state.update(editor_layout={'view': 'controls'}, recall_method='factory_controls_view')
+        with self.assertRaises(ValueError):
+            check(logs, state, self.project, 'controls')
+        logs[1][5]['request']['params']['arguments']['params']['keep_controls_view'] = True
+        check(logs, state, self.project, 'controls')
+        for index, row, changes in [(0, 2, dict(observed=False)), (1, 5, dict(write_attempted=False)),
+                                    (1, 5, dict(verify_source='cached')), (1, 6, dict(editor_closed=False))]:
+            bad = deepcopy(logs)
+            bad[index][row]['response']['result']['structuredContent'].update(changes)
+            with self.assertRaises(ValueError):
+                check(bad, bad[1][5]['response']['result']['structuredContent'], self.project, 'controls')
+        with self.assertRaises(ValueError):
+            pair['check_session_logs'](logs, self.states, self.project)
+
+    def test_initial_view_inputs_allow_added_fields_only(self):
+        check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-initial-views.py')))['check_matching_inputs']
+        a = dict(parameters={'pan': 1}, routes=[], samples={'a': ['x']}, source_digests={'a': 'c'*64},
+                 sample_digest=hashlib.sha256(b'a=' + b'c'*64).hexdigest())
+        check(a, dict(a, parameters={'pan': 1, 'gain': 2}))
+        for change in [dict(parameters={'pan': True}), dict(parameters={'gain': 1}), dict(samples={}),
+                       dict(routes=[{}]), dict(source_digests={}), dict(sample_digest='z')]:
+            with self.assertRaises(ValueError):
+                check(a, dict(a, **change))
+
     def test_session_chain(self):
         check = pair['check_session_logs']
         check(self.logs, self.states, self.project)
@@ -742,3 +872,37 @@ class FactorySessions(unittest.TestCase):
             check(self.logs[:-1], self.states, self.project)
         with self.assertRaises(ValueError):
             check(self.logs[::-1], self.states, self.project)
+
+
+class PerformanceBankChecks(unittest.TestCase):
+    def test_snapshot_and_live_banks_cannot_shift_together(self):
+        rows = ['<perform>'] + ['Header = 0'] * 16
+        axes = ['_XyPad1x', '_XyPad1y', '_XyPad2x', '_XyPad2y']
+        rows.extend(k + ' = 0.123' for k in axes)
+        names = [f'_Contrl{i}' for i in range(1, 9)] + axes + [
+            '_EnvAtt', '_EnvDec', '_EnvSust', '_EnvRel', 'PerVol']
+        fields = [f'macro.{i}' for i in range(1, 9)] + [
+            'pad.1.x', 'pad.1.y', 'pad.2.x', 'pad.2.y', 'attack', 'decay', 'sustain', 'release', 'volume']
+        params = {}
+        for bank in range(1, 10):
+            prefix = 'performance.' + (f'snapshot.{bank}.' if bank < 9 else '')
+            for name, field in zip(names, fields):
+                value = len(params) / 1000
+                params[prefix + field] = value
+                rows.append(f'{name} = {value:.3f}')
+        rows.extend(['Footer = 0'] * 41 + ['<filters>'])
+        raw = '\r\n'.join(rows).encode()
+        state = dict(parameters=params, units=dict.fromkeys(params, 'normalized'))
+        check = pair['check_performance_banks']
+        check(raw, state)
+        for key, value in params.items():
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'bank mismatch'):
+                check(raw, {**state, 'parameters': {**params, key: value + 0.001}})
+        for old, new in [(b'_XyPad1x', b'_XyPad1y'), (b'PerVol', b'_EnvRel'),
+                         (b'0.000', b'0.0000'), (b'<perform>', b'<perform>\n<perform>')]:
+            with self.assertRaises(ValueError):
+                check(raw.replace(old, new, 1), state)
+        for change in [dict(parameters={**params, 'performance.snapshot.1.macro.1': False}),
+                       dict(units={**state['units'], 'performance.volume': 'bool'})]:
+            with self.assertRaises(ValueError):
+                check(raw, {**state, **change})

@@ -202,11 +202,87 @@ def load_records(text, additions=()):
         if not isinstance(row, dict) or not isinstance(row.get('preset'), str) or not row['preset']:
             raise ValueError('Missing preset in factory evidence')
         name = row['preset']
+        if 'diagnostic' in row or 'factory_qualified' in row:
+            raise ValueError('Diagnostic cannot replace factory evidence for ' + name)
         if name in records:
             raise ValueError('Duplicate factory evidence for ' + name)
         row.pop('peak_context', None)  # Optional diagnostic, never a pass criterion.
         records[name] = row
     return records
+
+
+# Keep the 1.18 Mac sessions immutable. Historical diagnostics continue to
+# address that exact archive, even after a reviewed replacement is accepted.
+BASELINE_SHA256 = '0d37c4296e5ea163c860186e23ddd9550634e44436c159ed4f536b293761d281'
+RECHECKS = DOCS / 'alchemy-factory-rechecks.jsonl'
+
+
+def excluded_exports():
+    """Keep experiments out of rechecks even if only the opening pair is supplied."""
+    raw = (DOCS / 'alchemy-excluded-exports.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '23da1e689534699351cf571a30724f3c4dfd90ee33a0845d04060b0a280d6a69':
+        raise ValueError('Changed diagnostic export inventory')
+    rows = [json.loads(line, object_pairs_hook=unique_fields) for line in raw.splitlines()]
+    return {digest for row in rows for digest in row['native_exports']}
+
+
+def three_note_revisions():
+    """Derive the fixture from the original revision, never from the new render."""
+    data = HISTORICAL_AUDIO.read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(data).hexdigest() != HISTORICAL_AUDIO_SHA256:
+        raise ValueError('Changed historical audio measurements')
+    return {row['revision'] for row in load_records(data.decode()).values()
+            if row['midi_pitches'] == [48, 52, 55]}
+
+
+def validate_original_midi(record, pair):
+    receipts = record.get('original_midi')
+    if not isinstance(receipts, list) or len(receipts) != 2:
+        raise ValueError('Expected both original MIDI readbacks for ' + record['preset'])
+    for receipt in receipts:
+        if not isinstance(receipt, dict) or set(receipt) != set(pair['MIDI_RECEIPT_FIELDS']):
+            raise ValueError('Incomplete original MIDI evidence')
+        pair['check_phrase'](receipt, three_notes=True)
+
+
+def current_records(rechecks):
+    baseline = load_records(RECORDS.read_text())
+    if hashlib.sha256(encode_records(baseline.values()).encode()).hexdigest() != BASELINE_SHA256:
+        raise ValueError('Changed 1.18 factory sessions')
+    carried = load_records(CARRIED.read_text())
+    used = {digest for row in baseline.values() for digest in row['native_exports']}
+    # A diagnostic can be reduced to the measured schema by a downstream
+    # exporter. Its native copies still belong to the original experiment.
+    if rechecks:
+        three = three_note_revisions()
+        pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
+        used.update(excluded_exports())
+        used.update(d for row in historical_diagnostics().values() for d in row['native_exports'])
+    for name, new in rechecks.items():
+        old = baseline.get(name, carried.get(name))
+        if not old or not (old.get('failed_audio_checks') or old.get('outcome') == 'Failed'):
+            raise ValueError('Expected a previously failed factory pair for ' + name)
+        if any(new.get(key) != old[key] for key in ('preset', 'revision', 'sound')):
+            raise ValueError('Changed recheck identity for ' + name)
+        if new.get('failed_audio_checks') != []:
+            raise ValueError('Unresolved factory recheck for ' + name)
+        copies = new.get('native_exports')
+        if (not isinstance(copies, list) or len(copies) != 2
+                or not all(isinstance(d, str) and re.fullmatch('[a-f0-9]{64}', d) for d in copies)
+                or copies[0] == copies[1] or used.intersection(copies)):
+            raise ValueError('Expected fresh native exports for ' + name)
+        if new['revision'] in three:
+            validate_original_midi(new, pair)
+        elif 'original_midi' in new:
+            raise ValueError('Unexpected three-note evidence for ' + name)
+        used.update(copies)
+        # render/check_records checks both measurements, session evidence,
+        # unique copies, and agreement with the separately reviewed verdict.
+    return {**baseline, **rechecks}
+
+
+def reviewed_rechecks(additions=()):
+    return load_records(RECHECKS.read_text() if RECHECKS.exists() else '', additions)
 
 
 def check_records(records, expected):
@@ -230,7 +306,13 @@ def check_records(records, expected):
             if controls or record['outcome'] != outcome:
                 raise ValueError('Changed historical result for ' + name)
             continue
-        if (set(record) != {'preset', 'revision', 'sound', 'native_match', 'session_logs_checked',
+        fields = set(record)
+        if 'original_midi' in fields:
+            if revision not in three_note_revisions():
+                raise ValueError('Unexpected three-note evidence for ' + name)
+            validate_original_midi(record, pair)
+            fields.remove('original_midi')
+        if (fields != {'preset', 'revision', 'sound', 'native_match', 'session_logs_checked',
                             'first', 'reopened', 'failed_audio_checks', 'native_exports'}
                 or record['native_match'] is not True or record['session_logs_checked'] is not True):
             raise ValueError('Incomplete factory session for ' + name)
@@ -270,7 +352,7 @@ def check_records(records, expected):
 
 def check_native_archive(records, folder):
     """Replay only measured pairs. Historical summaries have no export digests."""
-    check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['check_native_bytes']
+    pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
     wanted = {digest for record in records.values() for digest in record['native_exports']}
     paths = {}
     for path in folder.glob('*.acp'):
@@ -289,7 +371,13 @@ def check_native_archive(records, folder):
                 raise ValueError('Native export changed during audit for ' + name)
             copies.append(raw)
         try:
-            check(*copies)
+            pair['check_native_bytes'](*copies)
+            # An intact pair from a different revision also agrees with itself.
+            # Bind both copies to the sound checked against the revision table.
+            for raw in copies:
+                sound = pair['native_copy_bytes'](raw, allow_empty_tags=True)[2]
+                if sound != record.get('sound'):
+                    raise ValueError('Native sound does not match the recorded preset')
         except ValueError as error:
             raise ValueError(f'{name} — {error}') from error
 
@@ -311,6 +399,26 @@ def require_118_scope(statuses):
 
 HISTORICAL_AUDIO = DOCS / 'alchemy-factory-historical-audio.jsonl'
 HISTORICAL_AUDIO_SHA256 = "e16354bde41efc54c94f7f4c90243a4d6791a226408e2b621f8bcc31dd917094"
+
+
+def historical_diagnostics():
+    """Read only the seven pinned diagnostic pairs, separate from the release ledger."""
+    raw = (DOCS / 'alchemy-historical-diagnostics.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '14e2f9c51c4239ed02aad3f668b960b3a8bcd6233ddb99badb7fd461f1568560':
+        raise ValueError('Changed historical diagnostics')
+    originals = load_records(HISTORICAL_AUDIO.read_text())
+    records = {}
+    for line in raw.splitlines():
+        row = json.loads(line, object_pairs_hook=unique_fields)
+        name = row['preset']
+        old = originals.get(name)
+        if (name in records or not old or row['factory_qualified'] is not False
+                or any(row[k] != old[k] for k in ('revision', 'sound'))):
+            raise ValueError('Unmatched historical diagnostic')
+        records[name] = row
+    if records.keys() != originals.keys():
+        raise ValueError('Missing historical diagnostic')
+    return records
 
 
 def historical_failures(records):
@@ -360,7 +468,7 @@ def swift_results(statuses, records):
 
 def render(rows, results, *, require_complete=False, records=None, statuses=None):
     if records is None:
-        records = load_records(RECORDS.read_text())
+        records = current_records(reviewed_rechecks())
     expected_records = {}
     revisions, sounds = reference_tables()
     pins = set(sounds)
@@ -432,6 +540,10 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
         groups.setdefault(group, []).append((name, f'| `{name}` · v{version} · M{mode} | {result} |'))
     if evidence_by_name or losses or not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
         raise ValueError('Missing revision, fingerprint or native result')
+    three = three_note_revisions()
+    for name, record in records.items():
+        if record.get('revision') in three and 'original_midi' not in record:
+            raise ValueError('Incomplete factory session. Missing original MIDI evidence for ' + name)
     check_records(records, expected_records)
     if statuses is not None:
         outcomes = {
@@ -531,7 +643,8 @@ if __name__ == '__main__':
         parser.error('--record requires --update')
     results = (DOCS / RESULTS).read_text()
     try:
-        records = load_records(RECORDS.read_text(), (p.read_text() for p in args.record))
+        rechecks = reviewed_rechecks(p.read_text() for p in args.record)
+        records = current_records(rechecks)
         statuses = {}
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
                        require_complete=args.require_complete, records=records, statuses=statuses)
@@ -549,7 +662,7 @@ if __name__ == '__main__':
         pages = [PAGE, SOURCE / 'AlchemyFactoryChecks.swift', *guides]
         contents = [index, swift_results(statuses, records), *summaries(results, *(p.read_text() for p in guides))]
         if args.record:
-            RECORDS.write_text(encode_records(records.values()))
+            RECHECKS.write_text(encode_records(rechecks.values()))
         for page, text in zip(pages, contents):
             if not page.exists() or page.read_text() != text:
                 if not args.update:

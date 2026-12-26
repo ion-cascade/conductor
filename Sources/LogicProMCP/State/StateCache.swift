@@ -38,7 +38,9 @@ actor StateCache {
     private var sessionReports: [RetainedSessionReport] = []
     private let sessionCaptureNow: @Sendable () -> ContinuousClock.Instant
 
-    init(sessionCaptureNow: @escaping @Sendable () -> ContinuousClock.Instant = { .now }) {
+    init(initialDocumentOpen: Bool = true,
+         sessionCaptureNow: @escaping @Sendable () -> ContinuousClock.Instant = { .now }) {
+        self.hasDocument = initialDocumentOpen
         self.sessionCaptureNow = sessionCaptureNow
     }
 
@@ -245,8 +247,9 @@ actor StateCache {
     private var occlusionRevision: UInt64 = 0
 
     /// Whether Logic Pro has an open document with a visible window.
-    /// Defaults to true (optimistic) — StatePoller sets to false when no document detected.
-    private(set) var hasDocument: Bool = true
+    /// A monitored server waits for its first bound observation. Standalone
+    /// caches retain their previous initial state unless configured otherwise.
+    private(set) var hasDocument: Bool
 
     /// v3.1.4 (#4) — true when the StatePoller's last cycle observed AX
     /// occlusion (modal dialog or plugin floating window holding focus). In

@@ -76,7 +76,12 @@ final class AlchemyPanel {
             try await session.run(url: url, prepared: prepared, selectedPreset: selectedPreset, mediaUnchanged: mediaUnchanged)
             guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_host_changed") }
         } catch {
-            let reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
+            let reason: String
+            if case AlchemyNative.Failure.unavailable(let detail) = error {
+                reason = detail
+            } else {
+                reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
+            }
             let restored = await session.recover()
             if host.exited {
                 throw Failure(reason: "logic_host_exited", submitted: session.submitted, uiRestored: false)
@@ -161,7 +166,7 @@ final class AlchemyPanel {
     private func navigate(_ panel: AXUIElement, file: AlchemyPanelFile) async throws {
         try post(5, panel: panel)
         try await wait("go_to_folder", retiring: true) {
-            guard try self.presentPanel().map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
+            guard try self.presentPanel(openingFolder: true).map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
             guard let sheet = try self.sheet(on: panel) else { return false }
             guard try self.identifier(sheet) == "GoToWindow" else { throw Refusal("unexpected_panel_sheet") }
             self.go = sheet
@@ -238,7 +243,7 @@ final class AlchemyPanel {
 
     /// Keep one project and one editor throughout. A different panel with
     /// the same title and identifier cannot take over an existing transaction.
-    private func presentPanel() throws -> AXUIElement? {
+    private func presentPanel(openingFolder: Bool = false) throws -> AXUIElement? {
         guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_pid_changed") }
         guard let current = AXLogicProElements.appRoot(runtime: runtime), CFEqual(current, app) else {
             throw Refusal("panel_host_changed")
@@ -253,6 +258,18 @@ final class AlchemyPanel {
         guard case .success(.some(let frontValue)) = front, CFGetTypeID(frontValue) == CFBooleanGetTypeID(),
               (frontValue as? Bool) == true else { throw Refusal("panel_not_frontmost") }
         let visible = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
+        // The folder sheet can appear before Logic withdraws even the first editor.
+        // Observe only. Never type or press with a partial set of editors.
+        if openingFolder, !peers.isEmpty, let owned, let arrange, let document,
+           visible.count > 2, visible.count <= peers.count + 3,
+           visible.contains(where: { CFEqual($0, owned) }),
+           visible.contains(where: { CFEqual($0, arrange) }),
+           visible.allSatisfy({ window in
+               CFEqual(window, owned) || CFEqual(window, arrange) || CFEqual(window, editor)
+                   || peers.contains { CFEqual(window, $0.window) }
+           }), try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true {
+            throw Refusal("retiring_panel_element")
+        }
         let windows: [AXUIElement]
         // Go to Folder can withdraw every floating editor. Only the
         // independently retained sheet host and project may remain.
@@ -272,7 +289,15 @@ final class AlchemyPanel {
                try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true {
                 withdrewEditors = false
                 let editors = visible.filter { !CFEqual($0, owned) && !CFEqual($0, arrange) }
-                try AlchemyPeer.reconcile(peers, in: editors, target: target, ax: runtime.ax)
+                returningFromFolder = false
+                try AlchemyPeer.reconcile(peers, in: editors, target: target, previousTarget: editor,
+                                          ax: runtime.ax) { candidate in
+                    guard try role(candidate) == kAXWindowRole, try sheet(on: candidate) == nil else { return false }
+                    if CFEqual(candidate, editor) { return permitted() }
+                    guard rebind?(candidate) == true else { return false }
+                    editor = candidate
+                    return true
+                }
             }
             windows = try AlchemyPeer.withoutPeers(peers, in: visible, target: target, ax: runtime.ax)
         }

@@ -382,7 +382,8 @@ func alchemyPeerReconciliationRequiresEveryDistinctUnlinkedOwner(fault: String) 
     if fault != "missing" { editors.append(next) }
     if fault == "duplicate" { editors.append(editor(60, "Control")) }
     do {
-        try AlchemyPeer.reconcile([peer], in: editors, target: "Lead", ax: f.runtime.ax)
+        try AlchemyPeer.reconcile([peer], in: editors, target: "Lead", previousTarget: f.editor,
+                                  ax: f.runtime.ax) { CFEqual($0, editors[0]) }
         #expect(fault == "same")
         #expect(CFEqual(peer.window, next))
     } catch {
@@ -686,6 +687,17 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
     case "unreadable": break
     default: focus(project)
     }
+    func permitsSetting() -> Bool {
+        AlchemyNative.FocusOwner.permitsSetting(app: app, editor: target, project: project, peers: [peer], ax: ax)
+    }
+    #expect(permitsSetting() == (scenario == "focused"))
+    func restoredAfterClose(_ prior: AlchemyNative.FocusOwner?) -> Bool {
+        AlchemyNative.FocusOwner.restoredAfterClose(prior, app: app, project: project, peers: [peer], ax: ax)
+    }
+    #expect(!restoredAfterClose(nil))
+    #expect(!restoredAfterClose(.editor))
+    #expect(restoredAfterClose(.peer(0)) == (scenario == "peer"))
+    #expect(restoredAfterClose(.project) == !["focused", "peer", "foreign", "unreadable"].contains(scenario))
     var raises = 0
     let expected = ["focused", "project", "peer", "failedButFocused"].contains(scenario)
     do {
@@ -706,6 +718,10 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
         #expect(expected)
         let owner: AlchemyNative.FocusOwner = scenario == "focused" ? .editor : scenario == "peer" ? .peer(0) : .project
         #expect(initial == owner)
+        #expect(permitsSetting())
+        focus(control)
+        #expect(!permitsSetting())
+        focus(target)
         func restored() -> Bool {
             AlchemyNative.FocusOwner.current(app: app, editor: target, project: project, peers: [peer], ax: ax) == initial
         }
@@ -721,3 +737,183 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
     let shouldRaise = ["project", "peer", "lost", "lateInvalid", "failed", "failedButFocused"].contains(scenario)
     #expect(raises == (shouldRaise ? 1 : 0))
 }
+
+@MainActor @Test(arguments: ["targetWasPeer", "peerWasTarget", "swappedPeers", "rejectedTarget", "acceptedTarget"], [false, true])
+func alchemyFolderReturnPreservesWindowOwnership(scenario: String, audio: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: "editor_temporarily_hidden", audio: audio)
+    defer { f.cleanup() }
+    let b = f.b
+    let project = b.element(1), panel = b.element(3)
+    func identify(_ window: AXUIElement, _ base: Int, _ name: String) {
+        let instrument = b.element(base), owner = b.element(base + 1), link = b.element(base + 2)
+        b.setRole(window, kAXWindowRole)
+        b.setAttribute(window, kAXTitleAttribute, name)
+        b.setRole(instrument, kAXStaticTextRole)
+        b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+        b.setRole(owner, kAXStaticTextRole)
+        b.setAttribute(owner, kAXValueAttribute, name)
+        b.setRole(link, kAXCheckBoxRole)
+        b.setAttribute(link, kAXDescriptionAttribute, "link")
+        b.setAttribute(link, kAXValueAttribute, 0)
+        b.setChildren(window, [instrument, owner, link])
+    }
+    let first = b.element(30), second = b.element(40)
+    identify(f.editor, 51, "Lead")
+    identify(first, 31, "Control")
+    identify(second, 41, "Pad")
+    let peers = try [first, second].map { try AlchemyPeer($0, excluding: "Lead", ax: f.runtime.ax) }
+    b.setAttribute(f.app, kAXWindowsAttribute, [project, first, f.editor, panel, second])
+    let newTarget = scenario == "targetWasPeer" ? first : b.element(60)
+    let control = scenario == "peerWasTarget" ? f.editor : scenario == "swappedPeers" ? second : b.element(70)
+    let pad = scenario == "swappedPeers" ? first : b.element(80)
+    let keys = MIDITrackExportPanel.Keyboard(post: { code, flags in
+        if code == 36 {
+            #expect((b.attributeValue(f.app, kAXWindowsAttribute) as? [AXUIElement])?.count == 2)
+        }
+        guard f.keyboard.post(code, flags) else { return false }
+        if code == 5 {
+            b.setAttribute(f.app, kAXWindowsAttribute, audio ? [project, panel, first] : [project, panel, first, second, f.editor])
+        }
+        if code == 36 {
+            identify(newTarget, 61, "Lead")
+            identify(control, 71, "Control")
+            identify(pad, 81, "Pad")
+            b.setAttribute(f.app, kAXWindowsAttribute, [project, panel, pad, newTarget, control])
+        }
+        return true
+    })
+    var attempts = 0
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file, saving: false,
+            runtime: f.runtime, keyboard: keys, peers: peers, target: "Lead", audio: audio, rebind: { candidate in
+                attempts += 1
+                return CFEqual(candidate, newTarget) && scenario != "rejectedTarget"
+            }, mediaUnchanged: { false }, pause: {
+                if (b.attributeValue(f.app, "key_5") as? Int) == 1,
+                   b.attributeValue(f.app, "key_36") == nil {
+                    b.setAttribute(f.app, kAXWindowsAttribute, [project, panel])
+                }
+            }, permitted: { true })
+        Issue.record("Unexpected submission")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!failure.submitted)
+    }
+    let accepted = scenario == "acceptedTarget"
+    #expect(attempts == (accepted || scenario == "rejectedTarget" ? 1 : 0))
+    #expect(CFEqual(peers[0].window, accepted ? control : first))
+    #expect(CFEqual(peers[1].window, accepted ? pad : second))
+    #expect(f.submissions == 0)
+    #expect(f.cancellations == (accepted ? 1 : 0))
+}
+
+@MainActor @Test func alchemyAnalysisImportLimitsPeerContexts() {
+    func allowed(_ count: Int, direct: Bool = true, source: String = "a",
+                 mode: AlchemyNative.AnalysisMode = .combined, formant: Bool? = nil) -> Bool {
+        AlchemyNative.permitsAnalysisImport(peerCount: count, direct: direct, source: source,
+                                           mode: mode, formant: formant)
+    }
+    #expect(allowed(0, direct: false, source: "b", mode: .spectral, formant: false))
+    #expect(allowed(1))
+    #expect(!allowed(2))
+    #expect(!allowed(1, direct: false))
+    #expect(!allowed(1, source: "b"))
+    #expect(!allowed(1, mode: .additive))
+    #expect(!allowed(1, mode: .spectral))
+    #expect(!allowed(1, formant: false))
+    #expect(!allowed(1, formant: true))
+}
+
+@MainActor @Test func alchemyPeerLayerEditRequiresOneCombinedOwner() {
+    let a = AlchemyPatch.AnalysisSlider(label: "Spectral Volume A:", prior: 7943, target: 4000)
+    let b = AlchemyPatch.AnalysisSlider(label: "Spectral Volume B:", prior: 7943, target: 4000)
+    func allowed(_ edit: AlchemyNative.LayerEdit, _ owner: String? = "a") -> Bool {
+        AlchemyNative.permitsPeerEdit(edit, combinedSource: owner)
+    }
+    #expect(allowed(.synthesis("a", true)))
+    #expect(allowed(.sliders([a])))
+    #expect(!allowed(.synthesis("a", true), nil))
+    #expect(!allowed(.synthesis("b", false)))
+    #expect(!allowed(.sliders([a]), "b"))
+    #expect(!allowed(.sliders([a, b])))
+    #expect(!allowed(.sliders([])))
+    #expect(!allowed(.enabled("a", true)))
+    #expect(!allowed(.phase(from: 0, to: 10000)))
+}
+
+@MainActor @Test(arguments: ["stable", "move", "resize", "zoom", "controls", "duplicate", "missing"])
+func alchemyPeerLayoutRestorationRequiresStableOriginalFrame(change: String) throws {
+    let b = FakeAXRuntimeBuilder()
+    let window = b.element(100), instrument = b.element(101), owner = b.element(102)
+    let link = b.element(103), view = b.element(104)
+    b.setRole(window, kAXWindowRole)
+    b.setAttribute(window, kAXTitleAttribute, "Control")
+    b.setRole(instrument, kAXStaticTextRole)
+    b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+    b.setRole(owner, kAXStaticTextRole)
+    b.setAttribute(owner, kAXValueAttribute, "Control")
+    b.setRole(link, kAXCheckBoxRole)
+    b.setAttribute(link, kAXDescriptionAttribute, "link")
+    b.setAttribute(link, kAXValueAttribute, 0)
+    b.setRole(view, "AXMenuButton")
+    b.setAttribute(view, kAXDescriptionAttribute, "view")
+    b.setAttribute(view, kAXTitleAttribute, "100%")
+    b.setChildren(window, [instrument, owner, link, view])
+    let ax = b.makeAXRuntime()
+    let peer = try AlchemyPeer(window, excluding: "Lead", ax: ax)
+    b.setAttribute(window, kAXPositionAttribute, axPoint(-1200, 50))
+    if change != "missing" { b.setAttribute(window, kAXSizeAttribute, axSize(900, 600)) }
+    peer.captureLayout(ax: ax)
+    switch change {
+    case "move": b.setAttribute(window, kAXPositionAttribute, axPoint(0, 50))
+    case "resize": b.setAttribute(window, kAXSizeAttribute, axSize(901, 600))
+    case "zoom": b.setAttribute(view, kAXTitleAttribute, "75%")
+    case "controls": b.setAttribute(view, kAXTitleAttribute, "Controls")
+    case "duplicate": b.setChildren(window, [instrument, owner, link, view, view])
+    case "missing": b.setAttribute(window, kAXSizeAttribute, axSize(900, 600))
+    default: break
+    }
+    #expect(peer.layoutRestored(ax: ax) == (change == "stable"))
+}
+
+#if DEBUG
+@MainActor @Test(arguments: ["unchanged", "selected", "existing", "missing"])
+func alchemyPanelRevalidatesSelectedAndExistingSamplesBeforeOpen(change: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    let resolved = try #require(realpath(f.folder.path, nil))
+    defer { free(resolved) }
+    let home = URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+    let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+    let first = home.appendingPathComponent("Music/First.wav")
+    let second = home.appendingPathComponent("Music/Second.wav")
+    try FileManager.default.createDirectory(at: first.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let fixture = AlchemySampleReadbackTests()
+    try fixture.audio(first)
+    try fixture.audio(second, changed: true)
+    let input = try library.sample(path: second.path)
+    let patch = try fixture.patch(source: first.path, zone: first.path, second: second.path)
+    let expected = AlchemySampleExpectation(try AlchemySampleReadback.observe(patch, exportedAt: nil, home: home))
+    var checked = false
+    do {
+        try await f.run(mediaUnchanged: {
+            do {
+                if change == "missing" { try FileManager.default.removeItem(at: first) }
+                if change == "selected" { try fixture.audio(second) }
+                if change == "existing" { try fixture.audio(first, changed: true) }
+            } catch { return false }
+            checked = true
+            return expected.permitsLoad(inputs: [input]) {
+                try AlchemySampleReadback.observe(patch, exportedAt: nil, home: home)
+            }
+        })
+        #expect(change == "unchanged")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(change != "unchanged")
+        #expect(failure.reason == "alchemy_sample_changed")
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(checked)
+    #expect(f.submissions == (change == "unchanged" ? 1 : 0))
+    #expect(f.cancellations == (change == "unchanged" ? 0 : 1))
+}
+#endif

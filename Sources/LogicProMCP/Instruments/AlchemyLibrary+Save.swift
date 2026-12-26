@@ -22,6 +22,7 @@ extension AlchemyLibrary {
     }
 
     func save(name: String, data: Data, pair: AlchemyPortablePair? = nil) throws -> Preset {
+        try AlchemyPublication.check()
         try preflight(name: name)
         let bytes = try Self.renamed(data, to: name)
         let base = open(home.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
@@ -55,7 +56,8 @@ extension AlchemyLibrary {
             try pair?.install(on: fd, preset: bytes)
         } catch { throw Failure.saveFailed }
         guard fsync(fd) == 0, ours(temporary)?.st_size == Int64(bytes.count),
-              Self.bound(parent, directory), !Task.isCancelled else { throw Failure.saveFailed }
+              Self.bound(parent, directory) else { throw Failure.saveFailed }
+        try AlchemyPublication.claim("alchemy_commit_preset")
         guard renameatx_np(parent, temporary, parent, file, UInt32(RENAME_EXCL)) == 0
         else { throw errno == EEXIST ? Failure.exists : Failure.saveFailed }
         published = true

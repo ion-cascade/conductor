@@ -5,6 +5,7 @@ This is a repeatability diagnostic. It cannot qualify a factory recall.
 import argparse
 from datetime import datetime
 from itertools import combinations
+import hashlib
 import json
 from pathlib import Path
 import runpy
@@ -36,6 +37,8 @@ def compare_failure(report, original, view):
     require(report['export_requested_open'] is False, 'Expected one continuously open document')
     require(original and original['preset'] == report['preset'] and original['sound'] == report['sound'],
             'Series does not match the measured factory sound')
+    require(report.get('diagnostic') == original.get('diagnostic')
+            and report.get('diagnostic') in (None, 'sustained_7s'), 'Cannot compare different MIDI phrases')
     require(report['views'] == [view] * 4, 'Factory and series views differ')
     checks = original['failed_audio_checks']
     require(checks and set(checks) <= {'peak', 'rms', 'centroid'}, 'Expected a measured audio difference')
@@ -55,9 +58,29 @@ def compare_failure(report, original, view):
                 pairs_checked=len(pairs), pairs_reaching_all=reached)
 
 
+def historical_comparison(report, logs):
+    """Require the original MIDI receipts before comparing an older failure."""
+    coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
+    reasons = coverage['historical_failures']({})
+    archive = coverage['HISTORICAL_AUDIO'].read_bytes().replace(b'\r\n', b'\n')
+    require(hashlib.sha256(archive).hexdigest() == coverage['HISTORICAL_AUDIO_SHA256'], 'Changed archive')
+    records = coverage['load_records'](archive.decode())
+    original = records.get(report['preset'])
+    require(original and original['midi_pitches'] == [48] * 8,
+            'Historical pair did not use the standard eight notes')
+    require(len(logs) == len(original['render_logs']) == 2, 'Expected both historical render logs')
+    for log, digest in zip(logs, original['render_logs']):
+        data = log.read_bytes()
+        require(hashlib.sha256(data).hexdigest() == digest, 'Wrong historical render log')
+        rows = [json.loads(line) for line in data.splitlines()]
+        pair['check_phrase'](rows[2]['response']['result']['structuredContent'])
+    original['failed_audio_checks'] = reasons[original['revision']].split(',')
+    return compare_failure(report, original, 'editor')
+
+
 def compare_factory(report):
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
-    records = coverage['load_records'](coverage['RECORDS'].read_text())
+    records = coverage['current_records'](coverage['reviewed_rechecks']())
     statuses = {}
     coverage['render'](coverage['from_page'](coverage['PAGE'].read_text()),
                        (coverage['DOCS'] / coverage['RESULTS']).read_text(), records=records, statuses=statuses)
@@ -67,7 +90,8 @@ def compare_factory(report):
     return compare_failure(report, record, 'controls' if editor == 'changed' else 'editor')
 
 
-def series(rows, files, *, existing=False):
+def series(rows, files, *, existing=False, sustained=False, three_notes=False):
+    require(not sustained or existing, 'Sustained diagnostic requires one open document')
     n = len(files)
     require(2 <= n <= 8 and len(rows) == 8 + 3*n and rows[0]['request']['method'] == 'initialize',
             'Expected one connection and two to eight renders')
@@ -124,7 +148,8 @@ def series(rows, files, *, existing=False):
         wav = files[group-1]
         export = bodies[i+2]
         require(export['projects'][0]['opened'] is (not existing), 'Unexpected export open policy')
-        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav)
+        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav, sustained=sustained,
+                                                   three_notes=three_notes)
         require(observed == path and run and run not in runs, 'Wrong project or duplicate run')
         runs.add(run)
         audio = pair['audio'](wav)
@@ -139,9 +164,80 @@ def series(rows, files, *, existing=False):
             and save['verified'] is True, 'Unverified save')
     failures = [{'renders': [a+1, b+1], 'checks': checks} for a, b in combinations(range(n), 2)
                 if (checks := pair['differences'](results[a], results[b]))]
-    return dict(preset=baseline['preset'], sound=baseline['sound_fingerprint'],
-                parameter_count=len(baseline['parameters']), project_epochs=epochs,
-                export_requested_open=not existing, views=views, renders=results, failures=failures)
+    result = dict(preset=baseline['preset'], sound=baseline['sound_fingerprint'],
+                  parameter_count=len(baseline['parameters']), project_epochs=epochs,
+                  export_requested_open=not existing, views=views, renders=results, failures=failures)
+    if sustained:
+        result.update(diagnostic='sustained_7s', factory_qualified=False)
+    return result
+
+
+def all_comparisons(before, after, *, anchors=None):
+    """Keep chronological denominators for the existing asymmetric centroid test."""
+    require(len(before) == len(after) and 2 <= len(before) <= 8, 'Expected balanced repeat series')
+
+    if anchors is not None:
+        # Each anchor is the original factory render, chronologically first
+        # in its own session. The 2–8 limit applies to extra exports only.
+        require(len(anchors) == 2, 'Expected both original factory renders')
+        before = [anchors[0], *before]
+        after = [anchors[1], *after]
+
+    def checks(a, b, indices):
+        return [dict(renders=[i+1, j+1], checks=pair['differences'](a[i], b[j])) for i, j in indices]
+
+    indices = range(len(before))
+    return dict(before=checks(before, before, combinations(indices, 2)),
+                after=checks(after, after, combinations(indices, 2)),
+                across=checks(before, after, ((i, j) for i in indices for j in indices)))
+
+
+def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
+    """Bind two extra uninterrupted series to an independently verified load and project cycle."""
+    def body(row):
+        return row['response']['result']['structuredContent']
+
+    def moment(row, field):
+        value = datetime.fromisoformat(body(row)['capture'][field].replace('Z', '+00:00'))
+        require(value.tzinfo, 'Missing capture timezone')
+        return value
+
+    require(len(repeats) == len(anchors) == 2, 'Missing repeat session')
+    runs, files, reports = set(), set(), []
+    for row, wav in zip((logs[2][3], logs[6][3]), anchors):
+        require(body(row)['projects'][0]['opened'] is False, 'Anchor reopened project')
+        runs.add(body(row)['run_id'])
+        files.add((wav.stat().st_dev, wav.stat().st_ino))
+    require(len(runs) == len(files) == 2, 'Repeated anchor export or file')
+    for i, (rows, wavs) in enumerate(repeats):
+        report = series(rows, wavs, existing=True, three_notes=three_notes)
+        require(len(report['renders']) == len(wavs), 'Missing repeat measurements')
+        start = 2 if i == 0 else 6
+        reference, current = body(logs[start][1]), body(rows[1])
+        require(moment(logs[start][1], 'ended_at') < moment(rows[1], 'began_at')
+                and moment(rows[-4], 'ended_at') < moment(logs[start+1][1], 'began_at'),
+                'Series outside its session')
+        require(same(reference['host_observation'], current['host_observation'])
+                and reference['project']['file_path'] == current['project']['file_path'],
+                'Changed host or project')
+        read = body(rows[2])
+        require(all(same(read[k], states[i][k]) for k in
+                    ('preset', 'snapshot_hash', 'sound_fingerprint', 'parameters', 'routes', 'samples', 'source_digests'))
+                and report['views'] == [states[i]['editor_layout']['view']] * 4,
+                'Series differs from the native pair')
+        for j, wav in enumerate(wavs):
+            run = body(rows[6 + 3*j])['run_id']
+            identity = wav.stat().st_dev, wav.stat().st_ino
+            require(run not in runs and identity not in files, 'Repeated export or file')
+            runs.add(run)
+            files.add(identity)
+        reports.append(report)
+    prior, later = [body(rows[2]) for rows, _ in repeats]
+    for field in ('project_ref', 'target_ref', 'instrument_ref'):
+        require(prior[field] and later[field] and prior[field] != later[field], 'Stale series reference')
+    first, last = reports
+    return dict(comparisons=all_comparisons(first['renders'], last['renders']),
+                before=first['renders'], after=last['renders'])
 
 
 if __name__ == '__main__':
@@ -149,18 +245,30 @@ if __name__ == '__main__':
     parser.add_argument('log', type=Path)
     parser.add_argument('wav', type=Path, nargs='+')
     parser.add_argument('--existing', action='store_true', help='Require every bounce to reuse the same open document and references')
-    parser.add_argument('--compare-factory', action='store_true',
+    parser.add_argument('--sustained-diagnostic', action='store_true',
+                        help='Check seven-second notes in one open document. Never qualifies a preset.')
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument('--compare-historical', nargs=2, type=Path, metavar=('FIRST', 'REOPENED'),
+                            help='Compare with the archived failure using both original render logs')
+    comparison.add_argument('--compare-factory', action='store_true',
                         help='Compare an existing-document series with the measured factory failure')
     parser.add_argument('--solo-logs', required=True, type=Path, nargs=2, metavar=('ON', 'OFF'))
     options = parser.parse_args()
+    if options.sustained_diagnostic and (not options.existing or options.compare_factory):
+        parser.error('Use --sustained-diagnostic with --existing and without --compare-factory')
+    if options.compare_historical and (not options.existing or options.sustained_diagnostic):
+        parser.error('--compare-historical requires --existing and the standard eight notes')
     if options.compare_factory and not options.existing:
         parser.error('--compare-factory requires --existing')
     rows = [json.loads(row) for row in options.log.read_text().splitlines()]
-    report = series(rows, options.wav, existing=options.existing)
+    report = series(rows, options.wav, existing=options.existing, sustained=options.sustained_diagnostic)
     for log, enabled, index in zip(options.solo_logs, (True, False), (1, -4)):
         check_solo([json.loads(row) for row in log.read_text().splitlines()], enabled,
                    rows[index]['response']['result']['structuredContent'])
     if options.compare_factory:
         report['factory_comparison'] = compare_factory(report)
+    if options.compare_historical:
+        report['historical_comparison'] = historical_comparison(report, options.compare_historical)
+        report['factory_qualified'] = False
     print(json.dumps(report, indent=2))
-    raise SystemExit(int(bool(report['failures'])))
+    raise SystemExit(int(options.sustained_diagnostic or bool(report['failures'])))

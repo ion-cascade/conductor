@@ -79,7 +79,8 @@ extension RetroSynthNative {
         let table = try table()
         let bar = try scrollBar()
         let initial: Double? = AXHelpers.getAttribute(bar, kAXValueAttribute, runtime: runtime.ax)
-        for position in [initial ?? 0, 0, 0.25, 0.5, 0.75, 1] {
+        let positions: [Double] = [initial ?? 0, 0, 0.25, 0.5, 0.75, 1]
+        for position in positions {
             guard holdsTarget() else { throw Failure.unavailable("scroll_context") }
             if let visible: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: runtime.ax),
                visible.contains(where: { CFEqual($0, row) }) { return }

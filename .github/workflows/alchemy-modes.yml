@@ -1,0 +1,64 @@
+name: Alchemy mode isolation
+on:
+  push:
+    paths:
+      - '.github/workflows/alchemy-modes.yml'
+      - 'Sources/LogicProMCP/Instruments/AlchemyPatch*.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyControls.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemySavedSettings.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyCombined.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyCombinedRecall.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyProjectPair.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemySampleReadback.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyPortablePair.swift'
+      - 'Sources/LogicProMCP/Dispatchers/PluginsDispatcher+Alchemy.swift'
+      - 'Tests/LogicProMCPTests/AlchemySampleReadbackTests.swift'
+      - 'Sources/LogicProMCP/Channels/AccessibilityChannel+Logic13MIDIExpression.swift'
+      - 'Sources/LogicProMCP/MIDIReadback/Logic13MIDINoteEventList.swift'
+      - 'Sources/LogicProMCP/Instruments/RetroSynthNative+Interface.swift'
+      - 'Tests/LogicProMCPTests/AlchemyModeIsolationTests.swift'
+      - 'Tests/LogicProMCPTests/AlchemyPatchTests.swift'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mode-roundtrip:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Verify mode isolation and assertion reporting
+        shell: bash
+        run: |
+          set -euo pipefail
+          # macOS 15 defaults to Xcode 16.4 and Swift 6.1.
+          export DEVELOPER_DIR="$(python3 - <<'PYTHON'
+          from pathlib import Path
+          import re
+          apps = Path('/Applications').glob('Xcode_26*.app')
+          versions = {tuple(map(int, app.stem[6:].split('.'))): app
+                      for app in apps if re.fullmatch(r'Xcode_26([.][0-9]+)*', app.stem)}
+          if not versions:
+              raise SystemExit('Xcode 26 required')
+          print(versions[max(versions)] / 'Contents/Developer')
+          PYTHON
+          )"
+          test -d "$DEVELOPER_DIR"
+          swift --version
+          # --filter limits execution only. Compile the six relevant test files
+          # in a temporary package with the original lockfile and all sources.
+          stage="$(mktemp -d "$RUNNER_TEMP/conductor-modes.XXXXXXXX")"
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/Tests/LogicProMCPTests"
+          cp -R Package.swift Package.resolved Sources "$stage/"
+          for suite in Issue1088BoolExpectationRecords AlchemyModeIsolation AlchemySampleReadback AlchemyPatch Logic13MIDINoteEditPlan RetroSynthWalk; do
+            cp "Tests/LogicProMCPTests/${suite}Tests.swift" "$stage/Tests/LogicProMCPTests/"
+          done
+          swift test --package-path "$stage" --disable-automatic-resolution --jobs 3 \
+            --filter 'editorTabsRequireKnownNativeModeAndGraphicalView|wrapperLayoutRequiresMeasuredGeometryAndNativeZoom|Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|spectralExternalWAVDistinguishesNewAnalysis|spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt|spectralReadBindsEachLayerAndRefusesPartialRetention|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
+            2>&1 | tee "$RUNNER_TEMP/modes.log"
+          for test in editorTabsRequireKnownNativeModeAndGraphicalView wrapperLayoutRequiresMeasuredGeometryAndNativeZoom importPopupCancellationRetiresOnlyTheOriginalMenu importPopupRejectsReplacementDuringPresentation spectralExternalWAVDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
+            grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"
+          done

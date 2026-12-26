@@ -2,6 +2,38 @@ import ApplicationServices
 import Foundation
 
 extension AlchemyNative.CombinedControls {
+    // AXChildren(row) and AXChildren(cell) are separate host calls. Logic
+    // can scroll or rebuild the page between them. Never request children
+    // from a cell whose row has left the page during the first call.
+    nonisolated static func readCell<T>(_ row: T, visible: () throws -> [T],
+                                        equal: (T, T) -> Bool, isCell: (T) -> Bool,
+                                        children: (T) throws -> [T]) throws -> [T] {
+        try Task.checkCancellation()
+        let before = try visible()
+        guard (1...64).contains(before.count), before.filter({ equal($0, row) }).count == 1 else {
+            throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
+        }
+        let cells = try children(row)
+        guard cells.count == 1, let cell = cells.first, isCell(cell) else {
+            throw AlchemyNative.Failure.unavailable("controls_cell")
+        }
+        try Task.checkCancellation()
+        let after = try visible()
+        guard before.count == after.count, zip(before, after).allSatisfy({ equal($0, $1) }) else {
+            throw AlchemyNative.Failure.unavailable("controls_viewport_changed")
+        }
+        return try children(cell)
+    }
+
+    func cellElements(_ row: AXUIElement, in table: AXUIElement) throws -> [AXUIElement] {
+        try Self.readCell(row, visible: {
+            guard let page: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax)
+            else { throw AlchemyNative.Failure.unavailable("controls_viewport") }
+            return page
+        }, equal: { CFEqual($0, $1) }, isCell: { AXHelpers.getRole($0, runtime: ax) == kAXCellRole },
+           children: native.children)
+    }
+
     // The mode menu and slider writes can rebuild or move the page while
     // the caller is suspended. Check the complete visible slice before
     // asking for any cell children, including during cleanup.

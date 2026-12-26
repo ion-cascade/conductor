@@ -282,12 +282,138 @@ class FactorySessionEvidence(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, name):
                 render(self.rows, self.report, records=changed)
 
+    def test_diagnostic_cannot_replace_a_quiet_factory_record(self):
+        import json
+        for name in ('Drifting Choir', 'Nitrogen Port'):
+            row = self.records[name]
+            for extra in [dict(diagnostic='sustained_7s'), dict(factory_qualified=False),
+                          dict(diagnostic='sustained_7s', factory_qualified=True)]:
+                with self.subTest(name=name, extra=extra), self.assertRaisesRegex(ValueError, 'Diagnostic'):
+                    coverage['load_records']('', [json.dumps(dict(row, **extra))])
+
     def test_new_report_import_matches_original_index(self):
         import json
         new = self.records.pop('Dancing Horses')
         remaining = coverage['encode_records'](self.records.values())
         merged = coverage['load_records'](remaining, [json.dumps(new, indent=2)])
         self.assertEqual(render(self.rows, self.report, records=merged), coverage['PAGE'].read_text())
+
+    def test_exact_failed_revision_can_receive_a_reviewed_pair(self):
+        original = coverage['RECORDS'].read_bytes()
+        name = 'Warm Bell Pad'
+        prior = self.records[name]
+        self.assertTrue(prior['failed_audio_checks'])
+        # Synthetic fixture only. The original verdict must still block import
+        # until the independently reviewed index agrees with the new pair.
+        new = dict(prior, reopened=prior['first'], failed_audio_checks=[], native_exports=['a'*64, 'b'*64])
+        updated = coverage['current_records']({name: new})
+        with self.assertRaisesRegex(ValueError, 'outcome disagrees'):
+            render(self.rows, self.report, records=updated)
+        row = next(r for r in self.report.splitlines() if r.startswith('| **' + name + '**'))
+        report = self.report.replace(row, row.replace('audio Failed', 'audio Solo passed'))
+        statuses = {}
+        render(self.rows, report, records=updated, statuses=statuses)
+        self.assertEqual(statuses[prior['revision']], ('matched', 'solo_passed'))
+        self.assertEqual(coverage['RECORDS'].read_bytes(), original)
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            render(self.rows, report, records=updated, require_complete=True)
+
+    def test_recheck_cannot_reuse_evidence_or_rewrite_prior_passes(self):
+        name = 'Warm Bell Pad'
+        old = self.records[name]
+        new = dict(old, failed_audio_checks=[], native_exports=['a'*64, 'b'*64])
+        for item in (old, dict(new, revision='f'*64), dict(new, sound='f'*64),
+                     dict(new, native_exports=old['native_exports']),
+                     dict(new, native_exports=self.records['Cutie Pie']['native_exports']),
+                     self.records['Cutie Pie'], dict(new, preset='Unknown')):
+            with self.subTest(preset=item['preset']), self.assertRaises(ValueError):
+                coverage['current_records']({item['preset']: item})
+        with self.assertRaisesRegex(ValueError, 'comparison disagrees'):
+            render(self.rows, self.report, records=coverage['current_records']({name: new}))
+
+    def test_recheck_never_reuses_a_diagnostic_copy_even_without_labels(self):
+        schema = set(self.records['Warm Bell Pad'])
+        for name, diagnostic in coverage['historical_diagnostics']().items():
+            row = {key: diagnostic[key] for key in schema}
+            row['failed_audio_checks'] = []
+            for digest in diagnostic['native_exports']:
+                for copies in ([digest, 'b'*64], ['a'*64, digest]):
+                    with self.subTest(name=name, digest=digest), self.assertRaisesRegex(ValueError, 'fresh native'):
+                        coverage['current_records']({name: dict(row, native_exports=copies)})
+
+    def test_exclude_both_anchors_of_failed_series_and_changed_input_experiments(self):
+        import json
+        path = coverage['DOCS'] / 'alchemy-excluded-exports.jsonl'
+        excluded = coverage['excluded_exports']()
+        self.assertEqual(len(excluded), 34)
+        for line in path.read_text().splitlines():
+            row = json.loads(line)
+            old = self.records[row['preset']]
+            self.assertTrue(old['failed_audio_checks'])
+            for digest in row['native_exports']:
+                self.assertRegex(digest, r'^[a-f0-9]{64}$')
+                self.assertNotIn(digest, old['native_exports'])
+                for copies in ([digest, 'b'*64], ['a'*64, digest]):
+                    reduced = dict(old, reopened=old['first'], failed_audio_checks=[], native_exports=copies)
+                    with self.subTest(name=row['preset'], copies=copies), self.assertRaisesRegex(ValueError, 'fresh native'):
+                        coverage['current_records']({row['preset']: reduced})
+
+    def test_five_carried_failures_require_their_original_midi_twice(self):
+        from copy import deepcopy
+        historical = coverage['load_records'](coverage['HISTORICAL_AUDIO'].read_text())
+        three = coverage['three_note_revisions']()
+        self.assertEqual({r['preset'] for r in historical.values() if r['revision'] in three},
+                         {'Mud Flats', 'Kaleidoscope Skies', 'Random Phrase',
+                          'Mystic Stringed Pluck', 'Tools Of Construction'})
+        midi = dict(state='A', verified=True, success=True, ppq=480, provider='native_whole_project_smf_export',
+                    tempo_changes=[dict(microseconds_per_quarter=500000, tick=0)],
+                    notes=[dict(channel=1, pitch=p, velocity=80, start_tick=t, end_tick=e, duration_ticks=e-t)
+                           for p, t, e in [(48, 0, 3840), (52, 4320, 5280), (55, 5760, 6720)]])
+        def accept(candidate, evidence):
+            coverage['current_records']({candidate['preset']: dict(candidate, original_midi=evidence)})
+
+        for name, row in historical.items():
+            candidate = dict(preset=name, revision=row['revision'], sound=row['sound'],
+                             native_exports=['a'*64, 'b'*64], failed_audio_checks=[])
+            if row['revision'] not in three:
+                with self.assertRaisesRegex(ValueError, 'Unexpected three-note'):
+                    accept(candidate, [midi, midi])
+                continue
+            accept(candidate, [midi, midi])
+            with self.assertRaisesRegex(ValueError, 'Missing original MIDI'):
+                render(self.rows, self.report, records={**self.records, name: candidate})
+            with self.assertRaisesRegex(ValueError, 'both original'):
+                coverage['current_records']({name: candidate})
+            with self.assertRaisesRegex(ValueError, 'both original'):
+                accept(candidate, [midi])
+        name = 'Mud Flats'
+        candidate.update(preset=name, revision=historical[name]['revision'], sound=historical[name]['sound'])
+        for side in (0, 1):
+            for key in midi['notes'][0]:
+                bad = [deepcopy(midi), deepcopy(midi)]
+                bad[side]['notes'][0][key] += 1
+                with self.subTest(side=side, field=key), self.assertRaisesRegex(ValueError, 'native MIDI'):
+                    accept(candidate, bad)
+            for change in (dict(ppq=480.0), dict(verified=1), dict(notes=[]),
+                           dict(tempo_changes=[dict(microseconds_per_quarter=500000, tick=False)])):
+                bad = [midi, midi]
+                bad[side] = dict(midi, **change)
+                with self.assertRaisesRegex(ValueError, 'native MIDI'):
+                    accept(candidate, bad)
+
+    def test_rechecks_cannot_share_or_repeat_a_copy(self):
+        failed = [r for r in self.records.values() if r['failed_audio_checks']]
+        a, b = [dict(row, failed_audio_checks=[], native_exports=['a'*64, 'b'*64]) for row in failed[:2]]
+        for copies in (['c'*64, 'a'*64], ['c'*64]*2, ['c'*64], [], ['c'*64, 'z'*64]):
+            with self.subTest(copies=copies), self.assertRaisesRegex(ValueError, 'fresh native'):
+                coverage['current_records']({a['preset']: a, b['preset']: dict(b, native_exports=copies)})
+
+    def test_recheck_locks_the_original_archive(self):
+        from unittest.mock import Mock, patch
+        changed = coverage['RECORDS'].read_text().replace('Warm Bell Pad', 'Different')
+        with patch.dict(render.__globals__, RECORDS=Mock(read_text=lambda: changed)):
+            with self.assertRaisesRegex(ValueError, 'Changed 1.18'):
+                coverage['current_records']({})
 
     def test_refuses_duplicate_fields_and_repeated_imports(self):
         row = coverage['encode_records']([self.records['Cutie Pie']])

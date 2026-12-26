@@ -47,15 +47,27 @@ class RepeatSeries(unittest.TestCase):
         add('save', dict(document_path=path, state='A', success=True, verified=True))
         self.path = path
 
-    def run_series(self, rows):
-        def check(refs, rows, wav):
+    def run_series(self, rows, *, held=False, legacy=False):
+        def check(refs, rows, wav, *, sustained, three_notes):
+            self.assertIs(three_notes, legacy)
+            self.assertIs(sustained, held)
             return self.path, wav, -6
 
         def audio(wav):
             return dict(peak_dbfs=-6, silent_frames=96000, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050}[wav], centroid=1200)
 
         with patch.dict(audit['pair'], check_render=check, audio=audio):
-            return audit['series'](rows, self.files, existing=True)
+            return audit['series'](rows, self.files, existing=True, sustained=held, three_notes=legacy)
+
+    def test_every_extra_render_uses_the_anchor_phrase(self):
+        self.run_series(self.rows, legacy=True)
+
+    def test_held_series_is_diagnostic_and_requires_continuous_document(self):
+        report = self.run_series(self.rows, held=True)
+        self.assertIs(report['factory_qualified'], False)
+        self.assertEqual(report['diagnostic'], 'sustained_7s')
+        with self.assertRaisesRegex(ValueError, 'one open document'):
+            audit['series'](self.rows, self.files, sustained=True)
 
     def test_solo_is_bound_to_session_and_selected_lead(self):
         check = audit['check_solo']
@@ -131,10 +143,97 @@ class FactoryComparison(unittest.TestCase):
         self.assertEqual(self.compare()['pairs_reaching_all'], [])
 
     def test_rejects_unrelated_or_unverifiable_comparisons(self):
-        for changes in [dict(preset='Other'), dict(sound='changed'), dict(export_requested_open=True),
+        for changes in [dict(diagnostic='sustained_7s'), dict(preset='Other'), dict(sound='changed'), dict(export_requested_open=True),
                         dict(views=['editor']*3 + ['controls']), dict(views=[None]*4)]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 audit['compare_failure'](dict(self.report, **changes), self.original, 'editor')
         for checks in ([], ['near_silent_output'], ['rms', 'near_silent_output']):
             with self.assertRaises(ValueError):
                 audit['compare_failure'](self.report, dict(self.original, failed_audio_checks=checks), 'editor')
+
+    def test_historical_comparison_requires_matching_midi_and_both_pinned_logs(self):
+        compare = audit['historical_comparison']
+        with self.assertRaisesRegex(ValueError, 'eight notes'):
+            compare(dict(self.report, preset='Random Phrase'), [])
+        with self.assertRaisesRegex(ValueError, 'both historical'):
+            compare(dict(self.report, preset='Liquid Chaos'), [])
+        with self.assertRaisesRegex(ValueError, 'Wrong historical'):
+            compare(dict(self.report, preset='The Rhythms'), [Path(__file__)] * 2)
+
+
+class SessionComparison(unittest.TestCase):
+    def test_balanced_series_keep_every_pair_and_direction(self):
+        def render(peak, centroid=1000):
+            return dict(peak=peak, rms=-23, centroid=centroid)
+
+        first = [render(i) for i in [70, 60, 130, 130]]
+        last = [render(i) for i in [130, 130, 60, 60]]
+        compare = audit['all_comparisons']
+        groups = compare(first, last)
+        for key, n, failed in [('before', 6, 4), ('after', 6, 4), ('across', 16, 8)]:
+            self.assertEqual(len(groups[key]), n)
+            self.assertEqual(len({tuple(r['renders']) for r in groups[key]}), n)
+            self.assertEqual(sum(r['checks'] == ['peak'] for r in groups[key]), failed)
+        a, b = [render(60, 1160)] * 2, [render(60)] * 2
+        self.assertTrue(all(r['checks'] == ['centroid'] for r in compare(a, b)['across']))
+        self.assertTrue(all(not r['checks'] for r in compare(b, a)['across']))
+        for bad in [([], []), (first, last[:2]), (a * 5, b * 5)]:
+            with self.assertRaises(ValueError):
+                compare(*bad)
+
+    def test_include_original_renders_even_when_all_repeat_pairs_agree(self):
+        first = dict(peak=130, rms=-23, centroid=1160)
+        repeat = dict(first, centroid=1000)
+        for n in (2, 4, 8):
+            extra = [repeat] * n
+            pairs = audit['all_comparisons'](extra, extra, anchors=(first, first))
+            self.assertEqual(len(extra), n)
+            for key in ('before', 'after', 'across'):
+                group = pairs[key]
+                self.assertEqual(len(group), (n+1)**2 if key == 'across' else n*(n+1)//2)
+                self.assertEqual([r for r in group if r['checks']],
+                                 [dict(renders=[1, j], checks=['centroid']) for j in range(2, n+2)])
+        with self.assertRaisesRegex(ValueError, 'both original'):
+            audit['all_comparisons'](extra, extra, anchors=(first,))
+
+    def test_join_requires_disjoint_files_and_a_real_session_boundary(self):
+        from tempfile import TemporaryDirectory
+
+        def row(**fields):
+            return dict(response=dict(result=dict(structuredContent=fields)))
+
+        def capture(t):
+            time = f'2026-12-01T01:00:{t:02d}Z'
+            return row(capture=dict(began_at=time, ended_at=time), project=dict(file_path='/QA'),
+                       host_observation=dict(logic_build='test'))
+
+        def reads(i):
+            return dict(preset='P', snapshot_hash='S', sound_fingerprint='F', parameters={'p': True},
+                        routes=[], samples={}, source_digests={}, editor_layout=dict(view='editor'),
+                        project_ref=i, target_ref=i, instrument_ref=i)
+
+        def run(i):
+            return row(run_id=i, projects=[dict(opened=False)])
+
+        def session(i):
+            return [{}, capture(i), row(**reads(i)), {}, {}, {}, run(i), {}, {}, run(i+1), capture(i+2), {}, {}, {}]
+
+        logs = [[], [], [{}, capture(1), {}, run(1)], [{}, capture(6)], [], [],
+                [{}, capture(7), {}, run(7)], [{}, capture(13)]]
+        check = audit['repeat_sessions']
+        result = dict(views=['editor']*4, renders=[dict(peak=130, rms=-10, centroid=500)]*2)
+        with TemporaryDirectory() as folder, patch.dict(check.__globals__, series=lambda *a, **kw: result):
+            paths = [Path(folder) / str(i) for i in range(6)]
+            for path in paths:
+                path.touch()
+            def compare(second, files=paths[4:]):
+                return check(logs, [reads(1), reads(7)], [(session(2), paths[2:4]), (second, files)], paths[:2])
+            self.assertEqual(len(compare(session(8))['comparisons']['across']), 4)
+            for index, replacement in [(1, capture(6)), (10, capture(13)), (6, run(2)),
+                                       (2, row(**reads(2))), (2, row(**dict(reads(8), parameters={'p': 1})))]:
+                changed = session(8)
+                changed[index] = replacement
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    compare(changed)
+            with self.assertRaisesRegex(ValueError, 'Repeated export'):
+                compare(session(8), paths[3:5])

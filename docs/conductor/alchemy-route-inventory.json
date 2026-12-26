@@ -1,0 +1,243 @@
+{
+  "factory_1_18": {
+    "pairs": 394,
+    "parents": 13540,
+    "nested": 1552,
+    "ordered_route_mismatches": {
+      "Scrapyard Bass": [
+        "source.c.filter.2.cutoff"
+      ]
+    },
+    "native_keys": 662,
+    "routed_keys": 144,
+    "baseline_missing": 0,
+    "additional_rows": {
+      "effects.AmpAmp": 8,
+      "effects.BEnhAmnt": 22,
+      "effects.BEnhPhat": 22,
+      "effects.BEnhTune": 22,
+      "effects.BpfBRMix": 11,
+      "effects.BpfHiCut": 43,
+      "effects.BpfHiRes": 43,
+      "effects.BpfLoCut": 43,
+      "effects.BpfLoRes": 43,
+      "effects.ComAmnt": 82,
+      "effects.ComPhat": 82,
+      "effects.ComRelse": 82,
+      "effects.FilCut": 79,
+      "effects.FilDrive": 79,
+      "effects.FilFat": 79,
+      "effects.FilMix": 79,
+      "effects.FilRes": 79,
+      "effects.FilType": 79,
+      "effects.FilVer": 79,
+      "effects.RevDamp": 35,
+      "effects.RevDelay": 35,
+      "effects.RevHiCut": 35,
+      "effects.RevLoCut": 35,
+      "effects.RevMix": 35,
+      "effects.RevSize": 35,
+      "source.StRRPos": 446
+    },
+    "by_section": {
+      "ahdsr": {
+        "native_keys": 10,
+        "routed_keys": 5,
+        "parents": 1777
+      },
+      "alchemypreset": {
+        "native_keys": 30,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "arp": {
+        "native_keys": 27,
+        "routed_keys": 11,
+        "parents": 539
+      },
+      "effects": {
+        "native_keys": 138,
+        "routed_keys": 58,
+        "parents": 2156
+      },
+      "extensions": {
+        "native_keys": 77,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "filters": {
+        "native_keys": 19,
+        "routed_keys": 9,
+        "parents": 1930
+      },
+      "lfo": {
+        "native_keys": 10,
+        "routed_keys": 3,
+        "parents": 352
+      },
+      "master": {
+        "native_keys": 51,
+        "routed_keys": 6,
+        "parents": 1215
+      },
+      "modmap": {
+        "native_keys": 4,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "modulators": {
+        "native_keys": 5,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "morph": {
+        "native_keys": 24,
+        "routed_keys": 4,
+        "parents": 632
+      },
+      "mseg": {
+        "native_keys": 7,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "perform": {
+        "native_keys": 74,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "seq": {
+        "native_keys": 11,
+        "routed_keys": 4,
+        "parents": 50
+      },
+      "source": {
+        "native_keys": 148,
+        "routed_keys": 44,
+        "parents": 4889
+      },
+      "tagging": {
+        "native_keys": 2,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "zone": {
+        "native_keys": 25,
+        "routed_keys": 0,
+        "parents": 0
+      }
+    }
+  },
+  "diagnostic_1_19": {
+    "pairs": 7,
+    "parents": 245,
+    "nested": 34,
+    "ordered_route_mismatches": {},
+    "native_keys": 651,
+    "routed_keys": 53,
+    "baseline_missing": 0,
+    "additional_rows": {
+      "effects.BpfBRMix": 1,
+      "effects.BpfHiCut": 1,
+      "effects.BpfHiRes": 1,
+      "effects.BpfLoCut": 1,
+      "effects.BpfLoRes": 1,
+      "effects.ComAmnt": 1,
+      "effects.ComPhat": 1,
+      "effects.ComRelse": 1,
+      "effects.FilCut": 1,
+      "effects.FilDrive": 1,
+      "effects.FilFat": 1,
+      "effects.FilMix": 1,
+      "effects.FilRes": 1,
+      "effects.FilType": 1,
+      "effects.FilVer": 1
+    },
+    "by_section": {
+      "ahdsr": {
+        "native_keys": 10,
+        "routed_keys": 4,
+        "parents": 34
+      },
+      "alchemypreset": {
+        "native_keys": 30,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "arp": {
+        "native_keys": 27,
+        "routed_keys": 3,
+        "parents": 10
+      },
+      "effects": {
+        "native_keys": 128,
+        "routed_keys": 17,
+        "parents": 40
+      },
+      "extensions": {
+        "native_keys": 77,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "filters": {
+        "native_keys": 19,
+        "routed_keys": 4,
+        "parents": 32
+      },
+      "lfo": {
+        "native_keys": 10,
+        "routed_keys": 2,
+        "parents": 9
+      },
+      "master": {
+        "native_keys": 51,
+        "routed_keys": 3,
+        "parents": 21
+      },
+      "modmap": {
+        "native_keys": 4,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "modulators": {
+        "native_keys": 5,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "morph": {
+        "native_keys": 24,
+        "routed_keys": 2,
+        "parents": 6
+      },
+      "mseg": {
+        "native_keys": 7,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "perform": {
+        "native_keys": 74,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "seq": {
+        "native_keys": 11,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "source": {
+        "native_keys": 147,
+        "routed_keys": 18,
+        "parents": 93
+      },
+      "tagging": {
+        "native_keys": 2,
+        "routed_keys": 0,
+        "parents": 0
+      },
+      "zone": {
+        "native_keys": 25,
+        "routed_keys": 0,
+        "parents": 0
+      }
+    }
+  }
+}

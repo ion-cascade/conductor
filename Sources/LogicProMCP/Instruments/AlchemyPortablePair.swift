@@ -23,6 +23,25 @@ struct AlchemyPortablePair: Codable, Equatable {
         payloads = measured.spectralPayloads
     }
 
+    // A single entry denotes opt-in spectral reanalysis. It cannot authorize
+    // the native pair load path, which requires exactly two payloads.
+    init(spectral original: AlchemySampleReadback.Observation, measured: AlchemySampleReadback.Observation,
+         project: URL?, digest: String) throws {
+        let patch = try AlchemySampleReadback.spectralOriginal(measured, project: project, digest: digest)
+        guard let key = patch.singleSpectralSource, let sample = original.sampleDigest,
+              patch.snapshot == original.patch.snapshot, Set(measured.spectralPayloads.keys) == [key]
+        else { throw AlchemySampleReadback.Failure.mismatch }
+        snapshot = patch.snapshot
+        originalDigest = sample
+        payloads = measured.spectralPayloads
+    }
+
+    func requireSpectralOriginal(_ original: AlchemySampleReadback.Observation) throws {
+        guard let key = original.patch.singleSpectralSource, Set(payloads.keys) == [key],
+              original.patch.snapshot == snapshot, original.sampleDigest == originalDigest
+        else { throw AlchemySampleReadback.Failure.identity }
+    }
+
     func requireOriginal(_ original: AlchemySampleReadback.Observation) throws {
         guard original.patch.snapshot == snapshot, original.sampleDigest == originalDigest,
               original.patch.analysisPairSources == Set(payloads.keys), payloads.count == 2

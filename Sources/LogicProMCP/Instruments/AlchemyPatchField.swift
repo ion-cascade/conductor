@@ -150,33 +150,56 @@ extension AlchemyPatch {
         private(set) var nativePair: [Double]?
         private(set) var pairedSuffix: String?
 
-        // Only expose primary edits for measured granular layouts. The
+        // Only expose primary edits for measured layouts. The
         // second value is opaque. Preserve its original spelling on write.
         static func pairedSuffixes(_ lines: [String], _ section: Section) -> [String: String] {
             func row(_ key: String) -> String? {
                 guard let positions = section.fields[key], positions.count == 1 else { return nil }
                 return lines[positions[0]]
             }
-            guard section.kind == "source", row("SGrOn") == "SGrOn = 1",
-                  let file = row("SFile"), file.hasPrefix("SFile = LOGIC_CONTENT/") else { return [:] }
             let expected: [String: String]
-            switch section.ordinal {
-            case 3:
-                expected = ["SAmp": " 0.0100", "SPan": " 0.0100"]
-            case 1:
-                switch file {
-                case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Pads/Digital/FM Voice Breathy/FM Voice Breathy C2.wav":
-                    // Logic resets the legacy spectral volume flag when reloading
-                    // this layout. Only offer a write on the measured nonlegacy copy.
-                    guard AlchemyFactoryCompatibility(lines)?.report["LegSpVol"] == ["0"] else { return [:] }
-                    expected = ["SPan": " 0.0320"]
-                case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Sound Effects/Synth/Walk On Water.caf":
-                    expected = ["SGrDens": " 0.5000"]
-                case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Phone 002 B2.wav":
-                    expected = ["SStrtch": " 0.0800"]
+            if section.kind == "filters" {
+                guard row("F1Ver") == "F1Ver = 0", row("F2Ver") == "F2Ver = 0" else { return [:] }
+                let files = lines.filter { $0.hasPrefix("SFile = ") }
+                switch (row("F1Type"), row("F2Type")) {
+                case ("F1Type = 6", "F2Type = 12"):
+                    guard files == [
+                        "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Aqua Sonic Bath 20.wav",
+                        "SFile = ", "SFile = ", "SFile = "
+                    ] else { return [:] }
+                    expected = ["F1Drive": " 0.0750"]
+                case ("F1Type = 4", "F2Type = 4"):
+                    let prefix = "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/"
+                    guard files == [
+                        prefix + "Pads/Analog/80s Digital Synth Open Strings/80s Digital Synth Open Strings C0.wav",
+                        prefix + "Pads/Analog/80s Digital Synth Alone/80s Digital Synth Alone C1.wav",
+                        prefix + "Pads/Digital/Oceaxe Pad/Oceaxe Pad C1.caf",
+                        prefix + "Vocals/Choir/Choir Female Ah ff1/Choir Female Ah ff 1 G#3.caf"
+                    ] else { return [:] }
+                    expected = ["F2Cut": " 0.1550"]
                 default: return [:]
                 }
-            default: return [:]
+            } else {
+                guard section.kind == "source", row("SGrOn") == "SGrOn = 1",
+                      let file = row("SFile"), file.hasPrefix("SFile = LOGIC_CONTENT/") else { return [:] }
+                switch section.ordinal {
+                case 3:
+                    expected = ["SAmp": " 0.0100", "SPan": " 0.0100"]
+                case 1:
+                    switch file {
+                    case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Pads/Digital/FM Voice Breathy/FM Voice Breathy C2.wav":
+                        // Logic resets the legacy spectral volume flag when reloading
+                        // this layout. Only offer a write on the measured nonlegacy copy.
+                        guard AlchemyFactoryCompatibility(lines)?.report["LegSpVol"] == ["0"] else { return [:] }
+                        expected = ["SPan": " 0.0320"]
+                    case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Sound Effects/Synth/Walk On Water.caf":
+                        expected = ["SGrDens": " 0.5000"]
+                    case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Phone 002 B2.wav":
+                        expected = ["SStrtch": " 0.0800"]
+                    default: return [:]
+                    }
+                default: return [:]
+                }
             }
             for (key, suffix) in expected {
                 guard let line = row(key), line.hasPrefix(key + " = "),
@@ -247,12 +270,19 @@ extension AlchemyPatch {
                 let points = lines[index].split(separator: "\t")
                 guard points.count == 4 else { throw Failure.unsupportedLayout(key) }
                 self.text = points[1...2].joined(separator: "\t")
-            case .curve(let count, _, _):
+            case .curve(let count, let horizontal, _):
                 self.text = lines[index]
                 let points = text.split(separator: "\t", omittingEmptySubsequences: false)
-                guard points.count == count + 1, points.last == "", points.dropLast().allSatisfy({
-                    Double($0)?.isFinite == true
-                }) else { throw Failure.unsupportedLayout(key) }
+                guard points.count == count + 1, points.last == "" else { throw Failure.unsupportedLayout(key) }
+                // Native axes may be offset, coincident or extend beyond one.
+                // Preserve them verbatim while enforcing forward order.
+                var previous = 0.0
+                for token in points.dropLast() {
+                    guard let point = Double(token), point.isFinite, !horizontal || point >= previous else {
+                        throw Failure.unsupportedLayout(key)
+                    }
+                    previous = point
+                }
             case let .steps(count, ties):
                 self.text = String(lines[index].dropFirst(key.count))
                 let values = text.split(separator: " ")
@@ -286,10 +316,8 @@ extension AlchemyPatch {
                 self.text = components.text
                 self.offset = components.offset
                 self.routes = try Route.read(lines, at: &next, count: components.count, level: 1)
-            case .mode:
-                guard let number = Int(value), number >= 0, String(number) == value else {
-                    throw Failure.unsupportedLayout(key)
-                }
+            case .mode(let allowed):
+                guard allowed.contains(value) else { throw Failure.unsupportedLayout(key) }
             }
             if next < lines.count, lines[next].hasPrefix("  "), !lines[next].allSatisfy(\.isWhitespace) {
                 throw Failure.unsupportedLayout(key)

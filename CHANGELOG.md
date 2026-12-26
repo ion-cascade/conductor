@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ---
 
+## [1.19.0] — 2026-12-26
+
+- Keep the [397 verified Alchemy presets](docs/conductor/alchemy-factory.md) available. The [61 browse-only presets](docs/conductor/alchemy-restrictions.md) remain restricted pending 1.20.0 qualification. Preserve failed repeat comparisons even if the initial pair passes and reject reused diagnostic exports.
+
+- Edit granular and additive modes on individual Alchemy sources and verify morph settings after reopening. Check analysis dependencies before activating resynthesis.
+- Verify the selected media and target window again before an import. Handle a timed-out menu press without pressing twice. Preserve original and freshly exported analysis identities separately.
+- Read the [Alchemy tab](docs/conductor/alchemy-119.md#reading-the-alchemy-tab) from native state. Check the selected instance when multiple editors are visible, including editors on different displays.
+- Reject stale bindings after host loss. [Save a project copy first](docs/conductor/compatibility.md#alchemy-in-119). Logic Pro 13.0.1 can still abort while opening projects, editors or Save panels and during large Controls reads.
+
 ## [1.18.0] — 2026-12-23
 
 - Expand Alchemy editing across sources, filters, modulation, performance controls, effects and sample maps. Add native readback for more synthesis configurations and preserve independent source identities during supported recall.

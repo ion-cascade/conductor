@@ -287,9 +287,23 @@ extension AlchemyPatch {
             return path(name)
         }
 
+        // These exact saved values occur in the installed bank. Preserve
+        // the previous display names without admitting them for edits.
+        func storedLabel(_ text: String) -> String? {
+            switch (self, text) {
+            case (.amplitude, "Fmt htness"): return "Fmt htness"
+            case (.pan, "Alchemy/Libraries/OscillatorPan/Doubles.csv"): return "Doubles.csv"
+            case (.oscillator, "Alchemy/Libraries/WaveLfo/Complex/Pattern 06.raw"): return "Pattern 06.raw"
+            default: return nil
+            }
+        }
+
         func decode(_ text: String) -> String {
-            guard let name = names.first(where: { path($0) == text }) else { return (text as NSString).lastPathComponent }
-            return id(name)
+            if let name = names.first(where: { path($0) == text }) { return id(name) }
+            if let label = storedLabel(text) { return label }
+            // A filename alone can impersonate a writable ID and cannot
+            // distinguish two directories. Keep private paths out of reports.
+            return "unverified_sha256_" + AlchemyLibrary.digest(Data(text.utf8))
         }
     }
 }
