@@ -6,6 +6,32 @@ audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-field-invento
 
 
 class FactoryFields(unittest.TestCase):
+    def test_engine_switches_and_zone_names_are_source_local(self):
+        switches = 'SOn = 1\nSAdOn = 1\nSSpOn = 0\nSGrOn = 0\nSVAOn = 0\nSNsOn = 0\n'
+        source = '<source>\n' + switches
+        data = (source + 'SFile = /map.aaz\nZnNum = 2\n<zone>\nZnFile = /left.wav\n'
+                '<zone>\nZnFile = /right.wav\n' + (source + 'SFile = \nZnNum = 0\n') * 3).encode()
+        params = {f'source.{name}.{stem}enabled': stem in ('', 'additive.') for name in 'abcd'
+                  for stem in ('', 'additive.', 'spectral.', 'granular.', 'oscillator.', 'noise.')}
+        state = dict(samples={'a': ['map.aaz', 'left.wav', 'right.wav']}, source_digests={'a': 'digest'},
+                     parameters=params, units=dict.fromkeys(params, 'bool'))
+        check = audit['engine_sources']
+        result = check(data, state)
+        self.assertEqual(result['sample_references'], 3)
+        self.assertEqual(result['multi_zone_sources'], 1)
+        self.assertEqual(sum(v for k, v in result.items() if '.enabled=' in k), 24)
+        for before, after in [(b'SOn = 1', b'SOn = 0'), (b'SNsOn = 0', b'SNsOn = 0\nSNsOn = 0'),
+                              (b'SVAOn = 0', b''), (b'ZnNum = 2', b'ZnNum = 1'),
+                              (b'<zone>', b'<other>'), (b'ZnFile = /left.wav', b'ZnFile = /right.wav'),
+                              (b'SFile = /map.aaz', b'SFile = /'), (b'<source>', b'<zone>')]:
+            with self.assertRaises(ValueError):
+                check(data.replace(before, after, 1), state)
+        for change in [dict(samples={'b': state['samples']['a']}), dict(source_digests={}), dict(source_digests=['a']),
+                       dict(parameters={**params, 'source.c.enabled': 1}),
+                       dict(units={**state['units'], 'source.b.enabled': 'switch'})]:
+            with self.assertRaises(ValueError):
+                check(data, {**state, **change})
+
     def test_legacy_schema_never_implies_complete_coverage(self):
         rows = audit['review_rows']
         self.assertEqual(rows(b'', {}), {'partial_review_groups_0': 1})

@@ -89,6 +89,62 @@ def effects(data, state):
     return counts
 
 
+def engine_sources(data, state):
+    """Compare source switches and ordered media names. File hashes are checked separately."""
+    switches = {'SOn': '', 'SAdOn': 'additive.', 'SSpOn': 'spectral.', 'SGrOn': 'granular.',
+                'SVAOn': 'oscillator.', 'SNsOn': 'noise.'}
+    section = None
+    sources = []
+    for line in data.decode().splitlines():
+        if line.startswith('<') and line.endswith('>'):
+            section = line[1:-1]
+            if section == 'source':
+                sources.append(({}, []))
+            elif section == 'zone':
+                if not sources:
+                    raise ValueError('Zone before source')
+                sources[-1][1].append({})
+            continue
+        key, sep, value = line.partition(' = ')
+        if not sep or (key not in switches and key not in ('ZnNum', 'SFile', 'ZnFile')):
+            continue
+        if section != ('zone' if key == 'ZnFile' else 'source'):
+            raise ValueError('Misplaced engine or file row')
+        rows = sources[-1][1][-1] if section == 'zone' else sources[-1][0]
+        if key in rows:
+            raise ValueError('Repeated engine or file row')
+        rows[key] = value
+    if len(sources) != 4:
+        raise ValueError('Expected four engine sources')
+
+    counts, samples = Counter(), {}
+    for name, (header, zones) in zip('abcd', sources):
+        if (header.get('ZnNum') != str(len(zones)) or 'SFile' not in header
+                or any('ZnFile' not in zone for zone in zones)):
+            raise ValueError('Incomplete source or zone map')
+        for key, suffix in switches.items():
+            field = f'source.{name}.{suffix}enabled'
+            flag = state['parameters'].get(field)
+            if (type(flag) is not bool or state['units'].get(field) != 'bool'
+                    or header.get(key) != str(int(flag))):
+                raise ValueError('Engine switch mismatch for ' + field)
+            counts[field + '=' + str(int(flag))] += 1
+        paths = [header['SFile'], *(zone['ZnFile'] for zone in zones)]
+        names = [p.rsplit('/', 1)[-1] for p in paths if p]
+        if names:
+            if not all(names):
+                raise ValueError('Missing media name')
+            samples[name] = names
+            counts['sample_references'] += len(names)
+            counts['sample_sources'] += 1
+            if len(zones) > 1:
+                counts['multi_zone_sources'] += 1
+    if (samples != state['samples'] or not isinstance(state['source_digests'], dict)
+            or set(samples) != set(state['source_digests'])):
+        raise ValueError('Source media order or identity mismatch')
+    return counts
+
+
 def modes(data, state):
     """Bind mode strings to their own sections. Do not infer writability from a stored value."""
     sections = {'source': [], 'morph': []}
@@ -205,7 +261,8 @@ def audit(path):
             states.append(state)
             copies.append(data)
             observations.append(effects(data, state) + rotations(data, state)
-                                + modes(data, state) + review_rows(data, state))
+                                + modes(data, state) + review_rows(data, state)
+                                + engine_sources(data, state))
         if states[0]['loaded_preset']['sha256'] != record['revision']:
             raise ValueError('Factory revision mismatch')
         alternate = states[0].get('recall_method') == 'factory_controls_view'
