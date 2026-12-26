@@ -57,3 +57,150 @@ struct AlchemyNestedRouteTests {
         }
     }
 }
+
+extension AlchemyNestedRouteTests {
+    @Test func rawDepthIDsRequireTheExactExistingBranch() throws {
+        let original = AlchemyPatchTests().example()
+            .replacingOccurrences(of: "  Type = 2\r\n  Id = 0", with: "  Type = 5\r\n  Id = 16")
+            .replacingOccurrences(of: "    Type = 6\r\n    Id = 0", with: "    Type = 5\r\n    Id = 3")
+        var patch = try AlchemyPatch(data: Data(original.utf8))
+        var edit = request
+        edit["via"] = ["native.5.16"]
+        edit["source"] = "native.5.3"
+        #expect(patch.availableSources["native.5.16"] == nil)
+        #expect(patch.availableSources["native.5.3"] == nil)
+        for (key, value) in [("via", ["native.5.3"] as Any), ("source", "native.5.03"),
+                             ("source", "native.5.6"), ("destination", "filter.2.cutoff"),
+                             ("action", "remove"), ("action", "add")] {
+            var invalid = edit
+            invalid[key] = value
+            #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [invalid]]) }
+        }
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit, edit]]) }
+        #expect(patch.data == Data(original.utf8))
+        try patch.apply(changes: ["routes": [edit]])
+        let expected = original.replacingOccurrences(of: "    Depth = 0.6700", with: "    Depth = 0.3125")
+        #expect(patch.data == Data(expected.utf8))
+    }
+
+    @Test func missingModulesAndUnmeasuredIDsStayReadOnlyInPaths() throws {
+        for (type, index) in [(1, 2), (2, 1), (5, 99), (8, 1), (9, 0)] {
+            let original = AlchemyPatchTests().example()
+                .replacingOccurrences(of: "  Type = 2\r\n  Id = 0", with: "  Type = \(type)\r\n  Id = \(index)")
+            var patch = try AlchemyPatch(data: Data(original.utf8))
+            var edit = request
+            edit["via"] = ["native.\(type).\(index)"]
+            #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
+            #expect(patch.data == Data(original.utf8))
+        }
+    }
+}
+
+private struct NativePathCase: Sendable {
+    let name: String
+    let destination: String
+    let parent: String
+    let child: String
+    let header: String
+    let parentType: Int
+    let parentID: Int
+    let parentDepth: String
+    let childType: Int
+    let childID: Int
+    let childMap: Int
+
+    func check(_ bytes: Data) throws {
+        let prefix = [header, "  Type = \(parentType)", "  Id = \(parentID)", "  ModMap = 0",
+                      "  Depth = \(parentDepth) 0.0000 1", "    Type = \(childType)", "    Id = \(childID)",
+                      "    ModMap = \(childMap)", "    Depth = "].joined(separator: "\r\n")
+        let parts = String(decoding: bytes, as: UTF8.self).components(separatedBy: prefix + "1.0000\r\n")
+        try #require(parts.count == 2)
+        var patch = try AlchemyPatch(data: bytes)
+        var route: [String: Any] = ["action": "set", "destination": destination, "via": [parent],
+                                    "source": child, "depth": 0.05]
+        if destination == "arp.level" {
+            #expect(patch.fields[destination]?.modulatable == false)
+            var direct = route
+            direct.removeValue(forKey: "via")
+            direct["source"] = parent
+            for action in ["add", "set", "remove"] {
+                direct["action"] = action
+                if action == "remove" { direct.removeValue(forKey: "depth") }
+                #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [direct]]) }
+            }
+            #expect(patch.data == bytes)
+        }
+        try patch.apply(changes: ["routes": [route]])
+        let expected = parts.joined(separator: prefix + "0.0500\r\n")
+        #expect(patch.data == Data(expected.utf8))
+        var reopened = try AlchemyPatch(data: patch.data)
+        route["depth"] = 1.0
+        try reopened.apply(changes: ["routes": [route]])
+        #expect(reopened.data == bytes)
+    }
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_ARCHIVE"] != nil))
+func archivedDepthPathsPreserveMapsAndSiblings() throws {
+    struct Record: Decodable {
+        let preset: String
+        let native_exports: [String]
+    }
+    let cases = [
+        NativePathCase(name: "Acoustic Cascades", destination: "source.c.tune_fine",
+                       parent: "lfo.2", child: "native.5.3", header: "STunFin = 0.5000 0.0000 1",
+                       parentType: 1, parentID: 1, parentDepth: "0.6150", childType: 5, childID: 3, childMap: 0),
+        NativePathCase(name: "Alchemists Choir", destination: "morph.x",
+                       parent: "native.5.6", child: "macro.3", header: "MorAllX = 0.0000 0.0000 2",
+                       parentType: 5, parentID: 6, parentDepth: "0.5000", childType: 6, childID: 2, childMap: 0),
+        NativePathCase(name: "Analog Glide Arpeggiation", destination: "arp.level",
+                       parent: "native.8.0", child: "macro.3", header: "ArpAmp = 1.0000 0.0000 4",
+                       parentType: 8, parentID: 0, parentDepth: "0.5000", childType: 6, childID: 2, childMap: 1),
+    ]
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_ARCHIVE"])
+    let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    let ledger = repo.appendingPathComponent("docs/conductor/alchemy-factory-evidence.jsonl")
+    let records = try Data(contentsOf: ledger).split(separator: 10).map {
+        try JSONDecoder().decode(Record.self, from: Data($0))
+    }
+    var seen = Set<String>()
+    for item in cases {
+        let matches = records.filter { $0.preset == item.name }
+        try #require(matches.count == 1 && matches[0].native_exports.count == 2)
+        for hash in matches[0].native_exports {
+            let unique = seen.insert(hash).inserted
+            try #require(unique && hash.wholeMatch(of: /[0-9a-f]{64}/) != nil)
+            let bytes = try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent(hash + ".acp"))
+            try #require(AlchemyLibrary.digest(bytes) == hash)
+            try item.check(bytes)
+        }
+    }
+}
+
+extension AlchemyNestedRouteTests {
+    @Test func savedEnvelopeDepthDoesNotEnableNewDestinations() throws {
+        let rows = ["AhdDecay = 0.9000 0.0000 1",
+                    "  Type = 5", "  Id = 12", "  ModMap = 0", "  Depth = 0.7500 0.0000 1",
+                    "    Type = 6", "    Id = 0", "    ModMap = 1", "    Depth = 0.1250"]
+        let original = AlchemyPatchTests().example()
+            .replacingOccurrences(of: "AhdDecay = 0.9000",
+                                  with: rows.joined(separator: "\r\n"))
+        var patch = try AlchemyPatch(data: Data(original.utf8))
+        let destination = "envelope.1.decay"
+        #expect(patch.fields[destination]?.modulatable == false)
+        var edit = request
+        edit["destination"] = destination
+        edit["via"] = ["native.5.12"]
+        try patch.apply(changes: ["routes": [edit]])
+        let expected = Data(original.replacingOccurrences(of: "    Depth = 0.1250", with: "    Depth = 0.3125").utf8)
+        #expect(patch.data == expected)
+        edit.removeValue(forKey: "via")
+        edit["source"] = "native.5.12"
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
+        edit["action"] = "add"
+        edit["source"] = "macro.1"
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
+        #expect(patch.data == expected)
+    }
+}

@@ -76,17 +76,33 @@ extension AlchemyPatch {
             return routes
         }
 
-        /// Follow the existing route tree by bound source identity. Reject
-        /// ambiguous parents even if only one has the requested child.
-        static func setDepth(_ value: String, in routes: inout [Route], path: ArraySlice<Modulator>,
-                             destination: String) throws {
-            guard let source = path.first else { throw Failure.invalidValue("via") }
-            let matches = routes.indices.filter { routes[$0].source == source }
+        /// These raw sources occur in native depth paths but have no verified
+        /// creation semantics. Match only an existing row. Do not infer a
+        /// missing LFO, envelope or other module from its numeric ID.
+        func matchesDepthSource(_ name: String, sources: [String: Modulator], destination: String) -> Bool {
+            if let bound = sources[name] { return source == bound }
+            guard name == source.rawName else { return false }
+            switch source.type {
+            case 5: return [1, 3, 6, 7, 12, 13, 14, 16].contains(source.index)
+            case 8: return destination.hasPrefix("arp.") && (0...6).contains(source.index)
+            default: return false
+            }
+        }
+
+        /// Follow the existing route tree by reported name. Reject ambiguous
+        /// parents even if only one has the requested child.
+        static func setDepth(_ value: String, in routes: inout [Route], path: ArraySlice<String>,
+                             destination: String, sources: [String: Modulator]) throws {
+            guard let name = path.first else { throw Failure.invalidValue("via") }
+            let matches = routes.indices.filter {
+                routes[$0].matchesDepthSource(name, sources: sources, destination: destination)
+            }
             guard matches.count == 1, let index = matches.first else { throw Failure.routeConflict(destination) }
             if path.count == 1 {
                 routes[index].depth = value
             } else {
-                try setDepth(value, in: &routes[index].children, path: path.dropFirst(), destination: destination)
+                try setDepth(value, in: &routes[index].children, path: path.dropFirst(),
+                             destination: destination, sources: sources)
             }
         }
 
@@ -170,21 +186,23 @@ extension AlchemyPatch {
             guard let action = change["action"] as? String, ["add", "set", "remove"].contains(action),
                   let sourceName = change["source"] as? String,
                   let destination = change["destination"] as? String,
-                  var field = edits[destination] ?? fields[destination], field.modulatable else {
+                  var field = edits[destination] ?? fields[destination] else {
                 throw Failure.invalidValue("routes")
             }
+            // Some exported parameters own a route tree even though they
+            // cannot accept new routes. Only an existing nested depth can
+            // change there. Keep their top-level routing inaccessible.
+            guard field.modulatable || (action == "set" && change["via"] != nil && !field.routes.isEmpty)
+            else { throw Failure.invalidValue("routes") }
             if let via = change["via"] {
                 guard action == "set", let parents = via as? [String], (1...7).contains(parents.count),
                       Set(change.keys) == ["action", "destination", "source", "via", "depth"],
                       let inputDepth = change["depth"] else { throw Failure.invalidValue("via") }
-                let path = try (parents + [sourceName]).map { name -> Modulator in
-                    guard let bound = sources[name] else { throw Failure.invalidValue("via") }
-                    return bound
-                }
-                let identity = path.map(\.rawName).joined(separator: "/") + "|" + destination
+                let path = parents + [sourceName]
+                let identity = path.joined(separator: "/") + "|" + destination
                 guard seen.insert(identity).inserted else { throw Failure.routeConflict(destination) }
                 let depth = try Kind.normalized(4).encode(inputDepth, id: "depth")
-                try Route.setDepth(depth, in: &field.routes, path: path[...], destination: destination)
+                try Route.setDepth(depth, in: &field.routes, path: path[...], destination: destination, sources: sources)
                 edits[destination] = field
                 continue
             }

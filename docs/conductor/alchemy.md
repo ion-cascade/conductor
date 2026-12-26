@@ -628,7 +628,11 @@ Use `set` to adjust an existing depth. Copy the source and destination from the 
 }
 ```
 
-Keep the original parameter as the destination. List the parent sources in `via`, starting at the parameter and ending just before the source you want to edit. Every source must appear in `route_sources` and match exactly one route at that level. Only `set` accepts `via`. Use one to seven parents and a depth from 0 to 1 with up to four decimal places.
+Keep the original parameter as the destination. List the parent sources in `via`, starting at the parameter and ending just before the source you want to edit. Each name must match exactly one route at that level. An existing nested depth can be edited even if the destination does not accept new routes. The usual checks for active sources and effects still apply. Only `set` accepts `via`. Use one to seven parents and a depth from 0 to 1 with up to four decimal places.
+
+**If the name is missing from `route_sources`,** check the existing path in `routes`. For example, Acoustic Cascades has `lfo.2` on `source.c.tune_fine`. Its `depth_routes` contains `native.5.3`. Copy that ID exactly to adjust the existing depth. You cannot add a new route with that ID.
+
+This exception covers existing `native.5` IDs ending in 1, 3, 6, 7, 12, 13, 14 or 16 and existing `native.8` IDs ending in 0 through 6 on arpeggiator destinations. The parser checks used archived copies. Live recall is unverified for these IDs. If two rows match, leave the depth unchanged.
 
 **Missing modulators.** A saved route can refer to a module that the patch no longer contains. For example, Scrapyard Bass stores a route to the third LFO but contains only two. Conductor reports the stored ID `native.1.2` and leaves `lfo.3` out of `route_sources`. This route is read-only. Adding an LFO that would reconnect it is also refused.
 
