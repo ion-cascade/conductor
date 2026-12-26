@@ -28,7 +28,7 @@ extension AlchemyPatch {
         let map: Int
         var depth: String
         let offset: String?
-        let children: [Route]
+        var children: [Route]
 
         static func scalar(_ value: String, key: String) throws -> (text: String, offset: String?, count: Int) {
             let tokens = value.components(separatedBy: " ")
@@ -74,6 +74,20 @@ extension AlchemyPatch {
                                    depth: value.text, offset: value.offset, children: nested))
             }
             return routes
+        }
+
+        /// Follow the existing route tree by bound source identity. Reject
+        /// ambiguous parents even if only one has the requested child.
+        static func setDepth(_ value: String, in routes: inout [Route], path: ArraySlice<Modulator>,
+                             destination: String) throws {
+            guard let source = path.first else { throw Failure.invalidValue("via") }
+            let matches = routes.indices.filter { routes[$0].source == source }
+            guard matches.count == 1, let index = matches.first else { throw Failure.routeConflict(destination) }
+            if path.count == 1 {
+                routes[index].depth = value
+            } else {
+                try setDepth(value, in: &routes[index].children, path: path.dropFirst(), destination: destination)
+            }
         }
 
         func rendered(indent: String) -> [String] {
@@ -156,8 +170,25 @@ extension AlchemyPatch {
             guard let action = change["action"] as? String, ["add", "set", "remove"].contains(action),
                   let sourceName = change["source"] as? String,
                   let destination = change["destination"] as? String,
-                  var field = edits[destination] ?? fields[destination], field.modulatable,
-                  Set(change.keys) == (action == "remove"
+                  var field = edits[destination] ?? fields[destination], field.modulatable else {
+                throw Failure.invalidValue("routes")
+            }
+            if let via = change["via"] {
+                guard action == "set", let parents = via as? [String], (1...7).contains(parents.count),
+                      Set(change.keys) == ["action", "destination", "source", "via", "depth"],
+                      let inputDepth = change["depth"] else { throw Failure.invalidValue("via") }
+                let path = try (parents + [sourceName]).map { name -> Modulator in
+                    guard let bound = sources[name] else { throw Failure.invalidValue("via") }
+                    return bound
+                }
+                let identity = path.map(\.rawName).joined(separator: "/") + "|" + destination
+                guard seen.insert(identity).inserted else { throw Failure.routeConflict(destination) }
+                let depth = try Kind.normalized(4).encode(inputDepth, id: "depth")
+                try Route.setDepth(depth, in: &field.routes, path: path[...], destination: destination)
+                edits[destination] = field
+                continue
+            }
+            guard Set(change.keys) == (action == "remove"
                       ? ["action", "source", "destination"] : ["action", "source", "destination", "depth"]) else {
                 throw Failure.invalidValue("routes")
             }

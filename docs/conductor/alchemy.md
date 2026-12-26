@@ -610,7 +610,25 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 }
 ```
 
-Use `set` to adjust an existing depth. Copy the source and destination from the same row in `routes`. Some native IDs allow depth changes only on an existing route. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+Use `set` to adjust an existing depth. Copy the source and destination from the same row in `routes`. Some native IDs allow depth changes only on an existing route. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each complete route path can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+
+**Edit a nested depth in the 1.19 candidate.** In Alien Swarm, Macro 8 controls how much LFO 2 changes Filter 1 cutoff. It also controls a different LFO on Filter 2. To change only the first connection, find `lfo.2` on `filter.1.cutoff` in `routes` and confirm that its `depth_routes` contains `macro.8`. Send this object as `changes`.
+
+```json
+{
+  "routes": [
+    {
+      "action": "set",
+      "destination": "filter.1.cutoff",
+      "via": ["lfo.2"],
+      "source": "macro.8",
+      "depth": 0.05
+    }
+  ]
+}
+```
+
+Keep the original parameter as the destination. List the parent sources in `via`, starting at the parameter and ending just before the source you want to edit. Every source must appear in `route_sources` and match exactly one route at that level. Only `set` accepts `via`. Use one to seven parents and a depth from 0 to 1 with up to four decimal places.
 
 **Missing modulators.** A saved route can refer to a module that the patch no longer contains. For example, Scrapyard Bass stores a route to the third LFO but contains only two. Conductor reports the stored ID `native.1.2` and leaves `lfo.3` out of `route_sources`. This route is read-only. Adding an LFO that would reconnect it is also refused.
 
