@@ -196,21 +196,7 @@ def check_midi_copies(states, copies):
             require(values == [key + ' = ' + midi[key]], 'Native MIDI row mismatch for ' + key)
 
 
-def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
-    if controls_recall:
-        revision = first['loaded_preset']['sha256']
-        flag = f'source.a.zone.{CROSSFADE_ZONES.get(revision, 1)}.loop_crossfade'
-        require(not crossfade_loss and first.get('recall_method') == 'factory_controls_view'
-                and first.get('required_reopen_view') == 'controls'
-                and all(s.get('editor_layout', {}).get('view') == 'controls'
-                        and (flag not in s['parameters'] if revision == FLUTE_REVISION else s['parameters'].get(flag) is True)
-                        for s in (first, second)), 'Unverified Controls recall')
-    else:
-        require(first.get('recall_method') != 'factory_controls_view', 'Use --controls-recall')
-    for state, command, write in [(first, 'load_alchemy_preset', True), (second, 'get_alchemy_state', False)]:
-        require(state['state'] == 'A' and state['success'] is True and state['verified'] is True
-                and state['operation'] == 'plugin.' + command and state['write_attempted'] is write
-                and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified Alchemy operation')
+def check_factory_identity(first, revisions, pins):
     preset = first['loaded_preset']
     origin, category, name = preset['origin'], preset['category'], preset['name']
     # Match AlchemyInstalledRevisions.digest. Root entries have no folder.
@@ -226,6 +212,26 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
     require(re.fullmatch('[a-f0-9]{64}', first['sound_fingerprint']) and first['parameters']
             and pins.get(preset['sha256']) == first['sound_fingerprint'],
             'Unpinned native fingerprint or missing parameters')
+    return 'Default Preset' if origin == 'bundled' and name == '#default' else expected
+
+
+def compare_state(first, second, revisions, pins, *, crossfade_loss=False, controls_recall=False):
+    if controls_recall:
+        revision = first['loaded_preset']['sha256']
+        flag = f'source.a.zone.{CROSSFADE_ZONES.get(revision, 1)}.loop_crossfade'
+        require(not crossfade_loss and first.get('recall_method') == 'factory_controls_view'
+                and first.get('required_reopen_view') == 'controls'
+                and all(s.get('editor_layout', {}).get('view') == 'controls'
+                        and (flag not in s['parameters'] if revision == FLUTE_REVISION else s['parameters'].get(flag) is True)
+                        for s in (first, second)), 'Unverified Controls recall')
+    else:
+        require(first.get('recall_method') != 'factory_controls_view', 'Use --controls-recall')
+    for state, command, write in [(first, 'load_alchemy_preset', True), (second, 'get_alchemy_state', False)]:
+        require(state['state'] == 'A' and state['success'] is True and state['verified'] is True
+                and state['operation'] == 'plugin.' + command and state['write_attempted'] is write
+                and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified Alchemy operation')
+    reopened_label = check_factory_identity(first, revisions, pins)
+    preset = first['loaded_preset']
     for key in ('project_ref', 'target_ref', 'instrument_ref'):
         require(all(isinstance(x[key], str) and x[key] for x in (first, second))
                 and first[key] != second[key], 'Stale ' + key)
@@ -328,7 +334,6 @@ def compare_state(first, second, revisions, pins, *, crossfade_loss=False, contr
         flags = first.get('read_only_compatibility')
         require(isinstance(flags, dict) and flags.get('LegLogN') == ['0.000'] and flags.get('LegXfad') == ['0.000'],
                 'Missing native morph values')
-    reopened_label = 'Default Preset' if origin == 'bundled' and name == '#default' else expected
     require(second['preset'] == reopened_label, 'Unexpected reopened setting label')
     for key in ('routes', 'samples', 'source_digests', 'read_only_pairs', 'read_only_zone_values'):
         require(key in first and key in second and same_json(first[key], second[key]),
@@ -589,6 +594,13 @@ def check_load_chain(args, actions, project_ref, target_ref):
 
 def check_session_logs(logs, states, project):
     """Check the two solo transitions and actual MCP sequence around a render pair."""
+    sessions = _checked_sessions(logs, states, project, initial_only=False)
+    before, after = [s['project'] for s in sessions[3:5]]
+    require(after['project_epoch'] > before['project_epoch'] and after['project_ref'] != before['project_ref'],
+            'Missing project change after open')
+
+
+def _checked_sessions(logs, states, project, *, initial_only):
     expected = [
         ('solo', 'save'),
         ('get_alchemy_state', 'list_alchemy_presets', 'initialize_alchemy', 'load_alchemy_preset', 'get_alchemy_state', 'save'),
@@ -599,6 +611,8 @@ def check_session_logs(logs, states, project):
         ('read_track_notes', 'export_run'),
         ('solo', 'save'),
     ]
+    if initial_only:
+        expected = expected[:3]
     require(len(logs) == len(expected), 'Missing session log')
     sessions = []
     previous = None
@@ -655,9 +669,22 @@ def check_session_logs(logs, states, project):
                     and opened['operation'] == 'project.open' and opened['success'] is True
                     and opened['path'] == project, 'Missing close or open acknowledgement')
         sessions.append(session)
-    before, after = [s['project'] for s in sessions[3:5]]
-    require(after['project_epoch'] > before['project_epoch'] and after['project_ref'] != before['project_ref'],
-            'Missing project change after open')
+    return sessions
+
+
+def check_initial_load(logs, state, project, view):
+    """Solo, load and first bounce only. Cannot establish a reopen."""
+    require(view in ('editor', 'controls') and state['editor_layout']['view'] == view,
+            'Unexpected initial view')
+    require(state['write_attempted'] is True and state['verify_source'] == 'native_alchemy_save_copy',
+            'Unverified initial factory write')
+    controls = view == 'controls'
+    require((state.get('recall_method') == 'factory_controls_view') == controls,
+            'Wrong load method')
+    sessions = _checked_sessions(logs, [state], project, initial_only=True)
+    request = logs[1][5]['request']['params']['arguments']['params']
+    require(request.get('keep_controls_view', False) is controls, 'Wrong view request')
+    return sessions
 
 
 def audio_failures(a, b, *, near_silent, blocked):

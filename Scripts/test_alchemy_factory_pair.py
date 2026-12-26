@@ -751,6 +751,39 @@ class FactorySessions(unittest.TestCase):
         with self.assertRaises(ValueError):
             pair['check_session_logs'](self.logs, states, self.project)
 
+    def test_initial_view_requires_load_authority_solo_and_matching_view(self):
+        check = pair['check_initial_load']
+        logs = self.logs[:3]
+        state = logs[1][5]['response']['result']['structuredContent']
+        state.update(editor_layout={'view': 'editor'}, write_attempted=True,
+                     verify_source='native_alchemy_save_copy')
+        check(logs, state, self.project, 'editor')
+        with self.assertRaises(ValueError):
+            check(logs, state, self.project, 'controls')
+        state.update(editor_layout={'view': 'controls'}, recall_method='factory_controls_view')
+        with self.assertRaises(ValueError):
+            check(logs, state, self.project, 'controls')
+        logs[1][5]['request']['params']['arguments']['params']['keep_controls_view'] = True
+        check(logs, state, self.project, 'controls')
+        for index, row, changes in [(0, 2, dict(observed=False)), (1, 5, dict(write_attempted=False)),
+                                    (1, 5, dict(verify_source='cached')), (1, 6, dict(editor_closed=False))]:
+            bad = deepcopy(logs)
+            bad[index][row]['response']['result']['structuredContent'].update(changes)
+            with self.assertRaises(ValueError):
+                check(bad, bad[1][5]['response']['result']['structuredContent'], self.project, 'controls')
+        with self.assertRaises(ValueError):
+            pair['check_session_logs'](logs, self.states, self.project)
+
+    def test_initial_view_inputs_allow_added_fields_only(self):
+        check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-initial-views.py')))['check_matching_inputs']
+        a = dict(parameters={'pan': 1}, routes=[], samples={'a': ['x']}, source_digests={'a': 'c'*64},
+                 sample_digest=hashlib.sha256(b'a=' + b'c'*64).hexdigest())
+        check(a, dict(a, parameters={'pan': 1, 'gain': 2}))
+        for change in [dict(parameters={'pan': True}), dict(parameters={'gain': 1}), dict(samples={}),
+                       dict(routes=[{}]), dict(source_digests={}), dict(sample_digest='z')]:
+            with self.assertRaises(ValueError):
+                check(a, dict(a, **change))
+
     def test_session_chain(self):
         check = pair['check_session_logs']
         check(self.logs, self.states, self.project)
