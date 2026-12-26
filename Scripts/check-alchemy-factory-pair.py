@@ -7,6 +7,7 @@ import argparse
 from datetime import datetime
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import runpy
@@ -467,6 +468,36 @@ def level_bands(values):
                 from_100_hz=stereo[:, 100:].sum(axis=1).tolist())
 
 
+def level_changes(first, reopened):
+    """Signed dB change for matching seconds and for the seven others together.
+
+    Sum linear energy before converting to dB. A silent side has no finite
+    ratio. These overlapping windows never replace the full render verdict.
+    """
+    keys = ('below_100_hz', 'from_100_hz')
+    for bands in (first, reopened):
+        require(set(bands) == set(keys) and all(len(bands[k]) == 8 for k in keys)
+                and all(type(x) in (int, float) and math.isfinite(x) and 0 <= x <= 1
+                        for key in keys for x in bands[key]), 'Invalid one-second energy')
+
+    def delta(a, b):
+        return 10 * (math.log10(b) - math.log10(a)) if a and b else None
+
+    def describe(a, b):
+        # Sum the retained cells directly. Subtracting one loud cell from
+        # the total can erase the entire contribution of a quiet tail.
+        return dict(full_db=delta(math.fsum(a), math.fsum(b)),
+                    by_second_db=[delta(x, y) for x, y in zip(a, b)],
+                    omitting_second_db=[delta(math.fsum(a[:i] + a[i+1:]), math.fsum(b[:i] + b[i+1:]))
+                                        for i in range(8)])
+
+    def total(bands):
+        return [a + b for a, b in zip(*(bands[k] for k in keys))]
+
+    return dict(stereo=describe(total(first), total(reopened)),
+                **{k: describe(first[k], reopened[k]) for k in keys})
+
+
 def phrase_window(values, power):
     """Describe four seconds, keeping silence distinct from a low-frequency peak."""
     import numpy as np
@@ -844,6 +875,7 @@ def main():
     if args.level_bands:
         report['mean_square_by_second'] = {name: data.pop('mean_square_by_second')
                                            for name, data in [('first', a), ('reopened', b)]}
+        report['level_changes'] = level_changes(**report['mean_square_by_second'])
     if exports:
         require(export_hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in exports],
                 'Native exports changed during inspection')

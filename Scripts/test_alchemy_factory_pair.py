@@ -472,6 +472,30 @@ class FactoryPair(unittest.TestCase):
         with self.assertRaises(ValueError):
             pair['level_bands'](x.reshape(-1, 2)[:-1])
 
+    def test_level_changes_use_linear_energy_and_preserve_order(self):
+        import math
+        first = dict(below_100_hz=[.125]*8, from_100_hz=[.125]*8)
+        second = dict(below_100_hz=[.125]*7+[.5], from_100_hz=[.125]*7+[0])
+        report = pair['level_changes'](first, second)
+        self.assertAlmostEqual(report['stereo']['full_db'], 10*math.log10(9/8))
+        self.assertAlmostEqual(report['stereo']['omitting_second_db'][0], 10*math.log10(8/7))
+        self.assertEqual(report['stereo']['omitting_second_db'][-1], 0)
+        self.assertAlmostEqual(report['below_100_hz']['by_second_db'][-1], 10*math.log10(4))
+        self.assertIsNone(report['from_100_hz']['by_second_db'][-1])
+        self.assertAlmostEqual(pair['level_changes'](second, first)['stereo']['full_db'],
+                               -report['stereo']['full_db'])
+
+    def test_level_changes_do_not_lose_the_quiet_tail(self):
+        a = dict(below_100_hz=[.5]+[0]*7, from_100_hz=[0]*7+[1e-24])
+        b = dict(a, from_100_hz=[0]*7+[2e-24])
+        levels = pair['level_changes'](a, b)
+        self.assertAlmostEqual(levels['stereo']['omitting_second_db'][0], 3.0103, places=4)
+        self.assertIsNone(levels['below_100_hz']['omitting_second_db'][0])
+        self.assertIsNone(levels['stereo']['by_second_db'][1])
+        for invalid in ([], [0]*7, [0]*9, [True]*8, [float('nan')]*8, [-.1]*8, [1.2]*8):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                pair['level_changes'](a, dict(b, from_100_hz=invalid))
+
     def test_phrase_halves_preserve_gate_and_separate_silent_tail(self):
         try:
             import numpy as np

@@ -86,6 +86,9 @@ def audit(groups, source):
             and preset['sha256'] == record['revision'] and states[0]['sound_fingerprint'] == record['sound'],
             'Unexpected factory revision or sound')
     return dict(factory_qualified=False, preset=record['preset'], source=source, renders=dict(zip(STAGES, metrics)),
+                level_changes={STAGES[i]: pair['level_changes'](metrics[i]['mean_square_by_second'],
+                                                               metrics[i+1]['mean_square_by_second'])
+                               for i in (1, 3)},
                 failed_checks={STAGES[i]: pair['differences'](metrics[i], metrics[i+1]) for i in (1, 3)})
 
 

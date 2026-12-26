@@ -622,9 +622,11 @@ Both frequencies were among the five strongest bins in all four solos. The winni
 
 We checked 24 factory pairs that failed the 1 dB level comparison. The larger absolute change in mean square was below 100 Hz for Contemporary Villain, Drifting Embers, Scorch Marks, Scrapyard Bass and Water Comb. For the other 19 it was at or above 100 Hz. The bands moved in opposite directions in nine pairs. A uniform gain adjustment cannot account for those nine differences.
 
-**Scorch Marks** lost level below 100 Hz in every second after reopening. Across eight seconds that band fell from −43.66 to −46.75 dBFS. The rest of the spectrum rose from −58.15 to −57.39 dBFS. Four additional solos without reopening ranged from −44.18 to −43.21 dBFS below 100 Hz. They did not reproduce the low end loss. The cause remains open.
+**Scorch Marks** lost level below 100 Hz in every second after reopening. Across eight seconds that band fell from −43.66 to −46.75 dBFS. The rest of the spectrum rose from −58.15 to −57.39 dBFS. Four additional solos ranged from −44.18 to −43.21 dBFS below 100 Hz. Each export requested a project open and the project references changed. An earlier version described these as uninterrupted playbacks. They cannot tell us how much the sound varies with the same document held open.
 
-Add `--level-bands` to the [factory pair checker](../../Scripts/check-alchemy-factory-pair.py) to reproduce the split. Each entry in `mean_square_by_second` uses eight consecutive one-second blocks from the first frame. The checker sums power in 1 Hz bins for each channel and averages the channels. It verifies that the bands sum to the original PCM mean square in every block. Average a band's eight values before converting to dB with 10 log₁₀. This diagnostic leaves the four-second spectral comparison and eight-second RMS limits unchanged.
+Add `--level-bands` to the [factory pair checker](../../Scripts/check-alchemy-factory-pair.py) to reproduce the split. Each entry in `mean_square_by_second` uses eight consecutive one-second blocks from the first frame. The checker sums power in 1 Hz bins for each channel and averages the channels. It verifies that the bands sum to the original PCM mean square in every block. The `level_changes` section gives the change in dB from the first bounce to the reopened one. A negative value means the reopened bounce was quieter. A silent interval on either side gives `null`.
+
+To check whether one note dominated the difference, read `omitting_second_db`. Each entry omits the same second from both bounces and compares the remaining seven seconds together. These windows can include sound from earlier notes. The full eight seconds still determine the RMS verdict.
 
 ### Scorch Marks source C isolation
 
@@ -640,7 +642,7 @@ Add `--level-bands` to the [factory pair checker](../../Scripts/check-alchemy-fa
 
 All five independent Logic copies matched the requested state. Only the third source’s `SOn` row changed in the patch body. Restoring C recovered the factory sound fingerprint. Both reopens retained 1,182 parameter values, 65 routes, sample identities and the eight MIDI notes. A browser tag changed the write snapshot on reopening. Each edit used a fresh read.
 
-The disabled pair passed. The restored pair failed level by 2.080 dB, with a 2.224 dB loss below 100 Hz. Its spectral centroid stayed within limits. One comparison per state cannot establish whether C causes the variation. The original level and centroid failures remain open.
+The disabled pair passed. The restored pair failed level by 2.080 dB, with a 2.224 dB loss below 100 Hz. Its spectral centroid stayed within limits. In both the original and restored pairs, the reopened bounce was quieter in all eight seconds. Omitting any one second left a loss of 2.45–3.17 dB in the original pair and 1.89–2.28 dB in the restored pair. With C disabled, five seconds got louder and three got quieter. One comparison per state cannot establish whether C causes the variation. The original level and centroid failures remain open.
 
 Run the [source isolation audit](../../Scripts/check-alchemy-source-isolation.py) with `c` followed by five groups in table order. Supply the state JSON, independent ACP, render JSONL and WAV for each. It compares both pairs and reports `factory_qualified: false` even if both pass.
 
