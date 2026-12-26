@@ -41,7 +41,7 @@ def check_transfer(files, name):
                 'Unexpected sweep transfer')
 
 
-def native(path, state, source, project, transfer=None):
+def native(path, state, source, project, transfer=None, *, mode=None):
     check_sample_identity(state, source)
     data = path.read_bytes()
     lines = data.decode().splitlines()
@@ -70,7 +70,7 @@ def native(path, state, source, project, transfer=None):
             require(lines[index] == key + ' = ' + value, 'Wrong sample location or owner')
             if owner == source:
                 lines[index] = key + ' = ' + str(original)
-    check_isolation(lines, source)
+    check_isolation(lines, source, mode='0' if mode is None else mode)
     # Logic names each lossless zone copy after that export. Reconstruct the
     # same project sample paths used by AlchemySampleReadback before hashing.
     with tempfile.TemporaryDirectory() as folder:
@@ -85,7 +85,7 @@ def native(path, state, source, project, transfer=None):
         for key in ('SFile', 'ZnFile'):
             index = lines.index(key + ' = ' + str(original))
             lines[index] = key + ' = ' + str(packaged)
-    return comparison_rows(lines, source)
+    return comparison_rows(lines, source, mode=mode)
 
 
 def check_file_owners(lines):
@@ -98,14 +98,15 @@ def check_file_owners(lines):
     require(structure == ['<source>', 'SFile', '<zone>', 'ZnFile'] * 4, 'Misplaced sample row')
 
 
-def check_isolation(lines, source):
+def check_isolation(lines, source, *, mode='0'):
+    require(mode in ('0', '1'), 'Unexpected mode')
     sections = [i for i, row in enumerate(lines) if row == '<source>']
     require(len(sections) == 4, 'Expected four sources')
     for owner, start in zip('abcd', sections):
         end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('<')), len(lines))
         expected = {'SOn': '1' if owner == source else '0'}
         if owner == source:
-            expected.update(SGrOn='1', SGrMode='0', SGrRTim='0.0000', SGrRPan='0.0000',
+            expected.update(SGrOn='1', SGrMode=mode, SGrRTim='0.0000', SGrRPan='0.0000',
                             SAdOn='0', SVAOn='0', SNsOn='0', SSpOn='0')
         for key, value in expected.items():
             rows = [r for r in lines[start+1:end] if r.startswith(key + ' = ')]
@@ -114,11 +115,12 @@ def check_isolation(lines, source):
     require([r for r in lines if r.startswith(sync + ' = ')] == [sync + ' = 1'], 'Sync disabled')
 
 
-def comparison_rows(lines, source):
+def comparison_rows(lines, source, *, mode=None):
     # Retain opaque and inactive rows. The export name and default browser
     # attribute can change on save. Ignore only trailing file padding.
     section = None
     key = source.upper() + '-SSTempo'
+    slot = -1
     found = False
     body = []
     for line in lines:
@@ -129,12 +131,19 @@ def comparison_rows(lines, source):
                 continue
             if line == 'Attribs = 1':
                 line = 'Attribs = '
-        if line.startswith(key + ' = '):
+        if line == '<source>':
+            slot += 1
+        if mode is not None:
+            if section == '<source>' and slot == 'abcd'.index(source) and line.startswith('SGrMode = '):
+                require(not found and line == 'SGrMode = ' + mode, 'Missing or ambiguous source mode')
+                found = True
+                line = 'SGrMode'
+        elif line.startswith(key + ' = '):
             require(not found and section == '<extensions>', 'Ambiguous tempo row')
             found = True
             line = key
         body.append(line)
-    require(found, 'Missing tempo row')
+    require(found, 'Missing mode row' if mode is not None else 'Missing tempo row')
     return '\n'.join(body).rstrip()
 
 
@@ -153,11 +162,12 @@ def note_bands(wav, expected_pcm):
     return (10 * power.argmax(axis=2)).tolist()
 
 
-def validate(states, source, metrics, bands):
+def validate(states, source, metrics, bands, *, mode_roundtrip=False):
     root = 'source.' + source + '.'
-    key = root + 'SSTempo'
-    base, edit, back = states
-    require(len(metrics) == len(bands) == 3, 'Missing audio measurement')
+    count = 4 if mode_roundtrip else 3
+    require(len(states) == len(metrics) == len(bands) == count, 'Missing capture or audio measurement')
+    base, edit, back = states[:3]
+    key = root + ('granular.mode' if mode_roundtrip else 'SSTempo')
     require(set(base['source_digests']) == {source} and base['source_digests'][source]
             and base['sample_digest'], 'Missing source identity')
     expected = {root + 'granular.' + k: v for k, v in
@@ -170,7 +180,8 @@ def validate(states, source, metrics, bands):
                 and state['success'] is True and state['state'] == 'A'
                 and state['write_attempted'] is (i != 2)
                 and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified capture')
-        require(same(state['parameters'], {**base['parameters'], key: 0.5 if i else 0}), 'Unexpected edit')
+        target = ('0', '1', '1', '0')[i] if mode_roundtrip else (0.5 if i else 0)
+        require(same(state['parameters'], {**base['parameters'], key: target}), 'Unexpected edit')
         for field in ('routes', 'source_digests', 'sample_digest', 'samples'):
             require(same(state[field], base[field]), 'Changed ' + field)
     for field in ('project_ref', 'instrument_ref', 'target_ref'):
@@ -178,15 +189,23 @@ def validate(states, source, metrics, bands):
     require(base['sound_fingerprint'] != edit['sound_fingerprint'] == back['sound_fingerprint'],
             'Sound did not persist')
     require(metrics[0]['pcm'] != metrics[1]['pcm'] == metrics[2]['pcm'], 'Audio did not persist')
+    if mode_roundtrip:
+        require(states[3]['sound_fingerprint'] == base['sound_fingerprint']
+                and metrics[3]['pcm'] == metrics[0]['pcm'], 'Reset did not restore sound and audio')
+        require(bands[0] == bands[3] and bands[1] == bands[2]
+                and all(len(notes) == 8 and all(len(b) == 5 for b in notes) for notes in bands)
+                and all(a != b for a, b in zip(bands[0], bands[1])), 'Inconsistent mode response')
+        return
     for i, notes in enumerate(bands):
         expected_hz = [120, 130, 130, 140, 180] if i else [140, 160, 220, 270, 330]
         require(notes == [expected_hz] * 8, 'Unexpected sweep trajectory')
 
 
-def audit(groups, source, transfer=None):
-    require(len(groups) == 3 and source in tuple('abcd'), 'Expected three captures of one source')
+def audit(groups, source, transfer=None, *, mode_roundtrip=False):
+    count = 4 if mode_roundtrip else 3
+    require(len(groups) == count and source in tuple('abcd'), 'Expected a complete set of captures for one source')
     for column in zip(*groups):
-        require(len({(p.stat().st_dev, p.stat().st_ino) for p in column}) == 3, 'Reused input')
+        require(len({(p.stat().st_dev, p.stat().st_ino) for p in column}) == count, 'Reused input')
     states, metrics, bands, bodies = [], [], [], []
     runs, projects, names = set(), set(), set()
     for state_file, copy, log, wav in groups:
@@ -196,7 +215,8 @@ def audit(groups, source, transfer=None):
         require(run and run not in runs, 'Repeated or missing render')
         runs.add(run)
         projects.add(project)
-        bodies.append(native(copy, state, source, project, transfer if not states else None))
+        mode = ('0', '1', '1', '0')[len(states)] if mode_roundtrip else None
+        bodies.append(native(copy, state, source, project, transfer if not states else None, mode=mode))
         audio = pair['audio'](wav)
         require(abs(audio['peak_dbfs'] - peak) <= .001 and not pair['near_silent'](audio), 'Invalid render')
         job, = records[3]['response']['result']['structuredContent']['projects']
@@ -207,9 +227,9 @@ def audit(groups, source, transfer=None):
         states.append(state)
         metrics.append(audio)
         bands.append(note_bands(wav, audio['pcm']))
-    require(len(projects) == 1 and len(names) == 3, 'Project changed or native copy reused')
+    require(len(projects) == 1 and len(names) == count, 'Project changed or native copy reused')
     require(len(set(bodies)) == 1, 'Unrelated native row changed')
-    validate(states, source, metrics, bands)
+    validate(states, source, metrics, bands, mode_roundtrip=mode_roundtrip)
     return dict(source=source, parameters=len(states[0]['parameters']), pcm=[a['pcm'] for a in metrics],
                 dominant_hz_per_100ms=[notes[0] for notes in bands])
 
@@ -222,5 +242,10 @@ if __name__ == '__main__':
     for stage in ('base', 'edit', 'back'):
         parser.add_argument(stage, nargs=4, type=Path, metavar=stage.upper(),
                             help='State JSON, independent ACP, render JSONL and stereo WAV')
+    parser.add_argument('--mode-reset', nargs=4, type=Path, metavar='RESET',
+                        help='Verify granular → sampler → reopened sampler → granular with reset JSON, ACP, log and WAV')
     args = parser.parse_args()
-    print(json.dumps(audit([args.base, args.edit, args.back], args.source, args.transfer), indent=2))
+    groups = [args.base, args.edit, args.back]
+    if args.mode_reset:
+        groups.append(args.mode_reset)
+    print(json.dumps(audit(groups, args.source, args.transfer, mode_roundtrip=bool(args.mode_reset)), indent=2))

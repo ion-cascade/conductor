@@ -170,3 +170,42 @@ class GranularTempo(unittest.TestCase):
         self.assertEqual(hashlib.sha256(output.getvalue()).hexdigest(), checker['SWEEP_WAV'])
         pcm = struct.pack('<48000f', *(x / 32768 for x in samples))
         self.assertEqual(hashlib.sha256(pcm).digest(), checker['SWEEP_PCM'])
+
+    def test_sampler_roundtrip_requires_reset_and_exact_peer_state(self):
+        states = deepcopy(self.states) + [deepcopy(self.states[0])]
+        for d in states[1:3]:
+            d['parameters'].update({'source.b.granular.mode': '1', 'source.b.SSTempo': 0})
+        audio = self.metrics + [self.metrics[0]]
+        bands = self.bands + [self.bands[0]]
+        check = checker['validate']
+        check(states, 'b', audio, bands, mode_roundtrip=True)
+        for stage, key, bad in [(0, 'source.b.granular.mode', '1'), (1, 'source.b.SSTempo', 0.5),
+                                (2, 'source.b.granular.mode', 1), (3, 'source.d.enabled', True)]:
+            changed = deepcopy(states)
+            changed[stage]['parameters'][key] = bad
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check(changed, 'b', audio, bands, mode_roundtrip=True)
+        with self.assertRaises(ValueError):
+            check(states, 'b', audio[:3] + [dict(pcm='new')], bands, mode_roundtrip=True)
+        with self.assertRaises(ValueError):
+            check(states, 'b', audio, [bands[0]] * 4, mode_roundtrip=True)
+        with self.assertRaises(ValueError):
+            check(states[:3], 'b', audio[:3], bands[:3], mode_roundtrip=True)
+
+    def test_mode_comparison_preserves_other_sources_and_tempo(self):
+        normalize = checker['comparison_rows']
+        base = ['<source>', 'SGrMode = 0', '<zone>'] * 4 + ['<extensions>', 'B-SSTempo = 0.00000000']
+        for slot, source in enumerate('abcd'):
+            edited = base.copy()
+            edited[3 * slot + 1] = 'SGrMode = 1'
+            expected = normalize(base, source, mode='0')
+            self.assertEqual(expected, normalize(edited, source, mode='1'))
+            for index in (-1, 3 * ((slot + 1) % 4) + 1):
+                wrong = edited.copy()
+                wrong[index] += '9'
+                self.assertNotEqual(expected, normalize(wrong, source, mode='1'))
+            with self.assertRaises(ValueError):
+                normalize(edited, source, mode='0')
+            edited.insert(3 * slot + 1, 'SGrMode = 1')
+            with self.assertRaises(ValueError):
+                normalize(edited, source, mode='1')
