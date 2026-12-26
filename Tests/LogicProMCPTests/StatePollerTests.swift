@@ -116,7 +116,8 @@ private func makeStatePollerAccessibilityRuntime(
     onProjectInfoRead: @escaping @Sendable () -> Void = {},
     onTracksRead: @escaping @Sendable () -> Void = {},
     onMarkersRead: @escaping @Sendable () -> Void = {},
-    onTrackStatesRead: @escaping @Sendable () -> Void = {}
+    onTrackStatesRead: @escaping @Sendable () -> Void = {},
+    logicRuntime: AXLogicProElements.Runtime = .production
 ) -> AccessibilityChannel.Runtime {
     .init(
         isTrusted: { true },
@@ -145,7 +146,8 @@ private func makeStatePollerAccessibilityRuntime(
             onProjectInfoRead()
             return projectInfoResult
         },
-        markers: { onMarkersRead(); return markersResult }
+        markers: { onMarkersRead(); return markersResult },
+        logicRuntime: logicRuntime
     )
 }
 
@@ -846,7 +848,7 @@ private func makeStatePollerAccessibilityRuntime(
 
 @Test func testStatePollerWaitsForInitialHostIdentityBeforeReadingVisibleProject() async throws {
     let probe = ProjectChooserPollProbe()
-    let cache = StateCache()
+    let cache = StateCache(initialDocumentOpen: false)
     let registry = TargetRegistry()
     let monitor = LogicHostLifetime(identify: { nil }) {
         await registry.bumpProjectEpoch()
@@ -862,6 +864,7 @@ private func makeStatePollerAccessibilityRuntime(
     let receipt = await poller.refreshCoreNowReceipt()
     #expect(!receipt.advanced)
     #expect(probe.counts.project == 0)
+    #expect(await cache.getHasDocument() == false)
     #expect(await cache.getProject().filePath == nil)
     let context = OperationTraceContext(mutationGateAcquired: true, ownsGate: { true })
     do {
@@ -878,6 +881,7 @@ private func makeStatePollerAccessibilityRuntime(
     await monitor.observe(host, previousExited: false)
     _ = await poller.refreshCoreNowReceipt()
     #expect(probe.counts.project == 1)
+    #expect(await cache.getHasDocument())
     #expect(await cache.getProject().filePath == "/tmp/Unbound.logicx")
 }
 
@@ -963,4 +967,79 @@ private func pollReceiptRejectsExitDuringReadOrPublication(point: HostExitPoint)
     #expect(await registry.currentProjectEpoch == 1)
     #expect(await cache.getHasDocument() == (point == .publication))
     #expect(await cache.getProject().filePath == (point == .publication ? "/tmp/Replacement.logicx" : nil))
+}
+
+@Test(arguments: [true, false])
+private func unboundObservationCannotRetireProject(chooser: Bool) async throws {
+    let cache = StateCache()
+    let path = "/tmp/Bound.logicx"
+    await cache.updateProject(ProjectInfo(name: "Bound", filePath: path))
+    await cache.updateDocumentState(true)
+    let boundary = await cache.captureBoundary(watching: [.project, .tracks])
+    let monitor = LogicHostLifetime(identify: { nil }) { await cache.retireLogicHost() }
+    var runtime = StatePoller.Runtime(hasVisibleWindow: { false }, projectChooserVisible: { chooser })
+    runtime.hostLifetime = monitor
+    let channel = AccessibilityChannel(runtime: makeStatePollerAccessibilityRuntime(projectInfoResult: .error("Unexpected")))
+    let poller = StatePoller(axChannel: channel, cache: cache, runtime: runtime)
+    for _ in 0..<3 {
+        let receipt = await poller.refreshCoreNowReceipt()
+        #expect(!receipt.advanced)
+    }
+    #expect(await cache.captureBoundary(watching: [.project, .tracks]) == boundary)
+    #expect(await cache.getProject().filePath == path)
+
+    // A genuine chooser or three misses can still clear the bound project.
+    let host = try #require(LogicHostIdentity.read(ProcessInfo.processInfo.processIdentifier))
+    await monitor.observe(host, previousExited: false)
+    for _ in 0..<(chooser ? 1 : 3) { _ = await poller.refreshCoreNowReceipt() }
+    #expect(await cache.getProject().filePath == nil)
+    #expect(await cache.getHasDocument() == false)
+}
+
+@Test private func ownedInspectionStopsAfterFirstWindowLookupLosesHost() async throws {
+    let child = Process()
+    let input = Pipe()
+    child.executableURL = URL(fileURLWithPath: "/bin/cat")
+    child.standardInput = input
+    child.standardOutput = FileHandle.nullDevice
+    try child.run()
+    defer {
+        if child.isRunning {
+            input.fileHandleForWriting.closeFile()
+            child.waitUntilExit()
+        }
+    }
+    let host = try #require(LogicHostIdentity.read(child.processIdentifier))
+    let probe = ProjectChooserPollProbe()
+    let logic = AXLogicProElements.Runtime(logicProPID: {
+        _ = probe.observeWindow()
+        if child.isRunning {
+            input.fileHandleForWriting.closeFile()
+            child.waitUntilExit()
+        }
+        return nil
+    }, ax: FakeAXRuntimeBuilder().makeAXRuntime())
+    let channel = AccessibilityChannel(runtime: makeStatePollerAccessibilityRuntime(
+        projectInfoResult: .error("Unexpected"), logicRuntime: logic))
+    let registry = TargetRegistry()
+    let cache = StateCache()
+    let monitor = LogicHostLifetime(identify: { nil }) {
+        await registry.bumpProjectEpoch()
+        await cache.retireLogicHost()
+    }
+    await monitor.observe(host, previousExited: false)
+    var runtime = StatePoller.Runtime(hasVisibleWindow: { true })
+    runtime.hostLifetime = monitor
+    let poller = StatePoller(axChannel: channel, cache: cache, runtime: runtime)
+    let context = OperationTraceContext(mutationGateAcquired: true, ownsGate: { true })
+    do {
+        _ = try await OperationTraceContext.$current.withValue(context) {
+            try await poller.acquireSessionPopulation(request: .init(domains: [.tracks]), targetRegistry: registry)
+        }
+        Issue.record("Accepted a session after host exit")
+    } catch let failure as SessionPopulationObservation.NavigationAcquisitionError {
+        guard case SessionPopulationObservation.AcquisitionError.hostExited = failure.cause else { throw failure }
+    }
+    #expect(probe.counts.window == 1)
+    #expect(await registry.currentProjectEpoch == 1)
 }

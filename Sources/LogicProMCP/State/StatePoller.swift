@@ -362,8 +362,15 @@ actor StatePoller {
     private func captureSessionPopulation(
         request: SessionPopulationObservation.Request, targetRegistry: TargetRegistry?, host: LogicHostIdentity?
     ) async throws -> SessionPopulationObservation.Capture {
+        // A request may still own the mutation gate after the observed
+        // process exits. Stop before a later lookup can adopt a new window,
+        // or accept the previous process's rows on the cache actor.
+        let hostLost: @Sendable () -> Bool = {
+            guard let host else { return false }
+            return !host.matches(host.pid)
+        }
         let stop: @Sendable () -> Bool = {
-            (try? SessionPopulationObservation.requireOwnedAcquisition()) == nil
+            hostLost() || (try? SessionPopulationObservation.requireOwnedAcquisition()) == nil
         }
         try SessionPopulationObservation.requireOwnedAcquisition()
         let before = await cache.captureBoundary(watching: request.acquisitionSections)
@@ -393,9 +400,13 @@ actor StatePoller {
                     request: request, fileReader: runtime.projectFileReader,
                     navigationProject: navigationProject,
                     navigationReferenceIsCurrent: {
+                        // Cancellation can permit restoration. Loss of the
+                        // original process never authorizes navigation in its replacement.
+                        guard !hostLost() else { return false }
                         guard let reference = request.projectRef else { return true }
                         guard let navigationProject, let targetRegistry else { return false }
-                        return await targetRegistry.resolveCurrentProject(TargetReference(rawValue: reference))?.descriptor == navigationProject
+                        let current = await targetRegistry.resolveCurrentProject(TargetReference(rawValue: reference))
+                        return current?.descriptor == navigationProject && !hostLost()
                     },
                     associationReadbackBoundary: { await self.cache.captureBoundary(watching: request.acquisitionSections) },
                     readFocusScope: readFocusScope,
@@ -411,7 +422,7 @@ actor StatePoller {
         }
         do {
             try SessionPopulationObservation.requireOwnedAcquisition()
-            guard host?.exited != true else { throw SessionPopulationObservation.AcquisitionError.hostExited }
+            if hostLost() { throw SessionPopulationObservation.AcquisitionError.ownershipLost }
             let acceptanceBoundary = population.associationReadbackBoundary ?? before
             // Selection feedback may precede a completely new post-restoration
             // observation. It cannot erase a project/occlusion transition, nor
@@ -433,7 +444,7 @@ actor StatePoller {
                 requestedProjectRef: request.projectRef, accepted: accepted, stoppingWhen: stop
             )
             try SessionPopulationObservation.requireOwnedAcquisition()
-            guard host?.exited != true else { throw SessionPopulationObservation.AcquisitionError.hostExited }
+            if hostLost() { throw SessionPopulationObservation.AcquisitionError.ownershipLost }
             return capture
         } catch {
             // Acquisition has already returned a UI receipt. Later refusal must retain
@@ -745,6 +756,10 @@ actor StatePoller {
             resetPollHistory()
             lastPollHost = host
         }
+        // A chooser or a missed window can also retire a project. Neither
+        // observation is authoritative until the lifetime monitor binds.
+        // A confirmed exit has already been reconciled above.
+        guard runtime.hostLifetime == nil || host != nil else { return .unchanged }
         return await Self.$pollHost.withValue(host) {
             let receipt = await pollBoundCycle(
                 axChannel: axChannel, cache: cache, yieldingToTextEditing: yieldingToTextEditing
