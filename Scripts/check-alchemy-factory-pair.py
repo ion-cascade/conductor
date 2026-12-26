@@ -741,13 +741,16 @@ def check_initial_load(logs, state, project, view):
     return sessions
 
 
-def audio_failures(a, b, *, near_silent, blocked):
+def audio_failures(a, b, *, near_silent, blocked, repeats=None):
     """Include the verified exporter refusal even when two quiet renders match."""
     failures = differences(a, b)
     if near_silent:
         failures.append("near_silent_output")
-    if blocked:
-        require(failures, 'Blocked Controls revision requires a documented audio failure')
+    if blocked and not failures:
+        # A passing anchor pair can hide a failing repeat. Preserve the actual
+        # pair verdict and require a measured failure in the verified series.
+        require(repeats and any(row['checks'] for rows in repeats['including_anchors'].values()
+                                for row in rows), 'Blocked Controls revision requires a documented audio failure')
     return failures
 
 
@@ -879,7 +882,20 @@ def main():
     require((near_silent(a), near_silent(b)) == args.near_silent,
             'PCM silence does not match the declared export failures')
     blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
-    failures = audio_failures(a, b, near_silent=any(args.near_silent), blocked=blocked and not args.sustained_diagnostic)
+    repeat_result = None
+    if args.repeat_before or args.repeat_after:
+        require(args.repeat_before and args.repeat_after and args.session_logs and exports
+                and not args.sustained_diagnostic and not args.crossfade_loss and not any(args.near_silent),
+                'Repeat comparison requires two series, native exports and standard session evidence')
+        audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
+        repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
+                   for log, *files in (args.repeat_before, args.repeat_after)]
+        result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]],
+                                          three_notes=three_notes)
+        result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
+        repeat_result = result
+    failures = audio_failures(a, b, near_silent=any(args.near_silent),
+                              blocked=blocked and not args.sustained_diagnostic, repeats=repeat_result)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
@@ -901,17 +917,10 @@ def main():
     if 'peak' in failures:
         report['peak_context'] = peak_context(first_power, reopened_power)
         report['peak_context']['windows'] = peak_windows(seconds, [first_power, reopened_power])
-    if args.repeat_before or args.repeat_after:
-        require(args.repeat_before and args.repeat_after and args.session_logs and exports
-                and not args.sustained_diagnostic and not args.crossfade_loss and not any(args.near_silent),
-                'Repeat comparison requires two series, native exports and standard session evidence')
-        audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
-        repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
-                   for log, *files in (args.repeat_before, args.repeat_after)]
-        result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]],
-                                          three_notes=three_notes)
-        result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
-        report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=result)
+    if repeat_result is not None:
+        if blocked:
+            report['controls_blocked'] = True
+        report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=repeat_result)
     print(json.dumps(report, indent=2))
     return int(bool(args.repeat_before) or args.sustained_diagnostic or args.crossfade_loss or bool(failures))
 

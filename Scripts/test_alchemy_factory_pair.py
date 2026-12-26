@@ -570,6 +570,19 @@ class FactoryPair(unittest.TestCase):
             with self.subTest(low=low, high=high), self.assertRaises(ValueError):
                 check(low, high)
 
+    def test_blocked_controls_require_a_measured_failure_even_with_repeats(self):
+        metrics = dict(rms=-40, peak=130, centroid=800)
+        check = pair['audio_failures']
+        repeats = dict(including_anchors=dict(before=[dict(checks=[])], after=[], across=[]))
+        with self.assertRaisesRegex(ValueError, 'Blocked Controls'):
+            check(metrics, metrics, near_silent=False, blocked=True, repeats=repeats)
+        for group in ('before', 'after', 'across'):
+            with self.subTest(group=group):
+                rows = repeats['including_anchors'][group]
+                rows.append(dict(checks=['rms']))
+                self.assertEqual(check(metrics, metrics, near_silent=False, blocked=True, repeats=repeats), [])
+                rows.pop()
+
     def test_identical_near_silent_controls_renders_remain_a_failure(self):
         metrics = dict(rms=-74, peak=1310, centroid=2800)
         check = pair['audio_failures']
