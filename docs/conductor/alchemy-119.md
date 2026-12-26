@@ -173,4 +173,8 @@ Both unlinked Alchemy windows used 100% zoom on separate 3008 × 1692 displays. 
 
 A request for unavailable Controls row 2047 had already been refused without writing or moving either window. After the edit we confirmed the result twice, then returned Lead to its starting position on the main display for the independent exports. Three Control exports preserved its 956 parameters and four routes. Replacing only the pan value in a copy of the Lead export reproduced its original fingerprint.
 
-The edited Lead survived a save, reopen and reconnect. The same eight notes measured −15.0293 dBFS RMS before the edit and −15.3292 dBFS afterwards. Both edited bounces matched sample for sample. The immediate mismatch remains unexplained. This test does not establish that the display caused it.
+The edited Lead survived a save, reopen and reconnect. The same eight notes measured −15.0293 dBFS RMS before the edit and −15.3292 dBFS afterwards. Both edited bounces matched sample for sample. The first run did not retain the mismatched fingerprint.
+
+**The next run identified the other instrument.** The first export after the edit matched Control exactly. Two fresh reads matched the predicted Lead sound. We issued the edit only once.
+
+**Conductor now checks focus before each settings command** when multiple editors are open. It keeps the original focus for the final restoration check. With the same two displays, the first export immediately matched the edited Lead. The invalid row request still failed safely and both windows kept their positions.
