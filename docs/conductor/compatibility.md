@@ -19,7 +19,7 @@ Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, 
 
 Use the [1.18 guide](alchemy.md) with Conductor 1.18. For older installations see the [1.17 guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md). [Remaining coverage](https://github.com/ion-cascade/conductor/milestone/24) is tracked for 1.19.0.
 
-**Save a project copy before opening the instrument.** Logic Pro 13.0.1 has aborted during [editor acquisition](alchemy-qualification.md#detecting-a-host-exit), Controls navigation and project opening, including opens outside Conductor. Reading a sound can require opening its editor. Conductor cannot recover unsaved edits. The cause is unresolved and [#80](https://github.com/ion-cascade/conductor/issues/80) requires a new check for 1.19.0.
+**Save a project copy before opening the instrument.** Logic Pro 13.0.1 has aborted during [editor acquisition](alchemy-qualification.md#detecting-a-host-exit), Controls navigation and project opening, including opens outside Conductor. Reading a sound can require opening its editor. Conductor cannot recover unsaved edits. The cause is unresolved. The [1.19 host checks](alchemy-119.md) cover selected pages of a large Controls table and recovery after a host exit.
 
 If Logic quits, reopen the saved project and inspect it again. Obtain fresh references and read the patch before deciding whether to repeat an edit. Conductor detected the [Secret Light exit](alchemy-qualification.md#detecting-a-host-exit) and recovered the saved sound without replaying the load. The [two-track restart check](alchemy-qualification.md#two-track-restart-check) also passed after a normal quit. Neither test establishes that Conductor can prevent a crash.
 
