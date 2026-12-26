@@ -440,6 +440,30 @@ extension AlchemyNative {
             return item
         }
 
+        // Bind a synchronously opened popup before the first suspension.
+        // Cancellation may retire only that menu on the original live row.
+        // A delayed popup can be acquired for normal use after the wait,
+        // but its ownership cannot be inferred during cancellation.
+        static func presentedMenu<Node>(
+            current: () throws -> Node?, equal: (Node, Node) -> Bool,
+            pause: @MainActor () async throws -> Void, cancel: (Node) -> Void
+        ) async throws -> Node {
+            let opened = try current()
+            do {
+                try await pause()
+                try Task.checkCancellation()
+            } catch {
+                if let opened, let live = try? current(), equal(opened, live) {
+                    cancel(opened)
+                }
+                throw error
+            }
+            guard let live = try current(), opened.map({ equal($0, live) }) ?? true else {
+                throw Failure.unavailable("combined_menu_unavailable")
+            }
+            return live
+        }
+
         private func choose(_ location: Location, name: String, from: String, to: String) async throws {
             let button = location.button
             let original = try table().0
@@ -469,9 +493,18 @@ extension AlchemyNative {
             else { throw Failure.unavailable("combined_menu") }
             // Do not restore a mode or move a scrollbar beneath an unconfirmed popup.
             native.filePanelRestored = false
-            _ = AXHelpers.performAction(button, kAXPressAction, runtime: ax)
-            try await Task.sleep(for: .milliseconds(180))
-            guard let menu = try currentMenu() else { throw Failure.unavailable("combined_menu_unavailable") }
+            guard AXHelpers.performAction(button, kAXPressAction, runtime: ax) else {
+                throw Failure.unavailable("combined_menu_unavailable")
+            }
+            func cancelMenu(_ owned: AXUIElement) {
+                _ = AXHelpers.performAction(owned, kAXCancelAction, runtime: ax)
+                if (try? currentButton()) == true, (try? native.children(button).isEmpty) == true,
+                   (try? currentButton()) == true {
+                    native.filePanelRestored = true
+                }
+            }
+            let menu = try await Self.presentedMenu(current: currentMenu, equal: { CFEqual($0, $1) },
+                pause: { try await Task.sleep(for: .milliseconds(180)) }, cancel: cancelMenu)
             let item: AXUIElement
             do {
                 item = try Self.importItem(menu: menu, equal: { CFEqual($0, $1) }, currentMenu: currentMenu,
@@ -487,10 +520,7 @@ extension AlchemyNative {
                     })
             } catch {
                 if let live = try? currentMenu(), CFEqual(menu, live) {
-                    _ = AXHelpers.performAction(menu, kAXCancelAction, runtime: ax)
-                    if (try? currentButton()) == true, (try? native.children(button).isEmpty) == true {
-                        native.filePanelRestored = true
-                    }
+                    cancelMenu(menu)
                 }
                 throw error
             }

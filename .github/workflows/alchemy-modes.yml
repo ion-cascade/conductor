@@ -57,6 +57,6 @@ jobs:
           swift test --package-path "$stage" --disable-automatic-resolution --jobs 3 \
             --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|spectralExternalWAVDistinguishesNewAnalysis|spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt|spectralReadBindsEachLayerAndRefusesPartialRetention|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
             2>&1 | tee "$RUNNER_TEMP/modes.log"
-          for test in spectralExternalWAVDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
+          for test in importPopupCancellationRetiresOnlyTheOriginalMenu importPopupRejectsReplacementDuringPresentation spectralExternalWAVDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
             grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"
           done

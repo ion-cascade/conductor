@@ -131,3 +131,48 @@ extension AlchemyModeIsolationTests {
         #expect(refused)
     }
 }
+
+extension AlchemyModeIsolationTests {
+    @MainActor @Test func importPopupCancellationRetiresOnlyTheOriginalMenu() async {
+        for scenario in ["owned", "replacement", "gone", "late", "unreadable", "cancelledTask"] {
+            let result = await Task { @MainActor in
+                var calls = 0
+                var cancelled = [Int]()
+                do {
+                    _ = try await AlchemyNative.CombinedControls.presentedMenu(current: { () throws -> Int? in
+                        calls += 1
+                        if calls == 1 { return scenario == "late" ? nil : 7 }
+                        if scenario == "replacement" { return 8 }
+                        if scenario == "gone" { return nil }
+                        if scenario == "unreadable" { throw AlchemyNative.Failure.unavailable("lost") }
+                        return 7
+                    }, equal: { $0 == $1 }, pause: {
+                        if scenario == "cancelledTask" { withUnsafeCurrentTask { $0?.cancel() } }
+                        else { throw CancellationError() }
+                    }, cancel: { cancelled.append($0) })
+                    return false
+                } catch is CancellationError {
+                    return cancelled == (["owned", "cancelledTask"].contains(scenario) ? [7] : [])
+                } catch { return false }
+            }.value
+            #expect(result)
+        }
+    }
+
+    @MainActor @Test func importPopupRejectsReplacementDuringPresentation() async throws {
+        for initial: Int? in [nil, 7, 8] {
+            var shown = initial
+            var cancelled = false
+            do {
+                let menu = try await AlchemyNative.CombinedControls.presentedMenu(current: { shown },
+                    equal: { $0 == $1 }, pause: { shown = 7 }, cancel: { _ in cancelled = true })
+                #expect(menu == 7)
+                #expect(initial != 8)
+            } catch AlchemyNative.Failure.unavailable(let reason) {
+                #expect(initial == 8)
+                #expect(reason == "combined_menu_unavailable")
+            }
+            #expect(!cancelled)
+        }
+    }
+}
