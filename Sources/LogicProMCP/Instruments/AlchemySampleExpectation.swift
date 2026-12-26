@@ -67,7 +67,8 @@ struct AlchemySampleExpectation: Equatable, Sendable {
             }
             let revision = AlchemyLibrary.revision(initial)
             pinned.append((fd, input.url.path, revision))
-            guard let bytes = try? AlchemyLibrary.bytes(fd, maximum: AlchemyLibrary.maximumSampleBytes,
+            guard revision == input.revision,
+                  let bytes = try? AlchemyLibrary.bytes(fd, maximum: AlchemyLibrary.maximumSampleBytes,
                                                         version: revision, failure: .invalidSample),
                   bytes == input.data else { throw AlchemySampleReadback.Failure.identity }
         }

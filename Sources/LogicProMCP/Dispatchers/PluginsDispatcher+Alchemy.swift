@@ -730,7 +730,8 @@ extension PluginsDispatcher {
                 }
                 if !mapped.isEmpty { try AlchemySampleExpectation.withVerifiedInputs(mapped[...]) {} }
                 if let sample {
-                    guard try library.sample(path: sample.url.path).sha256 == sample.sha256 else {
+                    let current = try library.sample(path: sample.url.path)
+                    guard current.revision == sample.revision, current.sha256 == sample.sha256 else {
                         throw AlchemyNative.Failure.unavailable("sample_changed")
                     }
                 }

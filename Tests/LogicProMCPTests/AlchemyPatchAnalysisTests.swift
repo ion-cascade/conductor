@@ -13,7 +13,7 @@ struct AlchemyPatchAnalysisTests {
 
     private var sample: AlchemyLibrary.Sample {
         .init(url: URL(fileURLWithPath: "/Users/test/Music/isolated.wav"),
-              data: Data(), sha256: "", sampleRate: 48_000, channels: 1, frames: 96_000)
+              revision: "fixture", data: Data(), sha256: "", sampleRate: 48_000, channels: 1, frames: 96_000)
     }
 
     // Only the fields and framing required by the analysis transition. An

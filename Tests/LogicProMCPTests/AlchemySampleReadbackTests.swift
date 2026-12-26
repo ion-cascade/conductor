@@ -117,6 +117,31 @@ struct AlchemySampleReadbackTests {
         try file.write(from: buffer)
     }
 
+    @Test func identicalReplacementRequiresFreshSelectionBeforeLoading() throws {
+        try fixture { home, original, _, _ in
+            let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+            let other = original.deletingLastPathComponent().appendingPathComponent("Second.wav")
+            try audio(other)
+            let first = try library.sample(path: original.path)
+            let second = try library.sample(path: other.path)
+            try second.data.write(to: other, options: .atomic)
+            let fresh = try library.sample(path: other.path)
+            #expect(second.sha256 == fresh.sha256)
+            #expect(second.revision != fresh.revision)
+            var calls = 0
+            #expect(throws: Readback.Failure.identity) {
+                try AlchemySampleExpectation.withVerifiedInputs([first, second][...]) { calls += 1 }
+            }
+            #expect(throws: Readback.Failure.identity) {
+                _ = try Readback.AdditiveInput(second, project: nil, library: library)
+            }
+            #expect(calls == 0)
+            try AlchemySampleExpectation.withVerifiedInputs([first, fresh][...]) { calls += 1 }
+            _ = try Readback.AdditiveInput(fresh, project: nil, library: library)
+            #expect(calls == 1)
+        }
+    }
+
     @Test func fullKeyboardVerifiesLastCompanionAndRetainsAllInputRevisions() throws {
         try fixture { home, original, export, first in
             let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
@@ -452,8 +477,9 @@ struct AlchemySampleReadbackTests {
                 #expect(throws: Readback.Failure.audio) {
                     try Readback.observe(input, exportedAt: nil, home: home)
                 }
-                let selected = AlchemyLibrary.Sample(url: original, data: wav, sha256: AlchemyLibrary.digest(wav),
-                                                     sampleRate: 48_000, channels: 1, frames: 128)
+                let revision = try #require(AlchemyAnalysisFile.revision(of: original))
+                let selected = AlchemyLibrary.Sample(url: original, revision: revision, data: wav,
+                    sha256: AlchemyLibrary.digest(wav), sampleRate: 48_000, channels: 1, frames: 128)
                 let library = AlchemyLibrary(home: home, resources: home)
                 var attempts = 0
                 func drag(_ input: Readback.AdditiveInput) { attempts += 1 }
