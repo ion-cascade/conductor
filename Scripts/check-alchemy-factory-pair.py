@@ -102,7 +102,12 @@ def check_native_bytes(first, reopened):
 
 def native_copy(path, *, allow_empty_tags=False):
     """Read the independent Logic 13 factory export, including empty zones."""
-    rows = path.read_text(encoding='utf-8').splitlines()
+    return native_copy_bytes(path.read_bytes(), allow_empty_tags=allow_empty_tags)
+
+
+def native_copy_bytes(raw, *, allow_empty_tags=False):
+    """Parse the same bytes that were hashed for the archive check."""
+    rows = raw.decode('utf-8').splitlines()
     markers = [i for i, row in enumerate(rows) if row.startswith('<') and row.endswith('>')]
     require(len(markers) > 2 and rows[markers[0]] == '<alchemypreset>', 'Missing native header')
     require(not any(rows[:markers[0]]), 'Unexpected data before native header')

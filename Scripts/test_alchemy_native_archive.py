@@ -6,7 +6,8 @@ import runpy
 import unittest
 
 
-check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['check_native_bytes']
+pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
+check = pair['check_native_bytes']
 audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))['check_native_archive']
 
 
@@ -41,10 +42,31 @@ class NativeArchive(unittest.TestCase):
             (folder / 'z.acp').write_bytes(first)
             path = folder / 'a.acp'
             path.write_bytes(second)
-            records = {'Test': {'native_exports': hashes}}
+            sound = pair['native_copy_bytes'](first)[2]
+            records = {'Test': {'native_exports': hashes, 'sound': sound}}
             audit(records, folder)
             with self.assertRaisesRegex(ValueError, 'browser tag'):
                 audit({'Test': {'native_exports': hashes[::-1]}}, folder)
             path.write_bytes(export('different', '4017,5117,1'))
             with self.assertRaisesRegex(ValueError, 'Missing native export for Test'):
+                audit(records, folder)
+
+    def test_intact_pairs_cannot_trade_places(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            records = {}
+            for name in ('Piano', 'Bell'):
+                hashes = []
+                for suffix, tags in [('first', ''), ('back', '1')]:
+                    raw = export(name + suffix, tags, source=name)
+                    digest = hashlib.sha256(raw).hexdigest()
+                    path = folder / (digest + '.acp')
+                    path.write_bytes(raw)
+                    hashes.append(digest)
+                sound = pair['native_copy'](path, allow_empty_tags=True)[2]
+                records[name] = {'native_exports': hashes, 'sound': sound}
+            audit(records, folder)
+            a, b = records.values()
+            a['native_exports'], b['native_exports'] = b['native_exports'], a['native_exports']
+            with self.assertRaisesRegex(ValueError, 'Piano .*Native sound'):
                 audit(records, folder)

@@ -272,7 +272,7 @@ def check_records(records, expected):
 
 def check_native_archive(records, folder):
     """Replay only measured pairs. Historical summaries have no export digests."""
-    check = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))['check_native_bytes']
+    pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
     wanted = {digest for record in records.values() for digest in record['native_exports']}
     paths = {}
     for path in folder.glob('*.acp'):
@@ -291,7 +291,13 @@ def check_native_archive(records, folder):
                 raise ValueError('Native export changed during audit for ' + name)
             copies.append(raw)
         try:
-            check(*copies)
+            pair['check_native_bytes'](*copies)
+            # An intact pair from a different revision also agrees with itself.
+            # Bind both copies to the sound checked against the revision table.
+            for raw in copies:
+                sound = pair['native_copy_bytes'](raw, allow_empty_tags=True)[2]
+                if sound != record.get('sound'):
+                    raise ValueError('Native sound does not match the recorded preset')
         except ValueError as error:
             raise ValueError(f'{name} — {error}') from error
 
