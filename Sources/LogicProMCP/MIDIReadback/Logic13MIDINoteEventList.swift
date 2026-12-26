@@ -81,7 +81,7 @@ struct Logic13MIDINoteEventList {
         return selected.allSatisfy { CFEqual($0, target) }
     }
 
-    func stepExpression(_ row: Row, toward target: Int, authorize: () -> Bool) -> Bool {
+    func stepExpression(_ row: Row, toward target: Int, on _: isolated AccessibilityChannel, authorize: () -> Bool) -> Bool {
         guard let current = row.expression, (0...127).contains(target), abs(target - current.value) == 10,
               let control = row.fields[6],
               let raw: NSNumber = attribute(control, kAXValueAttribute),

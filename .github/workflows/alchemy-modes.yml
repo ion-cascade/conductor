@@ -36,7 +36,7 @@ jobs:
           test -d "$DEVELOPER_DIR"
           swift --version
           swift test --disable-automatic-resolution --jobs 3 \
-            --filter 'Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines' \
+            --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines' \
             2>&1 | tee "$RUNNER_TEMP/modes.log"
           for test in eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
             grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"

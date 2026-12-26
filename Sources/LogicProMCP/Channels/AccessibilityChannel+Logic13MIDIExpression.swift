@@ -62,7 +62,7 @@ extension AccessibilityChannel {
                 return uncertain("before_cc11_step")
             }
             let next = observed + (target < observed ? -10 : 10)
-            let dispatched = eventList.stepExpression(row, toward: next) {
+            let dispatched = eventList.stepExpression(row, toward: next, on: self) {
                 guard scopeIsCurrent(), OperationTraceContext.claimDeadlineEffect("midi_region_expression_step") else { return false }
                 regionScan = nil
                 evidence["write_attempted"] = true
