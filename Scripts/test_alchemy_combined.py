@@ -36,7 +36,7 @@ class Combined(unittest.TestCase):
         self.first, self.originals = self.capture('first')
         self.back, _ = self.capture('back', self.originals)
 
-    def capture(self, name, prior=None, opaque='0', keys='ab'):
+    def capture(self, name, prior=None, opaque='0', keys='ab', payload=None):
         folder = self.root / name
         folder.mkdir()
         lines = ['', '<alchemypreset>', 'Version = 166', 'Name = ' + name,
@@ -64,7 +64,7 @@ class Combined(unittest.TestCase):
                 continue
             src = f'~/Music/{key}.wav'
             file = f'{name}{key.upper()}0000-{key}-ASF.aaz'
-            blob = b'AAZ\x14' + src.encode() + b'\0' + name.encode()
+            blob = b'AAZ\x14' + src.encode() + b'\0' + (payload or name).encode()
             (folder / file).write_bytes(blob)
             digest = hashes[key] = hashlib.sha256(blob).hexdigest()
             state['samples'][key] = [key + '.wav', digest + '.aaz']
@@ -199,3 +199,41 @@ class Combined(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Project analysis changed'):
                 compare()
             dest.write_bytes(data)
+
+    def test_transfer_requires_two_original_files_and_an_isolated_matching_load(self):
+        project = self.root / 'transfer'
+        project.mkdir()
+        copies = []
+        for key in 'AB':
+            blob = (self.root / f'first/first{key}0000-{key.lower()}-ASF.aaz').read_bytes()
+            (project / f'#init{key}0000-{key.lower()}-ASF.aaz').write_bytes(blob)
+            dest = project / (self.originals[key.lower()] + '.aaz')
+            dest.write_bytes(blob)
+            copies.append(dest)
+        load, _ = self.capture('load', self.originals, payload='back')
+        state = json.loads(load[1].read_bytes())
+        state.update(operation='plugin.load_alchemy_preset', recall_method='portable_analysis_pair',
+                     success=True, write_attempted=True)
+
+        def compare(**changes):
+            load[1].write_text(json.dumps({**state, **changes}))
+            return audit['compare'](self.first, self.back, self.home, self.wavs, project=project, transfer=load)
+
+        result = compare()
+        self.assertEqual(result['fresh'], result['transfer'])
+        for dest in copies:
+            blob = dest.read_bytes()
+            dest.unlink()
+            with self.assertRaisesRegex(ValueError, 'Missing independent project analysis'):
+                compare()
+            dest.write_bytes(blob + b'X')
+            with self.assertRaisesRegex(ValueError, 'Project analysis changed'):
+                compare()
+            dest.write_bytes(blob)
+        for changed in [dict(recall_method='project_analysis_pair'), dict(project_ref='back'),
+                        dict(parameters={**state['parameters'], 'performance.macro.1.automatic_label': False}),
+                        dict(routes=[{}]), dict(success=False), dict(write_attempted=False)]:
+            with self.assertRaises(ValueError):
+                compare(**changed)
+        with self.assertRaises(ValueError):
+            audit['compare'](self.first, self.back, self.home, self.wavs, transfer=load)

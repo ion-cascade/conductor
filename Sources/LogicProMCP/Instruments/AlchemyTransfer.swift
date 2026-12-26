@@ -44,7 +44,16 @@ extension AlchemyNative {
     }
 
     func load(_ patch: AlchemyPatch, named name: String) async throws {
-        try await loadData(patch.data, named: name)
+        // In Controls, Logic 13.0.1 clears the eight automatic macro label
+        // flags when loading an Add+Spec pair. Preserve the original ACP and
+        // verify the exact settings after returning to the starting view.
+        if patch.layeredCombinedSources.count == 2 {
+            try await loadInEditor(named: name, keepControlsView: false) { zoom, setting in
+                try await loadData(patch.data, named: name, editor: (zoom, setting))
+            }
+        } else {
+            try await loadData(patch.data, named: name)
+        }
     }
 
     // Logic 13 can silently drop routes and change effect settings on a
@@ -139,7 +148,7 @@ extension AlchemyNative {
             guard destination.sameFolder() else { throw Failure.unavailable("staged_setting_changed") }
             let file = try AlchemyPanelFile(url: url, saving: false)
             guard try file.presetBytes() == data else { throw Failure.unavailable("staged_setting_changed") }
-            if installed != nil || profile != nil {
+            if installed != nil || profile != nil || editor != nil {
                 // Check again after media validation and staging.
                 guard let editor, holdsTarget(),
                       Self.factoryEditorMatches(initial: editor.zoom, current: try viewTitle(),

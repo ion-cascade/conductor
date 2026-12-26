@@ -24,7 +24,7 @@ def analysis_digest(data, source):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_copy(copy, state, home, originals, keys, project=None):
+def verify_copy(copy, state, home, originals, keys, project=None, *, transferred=False):
     require(state['verified'] is True and state['state'] == 'A'
             and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified patch')
     rows, markers, _, name = pair['native_copy'](copy, allow_empty_tags=True)
@@ -73,6 +73,10 @@ def verify_copy(copy, state, home, originals, keys, project=None):
                     'Packaged or exported analysis changed')
             if project is not None:
                 packaged = project / f'#init{key.upper()}0000-{wav.stem}-ASF.aaz'
+                if transferred:
+                    # A transfer creates hash-named copies. A matching #init
+                    # file from a prior import cannot stand in for either one.
+                    packaged = project / (originals[key] + '.aaz')
                 require(packaged.is_file() and not packaged.is_symlink() and packaged.stat().st_nlink == 1,
                         'Missing independent project analysis')
                 saved = packaged.read_bytes()
@@ -138,14 +142,17 @@ def check_audio(state, analyses, wavs, keys):
             'Aggregate sample digest mismatch')
 
 
-def compare(original, reopened, home, wavs, *, single=False, project=None):
+def compare(original, reopened, home, wavs, *, single=False, project=None, transfer=None):
+    if transfer is not None:
+        require(not single and project is not None, 'Transfer requires two sources and the destination project')
     keys = 'a' if single else 'ab'
     if project is not None:
         require(project.is_dir() and not project.is_symlink(), 'Missing project analysis folder')
     require(not original[0].samefile(reopened[0]), 'Reused copy')
     before, after = [json.loads(p.read_bytes()) for _, p in (original, reopened)]
     prior, first, _ = verify_copy(original[0], before, home, None, keys)
-    fresh, second, changes = verify_copy(reopened[0], after, home, prior, keys, project)
+    fresh, second, changes = verify_copy(reopened[0], after, home, prior, keys, project,
+                                         transferred=transfer is not None)
     pair['check_native_bytes'](first, second)
     check_audio(before, prior, wavs, keys)
     check_audio(after, fresh, wavs, keys)
@@ -154,6 +161,23 @@ def compare(original, reopened, home, wavs, *, single=False, project=None):
     for field in ('project_ref', 'target_ref', 'instrument_ref'):
         require(before[field] and after[field] and before[field] != after[field], 'Reused ' + field)
     result = dict(original=prior, fresh=fresh, prior_analysis_equivalence='unverified')
+    if transfer is not None:
+        require(all(not transfer[0].samefile(path) for path in (original[0], reopened[0])), 'Reused transfer copy')
+        loaded = json.loads(transfer[1].read_bytes())
+        require(loaded.get('operation') == 'plugin.load_alchemy_preset'
+                and loaded.get('recall_method') == 'portable_analysis_pair'
+                and loaded.get('success') is True and loaded.get('write_attempted') is True,
+                'Expected a verified portable pair load')
+        analyses, middle, _ = verify_copy(transfer[0], loaded, home, prior, keys)
+        check_audio(loaded, analyses, wavs, keys)
+        pair['check_native_bytes'](first, middle)
+        pair['check_native_bytes'](middle, second)
+        require(analyses == fresh, 'Transfer analysis changed on reopen')
+        for field in ('parameters', 'routes'):
+            require(pair['same_json'](loaded[field], after[field]), 'Transfer changed ' + field)
+        for field in ('project_ref', 'target_ref', 'instrument_ref'):
+            require(loaded[field] and loaded[field] not in (before[field], after[field]), 'Reused transfer ' + field)
+        result['transfer'] = analyses
     if project is not None:
         result['project_to_export'] = changes
     return result
@@ -162,7 +186,9 @@ def compare(original, reopened, home, wavs, *, single=False, project=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('home', type=PurePosixPath)
-    parser.add_argument('--project-analyses', type=Path, help='Archived Alchemy Samples folder from the initialized project')
+    parser.add_argument('--project-analyses', type=Path, help='Archived Alchemy Samples folder from the reopened project')
+    parser.add_argument('--transfer-load', nargs=2, type=Path, metavar=('ACP', 'JSON'),
+                        help='Verify an A+B portable load and the hash-named destination files after reopening')
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument('--source-a', type=Path, help='Single-source fixture WAV. Requires an A-only export.')
     inputs.add_argument('--wavs', type=Path, nargs=2, metavar=('A', 'B'),
@@ -171,4 +197,4 @@ if __name__ == '__main__':
         parser.add_argument(stage, nargs=2, type=Path, help='Independent ACP and matching state JSON')
     args = parser.parse_args()
     print(json.dumps(compare(args.original, args.reopened, args.home, args.wavs or [args.source_a],
-                             single=args.source_a is not None, project=args.project_analyses)))
+                             single=args.source_a is not None, project=args.project_analyses, transfer=args.transfer_load)))
