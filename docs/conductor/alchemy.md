@@ -782,6 +782,8 @@ For a map, replace the single `path` with `zones`. Supply 2–128 distinct WAV f
 
 **After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
 
+**When loading a saved map**, use the current preset ID. Replacing the preset file can invalidate the previous ID even when its contents match. [Check recall across both zones](alchemy-119.md#recalling-a-two-zone-user-preset).
+
 **128-key test on Logic Pro 13.0.1.** We assigned a different half-second WAV to each MIDI key on source A. In both sampler and granular mode, all 128 key and velocity ranges, decoded samples, 3,374 parameters and four routes matched after saving, reopening and reconnecting. Conductor rejected a 129th zone before writing.
 
 We also saved each map as a user preset, reset Alchemy, loaded the saved preset and repeated the reopen check. All four sampler bounces were sample-identical at −29.304 dBFS RMS. The four granular bounces varied from −31.840 to −31.063 dBFS RMS. All six granular pairs passed the level, peak frequency and spectral centroid checks.

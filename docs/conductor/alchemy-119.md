@@ -135,3 +135,19 @@ Conductor checks selected WAVs and the patch’s existing sample dependencies ag
 In a disposable project on the Mac mini, we removed the second WAV of a two-zone sampler map while Open was visible. Conductor cancelled the panel and returned `alchemy_sample_changed`, `write_attempted: false` and `ui_restored: true`. A fresh read matched the initialized patch’s 956 settings. An independent Logic export confirmed the original fingerprint.
 
 With both files available, a fresh map assigned keys 0–51 and 52–127 to separate WAVs. We changed source A pan from 0.5 to 0.25. After saving, reopening and reconnecting, all 998 parameters and four routes matched the edited patch. Both samples from each of three independent Logic exports decoded identically to the originals. The eight-note phrase exercised the lower zone. Its audio changed with the pan edit and repeated exactly after reopening. The upper zone was checked by file and mapping, without a separate listening test.
+
+## Recalling a two-zone user preset
+
+If `load_alchemy_preset` returns `unknown_or_changed_preset`, check the file before continuing. Replacing a preset with an identical copy can invalidate its ID. Use `list_alchemy_presets` to find the current revision and read the instrument again before requesting a new load.
+
+On the Mac mini, we saved a sampler preset split at MIDI note 64, reset the instrument and replaced the test preset with a byte-identical copy while Open was visible. Conductor cancelled the panel without submitting the load. The instrument retained its initialized fingerprint and all 956 settings.
+
+With a fresh preset ID, the load succeeded. We saved and reopened the project, reconnected and compared three independent Logic exports.
+
+| Check | Original | After recall | After reopening |
+| --- | ---: | ---: | ---: |
+| Note 60, lower zone | 262 Hz | 262 Hz | 262 Hz |
+| Note 67, upper zone | 330 Hz | 330 Hz | 330 Hz |
+| Stereo RMS | −34.075 dBFS | −34.075 dBFS | −34.075 dBFS |
+
+All three eight-second bounces matched sample for sample. Both WAVs contained 96,000 frames at 48 kHz. Each of the six exported companions decoded identically to its original WAV. Logic changed the sample location from Music to the project package. The two key ranges, 998 parameters and four routes matched throughout. The neighbouring track retained its MIDI, 1,455 parameters and 22 routes.
