@@ -40,7 +40,7 @@ extension AlchemyNative {
     /// Use the named Controls file chooser independently of the graphical
     /// editor tab. Never infer a successful import from panel dismissal.
     func importAnalysis(_ input: AlchemySampleReadback.AdditiveInput, source: String, mode: AnalysisMode, formant: Bool? = nil,
-                        directImport: Bool = false) async throws {
+                        directImport: Bool = false, userPreset: AlchemyLibrary.Preset? = nil) async throws {
         let sample = input.sample
         let original = try viewTitle()
         guard Self.permitsAnalysisImport(peerCount: peers.count, direct: directImport, source: source,
@@ -67,7 +67,7 @@ extension AlchemyNative {
             do {
                 try await AlchemyPanel.complete(app: app, editor: editor, host: identity, url: sample.url,
                     saving: false, runtime: runtime, peers: peers, target: slot.name, audio: true,
-                    rebind: { self.rebindControls($0) }, permitted: {
+                    rebind: { self.rebindControls($0) }, selectedPreset: userPreset, permitted: {
                         self.holdsTarget(panel: true) && AlchemyAnalysisFile.revision(of: sample.url) == revision
                     })
                 submitted = true

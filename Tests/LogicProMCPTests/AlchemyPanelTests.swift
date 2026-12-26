@@ -866,3 +866,46 @@ func alchemyPeerLayoutRestorationRequiresStableOriginalFrame(change: String) thr
     }
     #expect(peer.layoutRestored(ax: ax) == (change == "stable"))
 }
+
+#if DEBUG
+@MainActor @Test(arguments: ["unchanged", "selected", "existing", "missing"])
+func alchemyPanelRevalidatesSelectedAndExistingSamplesBeforeOpen(change: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false)
+    defer { f.cleanup() }
+    let resolved = try #require(realpath(f.folder.path, nil))
+    defer { free(resolved) }
+    let home = URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+    let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+    let first = home.appendingPathComponent("Music/First.wav")
+    let second = home.appendingPathComponent("Music/Second.wav")
+    try FileManager.default.createDirectory(at: first.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let fixture = AlchemySampleReadbackTests()
+    try fixture.audio(first)
+    try fixture.audio(second, changed: true)
+    let input = try library.sample(path: second.path)
+    let patch = try fixture.patch(source: first.path, zone: first.path, second: second.path)
+    let expected = AlchemySampleExpectation(try AlchemySampleReadback.observe(patch, exportedAt: nil, home: home))
+    var checked = false
+    do {
+        try await f.run(mediaUnchanged: {
+            do {
+                if change == "missing" { try FileManager.default.removeItem(at: first) }
+                if change == "selected" { try fixture.audio(second) }
+                if change == "existing" { try fixture.audio(first, changed: true) }
+            } catch { return false }
+            checked = true
+            return expected.permitsLoad(inputs: [input]) {
+                try AlchemySampleReadback.observe(patch, exportedAt: nil, home: home)
+            }
+        })
+        #expect(change == "unchanged")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(change != "unchanged")
+        #expect(failure.reason == "alchemy_sample_changed")
+        #expect(!failure.submitted && failure.uiRestored)
+    }
+    #expect(checked)
+    #expect(f.submissions == (change == "unchanged" ? 1 : 0))
+    #expect(f.cancellations == (change == "unchanged" ? 0 : 1))
+}
+#endif

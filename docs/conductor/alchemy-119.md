@@ -127,3 +127,11 @@ We then changed the Lead’s source A pan to 0.188. Five independent Logic expor
 Logic reopened the Lead 20 points higher and 20 points to the left. The layout check covers one call. It cannot guarantee where Logic will place a window in a later session.
 
 Separate Swift tests changed the second window’s position, size, zoom and view. Missing initial dimensions and duplicate view controls also prevented a positive restoration result. These tests simulated window changes. The live check used two stationary windows at 100% zoom.
+
+## Missing sample during import
+
+Conductor checks selected WAVs and the patch’s existing sample dependencies again after navigating Logic’s Open panel. Custom preset loads also check that the selected preset revision is still current. Files can still change after the last check, so Conductor verifies the result independently after submission.
+
+In a disposable project on the Mac mini, we removed the second WAV of a two-zone sampler map while Open was visible. Conductor cancelled the panel and returned `alchemy_sample_changed`, `write_attempted: false` and `ui_restored: true`. A fresh read matched the initialized patch’s 956 settings. An independent Logic export confirmed the original fingerprint.
+
+With both files available, a fresh map assigned keys 0–51 and 52–127 to separate WAVs. We changed source A pan from 0.5 to 0.25. After saving, reopening and reconnecting, all 998 parameters and four routes matched the edited patch. Both samples from each of three independent Logic exports decoded identically to the originals. The eight-note phrase exercised the lower zone. Its audio changed with the pan edit and repeated exactly after reopening. The upper zone was checked by file and mapping, without a separate listening test.

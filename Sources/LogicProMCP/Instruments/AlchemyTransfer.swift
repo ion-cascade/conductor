@@ -43,16 +43,24 @@ extension AlchemyNative {
         }
     }
 
-    func load(_ patch: AlchemyPatch, named name: String) async throws {
+    func load(_ patch: AlchemyPatch, named name: String, samples: AlchemySampleExpectation,
+              inputs: [AlchemyLibrary.Sample] = [], userPreset: AlchemyLibrary.Preset? = nil) async throws {
+        let project = URL(string: slot.physical.document)
+        let check: @MainActor () -> Bool = {
+            samples.permitsLoad(inputs: inputs) {
+                try AlchemySampleReadback.observe(patch, exportedAt: nil, project: project)
+            }
+        }
         // In Controls, Logic 13.0.1 clears the eight automatic macro label
         // flags when loading an Add+Spec pair. Preserve the original ACP and
         // verify the exact settings after returning to the starting view.
         if patch.layeredCombinedSources.count == 2 {
             try await loadInEditor(named: name, keepControlsView: false) { zoom, setting in
-                try await loadData(patch.data, named: name, editor: (zoom, setting))
+                try await loadData(patch.data, named: name, editor: (zoom, setting),
+                                   userPreset: userPreset, checkMedia: check)
             }
         } else {
-            try await loadData(patch.data, named: name)
+            try await loadData(patch.data, named: name, userPreset: userPreset, checkMedia: check)
         }
     }
 
@@ -141,7 +149,9 @@ extension AlchemyNative {
     }
 
     private func loadData(_ data: Data, named name: String, installed: AlchemyInstalledPreset? = nil,
-                          profile: AlchemyLibrary.Preset? = nil, editor: (zoom: String, setting: String)? = nil) async throws {
+                          profile: AlchemyLibrary.Preset? = nil, editor: (zoom: String, setting: String)? = nil,
+                          userPreset: AlchemyLibrary.Preset? = nil,
+                          checkMedia: @MainActor () -> Bool = { true }) async throws {
         try await withSettingFile(name) { destination in
             let url = destination.url
             try data.write(to: url, options: .withoutOverwriting)
@@ -156,7 +166,7 @@ extension AlchemyNative {
                     throw Failure.unavailable("controls_recall_view")
                 }
             }
-            try await transfer(file, installed: installed, profile: profile)
+            try await transfer(file, installed: installed, selected: profile ?? userPreset, checkMedia: checkMedia)
             guard try presetName() == (installed?.settingName ?? name) else { throw Failure.unavailable("loaded_setting_name") }
         }
     }

@@ -503,7 +503,7 @@ extension PluginsDispatcher {
                             if let proof = try AlchemyPortablePair.read(preset) {
                                 try proof.requireOriginal(selected)
                                 portable = proof
-                                try await native.load(expected, named: preset.name)
+                                try await native.load(expected, named: preset.name, samples: expectedSamples, userPreset: preset)
                                 extras["loaded_preset"] = preset.report
                                 break
                             }
@@ -513,16 +513,16 @@ extension PluginsDispatcher {
                             }
                             let snapshot = try previousPair.projectedSnapshot(expected, project: projectURL)
                             pairLoad = (previousPair, snapshot, expected)
-                            try await native.load(expected, named: preset.name)
+                            try await native.load(expected, named: preset.name, samples: expectedSamples, userPreset: preset)
                         } else {
                             combinedRecall = recipe
                             analyzing = recipe.source
                             sample = recipe.sample
-                            try await native.importAnalysis(input, source: recipe.source, mode: .combined, formant: recipe.formant ? nil : false)
+                            try await native.importAnalysis(input, source: recipe.source, mode: .combined, formant: recipe.formant ? nil : false, userPreset: preset)
                         }
                     } else {
                         try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
-                        try await native.load(expected, named: preset.name)
+                        try await native.load(expected, named: preset.name, samples: expectedSamples, userPreset: preset)
                     }
                 }
                 extras["loaded_preset"] = preset.report
@@ -535,7 +535,7 @@ extension PluginsDispatcher {
                     expectedSamples = try expectedSamples.adding(id, observed: AlchemySampleExpectation(imported))
                     expected = imported.patch
                     extras["zones"] = mapped.map(\.report)
-                    try await native.load(expected, named: "Conductor Edit")
+                    try await native.load(expected, named: "Conductor Edit", samples: expectedSamples, inputs: mapped)
                     break
                 }
                 guard let sample, let id = args["source"], let mode = args["mode"] else {
@@ -562,7 +562,7 @@ extension PluginsDispatcher {
                 }
                 expectedSamples = try expectedSamples.adding(id, observed: AlchemySampleExpectation(imported))
                 expected = imported.patch
-                try await native.load(expected, named: "Conductor Edit")
+                try await native.load(expected, named: "Conductor Edit", samples: expectedSamples, inputs: [sample])
             case "edit_alchemy_patch":
                 if layerEdit {
                     guard before.snapshot != expected.snapshot else { break }
@@ -574,7 +574,7 @@ extension PluginsDispatcher {
                         let selected = try AlchemySampleReadback.observe(original, exportedAt: nil, project: projectURL)
                         expectedSamples = AlchemySampleExpectation(selected)
                         pairLoad = (pair, expected.snapshot, original)
-                        try await native.load(original, named: "Conductor Edit")
+                        try await native.load(original, named: "Conductor Edit", samples: expectedSamples)
                         break
                     }
                     let phase = "source.a.oscillator.phase"
@@ -599,7 +599,7 @@ extension PluginsDispatcher {
                 }
                 try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
                 try expectedSamples.verifyOriginals(expected, project: projectURL)
-                if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit") }
+                if before.snapshot != expected.snapshot { try await native.load(expected, named: "Conductor Edit", samples: expectedSamples) }
             default: break
             }
             if !recorded && (native.submitted || saved) {

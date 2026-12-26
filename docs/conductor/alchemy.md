@@ -778,6 +778,8 @@ For a map, replace the single `path` with `zones`. Supply 2–128 distinct WAV f
 }
 ```
 
+**If an input changes while Open is visible**, Conductor can return `alchemy_sample_changed` before submitting the load. Check `write_attempted` and `ui_restored`. Verify the original files and read the patch again before deciding whether to import. [See the missing sample test](alchemy-119.md#missing-sample-during-import).
+
 **After saving a map**, reopen the project and read Alchemy again. When Logic copies the map into the project, Conductor checks each zone against the WAV in the project’s Alchemy Samples folder. A missing or changed copy stops verification even if Music contains a file with the same name.
 
 **128-key test on Logic Pro 13.0.1.** We assigned a different half-second WAV to each MIDI key on source A. In both sampler and granular mode, all 128 key and velocity ranges, decoded samples, 3,374 parameters and four routes matched after saving, reopening and reconnecting. Conductor rejected a 129th zone before writing.
