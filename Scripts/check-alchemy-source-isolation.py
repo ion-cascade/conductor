@@ -2,6 +2,7 @@
 
 Supply five groups of STATE ACP RENDER_LOG WAV in order. This is a diagnostic
 of the edited sound and cannot qualify the original factory pair.
+With --additive-mode supply four groups for factory, mode 0, reopen and reset.
 """
 import argparse
 import json
@@ -14,24 +15,39 @@ require, same = pair['require'], pair['same_json']
 STAGES = ('factory', 'disabled', 'disabled_reopened', 'restored', 'restored_reopened')
 
 
-def disable(rows, source):
+MODE_STAGES = ('factory', 'additive_zero', 'additive_zero_reopened', 'restored')
+
+
+def disable(rows, source, *, additive=False):
     starts = [i for i, line in enumerate(rows) if line == '<source>']
     require(len(starts) == 4 and source in ('a', 'b', 'c', 'd'), 'Expected four source sections')
     start = starts['abcd'.index(source)] + 1
     end = next((i for i in range(start, len(rows)) if rows[i].startswith('<')), len(rows))
-    flags = [i for i in range(start, end) if rows[i].partition(' = ')[0] == 'SOn']
-    require(len(flags) == 1 and rows[flags[0]] == 'SOn = 1', 'Missing or ambiguous enabled source')
+    def active(flag):
+        flags = [i for i in range(start, end) if rows[i].partition(' = ')[0] == flag]
+        require(len(flags) == 1 and rows[flags[0]] == flag + ' = 1', 'Missing or ambiguous ' + flag)
+        return flags[0]
+
+    flag = 'SAdMode' if additive else 'SOn'
+    if additive:
+        active('SOn')
+        active('SAdOn')
     result = rows.copy()
-    result[flags[0]] = 'SOn = 0'
+    result[active(flag)] = flag + ' = 0'
     return result
 
 
-def validate(states, bodies, source):
-    require(len(states) == len(bodies) == 5, 'Expected five captures')
+def validate(states, bodies, source, *, additive=False):
+    require(len(states) == len(bodies) == (4 if additive else 5), 'Missing or extra captures')
     baseline = states[0]
-    key = f'source.{source}.enabled'
-    require(baseline['parameters'][key] is True, 'Expected enabled baseline')
-    muted = disable(bodies[0], source)
+    key = f'source.{source}.' + ('additive.mode' if additive else 'enabled')
+    baseline_value, edited_value = ('1', '0') if additive else (True, False)
+    require(same(baseline['parameters'][key], baseline_value), 'Expected enabled baseline')
+    if additive:
+        require(baseline['source_digests'].get(source) and baseline['sample_digest']
+                and any(path.endswith('.aaz') for path in baseline['samples'].get(source, [])),
+                'Missing analysis identity')
+    muted = disable(bodies[0], source, additive=additive)
     require(states[1]['sound_fingerprint'] != baseline['sound_fingerprint'], 'Unchanged edit')
     for i, (state, body) in enumerate(zip(states, bodies)):
         off = i in (1, 2)
@@ -43,7 +59,7 @@ def validate(states, bodies, source):
                 and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified operation')
         require(body == (muted if off else bodies[0]), 'Unexpected change in native rows')
         require(state['sound_fingerprint'] == states[int(off)]['sound_fingerprint'], 'Wrong sound')
-        require(same(state['parameters'], {**baseline['parameters'], key: not off}), 'Wrong parameters')
+        require(same(state['parameters'], {**baseline['parameters'], key: edited_value if off else baseline_value}), 'Wrong parameters')
         for field in ('routes', 'source_digests', 'sample_digest', 'samples'):
             require(same(state[field], baseline[field]), 'Changed ' + field)
         if i in (2, 4):
@@ -51,10 +67,19 @@ def validate(states, bodies, source):
                 require(state[field] and state[field] != states[i-1][field], 'Stale ' + field)
 
 
-def audit(groups, source):
-    require(len(groups) == 5, 'Expected five captures')
+def check_mode_audio(metrics):
+    require(len(metrics) == 4, 'Expected four renders')
+    base, edit, reopened, reset = metrics
+    require(edit['pcm'] != base['pcm'], 'No audio response to mode switch')
+    require(edit['pcm'] == reopened['pcm'] and base['pcm'] == reset['pcm'],
+            'Expected exact reopened and reset audio')
+
+
+def audit(groups, source, *, additive=False):
+    stages = MODE_STAGES if additive else STAGES
+    require(len(groups) == len(stages), 'Missing or extra captures')
     for column in zip(*groups):
-        require(len({(p.stat().st_dev, p.stat().st_ino) for p in column}) == 5, 'Reused input')
+        require(len({(p.stat().st_dev, p.stat().st_ino) for p in column}) == len(stages), 'Reused input')
     states, bodies, metrics = [], [], []
     runs, projects, names = set(), set(), set()
     for state_path, copy, log, wav in groups:
@@ -77,14 +102,17 @@ def audit(groups, source):
         ratio = artifact['evidence']['silence_ratio']
         require(type(ratio) in (float, int) and ratio == pair['silence_ratio'](audio), 'Wrong silent frame ratio')
         metrics.append(audio)
-    require(len(projects) == 1 and len(names) == 5, 'Different projects or reused copy name')
-    validate(states, bodies, source)
+    require(len(projects) == 1 and len(names) == len(stages), 'Different projects or reused copy name')
+    validate(states, bodies, source, additive=additive)
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     record = coverage['load_records'](coverage['RECORDS'].read_text())[states[0]['preset']]
     preset = states[0]['loaded_preset']
     require(preset['origin'] == 'factory' and preset['name'] == record['preset']
             and preset['sha256'] == record['revision'] and states[0]['sound_fingerprint'] == record['sound'],
             'Unexpected factory revision or sound')
+    if additive:
+        check_mode_audio(metrics)
+        return dict(factory_qualified=False, preset=record['preset'], source=source, renders=dict(zip(stages, metrics)))
     return dict(factory_qualified=False, preset=record['preset'], source=source, renders=dict(zip(STAGES, metrics)),
                 level_changes={STAGES[i]: pair['level_changes'](metrics[i]['mean_square_by_second'],
                                                                metrics[i+1]['mean_square_by_second'])
@@ -95,9 +123,12 @@ def audit(groups, source):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', choices=list('abcd'))
-    for stage in STAGES:
-        parser.add_argument(stage, nargs=4, type=Path, metavar=stage.upper())
+    parser.add_argument('--additive-mode', action='store_true')
+    parser.add_argument('files', nargs='+', type=Path, metavar='FILE')
     args = parser.parse_args()
-    report = audit([getattr(args, stage) for stage in STAGES], args.source)
+    if len(args.files) != 4 * len(MODE_STAGES if args.additive_mode else STAGES):
+        parser.error('Supply STATE ACP RENDER_LOG WAV once per stage')
+    report = audit([args.files[i:i+4] for i in range(0, len(args.files), 4)], args.source,
+                   additive=args.additive_mode)
     print(json.dumps(report, indent=2))
-    raise SystemExit(int(any(report['failed_checks'].values())))
+    raise SystemExit(int(any(report.get('failed_checks', {}).values())))
