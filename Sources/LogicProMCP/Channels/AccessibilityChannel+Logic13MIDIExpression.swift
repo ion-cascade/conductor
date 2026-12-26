@@ -62,13 +62,14 @@ extension AccessibilityChannel {
                 return uncertain("before_cc11_step")
             }
             let next = observed + (target < observed ? -10 : 10)
-            let dispatched = eventList.stepExpression(row, toward: next, on: self) {
-                guard scopeIsCurrent(), OperationTraceContext.claimDeadlineEffect("midi_region_expression_step") else { return false }
-                regionScan = nil
-                evidence["write_attempted"] = true
-                return true
-            }
-            guard dispatched else { return uncertain("cc11_action") }
+            // Keep authorization and write evidence on the channel actor.
+            // No suspension between checking the native action and dispatch.
+            guard let dispatch = eventList.expressionAction(row, toward: next),
+                  scopeIsCurrent(), OperationTraceContext.claimDeadlineEffect("midi_region_expression_step")
+            else { return uncertain("cc11_action") }
+            regionScan = nil
+            evidence["write_attempted"] = true
+            guard dispatch() else { return uncertain("cc11_action") }
             do { try await Task.sleep(for: .milliseconds(140)) }
             catch { return uncertain("cc11_cancelled") }
             guard scopeIsCurrent(), let after = eventList.rows(), verifiedRow(after, value: next) != nil else {

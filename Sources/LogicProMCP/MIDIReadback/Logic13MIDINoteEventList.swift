@@ -81,14 +81,14 @@ struct Logic13MIDINoteEventList {
         return selected.allSatisfy { CFEqual($0, target) }
     }
 
-    func stepExpression(_ row: Row, toward target: Int, on _: isolated AccessibilityChannel, authorize: () -> Bool) -> Bool {
+    func expressionAction(_ row: Row, toward target: Int) -> (() -> Bool)? {
         guard let current = row.expression, (0...127).contains(target), abs(target - current.value) == 10,
               let control = row.fields[6],
               let raw: NSNumber = attribute(control, kAXValueAttribute),
-              raw.int64Value == Int64(current.value) * Self.scale else { return false }
+              raw.int64Value == Int64(current.value) * Self.scale else { return nil }
         let action = target < current.value ? kAXDecrementAction : kAXIncrementAction
-        guard AXHelpers.getActionNames(control, runtime: ax).contains(action), authorize() else { return false }
-        return AXHelpers.performAction(control, action, runtime: ax)
+        guard AXHelpers.getActionNames(control, runtime: ax).contains(action) else { return nil }
+        return { [ax] in AXHelpers.performAction(control, action, runtime: ax) }
     }
 
     /// The setter takes one step for pitch and musical scrubber segments.
