@@ -4,6 +4,9 @@ on:
     paths:
       - '.github/workflows/alchemy-modes.yml'
       - 'Sources/LogicProMCP/Instruments/AlchemyPatch*.swift'
+      - 'Sources/LogicProMCP/Channels/AccessibilityChannel+Logic13MIDIExpression.swift'
+      - 'Sources/LogicProMCP/MIDIReadback/Logic13MIDINoteEventList.swift'
+      - 'Sources/LogicProMCP/Instruments/RetroSynthNative+Interface.swift'
       - 'Tests/LogicProMCPTests/AlchemyModeIsolationTests.swift'
       - 'Tests/LogicProMCPTests/AlchemyPatchTests.swift'
   workflow_dispatch:
@@ -35,7 +38,16 @@ jobs:
           )"
           test -d "$DEVELOPER_DIR"
           swift --version
-          swift test --disable-automatic-resolution --jobs 3 \
+          # --filter limits execution only. Compile the five relevant test files
+          # in a temporary package with the original lockfile and all sources.
+          stage="$(mktemp -d "$RUNNER_TEMP/conductor-modes.XXXXXXXX")"
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/Tests/LogicProMCPTests"
+          cp -R Package.swift Package.resolved Sources "$stage/"
+          for suite in Issue1088BoolExpectationRecords AlchemyModeIsolation AlchemyPatch Logic13MIDINoteEditPlan RetroSynthWalk; do
+            cp "Tests/LogicProMCPTests/${suite}Tests.swift" "$stage/Tests/LogicProMCPTests/"
+          done
+          swift test --package-path "$stage" --disable-automatic-resolution --jobs 3 \
             --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines' \
             2>&1 | tee "$RUNNER_TEMP/modes.log"
           for test in eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
