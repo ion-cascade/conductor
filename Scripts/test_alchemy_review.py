@@ -120,12 +120,20 @@ class ReviewFields(unittest.TestCase):
                 '  Type = 6', '  Id = 10', '  ModMap = 0', '  Depth = 0.0000']
         name = 'effects.1.1.type_5.FilRes'
         read = review['filter_value']
-        value, routes = read(rows, name, ['sequencer.1'])
+        value, routes = read(rows, name, ['sequencer.1', 'lfo.4'])
         self.assertEqual(value, .5)
         self.assertEqual([r['source'] for r in routes], ['sequencer.1', 'native.6.10'])
         self.assertEqual(routes[0]['depth_routes'], [dict(source='lfo.4', destination='depth',
                                                          mod_map=0, depth_unit='normalized', depth=1)])
         self.assertEqual(read(rows, name, [])[1][0]['source'], 'native.4.0')
+        for kind, module in [(1, 'lfo'), (2, 'envelope'), (3, 'mseg'), (4, 'sequencer'),
+                             (6, 'macro'), (7, 'envelope_follower')]:
+            child = rows.copy()
+            child[5] = f'    Type = {kind}'
+            label = module + '.4'
+            for sources, expected in [([label], label), ([], f'native.{kind}.3')]:
+                result = read(child, name, sources)[1][0]['depth_routes'][0]
+                self.assertEqual(result['source'], expected)
         for invalid in [rows[:-1], rows + rows[-4:], rows[:5] + rows[9:],
                         ['FilRes = 0.5000 0.1000 65'] + rows[1:]]:
             with self.assertRaises(ValueError):

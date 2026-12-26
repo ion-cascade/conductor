@@ -596,7 +596,9 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 }
 ```
 
-Use `set` to adjust an existing depth. If a `native.` source is absent from `route_sources`, copy the exact source and destination from the same row in `routes`. Only its depth can change. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+Use `set` to adjust an existing depth. Copy the source and destination from the same row in `routes`. Some native IDs allow depth changes only on an existing route. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each pair can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
+
+**Missing modulators.** A saved route can refer to a module that the patch no longer contains. For example, Scrapyard Bass stores a route to the third LFO but contains only two. Conductor reports the stored ID `native.1.2` and leaves `lfo.3` out of `route_sources`. This route is read-only. Adding an LFO that would reconnect it is also refused.
 
 **Choose a native source.** On the initialized patch, adding `native.5.0` to `source.a.pan` at depth `1` moved all eight test notes fully right. With `native.5.11`, the pan varied between notes and the pattern changed after reopening. Use the first route for a repeatable [Source A pan test](alchemy-qualification.md#two-native-sources-on-source-a-pan). These IDs identify saved routes. Their panel names remain unverified.
 

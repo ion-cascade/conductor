@@ -99,13 +99,10 @@ def filter_value(rows, destination, sources):
 
     def source(kind, number):
         raw = f'native.{kind}.{number}'
-        if kind == 6 and number < 8:
-            return f'macro.{number+1}'
-        if kind in (1, 2):
-            return ('lfo.' if kind == 1 else 'envelope.') + str(number+1)
-        if kind in (3, 4, 7) and number < 16:
-            name = {3: 'mseg', 4: 'sequencer', 7: 'envelope_follower'}[kind] + f'.{number+1}'
-            if kind == 7 or name in sources:
+        modules = {1: 'lfo', 2: 'envelope', 3: 'mseg', 4: 'sequencer', 6: 'macro', 7: 'envelope_follower'}
+        if kind in modules and number < (8 if kind == 6 else 16):
+            name = f'{modules[kind]}.{number+1}'
+            if name in sources:
                 return name
         return raw
 

@@ -84,7 +84,9 @@ extension AlchemyPatch {
         }
 
         func report(destination: String, sources: [String: Modulator]) -> [String: Any] {
-            let unbound = [3, 4].contains(source.type) && sources[source.name] != source
+            // A preset can retain a route to a missing module. Keep the native
+            // identity visible without inventing a named control or enabling it.
+            let unbound = sources[source.name] != source
             var result: [String: Any] = [
                 "source": unbound ? source.rawName : source.name, "destination": destination,
                 "mod_map": map, "depth_unit": "normalized",
