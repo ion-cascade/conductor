@@ -36,7 +36,7 @@ Start with a saved project copy and a short MIDI phrase. [Find a sound](docs/con
 
 ### Testing the 1.19 candidate
 
-The [Mac mini results](docs/conductor/alchemy-119.md) cover isolated source edits, sample imports and recovery after Logic quits. The [1.19 milestone](https://github.com/ion-cascade/conductor/milestone/24) remains open for factory recall and identification of the Browse, Simple and Advanced tabs. Use the latest published release for production.
+The [Mac mini results](docs/conductor/alchemy-119.md) cover isolated source edits, sample imports and recovery after Logic quits. Conductor now identifies [Browse, Simple and Advanced](docs/conductor/alchemy-119.md#reading-the-alchemy-tab) from Logic’s own preset export. [Factory recall](https://github.com/ion-cascade/conductor/issues/73) still blocks release on 61 presets. Use the latest published release for production.
 
 ## Workflows
 

@@ -23,7 +23,7 @@ These checks used the M2 Pro Mac mini with Logic Pro 13.0.1. The candidate has n
 | --- | --- |
 | [Source edits](alchemy-119.md#additive-mode-on-sources-a-to-d) | Granular and additive modes passed on A through D, as did both morph fields. Pitch variation can change the audio. |
 | [Import and recall](alchemy-119.md#import-modes-on-the-mac-mini) | Five import modes, multi-zone maps and independent recall passed. Keep the WAV and original analysis. A fresh spectral export can differ. |
-| [Editor targeting](alchemy-119.md#recovering-an-edit-across-two-displays) | Two unlinked instances passed on separate displays at 100%. The wrapper cannot identify the internal tab. |
+| [Editor targeting](alchemy-119.md#recovering-an-edit-across-two-displays) | Two unlinked instances passed on separate displays at 100%. [All three tabs](alchemy-119.md#reading-the-alchemy-tab) matched the native exports after reopening at 100%. |
 | [Host recovery](alchemy-119.md#if-logic-quits) | Conductor refused stale references, issued fresh ones after restart and avoided write replay. |
 
 **Save before reading a sound.** Logic can quit when opening a project, editor or Save panel, or during a large Controls read. Even a read can open the Save panel. If Logic exits, reopen the saved project, reconnect and inspect the instrument before deciding whether another edit is needed. The [host risk review](https://github.com/ion-cascade/conductor/issues/80#issuecomment-8100725577) covers recovery. The cause of the crashes remains unresolved.

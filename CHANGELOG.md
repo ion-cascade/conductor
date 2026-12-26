@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - Edit granular and additive modes on individual Alchemy sources and verify morph settings after reopening. Check analysis dependencies before activating resynthesis.
 - Verify the selected media and target window again before an import. Handle a timed-out menu press without pressing twice. Preserve original and freshly exported analysis identities separately.
-- Check the selected instance when multiple editors are visible, including editors on different displays.
+- Read the [Alchemy tab](docs/conductor/alchemy-119.md#reading-the-alchemy-tab) from native state. Check the selected instance when multiple editors are visible, including editors on different displays.
 - Reject stale bindings after host loss. [Save a project copy first](docs/conductor/compatibility.md#alchemy-in-the-119-candidate). Logic Pro 13.0.1 can still abort while opening projects, editors or Save panels and during large Controls reads.
 
 ## [1.18.0] — 2026-12-23

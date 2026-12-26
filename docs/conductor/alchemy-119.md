@@ -10,6 +10,20 @@
 
 **What the restart test proved.** After a controlled restart, the [same bridge](alchemy-qualification.md#two-track-restart-check) issued fresh references. Both instruments, 36 notes and the two solo bounces matched. A separate [Save panel crash](https://github.com/ion-cascade/conductor/issues/80#issuecomment-8093424945) occurred after 76 hours and 44 minutes of host uptime. Conductor returned `logic_host_exited` without replaying a write or claiming interface restoration. Recovery from that crash used a new test bridge. The risk during large Controls reads remains separate.
 
+## Reading the Alchemy tab
+
+Call `get_alchemy_state` and check `editor_layout.view`. For `editor`, read `editor_layout.tab`. For `controls`, there is no active graphical tab. An absent tab means the current selection is unverified. Never infer it from window size.
+
+- **Browse** returns `browse` for GuiMode 0.
+- **Simple** returns `simple` for GuiMode 1.
+- **Advanced** returns `advanced` for GuiMode 2.
+
+At 100% zoom, Browse and Advanced both measured 1154 × 884 points. Simple measured 1154 × 410.
+
+On the Mac mini, we checked the highlighted tab against the native export before and after separately saving, closing, reopening and reconnecting in each view. Each pair retained its snapshot, 1,455 parameters and 22 routes. Switching tabs changed the snapshot even though those settings stayed the same. After switching tabs, read again before editing.
+
+Only the disposable window check used a temporary capture helper. The server reads the native export without screen recording. The tab describes that export, so it cannot identify a later manual switch.
+
 ## When a read marks the project as modified
 
 If Logic asks you to save after a read, check the project and any unsaved work first. Use a project copy when you need to preserve the original file.
