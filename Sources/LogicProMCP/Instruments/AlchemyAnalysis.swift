@@ -1,6 +1,23 @@
 import Darwin
 import Foundation
 
+/// Staging can outlast the request. Recheck the current caller and reserve
+/// each permanent file separately against the server's deadline race.
+enum AlchemyPublication {
+    static func check() throws {
+        try Task.checkCancellation()
+        guard let context = OperationTraceContext.current else { return }
+        guard context.ownsGate(), !context.cancellationRequested(),
+              context.deadline.map({ ContinuousClock.now < $0 }) ?? true else { throw CancellationError() }
+    }
+
+    static func claim(_ stage: String) throws {
+        try check()
+        guard OperationTraceContext.claimDeadlineEffect(stage, rejectTaskCancellationWithoutContext: true)
+        else { throw CancellationError() }
+    }
+}
+
 /// An additive analysis is opaque native state. Its own complete byte identity
 /// is independent of the decoded original PCM. Never infer the former from
 /// the latter, or reuse an analysis based only on its name.
@@ -91,7 +108,7 @@ struct AlchemyAnalysis {
     /// Commits are exclusive per file. Never remove a published digest that
     /// another patch could already have adopted.
     static func publish(_ entries: [Self], using decoder: AlchemySampleReadback.Decoder) throws {
-        try Task.checkCancellation()
+        try AlchemyPublication.check()
         guard let first = entries.first, entries.count <= AlchemyPatch.sourceIDs.count,
               entries.allSatisfy({ $0.home.path.utf8.elementsEqual(first.home.path.utf8) })
         else { throw Failure.layout }
@@ -132,7 +149,7 @@ struct AlchemyAnalysis {
             }
         }
         for entry in missing {
-            try Task.checkCancellation()
+            try AlchemyPublication.check()
             let temporary = ".analysis-\(UUID().uuidString).tmp"
             guard let fd = try? SecureFD.createFile(parentFD: parent, name: temporary, mode: 0o600)
             else { throw Failure.path }
@@ -156,6 +173,7 @@ struct AlchemyAnalysis {
             try Task.checkCancellation()
             let name = item.entry.url.lastPathComponent
             guard item.owns(item.file, in: parent), first.bound(parent) else { throw Failure.identity }
+            try AlchemyPublication.claim("alchemy_commit_analysis")
             if renameatx_np(parent, item.file, parent, name, UInt32(RENAME_EXCL)) == 0 {
                 guard fsync(parent) == 0, item.owns(name, in: parent) else { throw Failure.identity }
             } else if errno != EEXIST {

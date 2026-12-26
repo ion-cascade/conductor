@@ -283,6 +283,30 @@ struct AlchemyLibraryTests {
         }
     }
 
+    @Test func presetPublicationRequiresCurrentAuthorityAtCommit() throws {
+        try fixture { library, root in
+            let contexts = [
+                OperationTraceContext(ownsGate: { false }),
+                OperationTraceContext(deadline: ContinuousClock.now.advanced(by: .seconds(-1))),
+                OperationTraceContext(cancellationRequested: { true }),
+                OperationTraceContext(claimDeadlineEffect: { stage in stage != "alchemy_commit_preset" })
+            ]
+            let parent = root.appendingPathComponent(user + "/Conductor")
+            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+            for context in contexts {
+                OperationTraceContext.$current.withValue(context) {
+                    #expect(throws: CancellationError.self) {
+                        try library.save(name: "Late", data: preset)
+                    }
+                }
+                let remaining = try FileManager.default.contentsOfDirectory(atPath: parent.path)
+                #expect(remaining.isEmpty)
+            }
+            let saved = try library.save(name: "Late", data: preset)
+            #expect(try library.load(id: saved.id).data == saved.data)
+        }
+    }
+
     @Test func saveAndRecallPreserveOtherFieldsAndNeverOverwrite() throws {
         try fixture { library, _ in
             let name = "Café 1"

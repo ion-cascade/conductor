@@ -112,6 +112,34 @@ struct AlchemyAnalysisReloadTests {
         try await child.value
     }
 
+    @Test(arguments: [false, true])
+    func losingDeadlineDuringPublicationStopsAtLastCommittedAnalysis(allowFirst: Bool) throws {
+        try AlchemySampleReadbackTests().fixture { home, file, _, companion in
+            let folder = companion.deletingLastPathComponent()
+            let manager = FileManager.default
+            let decoder = AlchemySampleReadback.Decoder()
+            let entries = try ["a", "b"].enumerated().map { index, key in
+                let stored = try store(record(index == 0 ? 0.71 : 0.74), source: file, home: home)
+                let fresh = folder.appendingPathComponent("Copy" + key.uppercased() + "0000-Tone-AF.aaz")
+                try manager.moveItem(at: stored, to: fresh)
+                return try AlchemyAnalysis(home: home, source: file, key: key, zone: fresh,
+                                           folder: folder, decoder: decoder)
+            }
+            let first = entries[0].url
+            let context = OperationTraceContext(claimDeadlineEffect: { stage in
+                stage == "alchemy_commit_analysis" && allowFirst && !FileManager.default.fileExists(atPath: first.path)
+            })
+            OperationTraceContext.$current.withValue(context) {
+                #expect(throws: CancellationError.self) {
+                    try AlchemyAnalysis.publish(entries, using: decoder)
+                }
+            }
+            let remaining = try manager.contentsOfDirectory(atPath: first.deletingLastPathComponent().path)
+            #expect(remaining == (allowFirst ? [first.lastPathComponent] : []))
+            if allowFirst { try entries[0].verify(using: AlchemySampleReadback.Decoder()) }
+        }
+    }
+
     @Test func changedExportRetiresBothStagedFilesBeforePublication() throws {
         try AlchemySampleReadbackTests().fixture { home, file, _, companion in
             let folder = companion.deletingLastPathComponent()
