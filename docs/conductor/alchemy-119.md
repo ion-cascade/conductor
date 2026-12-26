@@ -196,3 +196,31 @@ For example, the seven-step record after the last active sequencer has its own v
 The checks used three factory comparisons, the Kaleidoscope Skies diagnostic, the separate Warm Bell Pad pitch variation edit, four additive mode edits and four granular mode edits. Tribal House Atmosphere exposed filter type 34 with version 0. Kaleidoscope Skies retained type 19 in version 1 as a read-only setting. These checks establish readback for those layouts. The factory audio failures remain recorded separately.
 
 For factory copies with unchanged media paths, put each MCP JSON response beside its matching ACP export using the same filename stem. Run `python3 Scripts/check-alchemy-conditional.py first.acp reopened.acp`. Both exports need distinct names and fresh project, track and instrument references. For the four granular fixtures we checked the original and packaged WAV, CAF digest, source owner and normalized native fingerprint with [the granular verifier](../../Scripts/check-alchemy-granular-tempo.py) before comparing conditional rows. The factory command refuses changed media paths.
+
+## Additive mode on sources A to D
+
+Read the current patch before switching modes. For example, use `{"changes":{"source.a.additive.mode":"0"}}` to change source A alone. To return an active source to mode `"1"`, that source needs its own analysis zones. An analysis file on another source cannot satisfy the check. Conductor rejected all four missing-analysis cases before writing.
+
+**Repeatability changed with pitch variation in this test.** With the original pitch variation settings on Sun Setting in Bora Bora, all four mode edits passed the level and spectral checks after reopening. None reproduced identical samples. We retained [the original measurements](https://github.com/ion-cascade/conductor/issues/74#issuecomment-8097394840).
+
+For a separate comparison we set additive pitch variation to zero on all four sources in a disposable copy. We changed one source at a time from mode 1 to 0, saved, reopened, reconnected and reset it to 1. We kept the eight MIDI notes, levels and media fixed.
+
+| Source in mode 0 | RMS (dBFS) | Dominant frequency (Hz) | Spectral centroid (Hz) |
+| --- | ---: | ---: | ---: |
+| None | −33.896 | 260 | 260.67 |
+| A | −30.859 | 130 | 225.90 |
+| B | −33.747 | 260 | 263.53 |
+| C | −33.881 | 260 | 253.94 |
+| D | −33.887 | 260 | 1950.84 |
+
+Each edited bounce matched its reopened version sample for sample. Each reset restored the baseline audio. Restoring the four pitch variation values also reproduced the original factory audio. The [15-stage check](../../Scripts/check-alchemy-mode-control.py) compared independent Logic exports, 1,159 parameters, 30 routes, the four analysis files and solo bounces on Logic Pro 13.0.1. This comparison adds no factory qualification.
+
+## Keys without a direct parameter
+
+Filter [the factory inventory](alchemy-factory-bindings.csv) to rows with zero in **Factory direct** to find all 165 keys without a direct binding in the measured pairs. Of these, 162 appear in the [section inventory](alchemy-section-coverage.csv). The 52 marked Review have [separate readback results](#archived-readback). The other three keys are specific to layouts missing from the original eight exports.
+
+- Effects `FilVer` selects the filter version. It determines whether Conductor can edit the filter type.
+- Effects `FilFat` remains a saved setting. The fixed-phase test showed no audible change.
+- Source `StRRPos` belongs to round-robin group ordering. Change the group mapping as a unit.
+
+A native key can describe a file, an empty slot or part of a group. Use the current patch’s advertised choices and ranges to decide which parameters can be edited.
