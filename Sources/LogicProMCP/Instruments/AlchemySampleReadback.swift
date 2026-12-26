@@ -376,10 +376,10 @@ enum AlchemySampleReadback {
                             // A retained export proves the fresh bytes only. On
                             // subsequent reads, still check the project companion,
                             // its managed original and both decoded WAVs.
-                            // Logic can retain both external WAVs in a mixed
-                            // Add+Spec pair. Match each named analysis using
+                            // Logic can retain an external WAV in a single spectral
+                            // import with formants or a mixed Add+Spec pair. Use
                             // that source’s own formant setting.
-                            let external = spectral && (combined || !formant) && verified.predecessor == nil
+                            let external = spectral && verified.predecessor == nil
                             let linked = try external && hasSpectralCompanion(source, key: key, combined: combined,
                                                                               formant: formant)
                             if spectral && (linked || AlchemySampleReadback.isProjectSample(source, project: project)) {
@@ -540,7 +540,7 @@ enum AlchemySampleReadback {
             let packagedWAV = AlchemySampleReadback.isProjectSample(copy, project: project)
             guard let project, project.isFileURL, project.host?.isEmpty != false,
                   project.pathExtension.lowercased() == "logicx",
-                  packagedWAV || !spectral || ((combined || !formant) && observed.predecessor == nil)
+                  packagedWAV || !spectral || observed.predecessor == nil
             else { throw Failure.path }
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
             let suffix = key.uppercased() + "0000-" + copy.deletingPathExtension().lastPathComponent
