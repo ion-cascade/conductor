@@ -171,9 +171,16 @@ def series(rows, files, *, existing=False, sustained=False):
     return result
 
 
-def all_comparisons(before, after):
+def all_comparisons(before, after, *, anchors=None):
     """Keep chronological denominators for the existing asymmetric centroid test."""
     require(len(before) == len(after) and 2 <= len(before) <= 8, 'Expected balanced repeat series')
+
+    if anchors is not None:
+        # Each anchor is the original factory render, chronologically first
+        # in its own session. The 2–8 limit applies to extra exports only.
+        require(len(anchors) == 2, 'Expected both original factory renders')
+        before = [anchors[0], *before]
+        after = [anchors[1], *after]
 
     def checks(a, b, indices):
         return [dict(renders=[i+1, j+1], checks=pair['differences'](a[i], b[j])) for i, j in indices]

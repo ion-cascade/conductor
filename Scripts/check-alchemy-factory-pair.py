@@ -893,6 +893,7 @@ def main():
         repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
                    for log, *files in (args.repeat_before, args.repeat_after)]
         result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]])
+        result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
         report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=result)
     print(json.dumps(report, indent=2))
     return int(bool(args.repeat_before) or args.sustained_diagnostic or args.crossfade_loss or bool(failures))

@@ -177,6 +177,21 @@ class SessionComparison(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(*bad)
 
+    def test_include_original_renders_even_when_all_repeat_pairs_agree(self):
+        first = dict(peak=130, rms=-23, centroid=1160)
+        repeat = dict(first, centroid=1000)
+        for n in (2, 4, 8):
+            extra = [repeat] * n
+            pairs = audit['all_comparisons'](extra, extra, anchors=(first, first))
+            self.assertEqual(len(extra), n)
+            for key in ('before', 'after', 'across'):
+                group = pairs[key]
+                self.assertEqual(len(group), (n+1)**2 if key == 'across' else n*(n+1)//2)
+                self.assertEqual([r for r in group if r['checks']],
+                                 [dict(renders=[1, j], checks=['centroid']) for j in range(2, n+2)])
+        with self.assertRaisesRegex(ValueError, 'both original'):
+            audit['all_comparisons'](extra, extra, anchors=(first,))
+
     def test_join_requires_disjoint_files_and_a_real_session_boundary(self):
         from tempfile import TemporaryDirectory
 
