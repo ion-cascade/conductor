@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import runpy
 import wave
@@ -10,7 +11,21 @@ pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.p
 require = pair['require']
 
 
-def spectrum(path, digest):
+def verified_metrics(pcm, archived):
+    """Allow FFT rounding differences only. Use measured values for every decision."""
+    actual, _ = pair['analyze_pcm'](pcm)
+    require(actual.keys() == archived.keys(), 'Unexpected archived measurements')
+    for key, value in actual.items():
+        saved = archived[key]
+        if isinstance(value, float):
+            matches = type(saved) in (int, float) and math.isclose(value, saved, rel_tol=1e-12, abs_tol=1e-12)
+        else:
+            matches = type(saved) is type(value) and saved == value
+        require(matches, 'Archived measurement differs from PCM: ' + key)
+    return actual
+
+
+def spectrum(path, digest, *, archived=None):
     """Fixed stereo time-frequency cells, retaining the full four-second tail."""
     import numpy as np
     with wave.open(str(path), 'rb') as stream:
@@ -18,6 +33,8 @@ def spectrum(path, digest):
         pcm = stream.readframes(384000)
     require(len(pcm) == 384000 * 6 and hashlib.sha256(pcm).hexdigest() == digest,
             'PCM disagrees with the archived pair')
+    if archived is not None:
+        measured = verified_metrics(pcm, archived)
     raw = np.frombuffer(pcm, dtype=np.uint8).reshape(-1, 2, 3).astype(np.int32)
     values = (raw[:, :, 0] | raw[:, :, 1] << 8 | raw[:, :, 2] << 16) << 8
     frames = values.reshape(16, 5, 4800, 2) / 2147483648.
@@ -27,7 +44,8 @@ def spectrum(path, digest):
     boundaries = np.r_[0, 1, np.flatnonzero(np.diff(groups)) + 2]
     energy = np.add.reduceat(power.sum(axis=1), boundaries, axis=1).ravel()
     require(energy.sum() > 0, 'Silent analysis windows')
-    return np.sqrt(energy / energy.sum())
+    feature = np.sqrt(energy / energy.sum())
+    return feature if archived is None else (feature, measured)
 
 
 def compare(rows, first, reopened):
@@ -42,11 +60,16 @@ def compare(rows, first, reopened):
             quiet = pair['near_silent'](original) or pair['near_silent'](other)
             return pair['audio_failures'](original, other, near_silent=quiet, blocked=False)
         require(failures(row['reopened']) == row['failed_audio_checks'], 'Pair verdict changed')
+        # Preserve the chronological verdict. The denominator is the second recording.
+        reverse = pair['audio_failures'](row['reopened'], original,
+                                         near_silent=pair['near_silent'](original) or pair['near_silent'](row['reopened']),
+                                         blocked=False)
         others = [j for j in range(n) if j != i]
         admitted = [rows[j]['revision'] for j in others if not failures(rows[j]['reopened'])]
         best = max(others, key=lambda j: similarity[i, j])
         margin = float(similarity[i, i] - similarity[i, best])
         output.append(dict(revision=row['revision'], preset=row['preset'], original_failures=row['failed_audio_checks'],
+                           reverse_failures=reverse,
                            other_revisions_within_limits=admitted, strongest_alternative=rows[best]['preset'],
                            own=float(similarity[i, i]), other=float(similarity[i, best]),
                            rank='first' if margin > 1e-10 else 'behind' if margin < -1e-10 else 'tie'))
@@ -63,9 +86,16 @@ def audit(rows, index):
     files = [Path(path).stat() for path in index.values()]
     require(len({(f.st_dev, f.st_ino) for f in files}) == len(files), 'Repeated WAV file')
     import numpy as np
-    matrices = [np.stack([spectrum(index[row['native_exports'][i]], row[side]['pcm']) for row in rows])
-                for i, side in enumerate(['first', 'reopened'])]
-    return dict(diagnostic_only=True, comparisons=compare(rows, *matrices))
+    measured = [dict(row) for row in rows]
+    matrices = []
+    for i, side in enumerate(('first', 'reopened')):
+        features = []
+        for row in measured:
+            path = index[row['native_exports'][i]]
+            feature, row[side] = spectrum(path, row[side]['pcm'], archived=row[side])
+            features.append(feature)
+        matrices.append(np.stack(features))
+    return dict(diagnostic_only=True, comparisons=compare(measured, *matrices))
 
 
 if __name__ == '__main__':

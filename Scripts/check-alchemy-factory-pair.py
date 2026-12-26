@@ -463,10 +463,14 @@ def level_bands(values):
 
 
 def analyze_audio(path, *, include_bands=False, second_spectra=None):
-    import numpy as np
     with wave.open(str(path), 'rb') as stream:
         require(stream.getparams()[:4] == (2, 3, 48000, 384000), 'Expected 8 seconds of 48 kHz stereo PCM24')
         pcm = stream.readframes(384000)
+    return analyze_pcm(pcm, include_bands=include_bands, second_spectra=second_spectra)
+
+
+def analyze_pcm(pcm, *, include_bands=False, second_spectra=None):
+    import numpy as np
     require(len(pcm) == 384000 * 6, 'Truncated PCM24 bounce')
     raw = np.frombuffer(pcm, dtype=np.uint8).reshape(384000, 2, 3).astype(np.int32)
     signed = (raw[:, :, 0] | raw[:, :, 1] << 8 | raw[:, :, 2] << 16) << 8

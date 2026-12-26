@@ -62,3 +62,30 @@ class AudioControls(unittest.TestCase):
             self.assertEqual(float(tail @ probe(2000, 1)), 0)
             with self.assertRaisesRegex(ValueError, 'PCM disagrees'):
                 controls['spectrum'](path, 'a' * 64)
+
+    @unittest.skipIf(np is None, 'Offline PCM checks need NumPy')
+    def test_changed_metrics_cannot_keep_a_valid_digest(self):
+        samples = np.zeros((384000, 2, 3), dtype=np.uint8)
+        samples[2000, :, 2] = 64
+        pcm = samples.tobytes()
+        metrics, _ = controls['pair']['analyze_pcm'](pcm)
+        check = controls['verified_metrics']
+        self.assertEqual(check(pcm, metrics), metrics)
+        for key in ('rms', 'centroid', 'peak_dbfs', 'peak', 'silent_frames'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                check(pcm, {**metrics, key: metrics[key] + 1})
+        with self.assertRaisesRegex(ValueError, 'peak'):
+            check(pcm, dict(metrics, peak=False))
+        with self.assertRaisesRegex(ValueError, 'Unexpected archived'):
+            check(pcm, dict(metrics, extra=True))
+
+    @unittest.skipIf(np is None, 'Offline PCM checks need NumPy')
+    def test_direction_diagnostic_keeps_original_verdict(self):
+        def row(name, a, b, failed):
+            metrics = dict(rms=-30, peak=130, silent_frames=0, peak_dbfs=-10)
+            return dict(preset=name, revision=name, first=dict(metrics, centroid=a),
+                        reopened=dict(metrics, centroid=b), failed_audio_checks=failed)
+        rows = [row('A', 100, 116, []), row('B', 116, 100, ['centroid'])]
+        result = controls['compare'](rows, np.eye(2), np.eye(2))
+        self.assertEqual([r['original_failures'] for r in result], [[], ['centroid']])
+        self.assertEqual([r['reverse_failures'] for r in result], [['centroid'], []])
