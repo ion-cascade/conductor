@@ -4,15 +4,16 @@ import Foundation
 extension AlchemySampleReadback {
     /// Logic only creates the hash-named companion on project save.
     /// A present file must match, including when a symlink is dangling.
-    static func checkPackageCopy(_ project: URL, hash: String, reader: Decoder) throws {
+    static func checkPackageCopy(_ project: URL, hash: String, reader: Decoder) throws -> Bool {
         guard project.isFileURL, project.pathExtension.lowercased() == "logicx" else { throw Failure.path }
         let file = project.appendingPathComponent("Media/Alchemy Samples/" + hash + ".aaz")
         var info = stat()
         if lstat(file.path, &info) != 0 {
             guard errno == ENOENT else { throw Failure.path }
-            return
+            return false
         }
         guard try AlchemyLibrary.digest(reader.analysisBytes(file)) == hash else { throw Failure.identity }
+        return true
     }
 
     /// Capture both layers before replacing or editing a reopened pair.
@@ -23,7 +24,7 @@ extension AlchemySampleReadback {
         private let paths: [String]
         private let identities: [String: SpectralIdentity]
         private let digests: [String: String]
-        private let namedCompanions: Set<String>
+        private let companions: Companions
         private let combined: Bool
         private let project: URL
 
@@ -35,7 +36,7 @@ extension AlchemySampleReadback {
         // combined import. Pair edits and loads still require two sources.
         static func combinedOriginal(_ observation: Observation, project: URL?, digest: String) throws -> AlchemyPatch {
             guard let key = observation.patch.combinedSource,
-                  observation.namedCompanions == [key],
+                  observation.companions.named == [key],
                   observation.spectralIdentities[key]?.packaged == digest,
                   let binding = Self(observation, project: project, single: key) else { throw Failure.identity }
             return try binding.originalPatch(for: observation.patch, project: project)
@@ -50,7 +51,7 @@ extension AlchemySampleReadback {
                   sources == Set(observation.spectralIdentities.keys),
                   sources == Set(observation.sourceDigests.keys), observation.sampleDigest != nil else { return nil }
             originals = sources.sorted().flatMap { observation.packagedInputs[$0] ?? [] }
-            namedCompanions = observation.namedCompanions
+            companions = observation.companions
             combined = single != nil || observation.patch.layeredCombinedSources.count == 2
             self.project = project
             paths = observation.patch.samplePaths
@@ -112,8 +113,11 @@ extension AlchemySampleReadback {
                       try reader.audio(original) == reader.audio(copy) else { throw Failure.identity }
                 // An external WAV can still have a named #init analysis.
                 // Keep the observed binding even when a hash copy exists.
-                if external && !namedCompanions.contains(key) {
-                    try checkPackageCopy(project, hash: identity.packaged, reader: reader)
+                if external && !companions.named.contains(key) {
+                    // An unsaved transfer may have no copy. A captured copy
+                    // cannot disappear between selection and verification.
+                    let present = try checkPackageCopy(project, hash: identity.packaged, reader: reader)
+                    guard present || !companions.hashed.contains(key) else { throw Failure.identity }
                 } else {
                     guard try AlchemyLibrary.digest(reader.analysisBytes(package)) == identity.packaged else {
                         throw Failure.identity

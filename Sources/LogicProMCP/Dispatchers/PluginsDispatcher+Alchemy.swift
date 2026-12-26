@@ -124,6 +124,7 @@ private enum AlchemySession {
         let sampleDigest: String?
         let projectPair: AlchemySampleReadback.ProjectPair?
         let additiveExports: [String: String]
+        let companions: AlchemySampleReadback.Companions
         let spectralIdentities: [String: AlchemySampleReadback.SpectralIdentity]
     }
     static var current: Binding?
@@ -271,6 +272,7 @@ extension PluginsDispatcher {
         var previousPair: AlchemySampleReadback.ProjectPair?
         var issuedDigest: String?
         var issuedAdditive = [String: String]()
+        var issuedCompanions = AlchemySampleReadback.Companions()
         var issuedIdentities = [String: AlchemySampleReadback.SpectralIdentity]()
         if request.writing {
             guard let current = AlchemySession.current, current.host == host, current.project == project, current.track == track,
@@ -280,6 +282,7 @@ extension PluginsDispatcher {
             previousPair = current.projectPair
             issuedDigest = current.sampleDigest
             issuedAdditive = current.additiveExports
+            issuedCompanions = current.companions
             issuedIdentities = current.spectralIdentities
             guard current.snapshot == args["expected_snapshot"] else {
                 return refuse(.staleSnapshot, "Use the snapshot from the latest Alchemy read.")
@@ -359,6 +362,7 @@ extension PluginsDispatcher {
             guard host.matches(physical.runtime.logicProPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
             let before = initial.patch
             if request.writing && (before.snapshot != args["expected_snapshot"] || issuedDigest != initial.sampleDigest ||
+                !initial.companions.retains(issuedCompanions) ||
                 issuedIdentities != initial.spectralIdentities || issuedAdditive != initial.additiveExports) {
                 return refuse(.staleSnapshot, "The instrument changed. Review its current settings before editing.")
             }
@@ -410,6 +414,7 @@ extension PluginsDispatcher {
             var observation = before
             var observedDigest = initial.sampleDigest
             var observedAdditive = initial.additiveExports
+            var observedCompanions = initial.companions
             var observedIdentities = initial.spectralIdentities
             var sourceDigests = initial.sourceDigests
             var expectedSamples = AlchemySampleExpectation(initial)
@@ -447,6 +452,7 @@ extension PluginsDispatcher {
                 }
                 try expectedSamples.verifyOriginals(recalled, project: projectURL)
                 if let portable {
+                    try portable.verify(initial, project: projectURL)
                     guard try AlchemyPortablePair.read(result) == portable else { throw AlchemyLibrary.Failure.unverified }
                     extras["cross_project_pair"] = true
                 }
@@ -616,6 +622,7 @@ extension PluginsDispatcher {
                 observation = after.patch
                 observedDigest = after.sampleDigest
                 observedAdditive = after.additiveExports
+                observedCompanions = after.companions
                 observedIdentities = after.spectralIdentities
                 sourceDigests = after.sourceDigests
                 if command == "initialize_alchemy" {
@@ -668,12 +675,14 @@ extension PluginsDispatcher {
                                     }
                                     let current = try await native.readback()
                                     guard current.patch.snapshot == step.snapshot,
+                                          current.companions.retains(observedCompanions),
                                           current.spectralIdentities == after.spectralIdentities else {
                                         throw AlchemyNative.Failure.unavailable("layer_recall_mismatch")
                                     }
                                     try expectedSamples.verify(AlchemySampleExpectation(current))
                                     observation = current.patch
                                     observedDigest = current.sampleDigest
+                                    observedCompanions = current.companions
                                     sourceDigests = current.sourceDigests
                                 }
                             }
@@ -687,6 +696,7 @@ extension PluginsDispatcher {
                 } else if layerEdit {
                     guard observation.snapshot == expected.snapshot,
                           initial.additiveExports == after.additiveExports,
+                          after.companions.retains(initial.companions),
                           initial.spectralIdentities == after.spectralIdentities else {
                         throw AlchemyNative.Failure.unavailable("layer_readback_changed")
                     }
@@ -784,7 +794,7 @@ extension PluginsDispatcher {
                 project: project, track: track, host: host, instrument: id, slot: slot.group,
                 snapshot: observation.snapshot, sampleDigest: observedDigest,
                 projectPair: command == "initialize_alchemy" ? .init(initial, project: projectURL) : nil,
-                additiveExports: observedAdditive, spectralIdentities: observedIdentities
+                additiveExports: observedAdditive, companions: observedCompanions, spectralIdentities: observedIdentities
             )
             return try finishAlchemyResponse(result, host: host, currentPID: { physical.runtime.logicProPID() },
                 targetCurrent: {

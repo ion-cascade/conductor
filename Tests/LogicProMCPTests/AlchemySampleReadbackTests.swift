@@ -543,9 +543,26 @@ extension AlchemySampleReadbackTests {
         #expect(throws: Readback.Failure.self) { try proof.verify(measured, project: project) }
         try original.write(to: stored)
         try proof.verify(measured, project: project)
+        // An initial transfer can lack both copies. Once observed on disk,
+        // each saved companion must survive through the last verification.
+        for index in [1, 3] {
+            let managed = URL(fileURLWithPath: requested.samplePaths[index])
+            let file = media.appendingPathComponent(managed.lastPathComponent)
+            try fm.copyItem(at: managed, to: file)
+            let saved = try read()
+            #expect(saved.companions.retains(measured.companions))
+            let pair = try #require(Readback.ProjectPair(saved, project: project))
+            try proof.verify(saved, project: project)
+            try fm.removeItem(at: file)
+            let missing = try read()
+            #expect(!missing.companions.retains(saved.companions))
+            #expect(throws: Readback.Failure.identity) { try proof.verify(saved, project: project) }
+            #expect(throws: Readback.Failure.identity) { try pair.verify(missing, snapshot: saved.patch.snapshot) }
+            try fm.copyItem(at: managed, to: file)
+            try proof.verify(saved, project: project)
+            try pair.verify(read(), snapshot: saved.patch.snapshot)
+        }
         let copy = media.appendingPathComponent(stored.lastPathComponent)
-        try fm.copyItem(at: stored, to: copy)
-        try proof.verify(read(), project: project)
         try Data([0]).write(to: copy)
         #expect(throws: Readback.Failure.self) { try read() }
         try fm.removeItem(at: copy)

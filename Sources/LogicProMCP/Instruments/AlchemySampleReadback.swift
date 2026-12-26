@@ -25,6 +25,17 @@ enum AlchemySampleReadback {
         }
     }
 
+    /// Preserve each observed binding across an instrument read and a write.
+    /// Saving the project may add a copy between requests.
+    struct Companions: Sendable {
+        var named = Set<String>()
+        var hashed = Set<String>()
+
+        func retains(_ prior: Self) -> Bool {
+            prior.named.isSubset(of: named) && prior.hashed.isSubset(of: hashed)
+        }
+    }
+
     /// Retain this identity with the native state receipt. Re-reading just the
     /// canonical paths later could bind the old settings to a replacement file.
     struct Observation: Sendable {
@@ -35,7 +46,7 @@ enum AlchemySampleReadback {
         let spectralIdentities: [String: SpectralIdentity]
         // Validated original WAV and managed analysis, in source order.
         // Keep these separate from the freshly exported paths.
-        let namedCompanions: Set<String>
+        let companions: Companions
         let packagedInputs: [String: [String]]
         let spectralPayloads: [String: String]
 
@@ -57,9 +68,10 @@ enum AlchemySampleReadback {
 
         fileprivate init(patch: AlchemyPatch, records: [String: Data], deferred: [AlchemyAnalysis] = [],
                          spectralIdentities: [String: SpectralIdentity] = [:], additiveExports: [String: String] = [:],
-                         namedCompanions: Set<String> = [], packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
+                         companions: Companions = .init(),
+                         packagedInputs: [String: [String]] = [:], spectralPayloads: [String: String] = [:]) {
             self.spectralPayloads = spectralPayloads
-            self.namedCompanions = namedCompanions
+            self.companions = companions
             self.packagedInputs = packagedInputs
             self.spectralIdentities = spectralIdentities
             self.additiveExports = additiveExports
@@ -197,7 +209,7 @@ enum AlchemySampleReadback {
             var additiveExports = [String: String]()
             var spectralIdentities = [String: SpectralIdentity]()
             var deferred = [AlchemyAnalysis]()
-            var namedCompanions = Set<String>()
+            var companions = Companions()
             var inputs = [String: [String]]()
             var payloads = [String: String]()
             // The patch reader recognizes only canonical top-level rows.
@@ -234,7 +246,7 @@ enum AlchemySampleReadback {
             var spectral = false
             var combined = false
             var formant = true
-            var companions = Set<String>()
+            var zoneStems = Set<String>()
             var factory = false
             let media = AlchemyFactoryMedia(home: home, decoder: decoder)
             for (position, section) in patch.sections.enumerated() {
@@ -248,7 +260,7 @@ enum AlchemySampleReadback {
                     guard remaining == 0, let count = Int(try value("ZnNum")),
                           (0...256).contains(count) else { throw Failure.layout }
                     ordinal = section.ordinal
-                    companions.removeAll()
+                    zoneStems.removeAll()
                     zones = count
                     remaining = count
                     let name = try value("SFile")
@@ -340,7 +352,7 @@ enum AlchemySampleReadback {
                                     // A second import may coexist only with a
                                     // fully verified, byte-identical first analysis.
                                     guard targets.isEmpty else { throw Failure.layout }
-                                    namedCompanions.insert(key)
+                                    companions.named.insert(key)
                                     payloads[key] = AlchemyLibrary.digest(verified.payload)
                                     inputs[key] = [recovered.original.path, recovered.analysis.url.path]
                                     spectralIdentities[key] = .init(packaged: recovered.analysis.digest, fresh: verified.digest)
@@ -357,7 +369,9 @@ enum AlchemySampleReadback {
                                 let prior = try AlchemyAnalysis(home: home, source: source, key: key, zone: stored,
                                                                 folder: nil, decoder: decoder)
                                 guard prior.payload.count == verified.payload.count else { throw Failure.mismatch }
-                                try AlchemySampleReadback.checkPackageCopy(project, hash: hash, reader: decoder)
+                                if try AlchemySampleReadback.checkPackageCopy(project, hash: hash, reader: decoder) {
+                                    companions.hashed.insert(key)
+                                }
                                 inputs[key] = [source.path, stored.path]
                                 payloads[key] = AlchemyLibrary.digest(verified.payload)
                                 spectralIdentities[key] = .init(packaged: prior.digest, fresh: verified.digest)
@@ -397,7 +411,7 @@ enum AlchemySampleReadback {
                             guard AlchemyPatch.ZoneInput.countRange.contains(zones),
                                   !stem.isEmpty, !stem.hasPrefix("."),
                                   !stem.contains(":"), !stem.contains("\\"),
-                                  companions.insert(stem.lowercased()).inserted,
+                                  zoneStems.insert(stem.lowercased()).inserted,
                                   source.pathExtension == "wav" else { throw Failure.layout }
                             let file = stem + ".wav"
                             if zones - remaining == 1 {
@@ -455,7 +469,7 @@ enum AlchemySampleReadback {
             }
             return Observation(patch: copy, records: records, deferred: deferred,
                                spectralIdentities: spectralIdentities, additiveExports: additiveExports,
-                               namedCompanions: namedCompanions,
+                               companions: companions,
                                packagedInputs: inputs, spectralPayloads: payloads)
         }
 
