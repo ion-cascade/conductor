@@ -75,8 +75,7 @@ def check_mode_audio(metrics):
             'Expected exact reopened and reset audio')
 
 
-def audit(groups, source, *, additive=False):
-    stages = MODE_STAGES if additive else STAGES
+def captures(groups, stages):
     require(len(groups) == len(stages), 'Missing or extra captures')
     for column in zip(*groups):
         require(len({(p.stat().st_dev, p.stat().st_ino) for p in column}) == len(stages), 'Reused input')
@@ -103,13 +102,24 @@ def audit(groups, source, *, additive=False):
         require(type(ratio) in (float, int) and ratio == pair['silence_ratio'](audio), 'Wrong silent frame ratio')
         metrics.append(audio)
     require(len(projects) == 1 and len(names) == len(stages), 'Different projects or reused copy name')
-    validate(states, bodies, source, additive=additive)
+    return states, bodies, metrics
+
+
+def factory_record(states):
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
     record = coverage['load_records'](coverage['RECORDS'].read_text())[states[0]['preset']]
     preset = states[0]['loaded_preset']
     require(preset['origin'] == 'factory' and preset['name'] == record['preset']
             and preset['sha256'] == record['revision'] and states[0]['sound_fingerprint'] == record['sound'],
             'Unexpected factory revision or sound')
+    return record
+
+
+def audit(groups, source, *, additive=False):
+    stages = MODE_STAGES if additive else STAGES
+    states, bodies, metrics = captures(groups, stages)
+    validate(states, bodies, source, additive=additive)
+    record = factory_record(states)
     if additive:
         check_mode_audio(metrics)
         return dict(factory_qualified=False, preset=record['preset'], source=source, renders=dict(zip(stages, metrics)))
