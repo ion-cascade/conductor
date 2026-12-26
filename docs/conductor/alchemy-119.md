@@ -105,3 +105,15 @@ On the Mac mini with Logic Pro 13.0.1, five independent exports confirmed that t
 | Cutoff reset | 0.995, 0.155 | −34.981 |
 
 Both comparisons passed the level, dominant frequency and spectral centroid checks with the same eight notes. The reset recovered the enabled-filter sound fingerprint. The PCM varied between renders.
+
+## Mystic Stringed Pluck EQ width
+
+**Factory loading remains blocked.** The original sound failed its audio comparison after reopening. This edit applies to an existing patch with the measured source layout and three-band EQ in rack 1, slot 1.
+
+1. Read the patch with `get_alchemy_state`. Check that `effects.1.1.type_12.Eq3LoBw.primary` appears in `parameters`. Note the current value before editing.
+2. With the latest references and snapshot, send `{"changes":{"effects.1.1.type_12.Eq3LoBw.primary":0.85}}` to `edit_alchemy_patch`.
+3. In `read_only_pairs`, check that `effects.1.1.type_12.Eq3LoBw` now reads `[0.85, 0.0033]`. Use the latest state to restore the original first value. This control accepts 0 to 1 with up to four decimal places and does not accept modulation.
+
+**Controlled test on Logic Pro 13.0.1.** On the Mac mini, Conductor refused the restricted factory load before writing. We opened a previously exported copy through Logic and checked its sound fingerprint. To isolate the EQ, we used a fixed-phase oscillator on C, muted A and B, disabled both main filters and the other effects, and set low-band gain to 0.15.
+
+Changing only the width from 0.135 to 0.85 lowered the eight-note render from −41.138 to −47.722 dBFS RMS. Both channels changed. All 1,220 parameters, 45 routes and sample identities matched after reopening and reconnecting. The reopened edit reproduced the edited PCM exactly. Resetting the width reproduced the controlled baseline PCM exactly. These results apply to the isolated test sound.

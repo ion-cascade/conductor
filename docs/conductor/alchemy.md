@@ -101,7 +101,7 @@ To change only the wheel assignment, omit `routes`. Check the chosen source alre
 
 Read back `source.c.level` and `source.c.pan` in `read_only_pairs`. Expect `[0.55, 0.01]` and `[0.25, 0.01]`. The second number stays fixed. Neither primary control accepts modulation. See the [native checks](alchemy-qualification.md#factory-readback).
 
-**Source A pairs.** Send only a returned `.primary` name. Check the original name in `read_only_pairs` after the edit. The paired EQ bandwidth on Mystic Stringed Pluck remains read-only.
+**Source A pairs.** Send only a returned `.primary` name. Check the original name in `read_only_pairs` after the edit.
 
 | Sound | Editable name | Tested change | Fixed second value |
 | --- | --- | --- | --- |
@@ -112,6 +112,8 @@ Read back `source.c.level` and `source.c.pan` in `read_only_pairs`. Expect `[0.5
 Stretch persisted in the original sampler mode (`source.a.granular.mode` equal to `"1"`) with no change in the rendered sound. In granular mode (`"0"`) it changed playback. Switching mode changes the sound in its own right.
 
 **Kaleidoscope Skies limitation.** Leave the factory layout unchanged. The pan edit is unavailable while the legacy playback flag `LegSpVol` is set. Logic cleared that flag during two separate source isolation edits. Conductor reported a mismatch both times. Other edits can still encounter this mismatch. Stop and read fresh state if that happens. The pan comparison used a separate test copy where the flag was already zero.
+
+**Low-band EQ width on Mystic Stringed Pluck.** The factory load remains blocked. On an existing copy, the 1.19 candidate can edit `effects.1.1.type_12.Eq3LoBw.primary` when listed. The second value stays at 0.0033. [Check the EQ width on an existing copy](alchemy-119.md#mystic-stringed-pluck-eq-width).
 
 **Filter cutoff on Ashes Of Time.** The factory patch has filter 2 switched off. In the 1.19 candidate, use `filter.2.cutoff.primary` when listed. Changing the cutoff leaves the filter switch and routing alone. [Check the cutoff with filter 2 enabled](alchemy-119.md#ashes-of-time-cutoff).
 

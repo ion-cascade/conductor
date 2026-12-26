@@ -230,3 +230,43 @@ func pairedAshesCutoff() throws {
         }
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PAIRS"] != nil))
+func pairedStringedLowWidth() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PAIRS"])
+    let url = URL(fileURLWithPath: path).appendingPathComponent("stringed118.acp")
+    let data = try Data(contentsOf: url)
+    var patch = try AlchemyPatch(data: data)
+    let base = "effects.1.1.type_12.Eq3LoBw"
+    let id = base + ".primary"
+    #expect(patch.fields[id]?.decoded as? Double == 0.135)
+    #expect(patch.fields[id]?.modulatable == false)
+    #expect(patch.fields[base] == nil)
+    let original = patch.lines
+    let index = try #require(original.firstIndex(of: "Eq3LoBw = 0.1350 0.0033"))
+    for bad in [true, "0.4", 0.12345, 1.1, -0.1] as [Any] {
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [id: bad, "master.pan": 0.1]) }
+        #expect(patch.lines == original)
+    }
+    #expect(throws: AlchemyPatch.Failure.self) {
+        try patch.apply(changes: ["routes": [["action": "add", "source": "macro.1", "destination": id, "depth": 1]]])
+    }
+    #expect(patch.lines == original)
+    var expected = original
+    expected[index] = "Eq3LoBw = 0.8500 0.0033"
+    try patch.apply(changes: [id: 0.85])
+    #expect(patch.lines == expected)
+    #expect(patch.readOnlyPairs[base] == [0.85, 0.0033])
+    try patch.apply(changes: [id: 0.135])
+    #expect(patch.data == data)
+    let other = original.map { $0.hasPrefix("SFile = LOGIC_CONTENT/") ? "SFile = " : $0 }
+    let alternate = try AlchemyPatch(data: Data(other.joined(separator: patch.newline).utf8))
+    #expect(alternate.fields[id] == nil)
+    for value in ["0.8500 0.0034", "0.85 0.0033", "1.1000 0.0033"] {
+        var rows = original
+        rows[index] = "Eq3LoBw = " + value
+        #expect(throws: AlchemyPatch.Failure.self) {
+            _ = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+        }
+    }
+}
