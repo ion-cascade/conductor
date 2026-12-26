@@ -780,7 +780,7 @@ extension PluginsDispatcher {
             result["sample_digest"] = observedDigest
             result["source_digests"] = sourceDigests
             result.merge(extras) { _, value in value }
-            let restoredUI = !request.close && preserved && native.panelRestored && native.originalFocusRestored
+            let restoredUI = !request.close && preserved && native.restoredExistingEditor(openingLayout)
             result.merge([
                 "operation": operation, "state": "A", "verified": true, "success": true,
                 "write_attempted": native.submitted || saved, "changed": before.snapshot != observation.snapshot,

@@ -60,7 +60,7 @@ extension AlchemyNative {
     }
 
     func restoredExistingEditor(_ original: EditorLayout?) -> Bool {
-        guard originalFocusRestored else { return false }
+        guard originalFocusRestored, peers.allSatisfy({ $0.layoutRestored(ax: runtime.ax) }) else { return false }
         return Self.retainedLayoutMatches(original, panelsRestored: panelRestored,
                                           holds: { self.holdsTarget() && self.originalFocusRestored }, measure: { try? self.measuredLayout() })
     }

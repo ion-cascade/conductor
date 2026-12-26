@@ -831,3 +831,38 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String, audio: Bool) 
     #expect(!allowed(.enabled("a", true)))
     #expect(!allowed(.phase(from: 0, to: 10000)))
 }
+
+@MainActor @Test(arguments: ["stable", "move", "resize", "zoom", "controls", "duplicate", "missing"])
+func alchemyPeerLayoutRestorationRequiresStableOriginalFrame(change: String) throws {
+    let b = FakeAXRuntimeBuilder()
+    let window = b.element(100), instrument = b.element(101), owner = b.element(102)
+    let link = b.element(103), view = b.element(104)
+    b.setRole(window, kAXWindowRole)
+    b.setAttribute(window, kAXTitleAttribute, "Control")
+    b.setRole(instrument, kAXStaticTextRole)
+    b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+    b.setRole(owner, kAXStaticTextRole)
+    b.setAttribute(owner, kAXValueAttribute, "Control")
+    b.setRole(link, kAXCheckBoxRole)
+    b.setAttribute(link, kAXDescriptionAttribute, "link")
+    b.setAttribute(link, kAXValueAttribute, 0)
+    b.setRole(view, "AXMenuButton")
+    b.setAttribute(view, kAXDescriptionAttribute, "view")
+    b.setAttribute(view, kAXTitleAttribute, "100%")
+    b.setChildren(window, [instrument, owner, link, view])
+    let ax = b.makeAXRuntime()
+    let peer = try AlchemyPeer(window, excluding: "Lead", ax: ax)
+    b.setAttribute(window, kAXPositionAttribute, axPoint(-1200, 50))
+    if change != "missing" { b.setAttribute(window, kAXSizeAttribute, axSize(900, 600)) }
+    peer.captureLayout(ax: ax)
+    switch change {
+    case "move": b.setAttribute(window, kAXPositionAttribute, axPoint(0, 50))
+    case "resize": b.setAttribute(window, kAXSizeAttribute, axSize(901, 600))
+    case "zoom": b.setAttribute(view, kAXTitleAttribute, "75%")
+    case "controls": b.setAttribute(view, kAXTitleAttribute, "Controls")
+    case "duplicate": b.setChildren(window, [instrument, owner, link, view, view])
+    case "missing": b.setAttribute(window, kAXSizeAttribute, axSize(900, 600))
+    default: break
+    }
+    #expect(peer.layoutRestored(ax: ax) == (change == "stable"))
+}

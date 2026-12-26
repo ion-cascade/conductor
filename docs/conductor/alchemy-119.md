@@ -117,3 +117,13 @@ Both comparisons passed the level, dominant frequency and spectral centroid chec
 **Controlled test on Logic Pro 13.0.1.** On the Mac mini, Conductor refused the restricted factory load before writing. We opened a previously exported copy through Logic and checked its sound fingerprint. To isolate the EQ, we used a fixed-phase oscillator on C, muted A and B, disabled both main filters and the other effects, and set low-band gain to 0.15.
 
 Changing only the width from 0.135 to 0.85 lowered the eight-note render from −41.138 to −47.722 dBFS RMS. Both channels changed. All 1,220 parameters, 45 routes and sample identities matched after reopening and reconnecting. The reopened edit reproduced the edited PCM exactly. Resetting the width reproduced the controlled baseline PCM exactly. These results apply to the isolated test sound.
+
+## Checking a second editor
+
+With two unlinked Alchemy editors open on the Mac mini, we requested Controls row 2047 on the Lead. Conductor refused the request without writing. It verified both window layouts and the original focus on refusal and on the next successful read.
+
+We then changed the Lead’s source A pan to 0.188. Five independent Logic exports showed that the Control kept all 956 parameters and four routes. After reopening and reconnecting, the Lead matched all 1,455 edited settings and 22 routes. The same eight notes produced a different bounce after the edit and identical audio before and after reopening the edited project.
+
+Logic reopened the Lead 20 points higher and 20 points to the left. The layout check covers one call. It cannot guarantee where Logic will place a window in a later session.
+
+Separate Swift tests changed the second window’s position, size, zoom and view. Missing initial dimensions and duplicate view controls also prevented a positive restoration result. These tests simulated window changes. The live check used two stationary windows at 100% zoom.

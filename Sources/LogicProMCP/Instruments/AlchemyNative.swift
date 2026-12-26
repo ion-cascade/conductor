@@ -119,6 +119,7 @@ final class AlchemyNative {
         let peers = try extras.map { try AlchemyPeer($0, excluding: slot.name, ax: runtime.ax) }
         guard Set(peers.map(\.owner)).count == peers.count, found.count <= 1 else { throw Failure.unavailable("other_editor_or_dialog") }
         guard !opened || openEditor else { throw Failure.unavailable("open_editor_required") }
+        for peer in peers { peer.captureLayout(ax: runtime.ax) }
         var prior: FocusOwner?
         var pressedOpen = false
         var attemptedOpen = false
@@ -449,6 +450,7 @@ final class AlchemyNative {
 
     func closeAfterFailedOpen() async -> Bool {
         guard openedEditor, await close() else { return false }
+        guard peers.allSatisfy({ $0.layoutRestored(ax: runtime.ax) }), confirmedClosed() else { return false }
         return FocusOwner.restoredAfterClose(focusBeforeOpen, app: app, project: slot.physical.window,
                                              peers: peers, ax: runtime.ax)
     }

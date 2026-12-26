@@ -7,6 +7,32 @@ import Foundation
 final class AlchemyPeer {
     private(set) var window: AXUIElement
     let owner: String
+    private var initialLayout: AlchemyNative.EditorLayout?
+
+    // Capture only at acquisition. Identity checks create short-lived peers
+    // and folder sheets can replace window handles without changing owners.
+    func captureLayout(ax: AXHelpers.Runtime) {
+        initialLayout = measuredLayout(ax: ax)
+    }
+
+    func layoutRestored(ax: AXHelpers.Runtime) -> Bool {
+        guard let initialLayout else { return false }
+        return measuredLayout(ax: ax) == initialLayout
+    }
+
+    private func measuredLayout(ax: AXHelpers.Runtime) -> AlchemyNative.EditorLayout? {
+        try? AlchemyNative.stableLayout {
+            guard case .success(let children) = AXHelpers.childrenResult(window, runtime: ax) else { return nil }
+            let views = children.filter {
+                AXHelpers.getRole($0, runtime: ax) == "AXMenuButton" &&
+                    AXHelpers.getDescription($0, runtime: ax) == "view"
+            }
+            guard views.count == 1, let title = AXHelpers.getTitle(views[0], runtime: ax),
+                  let origin = AXHelpers.getPosition(window, runtime: ax),
+                  let size = AXHelpers.getSize(window, runtime: ax) else { return nil }
+            return AlchemyNative.EditorLayout(title: title, origin: origin, size: size)
+        }
+    }
 
     init(_ window: AXUIElement, excluding target: String, ax: AXHelpers.Runtime) throws {
         guard AXHelpers.getRole(window, runtime: ax) == kAXWindowRole,
