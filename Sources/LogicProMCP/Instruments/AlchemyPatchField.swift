@@ -286,10 +286,8 @@ extension AlchemyPatch {
                 self.text = components.text
                 self.offset = components.offset
                 self.routes = try Route.read(lines, at: &next, count: components.count, level: 1)
-            case .mode:
-                guard let number = Int(value), number >= 0, String(number) == value else {
-                    throw Failure.unsupportedLayout(key)
-                }
+            case .mode(let allowed):
+                guard allowed.contains(value) else { throw Failure.unsupportedLayout(key) }
             }
             if next < lines.count, lines[next].hasPrefix("  "), !lines[next].allSatisfy(\.isWhitespace) {
                 throw Failure.unsupportedLayout(key)
