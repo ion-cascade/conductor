@@ -8,6 +8,8 @@ Start with a short MIDI phrase on a disposable software instrument track. This g
 
 **Before opening an existing sound**, check the [factory preset index](alchemy-factory.md). If its state is marked **Changed**, work on a project copy. Opening Alchemy after reopening the project can clear a stored loop crossfade, even without an edit or export. [See the editor check](alchemy-qualification.md#opening-the-editor).
 
+**A read can trigger a save prompt.** Conductor asks Logic to export a copy of the patch for verification. Logic can mark the project as modified even when the request ends in a refusal. [Check what changed](alchemy-119.md#when-a-read-marks-the-project-as-modified) before saving or discarding changes.
+
 1. Save the project. Load **Alchemy** on one uniquely named track such as **Glass Lead**. The exact track name `Alchemy` is ambiguous. Select only that track and show its Inspector.
 2. Stop playback and recording. Keep Logic in front. Close other editors, menus and dialogs. If the Alchemy editor is already open, turn off **Link**.
 3. Call `logic_project.inspect_session` with `scope` set to `whole_project` and `domains` set to `["tracks"]`. Use the current `project_ref` and pass the selected row’s `track_ref` as `target_ref`.

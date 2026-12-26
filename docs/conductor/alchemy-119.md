@@ -8,6 +8,27 @@
 2. Reconnect and obtain fresh project, track and instrument references. Read the patch again.
 3. Compare the sound and settings with the last saved state before deciding whether to repeat an edit. Conductor cannot recover unsaved changes.
 
+## When a read marks the project as modified
+
+If Logic asks you to save after a read, check the project and any unsaved work first. Use a project copy when you need to preserve the original file.
+
+- `write_attempted: false` means Conductor did not attempt an instrument write. Reading the patch still uses Logic’s **Save A Copy As** command.
+- `ui_restored: true` describes the interface. When a failed read opened a new editor, Conductor checks that the editor closed and focus returned to the original project or peer window. This flag gives no guarantee about the project’s saved state.
+
+**Mac mini results.** In a disposable project on Logic Pro 13.0.1, an out-of-range Controls request returned focus to Tracks and left the project marked as modified. This happened again after reopening and reconnecting. Both independent exports agreed on 1,455 parameters and 22 routes. The same eight notes produced identical stereo audio.
+
+We then tested each action directly in Logic with the test relay stopped. We started each check with the project marked as saved and compared the window’s edited indicator with Logic’s document status.
+
+| Action | Project marked as modified |
+| --- | --- |
+| Open the editor | First open only, across three opens |
+| Complete Save A Copy As | Both exports |
+| Cancel Save A Copy As | No |
+| Switch to Controls and back to Editor | No in either direction |
+| Close the editor | No across three closes |
+
+The two completed exports matched the earlier patch apart from the chosen name and file padding. These checks cover one sound. Opening other sounds can affect [loop crossfades](alchemy-controls-recall.md).
+
 ## Large Controls tables
 
 On the Mac mini, the candidate checks that the requested row is still visible before reading its cells. Start with the visible page. Request a specific row only when needed. A partial page does not describe the entire instrument.
