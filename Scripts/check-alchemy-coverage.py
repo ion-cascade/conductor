@@ -211,6 +211,38 @@ def load_records(text, additions=()):
     return records
 
 
+# Keep the 1.18 Mac sessions immutable. Historical diagnostics continue to
+# address that exact archive, even after a reviewed replacement is accepted.
+BASELINE_SHA256 = '0d37c4296e5ea163c860186e23ddd9550634e44436c159ed4f536b293761d281'
+RECHECKS = DOCS / 'alchemy-factory-rechecks.jsonl'
+
+
+def current_records(rechecks):
+    baseline = load_records(RECORDS.read_text())
+    if hashlib.sha256(encode_records(baseline.values()).encode()).hexdigest() != BASELINE_SHA256:
+        raise ValueError('Changed 1.18 factory sessions')
+    carried = load_records(CARRIED.read_text())
+    used = {digest for row in baseline.values() for digest in row['native_exports']}
+    for name, new in rechecks.items():
+        old = baseline.get(name, carried.get(name))
+        if not old or not (old.get('failed_audio_checks') or old.get('outcome') == 'Failed'):
+            raise ValueError('Expected a previously failed factory pair for ' + name)
+        if any(new.get(key) != old[key] for key in ('preset', 'revision', 'sound')):
+            raise ValueError('Changed recheck identity for ' + name)
+        if new.get('failed_audio_checks') != []:
+            raise ValueError('Unresolved factory recheck for ' + name)
+        copies = new.get('native_exports')
+        if not isinstance(copies, list) or not all(isinstance(d, str) and d not in used for d in copies):
+            raise ValueError('Expected fresh native exports for ' + name)
+        # render/check_records checks both measurements, session evidence,
+        # unique copies, and agreement with the separately reviewed verdict.
+    return {**baseline, **rechecks}
+
+
+def reviewed_rechecks(additions=()):
+    return load_records(RECHECKS.read_text() if RECHECKS.exists() else '', additions)
+
+
 def check_records(records, expected):
     carried = load_records(CARRIED.read_text())
     if hashlib.sha256(encode_records(carried.values()).encode()).hexdigest() != CARRIED_SHA256:
@@ -368,7 +400,7 @@ def swift_results(statuses, records):
 
 def render(rows, results, *, require_complete=False, records=None, statuses=None):
     if records is None:
-        records = load_records(RECORDS.read_text())
+        records = current_records(reviewed_rechecks())
     expected_records = {}
     revisions, sounds = reference_tables()
     pins = set(sounds)
@@ -539,7 +571,8 @@ if __name__ == '__main__':
         parser.error('--record requires --update')
     results = (DOCS / RESULTS).read_text()
     try:
-        records = load_records(RECORDS.read_text(), (p.read_text() for p in args.record))
+        rechecks = reviewed_rechecks(p.read_text() for p in args.record)
+        records = current_records(rechecks)
         statuses = {}
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
                        require_complete=args.require_complete, records=records, statuses=statuses)
@@ -557,7 +590,7 @@ if __name__ == '__main__':
         pages = [PAGE, SOURCE / 'AlchemyFactoryChecks.swift', *guides]
         contents = [index, swift_results(statuses, records), *summaries(results, *(p.read_text() for p in guides))]
         if args.record:
-            RECORDS.write_text(encode_records(records.values()))
+            RECHECKS.write_text(encode_records(rechecks.values()))
         for page, text in zip(pages, contents):
             if not page.exists() or page.read_text() != text:
                 if not args.update:

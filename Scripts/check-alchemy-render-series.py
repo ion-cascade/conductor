@@ -80,7 +80,7 @@ def historical_comparison(report, logs):
 
 def compare_factory(report):
     coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
-    records = coverage['load_records'](coverage['RECORDS'].read_text())
+    records = coverage['current_records'](coverage['reviewed_rechecks']())
     statuses = {}
     coverage['render'](coverage['from_page'](coverage['PAGE'].read_text()),
                        (coverage['DOCS'] / coverage['RESULTS']).read_text(), records=records, statuses=statuses)

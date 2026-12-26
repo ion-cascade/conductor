@@ -298,6 +298,46 @@ class FactorySessionEvidence(unittest.TestCase):
         merged = coverage['load_records'](remaining, [json.dumps(new, indent=2)])
         self.assertEqual(render(self.rows, self.report, records=merged), coverage['PAGE'].read_text())
 
+    def test_exact_failed_revision_can_receive_a_reviewed_pair(self):
+        original = coverage['RECORDS'].read_bytes()
+        name = 'Warm Bell Pad'
+        prior = self.records[name]
+        self.assertTrue(prior['failed_audio_checks'])
+        # Synthetic fixture only. The original verdict must still block import
+        # until the independently reviewed index agrees with the new pair.
+        new = dict(prior, reopened=prior['first'], failed_audio_checks=[], native_exports=['a'*64, 'b'*64])
+        updated = coverage['current_records']({name: new})
+        with self.assertRaisesRegex(ValueError, 'outcome disagrees'):
+            render(self.rows, self.report, records=updated)
+        row = next(r for r in self.report.splitlines() if r.startswith('| **' + name + '**'))
+        report = self.report.replace(row, row.replace('audio Failed', 'audio Solo passed'))
+        statuses = {}
+        render(self.rows, report, records=updated, statuses=statuses)
+        self.assertEqual(statuses[prior['revision']], ('matched', 'solo_passed'))
+        self.assertEqual(coverage['RECORDS'].read_bytes(), original)
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            render(self.rows, report, records=updated, require_complete=True)
+
+    def test_recheck_cannot_reuse_evidence_or_rewrite_prior_passes(self):
+        name = 'Warm Bell Pad'
+        old = self.records[name]
+        new = dict(old, failed_audio_checks=[], native_exports=['a'*64, 'b'*64])
+        for item in (old, dict(new, revision='f'*64), dict(new, sound='f'*64),
+                     dict(new, native_exports=old['native_exports']),
+                     dict(new, native_exports=self.records['Cutie Pie']['native_exports']),
+                     self.records['Cutie Pie'], dict(new, preset='Unknown')):
+            with self.subTest(preset=item['preset']), self.assertRaises(ValueError):
+                coverage['current_records']({item['preset']: item})
+        with self.assertRaisesRegex(ValueError, 'comparison disagrees'):
+            render(self.rows, self.report, records=coverage['current_records']({name: new}))
+
+    def test_recheck_locks_the_original_archive(self):
+        from unittest.mock import Mock, patch
+        changed = coverage['RECORDS'].read_text().replace('Warm Bell Pad', 'Different')
+        with patch.dict(render.__globals__, RECORDS=Mock(read_text=lambda: changed)):
+            with self.assertRaisesRegex(ValueError, 'Changed 1.18'):
+                coverage['current_records']({})
+
     def test_refuses_duplicate_fields_and_repeated_imports(self):
         row = coverage['encode_records']([self.records['Cutie Pie']])
         with self.assertRaisesRegex(ValueError, 'Duplicate factory evidence'):

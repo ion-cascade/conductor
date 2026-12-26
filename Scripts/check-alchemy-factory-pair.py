@@ -803,7 +803,7 @@ def main():
     pairs = [args.first, args.reopened]
     first, second = states = [json.loads(s.read_text()) for s, _, _ in pairs]
     if args.sustained_diagnostic:
-        records = coverage['load_records'](coverage['RECORDS'].read_text())
+        records = coverage['current_records'](coverage['reviewed_rechecks']())
         # Verify the original measurements and derive the view from the reviewed
         # revision table, independent of the requested diagnostic mode.
         statuses = {}
