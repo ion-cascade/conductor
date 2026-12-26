@@ -16,6 +16,41 @@ enum AlchemySampleReadback {
         case limit = "alchemy_sample_limit"
     }
 
+    /// The zone editor walks contiguous zones. Never attribute a later
+    /// section to an earlier source, even if every file reference is empty.
+    static func validateMap(_ patch: AlchemyPatch, pathCount: Int) throws {
+        var remaining = 0
+        var nonempty = 0
+        for section in patch.sections {
+            if section.kind == "zone" {
+                guard remaining > 0 else { throw Failure.layout }
+                remaining -= 1
+            } else {
+                guard remaining == 0 else { throw Failure.layout }
+            }
+            var keys: Set<String> = []
+            for index in section.range {
+                let row = patch.lines[index]
+                guard let equal = row.firstIndex(of: "=") else { continue }
+                let key = row[..<equal].trimmingCharacters(in: .whitespaces).lowercased()
+                guard key == "sfile" || key == "znfile" || key == "znnum" else { continue }
+                guard section.kind == (key == "znfile" ? "zone" : "source"),
+                      keys.insert(key).inserted else { throw Failure.layout }
+                if key == "znnum" {
+                    guard let count = Int(row.dropFirst(8)), (0...256).contains(count),
+                          row == "ZnNum = \(count)" else { throw Failure.layout }
+                    remaining = count
+                } else {
+                    guard row.hasPrefix(key == "sfile" ? "SFile = " : "ZnFile = ") else { throw Failure.layout }
+                    if row.utf8.count > key.utf8.count + 3 { nonempty += 1 }
+                }
+            }
+            if section.kind == "source", keys != ["sfile", "znnum"] { throw Failure.layout }
+            if section.kind == "zone", !keys.contains("znfile") { throw Failure.layout }
+        }
+        guard remaining == 0, nonempty == pathCount else { throw Failure.layout }
+    }
+
     struct SpectralIdentity: Equatable, Sendable {
         let packaged: String
         let fresh: String
@@ -242,28 +277,8 @@ enum AlchemySampleReadback {
             var companions = Companions()
             var inputs = [String: [String]]()
             var payloads = [String: String]()
-            // The patch reader recognizes only canonical top-level rows.
-            // A second or malformed file key must not evade validation.
-            var hasOwner = false
-            var nonempty = 0
-            for section in patch.sections {
-                if section.kind == "source" { hasOwner = true }
-                if section.kind == "zone", !hasOwner { throw Failure.layout }
-                var keys: Set<String> = []
-                for index in section.range {
-                    let row = patch.lines[index]
-                    guard let equal = row.firstIndex(of: "=") else { continue }
-                    let key = row[..<equal].trimmingCharacters(in: .whitespaces).lowercased()
-                    guard key == "sfile" || key == "znfile" else { continue }
-                    let synth = key == "sfile"
-                    guard section.kind == (synth ? "source" : "zone"),
-                          row.hasPrefix(synth ? "SFile = " : "ZnFile = "),
-                          keys.insert(key).inserted else { throw Failure.layout }
-                    if row.utf8.count > key.utf8.count + 3 { nonempty += 1 }
-                }
-            }
             let paths = patch.samplePaths
-            guard nonempty == paths.count else { throw Failure.layout }
+            try AlchemySampleReadback.validateMap(patch, pathCount: paths.count)
             guard !paths.isEmpty else { return Observation(patch: patch, records: [:]) }
             guard paths.count <= 256 else { throw Failure.limit }
             let folder = try exportedAt.map { try exportDirectory($0, data: patch.data) }
@@ -295,8 +310,7 @@ enum AlchemySampleReadback {
                     remaining = count
                     let name = try value("SFile")
                     source = nil
-                    let mapped = patch.sections.dropFirst(position + 1).prefix { $0.kind != "source" }
-                        .filter { $0.kind == "zone" }
+                    let mapped = patch.sections.dropFirst(position + 1).prefix { $0.kind == "zone" }
                     guard mapped.count == count else { throw Failure.layout }
                     let names = try mapped.map { zone -> String in
                         guard let rows = zone.fields["ZnFile"], rows.count == 1, let row = rows.first

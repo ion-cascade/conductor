@@ -465,6 +465,28 @@ struct AlchemySampleReadbackTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func zoneLayoutMustBeCompleteBeforeResolvingAudio(withMedia: Bool) throws {
+        let path = withMedia ? "/private/unresolved.wav" : ""
+        let input = try patch(source: path, zone: path)
+        let original = String(decoding: input.data, as: UTF8.self)
+        for (key, value) in [
+            ("<zone>", "<other>\r\n<zone>"),
+            ("ZnNum = 1", "ZnNum = 1\r\n znnum=0"),
+            ("ZnNum = 1", "ZnNum = 01"),
+            ("ZnNum = 1", "ZnNum = 2"),
+            ("ZnNum = 1", ""),
+            ("ZnFile = " + path, ""),
+            ("SFile = " + path, ""),
+        ] {
+            let text = original.replacingOccurrences(of: key, with: value)
+            let broken = try AlchemyPatch(data: Data(text.utf8))
+            #expect(throws: Readback.Failure.layout) {
+                try Readback.observe(broken, exportedAt: nil)
+            }
+        }
+    }
+
     @Test func sampleFreePresetIsUnchanged() throws {
         let dry = try patch(source: "", zone: "")
         let verified = try Readback.canonical(dry, exportedAt: nil)

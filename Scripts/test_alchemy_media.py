@@ -61,6 +61,9 @@ class FactoryMediaTests(unittest.TestCase):
                       data.replace('Old.exs', 'New.exs'), header + first + left + right + header * 2,
                       first + zone + '\n' + right + header * 3):
             self.assertNotEqual(expected, layout(other.encode()))
+        for extra in ('<other>', ' znnum=0', ' sfile=other.wav', ' ZnFile=other.wav'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                layout((first + extra + '\n' + left + right + header * 3).encode())
         for bad in (data + header, data.replace('ZnNum = 2', 'ZnNum = 1'), data.replace('B/', '../'),
                     data.replace('ZnNum = 2', 'ZnNum = 2\nZnNum = 2'), data.replace('<zone>', '<other>')):
             with self.assertRaises(ValueError):

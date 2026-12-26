@@ -38,17 +38,20 @@ def layout_digest(data):
     section = None
     for row in data.decode().splitlines():
         if row.startswith('<') and row.endswith('>'):
-            section = row[1:-1]
+            previous, section = section, row[1:-1]
             if section == 'source':
                 sources.append(({}, []))
             elif section == 'zone':
-                if not sources:
+                if not sources or previous not in ('source', 'zone'):
                     raise ValueError('zone without source')
                 sources[-1][1].append({})
             continue
         key, sep, value = row.partition(' = ')
-        if not sep or key not in ('SFile', 'ZnNum', 'ZnFile'):
+        raw, equal, _ = row.partition('=')
+        if not equal or raw.strip().lower() not in ('sfile', 'znnum', 'znfile'):
             continue
+        if not sep or key not in ('SFile', 'ZnNum', 'ZnFile'):
+            raise ValueError('malformed map field')
         if section != ('zone' if key == 'ZnFile' else 'source'):
             raise ValueError('misplaced map field')
         fields = sources[-1][1][-1] if section == 'zone' else sources[-1][0]
@@ -61,7 +64,7 @@ def layout_digest(data):
                 value = ['sample', relative_name(value)]
         fields[key] = value
     if len(sources) != 4 or any(
-            'SFile' not in header or header.get('ZnNum') != str(len(zones))
+            len(zones) > 256 or 'SFile' not in header or header.get('ZnNum') != str(len(zones))
             or any('ZnFile' not in zone for zone in zones) for header, zones in sources):
         raise ValueError('incomplete source or zone map')
     return digest(json.dumps(sources, sort_keys=True, separators=(',', ':')).encode())
