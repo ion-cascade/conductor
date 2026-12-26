@@ -687,6 +687,13 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
     case "unreadable": break
     default: focus(project)
     }
+    func restoredAfterClose(_ prior: AlchemyNative.FocusOwner?) -> Bool {
+        AlchemyNative.FocusOwner.restoredAfterClose(prior, app: app, project: project, peers: [peer], ax: ax)
+    }
+    #expect(!restoredAfterClose(nil))
+    #expect(!restoredAfterClose(.editor))
+    #expect(restoredAfterClose(.peer(0)) == (scenario == "peer"))
+    #expect(restoredAfterClose(.project) == !["focused", "peer", "foreign", "unreadable"].contains(scenario))
     var raises = 0
     let expected = ["focused", "project", "peer", "failedButFocused"].contains(scenario)
     do {

@@ -815,8 +815,8 @@ extension PluginsDispatcher {
             let restored: Bool
             if let source {
                 if source.openedEditor {
-                    // The original layout had no editor. Only a verified close restores it.
-                    restored = source.panelRestored ? await source.close() : false
+                    // The original layout had no editor. Verify the close and the prior focus.
+                    restored = source.panelRestored ? await source.closeAfterFailedOpen() : false
                 } else {
                     restored = source.restoredExistingEditor(originalLayout)
                 }

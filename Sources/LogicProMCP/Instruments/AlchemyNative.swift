@@ -13,16 +13,25 @@ final class AlchemyNative {
     enum FocusOwner: Equatable {
         case project, editor, peer(Int)
 
-        @MainActor static func current(app: AXUIElement, editor: AXUIElement, project: AXUIElement,
+        @MainActor static func current(app: AXUIElement, editor: AXUIElement?, project: AXUIElement,
                             peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Self? {
             guard let focused: AXUIElement = AXHelpers.getAttribute(app, kAXFocusedWindowAttribute, runtime: ax)
             else { return nil }
-            if CFEqual(focused, editor) { return .editor }
+            if let editor, CFEqual(focused, editor) { return .editor }
             if CFEqual(focused, project) { return .project }
             return peers.firstIndex(where: { CFEqual($0.window, focused) }).map(Self.peer)
         }
+
+        // Closing a newly opened editor can leave a different peer focused.
+        // Compare logical owners so a verified AX rebind remains valid.
+        @MainActor static func restoredAfterClose(_ prior: Self?, app: AXUIElement, project: AXUIElement,
+                                                   peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Bool {
+            guard let prior, prior != .editor else { return false }
+            return current(app: app, editor: nil, project: project, peers: peers, ax: ax) == prior
+        }
     }
     private var initialFocus: FocusOwner?
+    private var focusBeforeOpen: FocusOwner?
 
     var originalFocusRestored: Bool {
         guard !openedEditor, let initialFocus else { return false }
@@ -110,10 +119,12 @@ final class AlchemyNative {
         let peers = try extras.map { try AlchemyPeer($0, excluding: slot.name, ax: runtime.ax) }
         guard Set(peers.map(\.owner)).count == peers.count, found.count <= 1 else { throw Failure.unavailable("other_editor_or_dialog") }
         guard !opened || openEditor else { throw Failure.unavailable("open_editor_required") }
+        var prior: FocusOwner?
         var pressedOpen = false
         var attemptedOpen = false
         do {
             if opened {
+                prior = FocusOwner.current(app: app, editor: nil, project: slot.physical.window, peers: peers, ax: runtime.ax)
                 let acknowledged = try pressOpen(identity: identity, currentPID: { runtime.logicProPID() }, ready: {
                     guard slot.isCurrent(), let activity = try? AXLogicProElements.observedTransportActivity(
                         in: slot.physical.window, runtime: runtime, checking: {}
@@ -184,6 +195,7 @@ final class AlchemyNative {
             let source = AlchemyNative(slot: slot, identity: identity, app: app, editor: editor, opened: opened, peers: peers)
             // A matching title and View menu do not prove ownership. Verify
             // the target, peers and absence of a menu before changing focus.
+            source.focusBeforeOpen = prior
             try await source.acquireFocus()
             return source
         } catch {
@@ -201,7 +213,8 @@ final class AlchemyNative {
                     if owned.count == 1, let editor = owned.first {
                         let cleanup = AlchemyNative(slot: slot, identity: identity, app: app,
                             editor: editor, opened: true, peers: peers)
-                        restored = await cleanup.close()
+                        cleanup.focusBeforeOpen = prior
+                        restored = await cleanup.closeAfterFailedOpen()
                     }
                 }
                 throw AcquisitionFailure(reason: String(describing: error), uiRestored: restored)
@@ -432,6 +445,12 @@ final class AlchemyNative {
         let visible = remaining.filter { AXHelpers.getRole($0, runtime: runtime.ax) != kAXHelpTagRole }
         return visible.count == 1 && CFEqual(visible[0], slot.physical.window)
             && ProjectScore.foreground(pid, runtime: runtime) && slot.isCurrent()
+    }
+
+    func closeAfterFailedOpen() async -> Bool {
+        guard openedEditor, await close() else { return false }
+        return FocusOwner.restoredAfterClose(focusBeforeOpen, app: app, project: slot.physical.window,
+                                             peers: peers, ax: runtime.ax)
     }
 
     func close() async -> Bool {
