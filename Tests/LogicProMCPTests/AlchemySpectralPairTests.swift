@@ -136,3 +136,44 @@ func spectralPairPortableRecall() throws {
         #expect(throws: (any Error).self) { try proof.requireOriginal(different) }
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_SPECTRAL_PAIR"] != nil))
+func analysisPreflightChecksRowsErasedByReconstruction() throws {
+    let patch = try spectralFixture("SpectralOpen")
+    let synth = try #require(patch.sections.first { $0.kind == "source" })
+    let zone = try #require(patch.sections.first { $0.kind == "zone" })
+    for (spectral, combined) in [(true, false), (false, true), (false, false)] {
+        var rows = patch.lines
+        // Derive synthetic engine variants from the same single-zone fixture.
+        if !spectral {
+            for (key, value) in ["SAdOn": "1", "SAdMode": "1", "SAdEfT1": "1", "SAdPVar": "1.0000",
+                                 "SAdEP1": "0.5000", "SAdEP2": "0.5000", "SSpOn": combined ? "1" : "0",
+                                 "SSpMode": combined ? "1" : "0"] {
+                let index = try #require(synth.fields[key]?.first)
+                rows[index] = key + " = " + value
+            }
+        }
+        func accepts(_ lines: [String]) throws -> Bool {
+            let candidate = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
+            return candidate.acceptsAnalysis(source: "b", spectral: spectral, combined: combined)
+        }
+        try #require(accepts(rows))
+        for (key, value) in ["GpName": "Other", "SAdEP1": "0.4000", "SAdEP2": "0.3000",
+                             "SAdPVar": "0.5000", "ZnLoopMd": "1"] {
+            var altered = rows
+            let index = try #require((synth.fields[key] ?? zone.fields[key])?.first)
+            altered[index] = key + " = " + value
+            #expect(try !accepts(altered), "Changed \(key)")
+        }
+        for key in ["ZnWarpMk", "ZnSlceMk"] {
+            let index = try #require(zone.fields[key]?.first) + 1
+            for column in [0, 3] {
+                var altered = rows
+                var marks = rows[index].components(separatedBy: "\t")
+                marks[column] = "0.1250000000000000"
+                altered[index] = marks.joined(separator: "\t")
+                #expect(try !accepts(altered), "Changed \(key) column \(column)")
+            }
+        }
+    }
+}

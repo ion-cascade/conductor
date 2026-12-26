@@ -32,25 +32,32 @@ extension AlchemyPatch {
         guard !owners.isEmpty, !hasLayeredSpectralAnalysis, Set(samples.keys) == owners,
               samplePaths.count == 2 * owners.count else { return false }
         if spectral {
-            guard owners.count == 1, let owner = owners.first,
-                  spectralOnlySources == owners, fields["source.\(owner).enabled"]?.text == "1",
-                  let previous = try? analysisPredecessor(source: owner) else { return false }
-            return previous.isInitialized
+            guard owners.count == 1, spectralOnlySources == owners else { return false }
         }
         var baseline = self
         for owner in owners.sorted() {
             guard let ordinal = Self.sourceIDs.firstIndex(of: owner),
-                  let section = baseline.sections.first(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 })
-            else { return false }
-            // Validate each owner independently of the incoming source.
-            guard let flag = baseline.fields["source.\(owner).formant.analysis.enabled"]?.text,
+                  let index = baseline.sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == ordinal + 1 }),
+                  baseline.sections.indices.contains(index + 1),
+                  let flag = baseline.fields["source.\(owner).formant.analysis.enabled"]?.text,
                   flag == "1" || flag == "0" else { return false }
-            let mode = combined ? "1" : "0"
-            for (key, value) in ["SOn": "1", "SAdOn": "1", "SAdMode": "1", "SSpOn": mode,
-                                 "SSpMode": mode, "SFmtAOn": flag, "SVAOn": "0"] {
+            // Validate rows that predecessor reconstruction would otherwise erase.
+            let section = baseline.sections[index]
+            var required = AdditiveAnalysis.importSettings(spectral: spectral, combined: combined, formant: flag == "1")
+            if !spectral && !combined {
+                required["SSpOn"] = "0"
+                required["SSpMode"] = "0"
+            }
+            for (key, value) in required {
                 guard let indices = section.fields[key], indices.count == 1, let row = indices.first,
                       baseline.lines[row] == key + " = " + value else { return false }
             }
+            let zone = baseline.sections[index + 1]
+            guard zone.kind == "zone", let loops = zone.fields["ZnLoopMd"], loops.count == 1,
+                  baseline.lines[loops[0]] == "ZnLoopMd = 0",
+                  let warp = AdditiveAnalysis.markerDuration("ZnWarpMk", zone: zone, lines: baseline.lines),
+                  let slice = AdditiveAnalysis.markerDuration("ZnSlceMk", zone: zone, lines: baseline.lines),
+                  warp == slice else { return false }
             guard let previous = try? baseline.analysisPredecessor(source: owner) else { return false }
             baseline = previous
         }
@@ -141,6 +148,36 @@ extension AlchemyPatch {
     }
 
     enum AdditiveAnalysis {
+        static func importSettings(spectral: Bool, combined: Bool, formant: Bool) -> [String: String] {
+            var expected = [
+                "SOn": "1", "SVAOn": "0", "SFmtAOn": formant ? "1" : "0",
+                "GpName": "Group 1", "ZnNum": "1", "GpNum": "1"
+            ]
+            if !spectral || combined {
+                expected["SAdOn"] = "1"
+                expected["SAdMode"] = "1"
+                expected["SAdEfT1"] = "1"
+                expected["SAdPVar"] = "1.0000"
+                expected["SAdEP1"] = "0.5000"
+                expected["SAdEP2"] = "0.5000"
+            }
+            if spectral || combined {
+                expected["SSpOn"] = "1"
+                expected["SSpMode"] = combined ? "1" : "0"
+            }
+            return expected
+        }
+
+        static func markerDuration(_ key: String, zone: Section, lines: [String]) -> Double? {
+            guard let rows = zone.fields[key], rows.count == 1, let row = rows.first,
+                  zone.range.contains(row + 2), lines[row] == "\(key) = 4 1" else { return nil }
+            let marks = lines[row + 1].split(separator: "\t", omittingEmptySubsequences: false)
+            guard marks.count == 5, marks.last == "",
+                  marks.prefix(3).allSatisfy({ $0 == "0.0000000000000000" }),
+                  let seconds = Double(marks[3]), seconds.isFinite, seconds > 0 else { return nil }
+            return seconds
+        }
+
         static func restoringBaseline(
             lines: [String], synth: Section, zone: Section,
             baseline: [String], priorSynth: Section, priorZone: Section,
@@ -163,24 +200,9 @@ extension AlchemyPatch {
                 return true
             }
 
-            // These are the native single-zone additive transitions observed
-            // on A and B, including the source enable when B was dormant.
-            var expected = spectral && !combined ? [
-                "SOn": "1", "SStereo": sample.channels == 1 ? "0" : "1",
-                "SFile": sample.url.path, "SSpOn": "1", "SSpMode": "0",
-                "SVAOn": "0", "SFmtAOn": "1", "GpName": "Group 1", "ZnNum": "1", "GpNum": "1",
-            ] : [
-                "SOn": "1", "SStereo": sample.channels == 1 ? "0" : "1",
-                "SFile": sample.url.path, "SAdOn": "1", "SAdMode": "1",
-                "SAdEfT1": "1", "SVAOn": "0", "SAdPVar": "1.0000",
-                "SAdEP1": "0.5000", "SAdEP2": "0.5000", "SFmtAOn": "1",
-                "GpName": "Group 1", "ZnNum": "1", "GpNum": "1",
-            ]
-            expected["SFmtAOn"] = formant ? "1" : "0"
-            if combined {
-                expected["SSpOn"] = "1"
-                expected["SSpMode"] = "1"
-            }
+            var expected = importSettings(spectral: spectral, combined: combined, formant: formant)
+            expected["SStereo"] = sample.channels == 1 ? "0" : "1"
+            expected["SFile"] = sample.url.path
             for (key, value) in expected {
                 guard replace(synth, priorSynth, key, matches: { $0.utf8.elementsEqual(value.utf8) }) else {
                     return nil
@@ -201,11 +223,7 @@ extension AlchemyPatch {
             for key in ["ZnWarpMk", "ZnSlceMk"] {
                 guard let row = index(zone, key), let prior = index(priorZone, key),
                       zone.range.contains(row + 2), priorZone.range.contains(prior + 2),
-                      lines[row] == "\(key) = 4 1" else { return nil }
-                let marks = lines[row + 1].split(separator: "\t", omittingEmptySubsequences: false)
-                guard marks.count == 5, marks.last == "",
-                      marks.prefix(3).allSatisfy({ $0 == "0.0000000000000000" }),
-                      let seconds = Double(marks[3]), seconds.isFinite, seconds > 0,
+                      let seconds = markerDuration(key, zone: zone, lines: lines),
                       duration.isFinite, abs(seconds - duration) <= 0.5 / sample.sampleRate else { return nil }
                 restored[row + 1] = baseline[prior + 1]
             }
