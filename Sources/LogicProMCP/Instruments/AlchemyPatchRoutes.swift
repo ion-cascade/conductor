@@ -211,12 +211,13 @@ extension AlchemyPatch {
                   var field = edits[destination] ?? fields[destination] else {
                 throw Failure.invalidValue("routes")
             }
-            // Some exported parameters own a route tree even though they
-            // cannot accept new routes. Only an existing nested depth can
-            // change there. Keep their top-level routing inaccessible.
-            guard field.modulatable || (action == "set" && change["via"] != nil && !field.routes.isEmpty)
-            else { throw Failure.invalidValue("routes") }
-            if change["via"] != nil || change["occurrences"] != nil {
+            // A saved route on a destination that cannot accept new routes
+            // still owns an independent depth. Resolve the exact existing
+            // path for both parent and child edits. Never allow tree changes.
+            if !field.modulatable {
+                guard action == "set", !field.routes.isEmpty else { throw Failure.invalidValue("routes") }
+            }
+            if !field.modulatable || change["via"] != nil || change["occurrences"] != nil {
                 var keys: Set<String> = ["action", "destination", "source", "depth"]
                 var path: [String] = []
                 if let via = change["via"] {
