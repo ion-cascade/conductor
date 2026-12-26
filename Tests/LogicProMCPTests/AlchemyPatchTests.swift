@@ -1226,7 +1226,7 @@ struct AlchemyPatchTests {
 
     @Test func nativeModesRoundTripAndRejectUnavailableEngines() throws {
         var rows = example().components(separatedBy: "\r\n")
-        rows[try #require(rows.firstIndex(of: "ZnFile = "))] = "ZnFile = /tmp/a.aaz"
+        rows[try #require(rows.firstIndex(of: "ZnFile = "))] = "ZnFile = " + AlchemyFactoryMedia.token + "a.aaz"
         var patch = try parse(rows.joined(separator: "\r\n"))
         try patch.importSample(url: URL(fileURLWithPath: "/tmp/Tone.wav"), frames: 96_000, source: "d", mode: "granular")
         try patch.apply(changes: [
