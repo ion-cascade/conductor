@@ -220,7 +220,7 @@ RECHECKS = DOCS / 'alchemy-factory-rechecks.jsonl'
 def excluded_exports():
     """Keep experiments out of rechecks even if only the opening pair is supplied."""
     raw = (DOCS / 'alchemy-excluded-exports.jsonl').read_bytes().replace(b'\r\n', b'\n')
-    if hashlib.sha256(raw).hexdigest() != '69f645e9d209dd08668f1262b3942deaa3a218efb8e2bef7170058be63e70e5e':
+    if hashlib.sha256(raw).hexdigest() != '23da1e689534699351cf571a30724f3c4dfd90ee33a0845d04060b0a280d6a69':
         raise ValueError('Changed diagnostic export inventory')
     rows = [json.loads(line, object_pairs_hook=unique_fields) for line in raw.splitlines()]
     return {digest for row in rows for digest in row['native_exports']}
