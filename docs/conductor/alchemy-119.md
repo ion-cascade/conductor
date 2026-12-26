@@ -178,3 +178,21 @@ The edited Lead survived a save, reopen and reconnect. The same eight notes meas
 **The next run identified the other instrument.** The first export after the edit matched Control exactly. Two fresh reads matched the predicted Lead sound. We issued the edit only once.
 
 **Conductor now checks focus before each settings command** when multiple editors are open. It keeps the original focus for the final restoration check. With the same two displays, the first export immediately matched the edited Lead. The invalid row request still failed safely and both windows kept their positions.
+
+## Controls that depend on the patch
+
+The [section inventory](alchemy-section-coverage.csv) lists 40 fields that appear as parameters only in some positions. We checked their values and positions against independent Logic exports from 12 Mac mini tests before and after reopening. Each column below counts one side of those pairs. The counts and values matched on both sides.
+
+| Native section | Keys | Direct parameters | Other occurrences |
+| --- | ---: | ---: | --- |
+| Effects | 4 | 24 | 216 empty slots across the first four positions of five racks |
+| Sequencers | 10 | 160 | 120 rows in the extra seven-step records beyond the active count |
+| Sources | 8 | 164 | 144 mirrored send destinations and 76 group rows on empty sources |
+| Zones | 18 | 522 | 342 rows without a sample |
+| Total | 40 | 870 | 898 |
+
+For example, the seven-step record after the last active sequencer has its own values in the preset. Exposing those values as a second sequencer on a one-sequencer patch would give the client controls it cannot use. Likewise, each source send appears four times in the native file. The four copies must agree before a single binding can represent them.
+
+The checks used three factory comparisons, the separate Warm Bell Pad pitch variation edit, four additive mode edits and four granular mode edits. They establish readback for those layouts. The factory audio failures remain recorded separately.
+
+For factory copies with unchanged media paths, put each MCP JSON response beside its matching ACP export using the same filename stem. Run `python3 Scripts/check-alchemy-conditional.py first.acp reopened.acp`. Both exports need distinct names and fresh project, track and instrument references. For the four granular fixtures we checked the original and packaged WAV, CAF digest, source owner and normalized native fingerprint with [the granular verifier](../../Scripts/check-alchemy-granular-tempo.py) before comparing conditional rows. The factory command refuses changed media paths.
