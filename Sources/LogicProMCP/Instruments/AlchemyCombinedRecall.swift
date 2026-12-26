@@ -145,6 +145,29 @@ extension AlchemyPatch {
             fields["source.a.oscillator.enabled"]?.text == "1"
     }
 
+    var singleSpectralSource: String? {
+        guard let source = analysisSource, spectralOnlySources == [source],
+              fields["source.\(source).enabled"]?.text == "1" else { return nil }
+        return source
+    }
+
+    /// A single spectral analysis can only be rebuilt from its original
+    /// import. Refuse opaque edits that the native replay cannot reproduce.
+    func spectralRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe {
+        guard let source = singleSpectralSource, let path = originalSamplePath(for: source)
+        else { throw Failure.unsupportedLayout("spectral_source") }
+        let sample = try library.sample(path: path)
+        let (imported, steps) = try replayLayers(owners: [source], oscillator: source)
+        let baseline = try imported.combinedPredecessor(source: source)
+        guard baseline.isInitialized,
+              let formant = imported.fields["source.\(source).formant.analysis.enabled"]?.decoded as? Bool,
+              imported.verifiesAdditiveImport(from: baseline, source: source, sample: sample,
+                                              project: project, spectral: true, formant: formant)
+        else { throw Failure.unsupportedLayout("spectral_recipe") }
+        return CombinedRecipe(first: nil, source: source, sample: sample, formant: formant,
+                              importedSnapshot: imported.snapshot, steps: steps)
+    }
+
     func combinedRecipe(library: AlchemyLibrary, project: URL?) throws -> CombinedRecipe? {
         if hasLayeredSpectralAnalysis {
             let owners = analysisPairSources.sorted()

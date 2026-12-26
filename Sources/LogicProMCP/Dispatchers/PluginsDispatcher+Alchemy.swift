@@ -386,14 +386,18 @@ extension PluginsDispatcher {
             let paired = initial.spectralIdentities.isEmpty || Set(initial.spectralIdentities.keys) == before.managedAnalysisSources
             let savingPair = command == "save_alchemy_patch" ? AlchemySampleReadback.ProjectPair(initial, project: projectURL) : nil
             let packagedHash = args["expected_packaged_analysis_sha256"]
-            var combinedOriginal: AlchemyPatch?
+            var packagedOriginal: AlchemyPatch?
             if let packagedHash {
-                guard let key = before.combinedSource, initial.spectralIdentities[key]?.packaged == packagedHash else {
-                    return refuse(.staleSnapshot, "Check the original combined analysis before saving.",
+                guard let key = before.combinedSource ?? before.singleSpectralSource, initial.spectralIdentities[key]?.packaged == packagedHash else {
+                    return refuse(.staleSnapshot, "Check the original packaged analysis before saving.",
                                   reason: "packaged_analysis_mismatch")
                 }
-                combinedOriginal = try AlchemySampleReadback.ProjectPair.combinedOriginal(
-                    initial, project: projectURL, digest: packagedHash)
+                if before.singleSpectralSource != nil {
+                    packagedOriginal = try AlchemySampleReadback.spectralOriginal(initial, project: projectURL, digest: packagedHash)
+                } else {
+                    packagedOriginal = try AlchemySampleReadback.ProjectPair.combinedOriginal(
+                        initial, project: projectURL, digest: packagedHash)
+                }
             }
             if command == "save_alchemy_patch", before.spectralOnlySources.count == 2, savingPair == nil {
                 return refuse(.invalidParams, "Reopen the project and verify both spectral analyses before saving this preset.",
@@ -407,7 +411,7 @@ extension PluginsDispatcher {
             }
             var expected = before
             if command == "edit_alchemy_patch" { try expected.apply(changes: request.changes) }
-            if combinedOriginal == nil && savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
+            if packagedOriginal == nil && savingPair == nil && !initial.spectralIdentities.isEmpty && !layerEdit && (command == "edit_alchemy_patch" || command == "save_alchemy_patch") {
                 if before.combinedSource != nil {
                     return refuse(.invalidParams, "Logic exported a different combined analysis. Keep the original patch and WAV.",
                                   reason: "combined_analysis_changed")
@@ -428,29 +432,36 @@ extension PluginsDispatcher {
             var analyzing: String?
             var portable: AlchemyPortablePair?
             var pairLoad: (AlchemySampleReadback.ProjectPair, String, AlchemyPatch)?
+            var spectralReplay = false
             var combinedRecall: AlchemyPatch.CombinedRecipe?
             let importBase = initial
             switch command {
             case "initialize_alchemy":
                 try await native.initialize()
             case "save_alchemy_patch":
-                let toSave = try savingPair?.originalPatch(for: before, project: projectURL) ?? combinedOriginal ?? before
-                if savingPair != nil || combinedOriginal != nil {
+                let toSave = try savingPair?.originalPatch(for: before, project: projectURL) ?? packagedOriginal ?? before
+                var spectralProof: AlchemyPortablePair?
+                if savingPair != nil || packagedOriginal != nil {
                     let original = try AlchemySampleReadback.observe(toSave, exportedAt: nil, project: projectURL)
                     if savingPair != nil {
                         portable = try AlchemyPortablePair(original: original, measured: initial, project: projectURL)
                     }
+                    if let packagedHash, toSave.singleSpectralSource != nil {
+                        _ = try toSave.spectralRecipe(library: library, project: projectURL)
+                        spectralProof = try AlchemyPortablePair(spectral: original, measured: initial,
+                                                                project: projectURL, digest: packagedHash)
+                    }
                     expectedSamples = AlchemySampleExpectation(original)
                 }
-                if try toSave.combinedRecipe(library: library, project: projectURL) == nil {
-                    guard combinedOriginal == nil else { throw AlchemySampleReadback.Failure.layout }
+                if try spectralProof == nil && toSave.combinedRecipe(library: library, project: projectURL) == nil {
+                    guard packagedOriginal == nil else { throw AlchemySampleReadback.Failure.layout }
                     try AlchemySampleReadback.validateAnalysisCandidate(toSave, project: projectURL)
                 }
                 try expectedSamples.verifyOriginals(toSave, project: projectURL)
                 guard let name = args["name"], native.holdsTarget(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_publish_patch", rejectTaskCancellationWithoutContext: true)
                 else { throw AlchemyNative.Failure.unavailable("save_authority") }
-                let result = try library.save(name: name, data: toSave.data, pair: portable)
+                let result = try library.save(name: name, data: toSave.data, pair: spectralProof ?? portable)
                 saved = true
                 let recalled = try AlchemyPatch(data: result.data)
                 guard recalled.snapshot == toSave.snapshot else {
@@ -461,6 +472,11 @@ extension PluginsDispatcher {
                     try portable.verify(initial, project: projectURL)
                     guard try AlchemyPortablePair.read(result) == portable else { throw AlchemyLibrary.Failure.unverified }
                     extras["cross_project_pair"] = true
+                }
+                if let spectralProof, let packagedHash {
+                    let original = try AlchemySampleReadback.spectralOriginal(initial, project: projectURL, digest: packagedHash)
+                    guard original.snapshot == recalled.snapshot, try AlchemyPortablePair.read(result) == spectralProof
+                    else { throw AlchemyLibrary.Failure.unverified }
                 }
                 if let packagedHash {
                     extras["saved_analysis_origin"] = "verified_packaged_original"
@@ -497,7 +513,15 @@ extension PluginsDispatcher {
                                       reason: "midi_configuration_mismatch")
                     }
                     expectedSamples = AlchemySampleExpectation(selected)
-                    if let recipe = try expected.combinedRecipe(library: library, project: projectURL) {
+                    let restore: AlchemyPatch.CombinedRecipe?
+                    if expected.singleSpectralSource != nil, let proof = try AlchemyPortablePair.read(preset) {
+                        try proof.requireSpectralOriginal(selected)
+                        restore = try expected.spectralRecipe(library: library, project: projectURL)
+                        spectralReplay = true
+                    } else {
+                        restore = try expected.combinedRecipe(library: library, project: projectURL)
+                    }
+                    if let recipe = restore {
                         guard before.isInitialized else {
                             return refuse(.invalidParams, "Initialize this instance before restoring the analysis.",
                                           reason: "initialization_required")
@@ -524,7 +548,7 @@ extension PluginsDispatcher {
                             combinedRecall = recipe
                             analyzing = recipe.source
                             sample = recipe.sample
-                            try await native.importAnalysis(input, source: recipe.source, mode: .combined, formant: recipe.formant ? nil : false, userPreset: preset)
+                            try await native.importAnalysis(input, source: recipe.source, mode: spectralReplay ? .spectral : .combined, formant: recipe.formant ? nil : false, userPreset: preset)
                         }
                     } else {
                         try AlchemySampleReadback.validateAnalysisCandidate(expected, project: projectURL)
@@ -656,8 +680,8 @@ extension PluginsDispatcher {
                     _ = try AlchemySampleExpectation(importBase).adding(analyzing, observed: AlchemySampleExpectation(after))
                     guard after.sampleDigest != nil,
                           observation.verifiesAdditiveImport(from: importBase.patch, source: analyzing, sample: sample,
-                                                            project: projectURL, spectral: args["mode"] == "spectral",
-                                                            combined: combinedRecall != nil || args["mode"] == "additive_spectral",
+                                                            project: projectURL, spectral: spectralReplay || args["mode"] == "spectral",
+                                                            combined: (combinedRecall != nil && !spectralReplay) || args["mode"] == "additive_spectral",
                                                             formant: combinedRecall?.formant ?? request.formantAnalysis ?? true)
                     else { throw AlchemyNative.Failure.unavailable("analysis_unverified") }
                     if let recipe = combinedRecall {

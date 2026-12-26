@@ -16,6 +16,16 @@ extension AlchemySampleReadback {
         return true
     }
 
+    /// Bind a spectral-only save to the explicitly requested project analysis.
+    /// Ordinary reads and pair verification must never infer this permission.
+    static func spectralOriginal(_ observation: Observation, project: URL?, digest: String) throws -> AlchemyPatch {
+        guard let key = observation.patch.singleSpectralSource,
+              observation.companions.named == [key],
+              observation.spectralIdentities[key]?.packaged == digest,
+              let binding = ProjectPair(observation, project: project, single: key) else { throw Failure.identity }
+        return try binding.originalPatch(for: observation.patch, project: project)
+    }
+
     /// Capture both layers before replacing or editing a reopened pair.
     /// The dispatcher binds each observation to a single instrument reference.
     /// Never learn an expected digest from the result of the Load itself.
@@ -33,7 +43,7 @@ extension AlchemySampleReadback {
         }
 
         // Only a save with an explicit original digest can use a single
-        // combined import. Pair edits and loads still require two sources.
+        // import. Pair edits and loads still require two sources.
         static func combinedOriginal(_ observation: Observation, project: URL?, digest: String) throws -> AlchemyPatch {
             guard let key = observation.patch.combinedSource,
                   observation.companions.named == [key],
@@ -42,7 +52,7 @@ extension AlchemySampleReadback {
             return try binding.originalPatch(for: observation.patch, project: project)
         }
 
-        private init?(_ observation: Observation, project: URL?, single: String?) {
+        fileprivate init?(_ observation: Observation, project: URL?, single: String?) {
             let sources = single.map { Set([$0]) } ?? observation.patch.analysisPairSources
             guard let project, project.isFileURL, project.pathExtension.lowercased() == "logicx",
                   sources == Set(observation.packagedInputs.keys),
@@ -52,7 +62,7 @@ extension AlchemySampleReadback {
                   sources == Set(observation.sourceDigests.keys), observation.sampleDigest != nil else { return nil }
             originals = sources.sorted().flatMap { observation.packagedInputs[$0] ?? [] }
             companions = observation.companions
-            combined = single != nil || observation.patch.layeredCombinedSources.count == 2
+            combined = (single != nil && observation.patch.combinedSource != nil) || observation.patch.layeredCombinedSources.count == 2
             self.project = project
             paths = observation.patch.samplePaths
             identities = observation.spectralIdentities
@@ -79,7 +89,7 @@ extension AlchemySampleReadback {
         func projectedSnapshot(_ requested: AlchemyPatch, project: URL?) throws -> String {
             let sources: [String]
             if identities.count == 1 {
-                guard let key = requested.combinedSource else { throw Failure.identity }
+                guard let key = combined ? requested.combinedSource : requested.singleSpectralSource else { throw Failure.identity }
                 sources = [key]
             } else {
                 guard combined == (requested.layeredCombinedSources.count == 2) else { throw Failure.identity }

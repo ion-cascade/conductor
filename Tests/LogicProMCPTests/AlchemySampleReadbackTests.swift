@@ -838,7 +838,12 @@ extension AlchemySampleReadbackTests {
             }
             let start = try #require(rows.firstIndex(of: "SSpOn = 1"))
             rows.insert("SFmtAOn = 0", at: start)
-            if combined { rows.insert("SSpMode = 1", at: start) }
+            if combined {
+                rows.insert("SSpMode = 1", at: start)
+            } else {
+                rows.insert(contentsOf: ["SSpMode = 0", "SAdEfT1 = 2", "SAdEP1 = 1.0000",
+                                         "SAdEP2 = 0.0000", "GpName = Group 1"], at: start)
+            }
             let native = try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
             let project = home.appendingPathComponent("External.logicx", isDirectory: true)
             let media = project.appendingPathComponent("Media/Alchemy Samples", isDirectory: true)
@@ -873,6 +878,34 @@ extension AlchemySampleReadbackTests {
             #expect(Readback.ProjectPair(reopened, project: project) == nil)
             #expect(throws: Readback.Failure.self) {
                 try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: AlchemyLibrary.digest(fresh))
+            }
+            #expect(throws: Readback.Failure.identity) {
+                try Readback.spectralOriginal(reopened, project: project, digest: AlchemyLibrary.digest(fresh))
+            }
+            if combined {
+                #expect(throws: Readback.Failure.identity) {
+                    try Readback.spectralOriginal(reopened, project: project, digest: digest)
+                }
+            } else {
+                let restored = try Readback.spectralOriginal(reopened, project: project, digest: digest)
+                #expect(restored.snapshot == before.patch.snapshot)
+                #expect(restored.snapshot != reopened.patch.snapshot)
+                let original = try Readback.observe(restored, exportedAt: nil, home: home)
+                let proof = try AlchemyPortablePair(spectral: original, measured: reopened, project: project, digest: digest)
+                try proof.requireSpectralOriginal(original)
+                #expect(throws: Readback.Failure.identity) { try proof.requireOriginal(original) }
+                #expect(throws: Readback.Failure.identity) { try proof.requireSpectralOriginal(reopened) }
+                let library = AlchemyLibrary(home: home, resources: home.appendingPathComponent("Resources"))
+                let saved = try library.save(name: "Spectral", data: restored.data, pair: proof)
+                #expect(try AlchemyPortablePair.read(library.load(id: saved.id)) == proof)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.spectralOriginal(reopened, project: nil, digest: digest)
+                }
+                try fresh.write(to: companion)
+                #expect(throws: Readback.Failure.self) {
+                    try Readback.spectralOriginal(reopened, project: project, digest: digest)
+                }
+                try analysis().write(to: companion)
             }
             if combined {
                 let saved = try Readback.ProjectPair.combinedOriginal(reopened, project: project, digest: digest)
