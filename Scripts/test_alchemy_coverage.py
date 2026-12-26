@@ -331,6 +331,23 @@ class FactorySessionEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'comparison disagrees'):
             render(self.rows, self.report, records=coverage['current_records']({name: new}))
 
+    def test_recheck_never_reuses_a_diagnostic_copy_even_without_labels(self):
+        schema = set(self.records['Warm Bell Pad'])
+        for name, diagnostic in coverage['historical_diagnostics']().items():
+            row = {key: diagnostic[key] for key in schema}
+            row['failed_audio_checks'] = []
+            for digest in diagnostic['native_exports']:
+                for copies in ([digest, 'b'*64], ['a'*64, digest]):
+                    with self.subTest(name=name, digest=digest), self.assertRaisesRegex(ValueError, 'fresh native'):
+                        coverage['current_records']({name: dict(row, native_exports=copies)})
+
+    def test_rechecks_cannot_share_or_repeat_a_copy(self):
+        failed = [r for r in self.records.values() if r['failed_audio_checks']]
+        a, b = [dict(row, failed_audio_checks=[], native_exports=['a'*64, 'b'*64]) for row in failed[:2]]
+        for copies in (['c'*64, 'a'*64], ['c'*64]*2, ['c'*64], [], ['c'*64, 'z'*64]):
+            with self.subTest(copies=copies), self.assertRaisesRegex(ValueError, 'fresh native'):
+                coverage['current_records']({a['preset']: a, b['preset']: dict(b, native_exports=copies)})
+
     def test_recheck_locks_the_original_archive(self):
         from unittest.mock import Mock, patch
         changed = coverage['RECORDS'].read_text().replace('Warm Bell Pad', 'Different')

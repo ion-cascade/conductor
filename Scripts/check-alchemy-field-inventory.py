@@ -299,24 +299,7 @@ def installed_layouts(report, revisions):
     return layouts
 
 
-def historical_diagnostics():
-    """Read only the seven pinned diagnostic pairs, separate from the release ledger."""
-    raw = (coverage['DOCS'] / 'alchemy-historical-diagnostics.jsonl').read_bytes().replace(b'\r\n', b'\n')
-    if hashlib.sha256(raw).hexdigest() != '14e2f9c51c4239ed02aad3f668b960b3a8bcd6233ddb99badb7fd461f1568560':
-        raise ValueError('Changed historical diagnostics')
-    originals = coverage['load_records'](coverage['HISTORICAL_AUDIO'].read_text())
-    records = {}
-    for line in raw.splitlines():
-        row = json.loads(line, object_pairs_hook=coverage['unique_fields'])
-        name = row['preset']
-        old = originals.get(name)
-        if (name in records or not old or row['factory_qualified'] is not False
-                or any(row[k] != old[k] for k in ('revision', 'sound'))):
-            raise ValueError('Unmatched historical diagnostic')
-        records[name] = row
-    if records.keys() != originals.keys():
-        raise ValueError('Missing historical diagnostic')
-    return records
+historical_diagnostics = coverage['historical_diagnostics']
 
 
 def audit(path, media_report=None, *, historical=False):

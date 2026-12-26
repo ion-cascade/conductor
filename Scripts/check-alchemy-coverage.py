@@ -223,6 +223,10 @@ def current_records(rechecks):
         raise ValueError('Changed 1.18 factory sessions')
     carried = load_records(CARRIED.read_text())
     used = {digest for row in baseline.values() for digest in row['native_exports']}
+    # A diagnostic can be reduced to the measured schema by a downstream
+    # exporter. Its native copies still belong to the original experiment.
+    if rechecks:
+        used.update(d for row in historical_diagnostics().values() for d in row['native_exports'])
     for name, new in rechecks.items():
         old = baseline.get(name, carried.get(name))
         if not old or not (old.get('failed_audio_checks') or old.get('outcome') == 'Failed'):
@@ -232,8 +236,11 @@ def current_records(rechecks):
         if new.get('failed_audio_checks') != []:
             raise ValueError('Unresolved factory recheck for ' + name)
         copies = new.get('native_exports')
-        if not isinstance(copies, list) or not all(isinstance(d, str) and d not in used for d in copies):
+        if (not isinstance(copies, list) or len(copies) != 2
+                or not all(isinstance(d, str) and re.fullmatch('[a-f0-9]{64}', d) for d in copies)
+                or copies[0] == copies[1] or used.intersection(copies)):
             raise ValueError('Expected fresh native exports for ' + name)
+        used.update(copies)
         # render/check_records checks both measurements, session evidence,
         # unique copies, and agreement with the separately reviewed verdict.
     return {**baseline, **rechecks}
@@ -351,6 +358,26 @@ def require_118_scope(statuses):
 
 HISTORICAL_AUDIO = DOCS / 'alchemy-factory-historical-audio.jsonl'
 HISTORICAL_AUDIO_SHA256 = "e16354bde41efc54c94f7f4c90243a4d6791a226408e2b621f8bcc31dd917094"
+
+
+def historical_diagnostics():
+    """Read only the seven pinned diagnostic pairs, separate from the release ledger."""
+    raw = (DOCS / 'alchemy-historical-diagnostics.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '14e2f9c51c4239ed02aad3f668b960b3a8bcd6233ddb99badb7fd461f1568560':
+        raise ValueError('Changed historical diagnostics')
+    originals = load_records(HISTORICAL_AUDIO.read_text())
+    records = {}
+    for line in raw.splitlines():
+        row = json.loads(line, object_pairs_hook=unique_fields)
+        name = row['preset']
+        old = originals.get(name)
+        if (name in records or not old or row['factory_qualified'] is not False
+                or any(row[k] != old[k] for k in ('revision', 'sound'))):
+            raise ValueError('Unmatched historical diagnostic')
+        records[name] = row
+    if records.keys() != originals.keys():
+        raise ValueError('Missing historical diagnostic')
+    return records
 
 
 def historical_failures(records):
