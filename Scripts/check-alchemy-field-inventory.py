@@ -254,9 +254,29 @@ def installed_layouts(report, revisions):
     return layouts
 
 
-def audit(path, media_report=None):
+def historical_diagnostics():
+    """Read only the seven pinned diagnostic pairs, separate from the release ledger."""
+    raw = (coverage['DOCS'] / 'alchemy-historical-diagnostics.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '14e2f9c51c4239ed02aad3f668b960b3a8bcd6233ddb99badb7fd461f1568560':
+        raise ValueError('Changed historical diagnostics')
+    originals = coverage['load_records'](coverage['HISTORICAL_AUDIO'].read_text())
+    records = {}
+    for line in raw.splitlines():
+        row = json.loads(line, object_pairs_hook=coverage['unique_fields'])
+        name = row['preset']
+        old = originals.get(name)
+        if (name in records or not old or row['factory_qualified'] is not False
+                or any(row[k] != old[k] for k in ('revision', 'sound'))):
+            raise ValueError('Unmatched historical diagnostic')
+        records[name] = row
+    if records.keys() != originals.keys():
+        raise ValueError('Missing historical diagnostic')
+    return records
+
+
+def audit(path, media_report=None, *, historical=False):
     index = json.loads(path.read_text(), object_pairs_hook=coverage['unique_fields'])
-    records = coverage['load_records'](coverage['RECORDS'].read_text())
+    records = historical_diagnostics() if historical else coverage['load_records'](coverage['RECORDS'].read_text())
     revisions, pins = coverage['reference_tables']()
     controls = coverage['crossfade_losses']()
     layouts = None
@@ -277,6 +297,8 @@ def audit(path, media_report=None):
                 if media['layout_digest'](data) != layouts.get(record['revision']):
                     raise ValueError('Native media layout differs from the installed revision')
                 result['matched_media_exports'] += 1
+            if historical and any(len(state[key]) != record[key] for key in ('parameters', 'routes')):
+                raise ValueError('Changed diagnostic parameter or route count')
             states.append(state)
             copies.append(data)
             observations.append(effects(data, state) + rotations(data, state)
@@ -291,6 +313,8 @@ def audit(path, media_report=None):
             raise ValueError('Field coverage changed on reopening')
         result.update(observations[0])
         result['pairs'] += 1
+    if historical:
+        result['diagnostic_pairs'] = result.pop('pairs')
     return result
 
 
@@ -298,5 +322,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('index', type=Path)
     parser.add_argument('--media-report', type=Path, help='JSON from check-alchemy-media.py --layouts on the Mac')
+    parser.add_argument('--historical-diagnostics', action='store_true',
+                        help='Check the separate seven-preset diagnostic archive only')
     options = parser.parse_args()
-    print(json.dumps(audit(options.index, options.media_report), sort_keys=True))
+    print(json.dumps(audit(options.index, options.media_report, historical=options.historical_diagnostics), sort_keys=True))
