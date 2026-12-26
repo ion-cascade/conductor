@@ -151,17 +151,43 @@ class ReviewFields(unittest.TestCase):
                     MIDICtrlC='73', MIDICtrlD='74', MIDICtrlBipolar='1', HasMidiCC74AutoAssignment='1')
         perf = dict(PerCur='0', PerNum='8', PerModWl='11', PerOctav='0', PerTime='0.000')
         flags = dict(SMorph=['0']*4, SIntKSw=['0.0000']*4, SPCorMd=['0']*4,
-                     LegLogN=['0.000'], LegXfad=['0.000'])
+                     LegLogN=['0.000'], LegXfad=['0.000'], LegMorph=['1'], LegPchMr=['0'],
+                     LegArpKl=['0'], LegV1Arp=['1'], LegLfoRG=['0', '1'], LegLfRGS=['1', '0'])
+        header = 'LegSpGai LegBtRed LegPorta LegClip LegSpVol LegArpSu LegAdGai LegGrFB LegEfAmp'.split()
+        flags.update({key: ['0'] for key in header})
         gains = dict(zip('abcd', '0100'))
         state = dict(read_only_midi_extensions=midi, read_only_compatibility=flags,
                      read_only_performance=perf, read_only_spectral_noise_gain=gains)
         source = '<source>\nSMorph = 0\nSIntKSw = 0.0000\nSPCorMd = 0\n'
-        data = ('<perform>\n' + ''.join(f'{k} = {v}\n' for k, v in perf.items()) +
-                '<morph>\nLegLogN = 0.000\nLegXfad = 0.000\n' + source*4 + '<extensions>\n' +
+        data = ('<alchemypreset>\n' + ''.join(f'{key} = 0\n' for key in header) +
+                '<arp>\nLegArpKl = 0\nLegV1Arp = 1\n<modulators>\nLfoNum = 2\n'
+                '<lfo>\nLegLfoRG = 0\nLegLfRGS = 1\n<lfo>\nLegLfoRG = 1\nLegLfRGS = 0\n'
+                '<perform>\n' + ''.join(f'{k} = {v}\n' for k, v in perf.items()) +
+                '<morph>\nLegLogN = 0.000\nLegXfad = 0.000\nLegMorph = 1\nLegPchMr = 0\n' + source*4 + '<extensions>\n' +
                 ''.join(f'{k} = {v}\n' for k, v in midi.items()) +
                 ''.join(f'S{i}LegacySpectralNoiseGain = {v}\n' for i, v in enumerate('0100', 1)))
         check = review['compare_readback']
         check(data.replace('\n', '\r\n').encode(), state)
+        for key, values in flags.items():
+            for index, value in enumerate(values):
+                wrong = values.copy()
+                wrong[index] = '0' if value != '0' else '1'
+                with self.subTest(key=key, index=index), self.assertRaises(ValueError):
+                    check(data.encode(), dict(state, read_only_compatibility={**flags, key: wrong}))
+        for key, raw in [('LegClip', '2'), ('LegLogN', '0'), ('SIntKSw', '0.000')]:
+            export = data.replace(key + ' = ' + flags[key][0], key + ' = ' + raw).encode()
+            other = {**flags, key: [raw] * len(flags[key])}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check(export, dict(state, read_only_compatibility=other))
+        for invalid in [dict(flags, unknown=['0']), dict(flags, LegLfoRG=['0']),
+                        {k: v for k, v in flags.items() if k != 'LegClip'}]:
+            with self.assertRaises(ValueError):
+                check(data.encode(), dict(state, read_only_compatibility=invalid))
+        for old, new in [('LfoNum = 2', 'LfoNum = 1'), ('<arp>', '<arp>\n<arp>'),
+                         ('<lfo>\nLegLfoRG = 1', 'LegLfoRG = 1\n<lfo>'),
+                         ('<extensions>', '<extensions>\nLegClip = 0')]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                check(data.replace(old, new).encode(), state)
         key = 'midi.controller_bipolar'
         for flag in [True, False]:
             raw = '1' if flag else '0'

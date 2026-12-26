@@ -324,6 +324,49 @@ def check_performance_time(state):
         raise ValueError('Inconsistent performance time')
 
 
+def check_playback_flags(data, report):
+    """Compare each native playback flag within its own section occurrence."""
+    layout = {
+        'alchemypreset': ('LegSpGai', 'LegBtRed', 'LegPorta', 'LegClip', 'LegSpVol',
+                          'LegArpSu', 'LegAdGai', 'LegGrFB', 'LegEfAmp'),
+        'arp': ('LegArpKl', 'LegV1Arp'),
+        'morph': ('LegLogN', 'LegXfad', 'LegMorph', 'LegPchMr'),
+        'source': ('SMorph', 'SIntKSw', 'SPCorMd'),
+        'lfo': ('LegLfoRG', 'LegLfRGS'),
+    }
+    owners = {key: section for section, keys in layout.items() for key in keys}
+    fixed = {'LegLogN': ('0.000',), 'LegXfad': ('0.000',), 'SIntKSw': ('0.0000',)}
+    sections = defaultdict(list)
+    current = None
+    for line in data.decode('utf-8').splitlines():
+        if line.startswith('<'):
+            current = line[1:-1] if line.endswith('>') else None
+            if current in layout or current == 'modulators':
+                sections[current].append({})
+            continue
+        key, sep, value = line.partition(' = ')
+        if key not in owners and key != 'LfoNum':
+            continue
+        if not sep or current != owners.get(key, 'modulators') or key in sections[current][-1]:
+            raise ValueError('Duplicate or misplaced playback row ' + key)
+        if key in owners and value not in fixed.get(key, ('0', '1')):
+            raise ValueError('Invalid playback flag ' + key)
+        sections[current][-1][key] = value
+
+    count = len(sections['lfo'])
+    if not 1 <= count <= 64 or sections['modulators'] != [{'LfoNum': str(count)}]:
+        raise ValueError('LFO count differs from native sections')
+    expected = {}
+    for section, keys in layout.items():
+        rows = sections[section]
+        if len(rows) != {'source': 4, 'lfo': count}.get(section, 1) or any(set(row) != set(keys) for row in rows):
+            raise ValueError('Incomplete playback flags in ' + section)
+        for key in keys:
+            expected[key] = [row[key] for row in rows]
+    if report != expected:
+        raise ValueError('Playback flags differ from native export')
+
+
 def compare_readback(data, state):
     """Check raw fields in their own sections, including repeated source rows."""
     if 'read_only_effect_settings' in state:
@@ -333,10 +376,9 @@ def compare_readback(data, state):
     if 'read_only_saved_settings' in state:
         check_saved_settings(data, state['read_only_saved_settings'])
     check_source_timing(state.get('read_only_saved_settings', {}), state.get('parameters', {}))
+    check_playback_flags(data, state.get('read_only_compatibility'))
     groups = {
         ('perform', 'read_only_performance'): ('PerCur', 'PerNum', 'PerOctav', 'PerTime', 'PerModWl'),
-        ('morph', 'read_only_compatibility'): ('LegLogN', 'LegXfad'),
-        ('source', 'read_only_compatibility'): ('SMorph', 'SIntKSw', 'SPCorMd'),
         ('extensions', 'read_only_midi_extensions'): (
             'MidiMonoMode', 'MidiMonoPitchbendRange', 'MIDICtrlA', 'MIDICtrlB',
             'MIDICtrlC', 'MIDICtrlD', 'MIDICtrlBipolar', 'HasMidiCC74AutoAssignment')
@@ -345,26 +387,9 @@ def compare_readback(data, state):
     for (section, report), keys in groups.items():
         for key in keys:
             value = state[report][key]
-            if section in ('source', 'morph'):
-                count = 4 if section == 'source' else 1
-                if not isinstance(value, list) or len(value) != count:
-                    raise ValueError('Unexpected number of native rows for ' + key)
-                expected[section, key] = tuple(value)
-            else:
-                expected[section, key] = (value,)
+            expected[section, key] = (value,)
     for n, source in enumerate('abcd', 1):
         expected['extensions', f'S{n}LegacySpectralNoiseGain'] = (state['read_only_spectral_noise_gain'][source],)
-    # Preserve which occurrence owns a repeated source row. A duplicate
-    # on A cannot compensate for a missing value on B.
-    sources = re.split(r'(?m)^<source>\r?$', data.decode('utf-8'))[1:]
-    if len(sources) != 4:
-        raise ValueError('Expected four native source sections')
-    for i, source in enumerate(sources):
-        rows = re.split(r'(?m)^<', source, maxsplit=1)[0].splitlines()
-        for key in groups['source', 'read_only_compatibility']:
-            values = [row for row in rows if row.startswith(key + ' = ')]
-            if values != [key + ' = ' + expected['source', key][i]]:
-                raise ValueError('Source row mismatch for ' + key)
     if any('midi.controller_bipolar' in state.get(group, {}) for group in ('parameters', 'units', 'choices', 'route_destinations')):
         check_controller_bipolar(state)
     if any('performance.time' in state.get(group, {}) for group in ('parameters', 'units', 'choices')):
