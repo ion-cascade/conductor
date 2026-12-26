@@ -5,6 +5,8 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+import struct
+import wave
 
 audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-combined.py')))
 
@@ -23,6 +25,14 @@ class Combined(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.home = Path('/Users/fixture')
+        self.wavs = [self.root / 'a.wav', self.root / 'b.wav']
+        self.audio = {}
+        for key, wav, sample in zip('ab', self.wavs, (-32768, 16384)):
+            with wave.open(str(wav), 'wb') as out:
+                out.setparams((1, 2, 48000, 1, 'NONE', ''))
+                out.writeframes(struct.pack('<h', sample))
+            payload = struct.pack('<f', -1.0 if key == 'a' else .5)
+            self.audio[key] = hashlib.sha256(payload).digest()
         self.first, self.originals = self.capture('first')
         self.back, _ = self.capture('back', self.originals)
 
@@ -58,13 +68,16 @@ class Combined(unittest.TestCase):
             (folder / file).write_bytes(blob)
             digest = hashes[key] = hashlib.sha256(blob).hexdigest()
             state['samples'][key] = [key + '.wav', digest + '.aaz']
-            state['source_digests'][key] = digest
+            record = f'pcm1|{key}|0|4676829883349860352|1|1|'.encode() + self.audio[key]
+            state['source_digests'][key] = hashlib.sha256(record + f'aaz1|{key}|1|{digest}'.encode()).hexdigest()
             if prior:
                 state['spectral_analysis_by_source'][key] = dict(
                     packaged_analysis_sha256=prior[key], fresh_analysis_sha256=digest,
                     prior_analysis_equivalence='unverified')
             canonical.append((len(lines), src, digest))
             lines += ['SFile = ' + src, '<zone>', f'ZnFile = ~/copies/{name}/{file}']
+        a, b = state['source_digests'].values()
+        state['sample_digest'] = hashlib.sha256(f'a={a}\nb={b}'.encode()).hexdigest()
         copy = folder.with_suffix('.acp')
         data = ('\r\n'.join(lines) + '\r\n').encode()
         copy.write_bytes(data + b' ' * (-len(data) % 4))
@@ -78,7 +91,7 @@ class Combined(unittest.TestCase):
         return (copy, report), hashes
 
     def test_reopen_preserves_original_and_fresh_hashes(self):
-        result = audit['compare'](self.first, self.back, self.home)
+        result = audit['compare'](self.first, self.back, self.home, self.wavs)
         self.assertEqual(result['original'], self.originals)
         self.assertNotEqual(result['fresh'], result['original'])
         self.assertEqual(result['prior_analysis_equivalence'], 'unverified')
@@ -87,16 +100,16 @@ class Combined(unittest.TestCase):
         for other in (self.capture('changed', self.originals, '1'),
                       self.capture('foreign', {**self.originals, 'b': self.originals['a']})):
             with self.assertRaises(ValueError):
-                audit['compare'](self.first, other[0], self.home)
+                audit['compare'](self.first, other[0], self.home, self.wavs)
 
     def test_reject_replaced_or_missing_analysis(self):
         file = self.root / 'back/backB0000-b-ASF.aaz'
         file.write_bytes(file.read_bytes() + b'changed')
         with self.assertRaises(ValueError):
-            audit['compare'](self.first, self.back, self.home)
+            audit['compare'](self.first, self.back, self.home, self.wavs)
         file.unlink()
         with self.assertRaises(ValueError):
-            audit['compare'](self.first, self.back, self.home)
+            audit['compare'](self.first, self.back, self.home, self.wavs)
 
     def test_reject_stale_reference_or_false_equivalence(self):
         report = self.back[1]
@@ -105,4 +118,38 @@ class Combined(unittest.TestCase):
                         {'snapshot_hash': '0' * 64}, {'verified': False}):
             report.write_text(json.dumps({**state, **changes}))
             with self.assertRaises(ValueError):
-                audit['compare'](self.first, self.back, self.home)
+                audit['compare'](self.first, self.back, self.home, self.wavs)
+
+    def test_wrong_order_replacement_and_truncation(self):
+        for inputs in (self.wavs[::-1], [self.wavs[0]] * 2):
+            with self.assertRaises(ValueError):
+                audit['compare'](self.first, self.back, self.home, inputs)
+        b = self.wavs[1]
+        original = b.read_bytes()
+        for altered in (self.wavs[0].read_bytes(), original[:-1]):
+            b.write_bytes(altered)
+            with self.assertRaises(ValueError):
+                audit['compare'](self.first, self.back, self.home, self.wavs)
+
+    def test_each_digest_on_both_sides(self):
+        for path in (self.first[1], self.back[1]):
+            state = json.loads(path.read_text())
+            for field in ('a', 'b', 'aggregate'):
+                changed = json.loads(json.dumps(state))
+                if field == 'aggregate':
+                    changed['sample_digest'] = '0' * 64
+                else:
+                    changed['source_digests'][field] = '0' * 64
+                path.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+                    audit['compare'](self.first, self.back, self.home, self.wavs)
+                path.write_text(json.dumps(state))
+
+    def test_stereo_hash_uses_channel_order_within_each_block(self):
+        path = self.root / 'stereo.wav'
+        with wave.open(str(path), 'wb') as out:
+            out.setparams((2, 2, 48000, 16385, 'NONE', ''))
+            out.writeframes(struct.pack('<hh', 16384, -8192)*16384 + struct.pack('<hh', -32768, 0))
+        planar = struct.pack('<f', .5)*16384 + struct.pack('<f', -.25)*16384 + struct.pack('<ff', -1, 0)
+        self.assertEqual(audit['pcm_record'](path, 'b'),
+                         b'pcm1|b|0|4676829883349860352|2|16385|' + hashlib.sha256(planar).digest())

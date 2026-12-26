@@ -1,7 +1,7 @@
 """Verify two Add+Spec sources against independent native ACP and AAZ copies.
 
 Supply the original Mac home path even for offline checks. Only the explicit
-local copy and its sibling export directory are read. Never follow a media
+local copies, sibling export directories and supplied WAVs are read. Never follow a media
 path taken from a preset. A fresh analysis cannot certify prior equivalence.
 """
 import argparse
@@ -9,6 +9,8 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import runpy
+import struct
+import wave
 
 inventory = runpy.run_path(str(Path(__file__).with_name('check-alchemy-field-inventory.py')))
 pair = inventory['pair']
@@ -90,12 +92,48 @@ def verify_copy(copy, state, home, originals):
     return observed, raw + b' ' * (-len(raw) % 4)
 
 
-def compare(original, reopened, home):
+def pcm_record(wav, key):
+    """Reproduce the Mac decoder's Float32 byte order for the two PCM16 fixture WAVs."""
+    require(wav.is_file() and not wav.is_symlink(), 'Missing independent WAV')
+    with wave.open(str(wav), 'rb') as source:
+        channels, width, rate, frames = source.getparams()[:4]
+        require(channels in (1, 2) and width == 2 and 0 < frames <= 32 * 1024 * 1024
+                and source.getcomptype() == 'NONE' and rate > 0, 'Expected PCM16 fixture')
+        audio = hashlib.sha256()
+        for start in range(0, frames, 16384):
+            count = min(16384, frames-start)
+            data = source.readframes(count)
+            require(len(data) == count * channels * 2, 'Truncated fixture')
+            samples = struct.unpack(f'<{count * channels}h', data)
+            for channel in range(channels):
+                values = (s / 32768 for s in samples[channel::channels])
+                audio.update(struct.pack(f'<{count}f', *values))
+    rate_bits = struct.unpack('<Q', struct.pack('<d', rate))[0]
+    return f'pcm1|{key}|0|{rate_bits}|{channels}|{frames}|'.encode() + audio.digest()
+
+
+def check_audio(state, analyses, wavs):
+    require(len(wavs) == 2 and all(w.is_file() and not w.is_symlink() for w in wavs)
+            and not wavs[0].samefile(wavs[1]), 'Expected two distinct input fixtures')
+    digests = {}
+    for key, wav in zip('ab', wavs):
+        require(wav.name == state['samples'][key][0], 'Wrong WAV for source ' + key)
+        record = pcm_record(wav, key) + f'aaz1|{key}|1|{analyses[key]}'.encode()
+        digests[key] = hashlib.sha256(record).hexdigest()
+    require(state['source_digests'] == digests, 'Source audio or analysis digest mismatch')
+    ordered = '\n'.join(f'{key}={digests[key]}' for key in 'ab')
+    require(state.get('sample_digest') == hashlib.sha256(ordered.encode()).hexdigest(),
+            'Aggregate sample digest mismatch')
+
+
+def compare(original, reopened, home, wavs):
     require(not original[0].samefile(reopened[0]), 'Reused copy')
     before, after = [json.loads(p.read_bytes()) for _, p in (original, reopened)]
     prior, first = verify_copy(original[0], before, home, None)
     fresh, second = verify_copy(reopened[0], after, home, prior)
     pair['check_native_bytes'](first, second)
+    check_audio(before, prior, wavs)
+    check_audio(after, fresh, wavs)
     for field in ('parameters', 'routes'):
         require(pair['same_json'](before[field], after[field]), 'Changed ' + field)
     for field in ('project_ref', 'target_ref', 'instrument_ref'):
@@ -106,7 +144,9 @@ def compare(original, reopened, home):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('home', type=PurePosixPath)
+    parser.add_argument('--wavs', required=True, type=Path, nargs=2, metavar=('A', 'B'),
+                        help='Explicit archived PCM16 inputs in source order')
     for stage in ('original', 'reopened'):
         parser.add_argument(stage, nargs=2, type=Path, help='Independent ACP and matching state JSON')
     args = parser.parse_args()
-    print(json.dumps(compare(args.original, args.reopened, args.home)))
+    print(json.dumps(compare(args.original, args.reopened, args.home, args.wavs)))
