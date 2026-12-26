@@ -22,6 +22,11 @@ final class AlchemyNative {
             return peers.firstIndex(where: { CFEqual($0.window, focused) }).map(Self.peer)
         }
 
+        @MainActor static func permitsSetting(app: AXUIElement, editor: AXUIElement, project: AXUIElement,
+                                              peers: [AlchemyPeer], ax: AXHelpers.Runtime) -> Bool {
+            peers.isEmpty || current(app: app, editor: editor, project: project, peers: peers, ax: ax) == .editor
+        }
+
         // Closing a newly opened editor can leave a different peer focused.
         // Compare logical owners so a verified AX rebind remains valid.
         @MainActor static func restoredAfterClose(_ prior: Self?, app: AXUIElement, project: AXUIElement,
@@ -225,7 +230,7 @@ final class AlchemyNative {
     }
 
     private func acquireFocus() async throws {
-        initialFocus = try await Self.focusEditor(app: app, editor: editor, project: slot.physical.window,
+        let prior = try await Self.focusEditor(app: app, editor: editor, project: slot.physical.window,
                                    peers: peers, ax: runtime.ax, ready: {
             guard self.holdsTarget(), let population = try? self.children(self.editor) else { return false }
             for child in population {
@@ -239,6 +244,7 @@ final class AlchemyNative {
             else { throw Failure.unavailable("editor_not_focused") }
             return AXHelpers.performAction(self.editor, kAXRaiseAction, runtime: self.runtime.ax)
         })
+        if initialFocus == nil { initialFocus = prior }
     }
 
     /// Only transfer focus from the project or a known peer. A failed AX
@@ -327,8 +333,14 @@ final class AlchemyNative {
 
     private func choose(_ title: String) async throws {
         let ax = runtime.ax
+        // A completed panel can leave a peer active. Window membership
+        // alone does not establish which instrument Logic will export.
+        if !peers.isEmpty { try await acquireFocus() }
+        func ownsMenu() -> Bool {
+            FocusOwner.permitsSetting(app: app, editor: editor, project: slot.physical.window, peers: peers, ax: ax)
+        }
         let button = try settings()
-        guard holdsTarget(), try settingsMenu.visible(in: editor, ax: ax) == nil,
+        guard holdsTarget(), ownsMenu(), try settingsMenu.visible(in: editor, ax: ax) == nil,
               OperationTraceContext.claimDeadlineEffect("alchemy_settings", rejectTaskCancellationWithoutContext: true)
         else { throw Failure.unavailable("settings_context") }
         settingsMenu.begin()
@@ -342,7 +354,7 @@ final class AlchemyNative {
                 }
                 guard selected.count == 1, let item = selected.first,
                       (AXHelpers.getAttribute(item, kAXEnabledAttribute, runtime: ax) as Bool?) == true,
-                      holdsTarget(), let current = try settingsMenu.visible(in: editor, ax: ax), CFEqual(current, menu),
+                      holdsTarget(), let current = try settingsMenu.visible(in: editor, ax: ax), CFEqual(current, menu), ownsMenu(),
                       OperationTraceContext.claimDeadlineEffect("alchemy_choose", rejectTaskCancellationWithoutContext: true)
                 else { throw Failure.unavailable("setting_unavailable") }
                 if title == "Initialize Setting" { submitted = true }

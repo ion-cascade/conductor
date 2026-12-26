@@ -687,6 +687,10 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
     case "unreadable": break
     default: focus(project)
     }
+    func permitsSetting() -> Bool {
+        AlchemyNative.FocusOwner.permitsSetting(app: app, editor: target, project: project, peers: [peer], ax: ax)
+    }
+    #expect(permitsSetting() == (scenario == "focused"))
     func restoredAfterClose(_ prior: AlchemyNative.FocusOwner?) -> Bool {
         AlchemyNative.FocusOwner.restoredAfterClose(prior, app: app, project: project, peers: [peer], ax: ax)
     }
@@ -714,6 +718,10 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
         #expect(expected)
         let owner: AlchemyNative.FocusOwner = scenario == "focused" ? .editor : scenario == "peer" ? .peer(0) : .project
         #expect(initial == owner)
+        #expect(permitsSetting())
+        focus(control)
+        #expect(!permitsSetting())
+        focus(target)
         func restored() -> Bool {
             AlchemyNative.FocusOwner.current(app: app, editor: target, project: project, peers: [peer], ax: ax) == initial
         }
