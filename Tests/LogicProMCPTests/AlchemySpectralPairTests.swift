@@ -157,13 +157,15 @@ func analysisPreflightChecksRowsErasedByReconstruction() throws {
             let candidate = try AlchemyPatch(data: Data(lines.joined(separator: patch.newline).utf8))
             return candidate.acceptsAnalysis(source: "b", spectral: spectral, combined: combined)
         }
-        try #require(accepts(rows))
+        let eligible = try accepts(rows)
+        try #require(eligible)
         for (key, value) in ["GpName": "Other", "SAdEP1": "0.4000", "SAdEP2": "0.3000",
                              "SAdPVar": "0.5000", "ZnLoopMd": "1"] {
             var altered = rows
             let index = try #require((synth.fields[key] ?? zone.fields[key])?.first)
             altered[index] = key + " = " + value
-            #expect(try !accepts(altered), "Changed \(key)")
+            let accepted = try accepts(altered)
+            #expect(!accepted, "Changed \(key)")
         }
         for key in ["ZnWarpMk", "ZnSlceMk"] {
             let index = try #require(zone.fields[key]?.first) + 1
@@ -172,7 +174,8 @@ func analysisPreflightChecksRowsErasedByReconstruction() throws {
                 var marks = rows[index].components(separatedBy: "\t")
                 marks[column] = "0.1250000000000000"
                 altered[index] = marks.joined(separator: "\t")
-                #expect(try !accepts(altered), "Changed \(key) column \(column)")
+                let accepted = try accepts(altered)
+                #expect(!accepted, "Changed \(key) column \(column)")
             }
         }
     }
