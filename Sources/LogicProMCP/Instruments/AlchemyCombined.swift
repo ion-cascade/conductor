@@ -445,10 +445,22 @@ extension AlchemyNative {
         // A delayed popup can be acquired for normal use after the wait,
         // but its ownership cannot be inferred during cancellation.
         static func presentedMenu<Node>(
+            press: Result<Void, AXHelpers.AXActionError>,
             current: () throws -> Node?, equal: (Node, Node) -> Bool,
             pause: @MainActor () async throws -> Void, cancel: (Node) -> Void
         ) async throws -> Node {
-            let opened = try current()
+            // Logic can return cannotComplete while tracking an open menu.
+            // Never press twice or adopt a late menu after an uncertain press.
+            let opened: Node?
+            switch press {
+            case .success:
+                opened = try current()
+            case .failure(.status(let status)) where status == AXHelpers.AXStatusError(raw: AXError.cannotComplete.rawValue):
+                guard let immediate = try current() else { throw Failure.unavailable("combined_menu_unavailable") }
+                opened = immediate
+            case .failure:
+                throw Failure.unavailable("combined_menu_unavailable")
+            }
             do {
                 try await pause()
                 try Task.checkCancellation()
@@ -493,9 +505,7 @@ extension AlchemyNative {
             else { throw Failure.unavailable("combined_menu") }
             // Do not restore a mode or move a scrollbar beneath an unconfirmed popup.
             native.filePanelRestored = false
-            guard AXHelpers.performAction(button, kAXPressAction, runtime: ax) else {
-                throw Failure.unavailable("combined_menu_unavailable")
-            }
+            let press = AXHelpers.performActionResult(button, kAXPressAction, runtime: ax)
             func cancelMenu(_ owned: AXUIElement) {
                 _ = AXHelpers.performAction(owned, kAXCancelAction, runtime: ax)
                 if (try? currentButton()) == true, (try? native.children(button).isEmpty) == true,
@@ -503,7 +513,7 @@ extension AlchemyNative {
                     native.filePanelRestored = true
                 }
             }
-            let menu = try await Self.presentedMenu(current: currentMenu, equal: { CFEqual($0, $1) },
+            let menu = try await Self.presentedMenu(press: press, current: currentMenu, equal: { CFEqual($0, $1) },
                 pause: { try await Task.sleep(for: .milliseconds(180)) }, cancel: cancelMenu)
             let item: AXUIElement
             do {

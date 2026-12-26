@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 import Testing
 @testable import LogicProMCP
@@ -139,7 +140,7 @@ extension AlchemyModeIsolationTests {
                 var calls = 0
                 var cancelled = [Int]()
                 do {
-                    _ = try await AlchemyNative.CombinedControls.presentedMenu(current: { () throws -> Int? in
+                    _ = try await AlchemyNative.CombinedControls.presentedMenu(press: .success(()), current: { () throws -> Int? in
                         calls += 1
                         if calls == 1 { return scenario == "late" ? nil : 7 }
                         if scenario == "replacement" { return 8 }
@@ -164,13 +165,38 @@ extension AlchemyModeIsolationTests {
             var shown = initial
             var cancelled = false
             do {
-                let menu = try await AlchemyNative.CombinedControls.presentedMenu(current: { shown },
+                let menu = try await AlchemyNative.CombinedControls.presentedMenu(press: .success(()), current: { shown },
                     equal: { $0 == $1 }, pause: { shown = 7 }, cancel: { _ in cancelled = true })
                 #expect(menu == 7)
                 #expect(initial != 8)
             } catch AlchemyNative.Failure.unavailable(let reason) {
                 #expect(initial == 8)
                 #expect(reason == "combined_menu_unavailable")
+            }
+            #expect(!cancelled)
+        }
+    }
+}
+
+extension AlchemyModeIsolationTests {
+    @MainActor @Test func uncertainPressNeedsTheSameImmediateMenu() async throws {
+        typealias Press = Result<Void, AXHelpers.AXActionError>
+        let timeout = Press.failure(.status(.init(raw: AXError.cannotComplete.rawValue)))
+        let stale = Press.failure(.status(.init(raw: AXError.invalidUIElement.rawValue)))
+        let cases: [(Press, Int?, Bool)] = [
+            (timeout, 7, true), (timeout, nil, false), (timeout, 8, false),
+            (stale, 7, false), (.failure(.statusUnavailable), 7, false)
+        ]
+        for (press, initial, accepted) in cases {
+            var shown = initial
+            var cancelled = false
+            do {
+                let menu = try await AlchemyNative.CombinedControls.presentedMenu(
+                    press: press, current: { shown }, equal: { $0 == $1 },
+                    pause: { shown = 7 }, cancel: { _ in cancelled = true })
+                #expect(accepted && menu == 7)
+            } catch AlchemyNative.Failure.unavailable(let reason) {
+                #expect(!accepted && reason == "combined_menu_unavailable")
             }
             #expect(!cancelled)
         }
