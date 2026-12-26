@@ -768,3 +768,37 @@ class FactorySessions(unittest.TestCase):
             check(self.logs[:-1], self.states, self.project)
         with self.assertRaises(ValueError):
             check(self.logs[::-1], self.states, self.project)
+
+
+class PerformanceBankChecks(unittest.TestCase):
+    def test_snapshot_and_live_banks_cannot_shift_together(self):
+        rows = ['<perform>'] + ['Header = 0'] * 16
+        axes = ['_XyPad1x', '_XyPad1y', '_XyPad2x', '_XyPad2y']
+        rows.extend(k + ' = 0.123' for k in axes)
+        names = [f'_Contrl{i}' for i in range(1, 9)] + axes + [
+            '_EnvAtt', '_EnvDec', '_EnvSust', '_EnvRel', 'PerVol']
+        fields = [f'macro.{i}' for i in range(1, 9)] + [
+            'pad.1.x', 'pad.1.y', 'pad.2.x', 'pad.2.y', 'attack', 'decay', 'sustain', 'release', 'volume']
+        params = {}
+        for bank in range(1, 10):
+            prefix = 'performance.' + (f'snapshot.{bank}.' if bank < 9 else '')
+            for name, field in zip(names, fields):
+                value = len(params) / 1000
+                params[prefix + field] = value
+                rows.append(f'{name} = {value:.3f}')
+        rows.extend(['Footer = 0'] * 41 + ['<filters>'])
+        raw = '\r\n'.join(rows).encode()
+        state = dict(parameters=params, units=dict.fromkeys(params, 'normalized'))
+        check = pair['check_performance_banks']
+        check(raw, state)
+        for key, value in params.items():
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'bank mismatch'):
+                check(raw, {**state, 'parameters': {**params, key: value + 0.001}})
+        for old, new in [(b'_XyPad1x', b'_XyPad1y'), (b'PerVol', b'_EnvRel'),
+                         (b'0.000', b'0.0000'), (b'<perform>', b'<perform>\n<perform>')]:
+            with self.assertRaises(ValueError):
+                check(raw.replace(old, new, 1), state)
+        for change in [dict(parameters={**params, 'performance.snapshot.1.macro.1': False}),
+                       dict(units={**state['units'], 'performance.volume': 'bool'})]:
+            with self.assertRaises(ValueError):
+                check(raw, {**state, **change})

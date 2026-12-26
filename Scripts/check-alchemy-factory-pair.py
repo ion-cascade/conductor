@@ -48,6 +48,31 @@ PENDING_BROWSER_TAGS = {
 }
 
 
+def check_performance_banks(data, state):
+    """Check the 8 stored banks and final live bank independently of the MCP field indices."""
+    lines = data.decode().splitlines()
+    require(lines.count('<perform>') == 1, 'Missing or repeated performance section')
+    start = lines.index('<perform>') + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].startswith('<')), len(lines))
+    rows = [line.partition(' = ') for line in lines[start:end] if line]
+    require(len(rows) == 214 and end < len(lines) and lines[end] == '<filters>', 'Unexpected performance layout')
+    fields = [(f'_Contrl{i}', f'macro.{i}') for i in range(1, 9)]
+    axes = [(f'_XyPad{i}{axis}', f'pad.{i}.{axis}') for i in (1, 2) for axis in 'xy']
+    fields += axes + [('_EnvAtt', 'attack'), ('_EnvDec', 'decay'), ('_EnvSust', 'sustain'),
+                      ('_EnvRel', 'release'), ('PerVol', 'volume')]
+    for (key, sep, _), (label, _) in zip(rows[16:20], axes):
+        require(key == label and sep, 'Missing XY caption')
+    for bank in range(9):
+        prefix = 'performance.' if bank == 8 else f'performance.snapshot.{bank+1}.'
+        for offset, (key, suffix) in enumerate(fields):
+            name, sep, raw = rows[20 + 17 * bank + offset]
+            field = prefix + suffix
+            value = state['parameters'].get(field)
+            require(name == key and sep and re.fullmatch(r'0[.][0-9]{3}|1[.]000', raw)
+                    and type(value) in (int, float) and float(raw) == value
+                    and state['units'].get(field) == 'normalized', 'Performance bank mismatch for ' + field)
+
+
 def check_native_bytes(first, reopened):
     """Compare complete Logic 13 factory copies, including opaque rows and browser metadata."""
     def split(raw):
@@ -711,6 +736,8 @@ def main():
     require(not (args.native_exports and args.controls_exports), 'Supply only one native export pair')
     exports = args.native_exports or args.controls_exports
     raw_exports = [path.read_bytes() for path in exports or []]
+    for raw, state in zip(raw_exports, states):
+        check_performance_banks(raw, state)
     export_hashes = [hashlib.sha256(raw).hexdigest() for raw in raw_exports]
     if exports and not args.crossfade_loss:
         check_native_bytes(*raw_exports)
