@@ -1,4 +1,4 @@
-"""Audit a single depth edit, project reopen and reset in the Echo fixture.
+"""Audit a single depth or additive pitch variation edit, project reopen and reset in the Echo fixture.
 
 Each phase takes a state session JSONL, independent ACP, then one or more
 render JSONL / WAV pairs. Supply the save-close-open and ready sessions
@@ -64,6 +64,32 @@ def verify_bytes(original, edited, change, reset):
     pair['check_native_bytes'](original, b'\r\n'.join(after))
 
 
+def pitch_change(changes, source, value, prior):
+    base = 'source.' + source + '.'
+    key = base + 'additive.pitch_variation'
+    require(source in ('a', 'b', 'c', 'd') and set(changes) == {key}
+            and type(changes[key]) in (int, float) and changes[key] == value
+            and prior[base + 'enabled'] is True and prior[base + 'additive.enabled'] is True
+            and prior[base + 'additive.mode'] == '0' and same(prior[key], 1 - value),
+            'Expected only the active additive synthesis pitch variation switch')
+    return {key: value}
+
+
+def verify_pitch_bytes(original, edited, source):
+    # Restore only the selected source's plain, unmodulated row for comparison.
+    marker = b'\r\n<source>\r\n'
+    parts = edited.split(marker)
+    require(len(parts) == 5 and source in ('a', 'b', 'c', 'd'), 'Expected four sources')
+    index = 'abcd'.index(source) + 1
+    rows, end, rest = parts[index].partition(b'\r\n<')
+    fields = rows.split(b'\r\n')
+    hits = [i for i, row in enumerate(fields) if row.startswith(b'SAdPVar = ')]
+    require(len(hits) == 1 and fields[hits[0]] == b'SAdPVar = 0.0000', 'Expected zero pitch variation')
+    fields[hits[0]] = b'SAdPVar = 1.0000'
+    parts[index] = b'\r\n'.join(fields) + end + rest
+    pair['check_native_bytes'](original, marker.join(parts))
+
+
 def check_authority(params, prior):
     for key in ('project_ref', 'target_ref', 'instrument_ref'):
         require(prior[key] and params[key] == prior[key], 'Stale ' + key)
@@ -97,7 +123,7 @@ def commands(requests):
     return [x['command'] for x in requests]
 
 
-def state_session(rows, phase, previous):
+def state_session(rows, phase, previous, pitch=None):
     current, requests, responses = session(rows)
     read, edit = 'get_alchemy_state', 'edit_alchemy_patch'
     expected = [read, read, 'save']
@@ -106,7 +132,7 @@ def state_session(rows, phase, previous):
         expected[1:1] = ['list_alchemy_presets', 'initialize_alchemy', 'load_alchemy_preset']
     elif phase in ('edited', 'restored'):
         expected.insert(1, edit)
-        if phase == 'edited' and sequence.count(edit) == 2:
+        if pitch is None and phase == 'edited' and sequence.count(edit) == 2:
             expected[1:1] = [edit, read]
     require(sequence == expected, 'Unexpected ' + phase + ' sequence')
     project, lead = current['project'], current['tracks']['rows'][1]['track_ref']
@@ -124,15 +150,18 @@ def state_session(rows, phase, previous):
         if command == edit:
             check_authority(params, responses[i-1])
             check_read(responses[i-1], previous)
-            require(set(params['changes']) == {'routes'} and len(params['changes']['routes']) == 1,
-                    'Unexpected edits')
-            change = params['changes']['routes'][0]
-            if i == 1 and sequence.count(edit) == 2:
-                require(response['state'] == 'C' and response['success'] is False
-                        and response['reason'] == 'routeConflict("' + change['destination'] + '")'
-                        and response['write_attempted'] is False and rows[i+2]['response']['result']['isError'] is True,
-                        'Expected refusal before writing')
-                continue
+            if pitch is not None:
+                change = pitch_change(params['changes'], pitch, int(phase == 'restored'), previous['parameters'])
+            else:
+                require(set(params['changes']) == {'routes'} and len(params['changes']['routes']) == 1,
+                        'Unexpected edits')
+                change = params['changes']['routes'][0]
+                if i == 1 and sequence.count(edit) == 2:
+                    require(response['state'] == 'C' and response['success'] is False
+                            and response['reason'] == 'routeConflict("' + change['destination'] + '")'
+                            and response['write_attempted'] is False and rows[i+2]['response']['result']['isError'] is True,
+                            'Expected refusal before writing')
+                    continue
         require(rows[i+2]['response']['result']['isError'] is False
                 and response['verified'] is True and response['success'] is True and response['state'] == 'A'
                 and response['write_attempted'] is (command not in (read, 'list_alchemy_presets')),
@@ -189,8 +218,10 @@ def compare_renders(groups):
                 edit=compare(product(groups[0], groups[1])))
 
 
-def audit(groups, cycle, solo):
+def audit(groups, cycle, solo, *, pitch=None):
     require(len(groups) == 4 and all(len(g) >= 4 and len(g) % 2 == 0 for g in groups), 'Missing capture')
+    if pitch is not None:
+        require(all(len(g) == 8 for g in groups), 'Expected three renders per pitch variation state')
     files = [f for g in groups for f in g] + list(cycle) + list(solo)
     require(len({(f.stat().st_dev, f.stat().st_ino) for f in files}) == len(files), 'Reused input')
     states, changes, exports, renders, observations = [], [], [], [], []
@@ -202,7 +233,7 @@ def audit(groups, cycle, solo):
             observations.extend(session(x)[0] for x in records)
         rows = load_log(log)
         observations.append(session(rows)[0])
-        state, change = state_session(rows, phase, states[-1] if states else None)
+        state, change = state_session(rows, phase, states[-1] if states else None, pitch)
         raw = copy_path.read_bytes()
         _, _, sound, name = pair['native_copy_bytes'](raw, allow_empty_tags=True)
         require(sound == state['sound_fingerprint'] and name == copy_path.stem, 'Wrong native copy')
@@ -239,16 +270,23 @@ def audit(groups, cycle, solo):
     first, edited, reopened, restored = states
     for key in ('project_ref', 'target_ref', 'instrument_ref'):
         require(edited[key] and reopened[key] and edited[key] != reopened[key], 'Stale ' + key)
-    routes, reset = change_depth(first['routes'], changes[1])
-    # Swift reports integral normalized depths as 0 or 1. Validate both
-    # requests as numbers before comparing with a JSON 0.0 or 1.0.
-    change_depth(edited['routes'], changes[3])
-    require(reset == changes[3], 'Reset request differs from original')
+    if pitch is not None:
+        require(first['operation'] == 'plugin.load_alchemy_preset', 'Expected exact factory load')
+        reset = changes[3]
+        expected = dict(first, parameters={**first['parameters'], **changes[1]})
+        verify_pitch_bytes(exports[0], exports[1], pitch)
+    else:
+        routes, reset = change_depth(first['routes'], changes[1])
+        # Swift reports integral normalized depths as 0 or 1. Validate both
+        # requests as numbers before comparing with a JSON 0.0 or 1.0.
+        change_depth(edited['routes'], changes[3])
+        require(reset == changes[3], 'Reset request differs from original')
+        expected = dict(first, routes=routes)
+        verify_bytes(exports[0], exports[1], changes[1], reset)
     require(first['sound_fingerprint'] != edited['sound_fingerprint'], 'Missing sound change')
-    check_read(edited, dict(first, routes=routes, sound_fingerprint=edited['sound_fingerprint']))
+    check_read(edited, dict(expected, sound_fingerprint=edited['sound_fingerprint']))
     check_read(reopened, edited)
     check_read(restored, first)
-    verify_bytes(exports[0], exports[1], changes[1], reset)
     pair['check_native_bytes'](exports[1], exports[2])
     pair['check_native_bytes'](exports[0], exports[3])
     return dict(factory_qualified=False, sound=first['sound_fingerprint'], change=changes[1], reset=reset,
@@ -261,6 +299,7 @@ if __name__ == '__main__':
         parser.add_argument('--' + phase, type=Path, nargs='+', required=True)
     parser.add_argument('--solo', type=Path, nargs=2, required=True)
     parser.add_argument('--cycle', type=Path, nargs=2, required=True)
+    parser.add_argument('--pitch-variation', choices=list('abcd'))
     args = parser.parse_args()
-    print(json.dumps(audit([getattr(args, p) for p in PHASES], args.cycle, args.solo), indent=2))
+    print(json.dumps(audit([getattr(args, p) for p in PHASES], args.cycle, args.solo, pitch=args.pitch_variation), indent=2))
     raise SystemExit(1)  # Diagnostic only, never promote a blocked revision.

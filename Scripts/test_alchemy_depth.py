@@ -72,3 +72,44 @@ class RouteDepth(unittest.TestCase):
         self.assertTrue(all(p['identical'] for p in report['reset']))
         with self.assertRaises(ValueError):
             audit['compare_renders']([*groups[:3], groups[3][:2]])
+
+
+class AdditivePitch(unittest.TestCase):
+    def test_pitch_diagnostic_rejects_incomplete_series(self):
+        for n in (4, 6, 10):
+            with self.assertRaisesRegex(ValueError, 'three renders'):
+                audit['audit']([[None] * n for _ in range(4)], [], [], pitch='a')
+
+    def test_pitch_requires_synthesis_and_single_target(self):
+        key = 'source.b.additive.pitch_variation'
+        prior = {key: 1, 'source.b.enabled': True, 'source.b.additive.enabled': True,
+                 'source.b.additive.mode': '0'}
+        change = audit['pitch_change']
+        self.assertEqual(change({key: 0.0}, 'b', 0, prior), {key: 0})
+        self.assertEqual(change({key: 1}, 'b', 1, {**prior, key: 0}), {key: 1})
+        for bad in ({key: False}, {key: '0'}, {key: 1}, {key: 0, 'other': 2}, {}):
+            with self.assertRaises(ValueError):
+                change(bad, 'b', 0, prior)
+        for name, value in prior.items():
+            with self.assertRaises(ValueError):
+                change({key: 0}, 'b', 0, {**prior, name: '1' if name.endswith('mode') else False})
+
+    def test_export_only_allows_selected_source(self):
+        def native(name, levels):
+            data = b'\r\n<alchemypreset>\r\nName = ' + name + b'\r\nAttribs = 3\r\n'
+            for level in levels:
+                data += b'<source>\r\nSOn = 1\r\nSAdPVar = ' + level + b'.0000\r\nOpaque = 4\r\n'
+            return data + b' ' * (-len(data) % 4)
+
+        original = native(b'base', [b'1'] * 4)
+        edit = native(b'edit', [b'1', b'0', b'1', b'1'])
+        verify = audit['verify_pitch_bytes']
+        verify(original, edit, 'b')
+        for wrong in 'acd':
+            with self.assertRaises(ValueError):
+                verify(original, edit, wrong)
+        for bad in (edit.replace(b'Opaque = 4', b'Opaque = 1', 1),
+                    edit.replace(b'1.0000', b'0.0000', 1), edit.replace(b'0.0000', b'0.1000'),
+                    edit.replace(b'SAdPVar = 0.0000', b'SAdPVar = 0.0000\r\nSAdPVar = 0.0000')):
+            with self.assertRaises(ValueError):
+                verify(original, bad, 'b')
