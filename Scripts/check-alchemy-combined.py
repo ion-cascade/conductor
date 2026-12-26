@@ -1,4 +1,4 @@
-"""Verify two Add+Spec sources against independent native ACP and AAZ copies.
+"""Verify Add+Spec sources A+B (or explicitly A alone) against independent native ACP and AAZ copies.
 
 Supply the original Mac home path even for offline checks. Only the explicit
 local copies, sibling export directories and supplied WAVs are read. Never follow a media
@@ -24,7 +24,7 @@ def analysis_digest(data, source):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_copy(copy, state, home, originals):
+def verify_copy(copy, state, home, originals, keys, project=None):
     require(state['verified'] is True and state['state'] == 'A'
             and state['verify_source'] == 'native_alchemy_save_copy', 'Unverified patch')
     rows, markers, _, name = pair['native_copy'](copy, allow_empty_tags=True)
@@ -32,17 +32,17 @@ def verify_copy(copy, state, home, originals):
     folder = copy.with_suffix('')
     require(folder.is_dir() and not folder.is_symlink(), 'Missing independent analysis directory')
     sources = [i for i in markers if rows[i] == '<source>']
-    require(len(sources) == 4 and set(state['samples']) == {'a', 'b'}, 'Expected two imported sources')
+    require(len(sources) == 4 and set(state['samples']) == set(keys), 'Unexpected imported sources')
     identities = state.get('spectral_analysis_by_source', {})
     if originals is None:
         require(not identities, 'Expected original import')
     else:
-        require(set(identities) == set(originals) == {'a', 'b'}
+        require(set(identities) == set(originals) == set(keys)
                 and state['prior_analysis_equivalence'] == 'unverified', 'Missing analysis separation')
-    observed = {}
+    observed, changes = {}, {}
     canonical = list(rows)
     zones = []
-    for index, key in enumerate('ab'):
+    for index, key in enumerate(keys):
         section = range(sources[index], sources[index + 1])
 
         def entry(field):
@@ -64,12 +64,24 @@ def verify_copy(copy, state, home, originals):
                 [f'{name}{key.upper()}0000-{stem}-ASF.aaz' for stem in stems], 'Wrong analysis slot')
         local = folder / file.name
         require(local.is_file() and not local.is_symlink(), 'Missing independent analysis')
-        digest = analysis_digest(local.read_bytes(), source)
+        data = local.read_bytes()
+        digest = analysis_digest(data, source)
         observed[key] = digest
         if originals is not None:
             require(identities[key] == dict(packaged_analysis_sha256=originals[key],
                     fresh_analysis_sha256=digest, prior_analysis_equivalence='unverified'),
                     'Packaged or exported analysis changed')
+            if project is not None:
+                packaged = project / f'#init{key.upper()}0000-{wav.stem}-ASF.aaz'
+                require(packaged.is_file() and not packaged.is_symlink() and packaged.stat().st_nlink == 1,
+                        'Missing independent project analysis')
+                saved = packaged.read_bytes()
+                require(analysis_digest(saved, source) == originals[key], 'Project analysis changed')
+                # The header and embedded path are identical by construction.
+                # A difference beyond them does not identify its acoustic effect.
+                changes[key] = dict(packaged_bytes=len(saved), fresh_bytes=len(data),
+                                    changed_positions=sum(x != y for x, y in zip(saved, data)),
+                                    length_difference=len(data) - len(saved))
         canonical[src] = 'SFile = ' + str(home / source[2:])
         canonical[zone] = 'ZnFile = ' + str(home / 'Music/Audio Music Apps/Plug-In Settings/Alchemy/Conductor/Analysis'
                                            / (digest + '.aaz'))
@@ -89,7 +101,7 @@ def verify_copy(copy, state, home, originals):
         marker = b'\r\n' + rows[zone].encode() + b'\r\n'
         require(raw.count(marker) == 1, 'Ambiguous zone')
         raw = raw.replace(marker, b'\r\nZnFile = \r\n')
-    return observed, raw + b' ' * (-len(raw) % 4)
+    return observed, raw + b' ' * (-len(raw) % 4), changes
 
 
 def pcm_record(wav, key):
@@ -112,41 +124,51 @@ def pcm_record(wav, key):
     return f'pcm1|{key}|0|{rate_bits}|{channels}|{frames}|'.encode() + audio.digest()
 
 
-def check_audio(state, analyses, wavs):
-    require(len(wavs) == 2 and all(w.is_file() and not w.is_symlink() for w in wavs)
-            and not wavs[0].samefile(wavs[1]), 'Expected two distinct input fixtures')
+def check_audio(state, analyses, wavs, keys):
+    require(len(wavs) == len(keys) and all(w.is_file() and not w.is_symlink() for w in wavs)
+            and (len(keys) == 1 or not wavs[0].samefile(wavs[1])), 'Expected distinct input fixtures')
     digests = {}
-    for key, wav in zip('ab', wavs):
+    for key, wav in zip(keys, wavs):
         require(wav.name == state['samples'][key][0], 'Wrong WAV for source ' + key)
         record = pcm_record(wav, key) + f'aaz1|{key}|1|{analyses[key]}'.encode()
         digests[key] = hashlib.sha256(record).hexdigest()
     require(state['source_digests'] == digests, 'Source audio or analysis digest mismatch')
-    ordered = '\n'.join(f'{key}={digests[key]}' for key in 'ab')
+    ordered = '\n'.join(f'{key}={digests[key]}' for key in keys)
     require(state.get('sample_digest') == hashlib.sha256(ordered.encode()).hexdigest(),
             'Aggregate sample digest mismatch')
 
 
-def compare(original, reopened, home, wavs):
+def compare(original, reopened, home, wavs, *, single=False, project=None):
+    keys = 'a' if single else 'ab'
+    if project is not None:
+        require(project.is_dir() and not project.is_symlink(), 'Missing project analysis folder')
     require(not original[0].samefile(reopened[0]), 'Reused copy')
     before, after = [json.loads(p.read_bytes()) for _, p in (original, reopened)]
-    prior, first = verify_copy(original[0], before, home, None)
-    fresh, second = verify_copy(reopened[0], after, home, prior)
+    prior, first, _ = verify_copy(original[0], before, home, None, keys)
+    fresh, second, changes = verify_copy(reopened[0], after, home, prior, keys, project)
     pair['check_native_bytes'](first, second)
-    check_audio(before, prior, wavs)
-    check_audio(after, fresh, wavs)
+    check_audio(before, prior, wavs, keys)
+    check_audio(after, fresh, wavs, keys)
     for field in ('parameters', 'routes'):
         require(pair['same_json'](before[field], after[field]), 'Changed ' + field)
     for field in ('project_ref', 'target_ref', 'instrument_ref'):
         require(before[field] and after[field] and before[field] != after[field], 'Reused ' + field)
-    return dict(original=prior, fresh=fresh, prior_analysis_equivalence='unverified')
+    result = dict(original=prior, fresh=fresh, prior_analysis_equivalence='unverified')
+    if project is not None:
+        result['project_to_export'] = changes
+    return result
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('home', type=PurePosixPath)
-    parser.add_argument('--wavs', required=True, type=Path, nargs=2, metavar=('A', 'B'),
+    parser.add_argument('--project-analyses', type=Path, help='Archived Alchemy Samples folder from the initialized project')
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--source-a', type=Path, help='Single-source fixture WAV. Requires an A-only export.')
+    inputs.add_argument('--wavs', type=Path, nargs=2, metavar=('A', 'B'),
                         help='Explicit archived PCM16 inputs in source order')
     for stage in ('original', 'reopened'):
         parser.add_argument(stage, nargs=2, type=Path, help='Independent ACP and matching state JSON')
     args = parser.parse_args()
-    print(json.dumps(compare(args.original, args.reopened, args.home, args.wavs)))
+    print(json.dumps(compare(args.original, args.reopened, args.home, args.wavs or [args.source_a],
+                             single=args.source_a is not None, project=args.project_analyses)))

@@ -36,7 +36,7 @@ class Combined(unittest.TestCase):
         self.first, self.originals = self.capture('first')
         self.back, _ = self.capture('back', self.originals)
 
-    def capture(self, name, prior=None, opaque='0'):
+    def capture(self, name, prior=None, opaque='0', keys='ab'):
         folder = self.root / name
         folder.mkdir()
         lines = ['', '<alchemypreset>', 'Version = 166', 'Name = ' + name,
@@ -49,7 +49,7 @@ class Combined(unittest.TestCase):
         hashes = {}
         canonical = []
         for key in 'abcd':
-            active = key in 'ab'
+            active = key in keys
             lines.append('<source>')
             for row, suffix in zip(('SOn', 'SAdOn', 'SSpOn', 'SGrOn', 'SVAOn', 'SNsOn'),
                                    ('', 'additive.', 'spectral.', 'granular.', 'oscillator.', 'noise.')):
@@ -76,8 +76,8 @@ class Combined(unittest.TestCase):
                     prior_analysis_equivalence='unverified')
             canonical.append((len(lines), src, digest))
             lines += ['SFile = ' + src, '<zone>', f'ZnFile = ~/copies/{name}/{file}']
-        a, b = state['source_digests'].values()
-        state['sample_digest'] = hashlib.sha256(f'a={a}\nb={b}'.encode()).hexdigest()
+        ordered = '\n'.join(f'{key}={value}' for key, value in state['source_digests'].items())
+        state['sample_digest'] = hashlib.sha256(ordered.encode()).hexdigest()
         copy = folder.with_suffix('.acp')
         data = ('\r\n'.join(lines) + '\r\n').encode()
         copy.write_bytes(data + b' ' * (-len(data) % 4))
@@ -153,3 +153,49 @@ class Combined(unittest.TestCase):
         planar = struct.pack('<f', .5)*16384 + struct.pack('<f', -.25)*16384 + struct.pack('<ff', -1, 0)
         self.assertEqual(audit['pcm_record'](path, 'b'),
                          b'pcm1|b|0|4676829883349860352|2|16385|' + hashlib.sha256(planar).digest())
+
+    def test_single_source_requires_explicit_scope(self):
+        first, prior = self.capture('only', keys='a')
+        back, _ = self.capture('next', prior, keys='a')
+        inputs = self.wavs[:1]
+        with self.assertRaises(ValueError):
+            audit['compare'](first, back, self.home, inputs)
+        with self.assertRaises(ValueError):
+            audit['compare'](self.first, self.back, self.home, inputs, single=True)
+        project = self.root / 'samples'
+        project.mkdir()
+        (project / '#initA0000-a-ASF.aaz').write_bytes((self.root / 'only/onlyA0000-a-ASF.aaz').read_bytes())
+        result = audit['compare'](first, back, self.home, inputs, single=True, project=project)
+        self.assertEqual(result['project_to_export']['a']['changed_positions'], 4)
+        self.assertEqual(result['project_to_export']['a']['length_difference'], 0)
+        self.assertEqual(result['prior_analysis_equivalence'], 'unverified')
+
+    def test_project_files_must_match_each_original_independently(self):
+        project = self.root / 'samples'
+        project.mkdir()
+        def compare():
+            return audit['compare'](self.first, self.back, self.home, self.wavs, project=project)
+        for key in 'AB':
+            with self.assertRaisesRegex(ValueError, 'Missing independent project analysis'):
+                compare()
+            src = self.root / f'first/first{key}0000-{key.lower()}-ASF.aaz'
+            dest = project / f'#init{key}0000-{key.lower()}-ASF.aaz'
+            dest.hardlink_to(src)
+            with self.assertRaisesRegex(ValueError, 'Missing independent project analysis'):
+                compare()
+            dest.unlink()
+            dest.symlink_to(src)
+            with self.assertRaisesRegex(ValueError, 'Missing independent project analysis'):
+                compare()
+            dest.unlink()
+            dest.write_bytes(src.read_bytes())
+        result = compare()
+        self.assertEqual(set(result['project_to_export']), {'a', 'b'})
+        for key in 'AB':
+            self.assertEqual(result['project_to_export'][key.lower()]['length_difference'], -1)
+            dest = project / f'#init{key}0000-{key.lower()}-ASF.aaz'
+            data = dest.read_bytes()
+            dest.write_bytes(data[:-1] + b'X')
+            with self.assertRaisesRegex(ValueError, 'Project analysis changed'):
+                compare()
+            dest.write_bytes(data)
