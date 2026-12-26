@@ -723,9 +723,9 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
     #expect(raises == (shouldRaise ? 1 : 0))
 }
 
-@MainActor @Test(arguments: ["targetWasPeer", "peerWasTarget", "swappedPeers", "rejectedTarget", "acceptedTarget"])
-func alchemyFolderReturnPreservesWindowOwnership(scenario: String) async throws {
-    let f = try AlchemyPanelFixture(saving: false, fault: "editor_temporarily_hidden")
+@MainActor @Test(arguments: ["targetWasPeer", "peerWasTarget", "swappedPeers", "rejectedTarget", "acceptedTarget"], [false, true])
+func alchemyFolderReturnPreservesWindowOwnership(scenario: String, audio: Bool) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: "editor_temporarily_hidden", audio: audio)
     defer { f.cleanup() }
     let b = f.b
     let project = b.element(1), panel = b.element(3)
@@ -753,6 +753,9 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String) async throws 
     let pad = scenario == "swappedPeers" ? first : b.element(80)
     let keys = MIDITrackExportPanel.Keyboard(post: { code, flags in
         guard f.keyboard.post(code, flags) else { return false }
+        if code == 5 && audio {
+            b.setAttribute(f.app, kAXWindowsAttribute, [project, panel, first])
+        }
         if code == 36 {
             identify(newTarget, 61, "Lead")
             identify(control, 71, "Control")
@@ -764,10 +767,15 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String) async throws 
     var attempts = 0
     do {
         try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file, saving: false,
-            runtime: f.runtime, keyboard: keys, peers: peers, target: "Lead", rebind: { candidate in
+            runtime: f.runtime, keyboard: keys, peers: peers, target: "Lead", audio: audio, rebind: { candidate in
                 attempts += 1
                 return CFEqual(candidate, newTarget) && scenario != "rejectedTarget"
-            }, mediaUnchanged: { false }, pause: {}, permitted: { true })
+            }, mediaUnchanged: { false }, pause: {
+                if audio, (b.attributeValue(f.app, "key_5") as? Int) == 1,
+                   b.attributeValue(f.app, "key_36") == nil {
+                    b.setAttribute(f.app, kAXWindowsAttribute, [project, panel])
+                }
+            }, permitted: { true })
         Issue.record("Unexpected submission")
     } catch let failure as AlchemyPanel.Failure {
         #expect(!failure.submitted)
@@ -778,4 +786,21 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String) async throws 
     #expect(CFEqual(peers[1].window, accepted ? pad : second))
     #expect(f.submissions == 0)
     #expect(f.cancellations == (accepted ? 1 : 0))
+}
+
+@MainActor @Test func alchemyAnalysisImportLimitsPeerContexts() {
+    func allowed(_ count: Int, direct: Bool = true, source: String = "a",
+                 mode: AlchemyNative.AnalysisMode = .combined, formant: Bool? = nil) -> Bool {
+        AlchemyNative.permitsAnalysisImport(peerCount: count, direct: direct, source: source,
+                                           mode: mode, formant: formant)
+    }
+    #expect(allowed(0, direct: false, source: "b", mode: .spectral, formant: false))
+    #expect(allowed(1))
+    #expect(!allowed(2))
+    #expect(!allowed(1, direct: false))
+    #expect(!allowed(1, source: "b"))
+    #expect(!allowed(1, mode: .additive))
+    #expect(!allowed(1, mode: .spectral))
+    #expect(!allowed(1, formant: false))
+    #expect(!allowed(1, formant: true))
 }

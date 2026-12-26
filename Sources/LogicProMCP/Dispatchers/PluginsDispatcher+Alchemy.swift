@@ -546,7 +546,7 @@ extension PluginsDispatcher {
                     analyzing = id
                     let analysis: AlchemyNative.AnalysisMode = mode == "additive_spectral" ? .combined :
                         (mode == "spectral" ? .spectral : .additive)
-                    try await native.importAnalysis(input, source: id, mode: analysis, formant: request.formantAnalysis)
+                    try await native.importAnalysis(input, source: id, mode: analysis, formant: request.formantAnalysis, directImport: true)
                     extras["formant_analysis"] = request.formantAnalysis ?? true
                     break
                 }

@@ -30,12 +30,22 @@ extension AlchemyNative {
         return rows.suffix(128)
     }
 
+    // Custom recall can replay further layer edits. Keep it single-window,
+    // along with modes that lack a two-editor import check.
+    static func permitsAnalysisImport(peerCount: Int, direct: Bool, source: String,
+                                      mode: AnalysisMode, formant: Bool?) -> Bool {
+        peerCount == 0 || (peerCount == 1 && direct && source == "a" && mode == .combined && formant == nil)
+    }
+
     /// Use the named Controls file chooser independently of the graphical
     /// editor tab. Never infer a successful import from panel dismissal.
-    func importAnalysis(_ input: AlchemySampleReadback.AdditiveInput, source: String, mode: AnalysisMode, formant: Bool? = nil) async throws {
+    func importAnalysis(_ input: AlchemySampleReadback.AdditiveInput, source: String, mode: AnalysisMode, formant: Bool? = nil,
+                        directImport: Bool = false) async throws {
         let sample = input.sample
         let original = try viewTitle()
-        guard AlchemyPatch.sourceIDs.contains(source), peers.isEmpty, holdsTarget(), try presetName() == "Manual",
+        guard Self.permitsAnalysisImport(peerCount: peers.count, direct: directImport, source: source,
+                                         mode: mode, formant: formant),
+              AlchemyPatch.sourceIDs.contains(source), holdsTarget(), try presetName() == "Manual",
               (original == "Controls" || Self.editorZoomTitles.contains(original)), let revision = AlchemyAnalysisFile.revision(of: sample.url)
         else { throw Failure.unavailable("combined_context") }
         try AlchemySampleExpectation.withVerifiedInput(sample) {}
@@ -56,7 +66,7 @@ extension AlchemyNative {
             filePanelRestored = false
             do {
                 try await AlchemyPanel.complete(app: app, editor: editor, host: identity, url: sample.url,
-                    saving: false, runtime: runtime, target: slot.name, audio: true,
+                    saving: false, runtime: runtime, peers: peers, target: slot.name, audio: true,
                     rebind: { self.rebindControls($0) }, permitted: {
                         self.holdsTarget(panel: true) && AlchemyAnalysisFile.revision(of: sample.url) == revision
                     })

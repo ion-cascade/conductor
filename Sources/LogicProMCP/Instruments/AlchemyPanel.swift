@@ -161,7 +161,7 @@ final class AlchemyPanel {
     private func navigate(_ panel: AXUIElement, file: AlchemyPanelFile) async throws {
         try post(5, panel: panel)
         try await wait("go_to_folder", retiring: true) {
-            guard try self.presentPanel().map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
+            guard try self.presentPanel(openingFolder: true).map({ CFEqual($0, panel) }) == true else { throw Refusal("panel_lost") }
             guard let sheet = try self.sheet(on: panel) else { return false }
             guard try self.identifier(sheet) == "GoToWindow" else { throw Refusal("unexpected_panel_sheet") }
             self.go = sheet
@@ -238,7 +238,7 @@ final class AlchemyPanel {
 
     /// Keep one project and one editor throughout. A different panel with
     /// the same title and identifier cannot take over an existing transaction.
-    private func presentPanel() throws -> AXUIElement? {
+    private func presentPanel(openingFolder: Bool = false) throws -> AXUIElement? {
         guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_pid_changed") }
         guard let current = AXLogicProElements.appRoot(runtime: runtime), CFEqual(current, app) else {
             throw Refusal("panel_host_changed")
@@ -253,6 +253,18 @@ final class AlchemyPanel {
         guard case .success(.some(let frontValue)) = front, CFGetTypeID(frontValue) == CFBooleanGetTypeID(),
               (frontValue as? Bool) == true else { throw Refusal("panel_not_frontmost") }
         let visible = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
+        // Logic can withdraw peer windows one at a time as the sheet opens.
+        // Observe only. Never type or press with a partial set of editors.
+        if openingFolder, !peers.isEmpty, let owned, let arrange, let document,
+           visible.count > 2, visible.count < peers.count + 3,
+           visible.contains(where: { CFEqual($0, owned) }),
+           visible.contains(where: { CFEqual($0, arrange) }),
+           visible.allSatisfy({ window in
+               CFEqual(window, owned) || CFEqual(window, arrange) || CFEqual(window, editor)
+                   || peers.contains { CFEqual(window, $0.window) }
+           }), try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true {
+            throw Refusal("retiring_panel_element")
+        }
         let windows: [AXUIElement]
         // Go to Folder can withdraw every floating editor. Only the
         // independently retained sheet host and project may remain.
