@@ -272,7 +272,15 @@ final class AlchemyPanel {
                try text(arrange, kAXDocumentAttribute)?.utf8.elementsEqual(document.utf8) == true {
                 withdrewEditors = false
                 let editors = visible.filter { !CFEqual($0, owned) && !CFEqual($0, arrange) }
-                try AlchemyPeer.reconcile(peers, in: editors, target: target, ax: runtime.ax)
+                returningFromFolder = false
+                try AlchemyPeer.reconcile(peers, in: editors, target: target, previousTarget: editor,
+                                          ax: runtime.ax) { candidate in
+                    guard try role(candidate) == kAXWindowRole, try sheet(on: candidate) == nil else { return false }
+                    if CFEqual(candidate, editor) { return permitted() }
+                    guard rebind?(candidate) == true else { return false }
+                    editor = candidate
+                    return true
+                }
             }
             windows = try AlchemyPeer.withoutPeers(peers, in: visible, target: target, ax: runtime.ax)
         }

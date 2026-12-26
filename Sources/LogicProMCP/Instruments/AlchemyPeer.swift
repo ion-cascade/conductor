@@ -62,20 +62,41 @@ final class AlchemyPeer {
     /// the entire set before accepting any replacement. Never interact
     /// with a peer, including during cleanup.
     static func reconcile(_ peers: [AlchemyPeer], in editors: [AXUIElement],
-                          target: String, ax: AXHelpers.Runtime) throws {
-        let others = editors.filter { AXHelpers.getTitle($0, runtime: ax) != target }
-        guard editors.count == peers.count + 1, others.count == peers.count else {
-            throw AlchemyPanel.Refusal("editor_peer_count_changed")
+                          target: String, previousTarget: AXUIElement, ax: AXHelpers.Runtime,
+                          confirm: (AXUIElement) throws -> Bool) throws {
+        guard editors.count == peers.count + 1,
+              Set(peers.map(\.owner)).count == peers.count,
+              editors.indices.allSatisfy({ i in !editors[..<i].contains { CFEqual($0, editors[i]) } })
+        else { throw AlchemyPanel.Refusal("editor_peer_count_changed") }
+
+        // A recreated AX window may have a new identity. A surviving
+        // identity must never migrate to or from another track.
+        let targets = editors.filter { AXHelpers.getTitle($0, runtime: ax)?.utf8.elementsEqual(target.utf8) == true }
+        guard targets.count == 1, let candidate = targets.first,
+              !peers.contains(where: { CFEqual($0.window, candidate) }) else {
+            throw AlchemyPanel.Refusal("panel_editor_changed")
         }
+        let others = editors.filter { !CFEqual($0, candidate) }
         let observed = try others.map { try AlchemyPeer($0, excluding: target, ax: ax) }
         let matches = try peers.map { peer in
             let owners = observed.filter { $0.owner.utf8.elementsEqual(peer.owner.utf8) }
-            guard owners.count == 1, let match = owners.first else {
+            guard owners.count == 1, let match = owners.first,
+                  !CFEqual(previousTarget, match.window),
+                  !peers.contains(where: { $0 !== peer && CFEqual($0.window, match.window) }) else {
                 throw AlchemyPanel.Refusal("editor_peer_owner_changed")
             }
             return match.window
         }
+        // The slot check needs the new peer identities. Roll them back
+        // synchronously if the target cannot be independently confirmed.
+        let original = peers.map(\.window)
         for (peer, window) in zip(peers, matches) { peer.window = window }
+        do {
+            guard try confirm(candidate) else { throw AlchemyPanel.Refusal("panel_editor_changed") }
+        } catch {
+            for (peer, window) in zip(peers, original) { peer.window = window }
+            throw error
+        }
     }
 
     /// Selection and transport checks can outlive the initial window list.

@@ -382,7 +382,8 @@ func alchemyPeerReconciliationRequiresEveryDistinctUnlinkedOwner(fault: String) 
     if fault != "missing" { editors.append(next) }
     if fault == "duplicate" { editors.append(editor(60, "Control")) }
     do {
-        try AlchemyPeer.reconcile([peer], in: editors, target: "Lead", ax: f.runtime.ax)
+        try AlchemyPeer.reconcile([peer], in: editors, target: "Lead", previousTarget: f.editor,
+                                  ax: f.runtime.ax) { CFEqual($0, editors[0]) }
         #expect(fault == "same")
         #expect(CFEqual(peer.window, next))
     } catch {
@@ -720,4 +721,61 @@ func alchemyEditorRequiresObservedFocusBeforeAcquisition(scenario: String) async
     }
     let shouldRaise = ["project", "peer", "lost", "lateInvalid", "failed", "failedButFocused"].contains(scenario)
     #expect(raises == (shouldRaise ? 1 : 0))
+}
+
+@MainActor @Test(arguments: ["targetWasPeer", "peerWasTarget", "swappedPeers", "rejectedTarget", "acceptedTarget"])
+func alchemyFolderReturnPreservesWindowOwnership(scenario: String) async throws {
+    let f = try AlchemyPanelFixture(saving: false, fault: "editor_temporarily_hidden")
+    defer { f.cleanup() }
+    let b = f.b
+    let project = b.element(1), panel = b.element(3)
+    func identify(_ window: AXUIElement, _ base: Int, _ name: String) {
+        let instrument = b.element(base), owner = b.element(base + 1), link = b.element(base + 2)
+        b.setRole(window, kAXWindowRole)
+        b.setAttribute(window, kAXTitleAttribute, name)
+        b.setRole(instrument, kAXStaticTextRole)
+        b.setAttribute(instrument, kAXValueAttribute, "Alchemy")
+        b.setRole(owner, kAXStaticTextRole)
+        b.setAttribute(owner, kAXValueAttribute, name)
+        b.setRole(link, kAXCheckBoxRole)
+        b.setAttribute(link, kAXDescriptionAttribute, "link")
+        b.setAttribute(link, kAXValueAttribute, 0)
+        b.setChildren(window, [instrument, owner, link])
+    }
+    let first = b.element(30), second = b.element(40)
+    identify(f.editor, 51, "Lead")
+    identify(first, 31, "Control")
+    identify(second, 41, "Pad")
+    let peers = try [first, second].map { try AlchemyPeer($0, excluding: "Lead", ax: f.runtime.ax) }
+    b.setAttribute(f.app, kAXWindowsAttribute, [project, first, f.editor, panel, second])
+    let newTarget = scenario == "targetWasPeer" ? first : b.element(60)
+    let control = scenario == "peerWasTarget" ? f.editor : scenario == "swappedPeers" ? second : b.element(70)
+    let pad = scenario == "swappedPeers" ? first : b.element(80)
+    let keys = MIDITrackExportPanel.Keyboard(post: { code, flags in
+        guard f.keyboard.post(code, flags) else { return false }
+        if code == 36 {
+            identify(newTarget, 61, "Lead")
+            identify(control, 71, "Control")
+            identify(pad, 81, "Pad")
+            b.setAttribute(f.app, kAXWindowsAttribute, [project, panel, pad, newTarget, control])
+        }
+        return true
+    })
+    var attempts = 0
+    do {
+        try await AlchemyPanel.complete(app: f.app, editor: f.editor, host: f.host, url: f.file, saving: false,
+            runtime: f.runtime, keyboard: keys, peers: peers, target: "Lead", rebind: { candidate in
+                attempts += 1
+                return CFEqual(candidate, newTarget) && scenario != "rejectedTarget"
+            }, mediaUnchanged: { false }, pause: {}, permitted: { true })
+        Issue.record("Unexpected submission")
+    } catch let failure as AlchemyPanel.Failure {
+        #expect(!failure.submitted)
+    }
+    let accepted = scenario == "acceptedTarget"
+    #expect(attempts == (accepted || scenario == "rejectedTarget" ? 1 : 0))
+    #expect(CFEqual(peers[0].window, accepted ? control : first))
+    #expect(CFEqual(peers[1].window, accepted ? pad : second))
+    #expect(f.submissions == 0)
+    #expect(f.cancellations == (accepted ? 1 : 0))
 }
