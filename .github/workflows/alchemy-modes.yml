@@ -7,6 +7,7 @@ on:
       - 'Sources/LogicProMCP/Instruments/AlchemyCombined.swift'
       - 'Sources/LogicProMCP/Instruments/AlchemyCombinedRecall.swift'
       - 'Sources/LogicProMCP/Instruments/AlchemyProjectPair.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemySampleReadback.swift'
       - 'Sources/LogicProMCP/Instruments/AlchemyPortablePair.swift'
       - 'Sources/LogicProMCP/Dispatchers/PluginsDispatcher+Alchemy.swift'
       - 'Tests/LogicProMCPTests/AlchemySampleReadbackTests.swift'
@@ -54,8 +55,8 @@ jobs:
             cp "Tests/LogicProMCPTests/${suite}Tests.swift" "$stage/Tests/LogicProMCPTests/"
           done
           swift test --package-path "$stage" --disable-automatic-resolution --jobs 3 \
-            --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis|spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt|spectralReadBindsEachLayerAndRefusesPartialRetention|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
+            --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|spectralExternalWAVDistinguishesNewAnalysis|spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt|spectralReadBindsEachLayerAndRefusesPartialRetention|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
             2>&1 | tee "$RUNNER_TEMP/modes.log"
-          for test in spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
+          for test in spectralExternalWAVDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
             grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"
           done

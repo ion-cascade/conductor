@@ -826,10 +826,11 @@ extension AlchemySampleReadbackTests {
         }
     }
 
-    @Test(arguments: [true, false]) func spectralWithoutFormantKeepsExternalWAVAndDistinguishesNewAnalysis(combined: Bool) throws {
+    @Test(arguments: [true, false], [true, false])
+    func spectralExternalWAVDistinguishesNewAnalysis(combined: Bool, formant: Bool) throws {
         try fixture { home, _, exported, _ in
             let fm = FileManager.default
-            let suffix = combined ? "-AS.aaz" : "-S.aaz"
+            let suffix = (combined ? "-AS" : "-S") + (formant ? "F.aaz" : ".aaz")
             let zone = home.appendingPathComponent("Fresh/Copy/CopyA0000-Tone" + suffix)
             var rows = try patch(source: "~/Music/Tone.wav", zone: zone.path).lines
             for key in ["SSpOn", "SOn"] + (combined ? ["SAdMode", "SAdOn"] : []) {
@@ -837,7 +838,7 @@ extension AlchemySampleReadbackTests {
                 rows[i] = key + " = 1"
             }
             let start = try #require(rows.firstIndex(of: "SSpOn = 1"))
-            rows.insert("SFmtAOn = 0", at: start)
+            rows.insert(formant ? "SFmtAOn = 1" : "SFmtAOn = 0", at: start)
             if combined {
                 rows.insert("SSpMode = 1", at: start)
             } else {
