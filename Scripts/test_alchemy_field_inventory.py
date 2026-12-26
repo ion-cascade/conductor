@@ -6,6 +6,31 @@ audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-field-invento
 
 
 class FactoryFields(unittest.TestCase):
+    def test_native_curve_axis_units_order_and_exact_values(self):
+        check = audit['curves']
+        for kind, key, prefix, axis in [('mseg', 'MsegEnv', 'mseg.1.', 'times'),
+                                        ('modmap', 'MmpMap', 'modulation_map.1.', 'positions')]:
+            header = f'<{kind}>\r\n{key} = 3 2\r\n'
+            data = (header + '0.2\t0.2\t3\t\r\n1\t0.25\t0\t\r\n0.5\t0.2\t0.5\t\r\n').encode()
+            params = {prefix + axis: [0.2, 0.2, 3], prefix + 'levels': [1, 0.25, 0],
+                      prefix + 'curves': [0.5, 0.2, 0.5]}
+            units = dict.fromkeys(params, 'normalized_points')
+            if axis == 'times':
+                units[prefix + axis] = 'native_time_points'
+            state = dict(parameters=params, units=units)
+            self.assertEqual(check(data, state), {kind + '_vectors': 3, kind + '_points': 9})
+            for bad in [data + header.encode(), data.replace(b'3 2', b'4 2'),
+                        data.replace(b'0.2\t0.2', b'0.2\t0.1'), data.replace(b'0.5', b'nan'),
+                        data.replace(b'0.25', b'0.26'), data.replace(b'3\t\r', b'3\r')]:
+                with self.assertRaises(ValueError):
+                    check(bad, state)
+            for table, name, value in [('parameters', 'levels', [True, 0.25, 0]),
+                                       ('parameters', 'curves', [0.2, 0.5, 0.5]),
+                                       ('units', axis, 'seconds'), ('units', 'extra', 'normalized_points')]:
+                target = 'mseg.2.times' if name == 'extra' else prefix + name
+                with self.assertRaises(ValueError):
+                    check(data, {**state, table: {**state[table], target: value}})
+
     def test_engine_switches_and_zone_names_are_source_local(self):
         switches = 'SOn = 1\nSAdOn = 1\nSSpOn = 0\nSGrOn = 0\nSVAOn = 0\nSNsOn = 0\n'
         source = '<source>\n' + switches

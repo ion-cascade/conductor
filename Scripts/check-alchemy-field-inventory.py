@@ -6,6 +6,7 @@ Paths are relative to the index. No sample paths or names enter the summary.
 import argparse
 import hashlib
 import json
+import math
 import re
 import runpy
 from collections import Counter
@@ -25,6 +26,50 @@ LAYOUTS = {
     13: 'BpfBRMix',
 }
 NAMES = set(' '.join(LAYOUTS.values()).split())
+
+
+def curves(data, state):
+    """Check all three vectors directly against each ordered native section."""
+    counts = Counter()
+    ids = set()
+    sections = re.split(r'(?m)^<([^>\r\n]+)>\r?$', data.decode())
+    ordinals = Counter()
+    for kind, body in zip(sections[1::2], sections[2::2]):
+        if kind not in ('mseg', 'modmap'):
+            continue
+        ordinals[kind] += 1
+        envelope = kind == 'mseg'
+        key = 'MsegEnv' if envelope else 'MmpMap'
+        prefix = ('mseg' if envelope else 'modulation_map') + '.' + str(ordinals[kind])
+        lines = body.splitlines()
+        headers = [i for i, line in enumerate(lines) if line.startswith(key + ' = ')]
+        if not headers:
+            continue
+        start = headers[0]
+        match = re.fullmatch(key + r' = ([1-9][0-9]{0,3}) 2', lines[start])
+        if len(headers) != 1 or not match or int(match[1]) > 4096 or start + 3 >= len(lines):
+            raise ValueError('Unexpected curve header')
+        size = int(match[1])
+        for axis, suffix in enumerate(('times' if envelope else 'positions', 'levels', 'curves')):
+            name = prefix + '.' + suffix
+            ids.add(name)
+            tokens = lines[start + 1 + axis].split('\t')
+            if len(tokens) != size + 1 or tokens[-1]:
+                raise ValueError('Curve length mismatch')
+            points = [float(t) for t in tokens[:-1]]
+            if not all(map(math.isfinite, points)) or (axis == 0 and (points[0] < 0 or points != sorted(points))):
+                raise ValueError('Invalid native curve')
+            values = state['parameters'].get(name)
+            unit = 'native_time_points' if suffix == 'times' else 'normalized_points'
+            if (type(values) is not list or any(type(x) not in (float, int) for x in values)
+                    or values != points or state['units'].get(name) != unit):
+                raise ValueError('Curve mismatch for ' + name)
+            counts[kind + '_vectors'] += 1
+            counts[kind + '_points'] += size
+    for table in ('parameters', 'units'):
+        if {k for k in state[table] if re.fullmatch(r'(mseg|modulation_map)\.[0-9]+\.(times|positions|levels|curves)', k)} != ids:
+            raise ValueError('Unexpected curve vector')
+    return counts
 
 
 def effects(data, state):
@@ -303,7 +348,7 @@ def audit(path, media_report=None, *, historical=False):
             copies.append(data)
             observations.append(effects(data, state) + rotations(data, state)
                                 + modes(data, state) + review_rows(data, state)
-                                + engine_sources(data, state))
+                                + engine_sources(data, state) + curves(data, state))
         if states[0]['loaded_preset']['sha256'] != record['revision']:
             raise ValueError('Factory revision mismatch')
         alternate = states[0].get('recall_method') == 'factory_controls_view'
