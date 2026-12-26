@@ -1251,13 +1251,17 @@ Logic calls the last two sliders **Center** and **Vowel**. You can edit them tog
 
 **Repeat a layered bounce.** With A and its VA oscillator on, send `{"source.a.oscillator.phase": 0}` as the only change to `edit_alchemy_patch`. This sets a fixed start phase and changes the sound. Use `1` to restore the initialized [random phase](https://support.apple.com/guide/logicpro/va-element-controls-lgsi20945160/10.7/mac/11.0). Conductor leaves phase alone unless you ask. On the Mac mini the edit took 35 seconds. For reuse in another project, save a custom preset before reopening.
 
-**Save a single combined source after reopening.** Logic sometimes rewrites the analysis. When this happens, a normal save returns `combined_analysis_changed`. To save the current settings against the original analysis, follow these steps.
+**Save a single spectral or combined source after reopening.** Logic can rewrite the analysis while keeping the original WAV outside the project. For a combined source a normal save then returns `combined_analysis_changed`. To save the current settings against the original analysis, follow these steps.
 
 1. Read `get_alchemy_state`. Check that `packaged_analysis_sha256` matches the original import’s managed `.aaz` filename without the extension. Keep the WAV and that managed file.
 2. Send `save_alchemy_patch` with a new name, the current references and snapshot, and `expected_packaged_analysis_sha256` set to the original 64 lowercase hex digits. A mismatch stops the save before writing a preset.
 3. Check that `saved_analysis_origin` is `verified_packaged_original` and `saved_analysis_sha256` matches your request. Initialize and load the saved preset, then compare the bounce before relying on it.
 
-The preset uses the original analysis and supported settings from the reopened instrument. Logic’s new export has its own `fresh_analysis_sha256`. Conductor keeps `prior_analysis_equivalence` at `unverified` because the two analyses can differ. This option requires one combined Additive + Spectral source with a verified project companion. It does not apply to spectral-only imports or pairs.
+The preset uses the original analysis and supported settings from the reopened instrument. Logic’s new export has its own `fresh_analysis_sha256`. Conductor keeps `prior_analysis_equivalence` at `unverified` because the two analyses can differ. This option requires a verified project companion for one Spectral or Additive + Spectral source. Keep the preset’s extended attributes when copying it. A single spectral preset uses them to verify the source before repeating the native analysis on an initialized instance. Paired imports use a separate recall path.
+
+**Verified on Logic Pro 13.0.1.** We imported a WAV into source A in Spectral mode with formants on, saved and reopened the project, then reconnected. Supplying the fresh analysis hash in place of the original returned `packaged_analysis_mismatch` before writing. The correct hash allowed a custom save. A second project loaded the preset after initialization and reproduced the original analysis. Both projects retained all 978 parameters and four routes after reopening. The four isolated bounces passed all six comparisons. The two projects matched each other sample for sample at the same stage. Within each project the level moved from −31.9598 to −31.9579 dBFS RMS on reopen.
+
+If an import reports `alchemy_sample_changed` after a write attempt, inspect the current state before taking further action. In one test the input’s file metadata changed during the import while its content hash stayed the same. Conductor could not verify that operation. A separate project with a stable input passed.
 
 ## Finish and check the result
 
