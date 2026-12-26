@@ -224,7 +224,20 @@ extension AlchemyNestedRouteTests {
         #expect(patch.data == expected)
         edit.removeValue(forKey: "via")
         edit["source"] = "native.5.12"
+        try patch.apply(changes: ["routes": [edit]])
+        let parent = String(decoding: expected, as: UTF8.self)
+            .replacingOccurrences(of: "  Depth = 0.7500 0.0000 1", with: "  Depth = 0.3125 0.0000 1")
+        #expect(patch.data == Data(parent.utf8))
+        edit["depth"] = 0.75
+        try patch.apply(changes: ["routes": [edit]])
+        #expect(patch.data == expected)
+        edit["source"] = "native.5.13"
         #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
+        edit["source"] = "native.5.12"
+        edit["action"] = "remove"
+        edit.removeValue(forKey: "depth")
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
+        edit["depth"] = 0.3125
         edit["action"] = "add"
         edit["source"] = "macro.1"
         #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
