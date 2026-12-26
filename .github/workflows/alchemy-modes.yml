@@ -1,0 +1,30 @@
+name: Alchemy mode isolation
+on:
+  push:
+    paths:
+      - '.github/workflows/alchemy-modes.yml'
+      - 'Sources/LogicProMCP/Instruments/AlchemyPatch*.swift'
+      - 'Tests/LogicProMCPTests/AlchemyModeIsolationTests.swift'
+      - 'Tests/LogicProMCPTests/AlchemyPatchTests.swift'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mode-roundtrip:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Verify mode isolation and assertion reporting
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift --version
+          swift test --disable-automatic-resolution --jobs 3 \
+            --filter 'Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines' \
+            2>&1 | tee "$RUNNER_TEMP/modes.log"
+          for test in eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
+            grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"
+          done
