@@ -68,3 +68,20 @@ Each pair matched all 956 parameters, routes, sample state and audio after recon
 Of 394 paired factory records from 1.18, 310 contained all 52 fields marked for review in the [section inventory](alchemy-section-coverage.csv). All matched the two independent exports per preset. Three private fields report only whether data is present. The other 84 pairs predate parts of the readback schema. These checks establish neither editability nor an audio pass.
 
 [Compatibility matrix](compatibility.md) · [1.19 milestone](https://github.com/ion-cascade/conductor/milestone/24)
+
+## Aquatic Resonator drive
+
+Read the patch with `get_alchemy_state`. If `parameters` includes `filter.1.drive.primary`, you can change the first value from 0 to 1 with up to four decimal places. This control does not accept modulation.
+
+For a small change from the factory setting, include `{"changes":{"filter.1.drive.primary":0.05}}` in `edit_alchemy_patch` with the current references and snapshot. Check that `read_only_pairs` reports `filter.1.drive` as `[0.05, 0.075]`. Use fresh state to reset the first value to 0.035.
+
+**Allow extra headroom.** On the Mac mini in Logic Pro 13.0.1, raising drive to 0.85 increased the level by 12.34 dB on eight identical notes. The four stereo bounces used the same four bars at 120 BPM.
+
+| Stage | Drive pair | RMS (dBFS) |
+| --- | --- | ---: |
+| Factory | 0.035, 0.075 | −40.272 |
+| Edited | 0.85, 0.075 | −27.931 |
+| Reopened and reconnected | 0.85, 0.075 | −27.970 |
+| Reset | 0.035, 0.075 | −40.221 |
+
+All 1,189 parameters and 44 routes matched after reopening. Four independent Logic exports confirmed the second value and all other sound data stayed fixed. The reset restored the factory sound fingerprint. Both render comparisons passed the level, dominant frequency and spectral centroid checks. The PCM differed between renders. Conductor refused 1.1 before writing and a fresh read confirmed the original state.

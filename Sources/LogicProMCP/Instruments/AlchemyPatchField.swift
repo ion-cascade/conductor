@@ -150,33 +150,43 @@ extension AlchemyPatch {
         private(set) var nativePair: [Double]?
         private(set) var pairedSuffix: String?
 
-        // Only expose primary edits for measured granular layouts. The
+        // Only expose primary edits for measured layouts. The
         // second value is opaque. Preserve its original spelling on write.
         static func pairedSuffixes(_ lines: [String], _ section: Section) -> [String: String] {
             func row(_ key: String) -> String? {
                 guard let positions = section.fields[key], positions.count == 1 else { return nil }
                 return lines[positions[0]]
             }
-            guard section.kind == "source", row("SGrOn") == "SGrOn = 1",
-                  let file = row("SFile"), file.hasPrefix("SFile = LOGIC_CONTENT/") else { return [:] }
             let expected: [String: String]
-            switch section.ordinal {
-            case 3:
-                expected = ["SAmp": " 0.0100", "SPan": " 0.0100"]
-            case 1:
-                switch file {
-                case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Pads/Digital/FM Voice Breathy/FM Voice Breathy C2.wav":
-                    // Logic resets the legacy spectral volume flag when reloading
-                    // this layout. Only offer a write on the measured nonlegacy copy.
-                    guard AlchemyFactoryCompatibility(lines)?.report["LegSpVol"] == ["0"] else { return [:] }
-                    expected = ["SPan": " 0.0320"]
-                case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Sound Effects/Synth/Walk On Water.caf":
-                    expected = ["SGrDens": " 0.5000"]
-                case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Phone 002 B2.wav":
-                    expected = ["SStrtch": " 0.0800"]
+            if section.kind == "filters" {
+                guard row("F1Type") == "F1Type = 6", row("F1Ver") == "F1Ver = 0",
+                      row("F2Type") == "F2Type = 12", row("F2Ver") == "F2Ver = 0",
+                      lines.filter({ $0.hasPrefix("SFile = ") }) == [
+                          "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Aqua Sonic Bath 20.wav",
+                          "SFile = ", "SFile = ", "SFile = "
+                      ] else { return [:] }
+                expected = ["F1Drive": " 0.0750"]
+            } else {
+                guard section.kind == "source", row("SGrOn") == "SGrOn = 1",
+                      let file = row("SFile"), file.hasPrefix("SFile = LOGIC_CONTENT/") else { return [:] }
+                switch section.ordinal {
+                case 3:
+                    expected = ["SAmp": " 0.0100", "SPan": " 0.0100"]
+                case 1:
+                    switch file {
+                    case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Pads/Digital/FM Voice Breathy/FM Voice Breathy C2.wav":
+                        // Logic resets the legacy spectral volume flag when reloading
+                        // this layout. Only offer a write on the measured nonlegacy copy.
+                        guard AlchemyFactoryCompatibility(lines)?.report["LegSpVol"] == ["0"] else { return [:] }
+                        expected = ["SPan": " 0.0320"]
+                    case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Sound Effects/Synth/Walk On Water.caf":
+                        expected = ["SGrDens": " 0.5000"]
+                    case "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Phone 002 B2.wav":
+                        expected = ["SStrtch": " 0.0800"]
+                    default: return [:]
+                    }
                 default: return [:]
                 }
-            default: return [:]
             }
             for (key, suffix) in expected {
                 guard let line = row(key), line.hasPrefix(key + " = "),

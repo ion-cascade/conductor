@@ -159,3 +159,34 @@ func pairedSourceAPreservesTheSecondToken() throws {
         }
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_DRIVE"] != nil))
+func pairedResonatorDrive() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_DRIVE"])
+    let data = try Data(contentsOf: URL(fileURLWithPath: path))
+    var patch = try AlchemyPatch(data: data)
+    let id = "filter.1.drive.primary"
+    #expect(patch.fields[id]?.decoded as? Double == 0.035)
+    #expect(patch.fields[id]?.modulatable == false)
+    #expect(patch.fields["filter.1.drive"] == nil)
+    let original = patch.lines
+    let index = try #require(original.firstIndex(of: "F1Drive = 0.0350 0.0750"))
+    for bad in [true, "0.4", 0.12345, 1.1, -0.1] as [Any] {
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [id: bad, "master.pan": 0.1]) }
+        #expect(patch.lines == original)
+    }
+    #expect(throws: AlchemyPatch.Failure.self) {
+        try patch.apply(changes: ["routes": [["action": "add", "source": "macro.1", "destination": id, "depth": 1]]])
+    }
+    #expect(patch.lines == original)
+    var expected = original
+    expected[index] = "F1Drive = 0.8500 0.0750"
+    try patch.apply(changes: [id: 0.85])
+    #expect(patch.lines == expected)
+    #expect(patch.readOnlyPairs["filter.1.drive"] == [0.85, 0.075])
+    try patch.apply(changes: [id: 0.035])
+    #expect(patch.data == data)
+    let other = original.map { $0 == "F1Type = 6" ? "F1Type = 4" : $0 }
+    let alternate = try AlchemyPatch(data: Data(other.joined(separator: patch.newline).utf8))
+    #expect(alternate.fields[id] == nil)
+}
