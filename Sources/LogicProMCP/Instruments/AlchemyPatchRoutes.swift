@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 extension AlchemyPatch {
@@ -89,20 +90,41 @@ extension AlchemyPatch {
             }
         }
 
-        /// Follow the existing route tree by reported name. Reject ambiguous
-        /// parents even if only one has the requested child.
+        /// One-based occurrence among siblings with the same source. The
+        /// snapshot binds native order. Never infer a parent from its children.
         static func setDepth(_ value: String, in routes: inout [Route], path: ArraySlice<String>,
-                             destination: String, sources: [String: Modulator]) throws {
+                             destination: String, sources: [String: Modulator],
+                             occurrences: ArraySlice<Int>? = nil, repeated: Bool = false) throws {
             guard let name = path.first else { throw Failure.invalidValue("via") }
             let matches = routes.indices.filter {
                 routes[$0].matchesDepthSource(name, sources: sources, destination: destination)
             }
-            guard matches.count == 1, let index = matches.first else { throw Failure.routeConflict(destination) }
+            let ordinal = occurrences?.first ?? 1
+            guard (occurrences != nil || matches.count == 1), matches.indices.contains(ordinal - 1)
+            else { throw Failure.routeConflict(destination) }
+            let index = matches[ordinal - 1]
+            let hasRepeat = repeated || matches.count > 1
             if path.count == 1 {
+                // Reject a stale selector if every name is now unique.
+                guard occurrences == nil || hasRepeat else { throw Failure.routeConflict(destination) }
                 routes[index].depth = value
             } else {
                 try setDepth(value, in: &routes[index].children, path: path.dropFirst(),
-                             destination: destination, sources: sources)
+                             destination: destination, sources: sources,
+                             occurrences: occurrences?.dropFirst(), repeated: hasRepeat)
+            }
+        }
+
+        static func occurrences(_ input: Any, count: Int) throws -> [Int] {
+            guard let numbers = input as? [NSNumber], numbers.count == count else {
+                throw Failure.invalidValue("occurrences")
+            }
+            return try numbers.map { number in
+                guard CFGetTypeID(number) != CFBooleanGetTypeID(), (1...64).contains(number.intValue),
+                      number.doubleValue == Double(number.intValue) else {
+                    throw Failure.invalidValue("occurrences")
+                }
+                return number.intValue
             }
         }
 
@@ -194,15 +216,30 @@ extension AlchemyPatch {
             // change there. Keep their top-level routing inaccessible.
             guard field.modulatable || (action == "set" && change["via"] != nil && !field.routes.isEmpty)
             else { throw Failure.invalidValue("routes") }
-            if let via = change["via"] {
-                guard action == "set", let parents = via as? [String], (1...7).contains(parents.count),
-                      Set(change.keys) == ["action", "destination", "source", "via", "depth"],
-                      let inputDepth = change["depth"] else { throw Failure.invalidValue("via") }
-                let path = parents + [sourceName]
-                let identity = path.joined(separator: "/") + "|" + destination
+            if change["via"] != nil || change["occurrences"] != nil {
+                var keys: Set<String> = ["action", "destination", "source", "depth"]
+                var path: [String] = []
+                if let via = change["via"] {
+                    guard let parents = via as? [String], (1...7).contains(parents.count)
+                    else { throw Failure.invalidValue("via") }
+                    keys.insert("via")
+                    path = parents
+                }
+                path.append(sourceName)
+                var identity = path.joined(separator: "/") + "|" + destination
+                var occurrences: [Int]?
+                if let input = change["occurrences"] {
+                    keys.insert("occurrences")
+                    let ordinals = try Route.occurrences(input, count: path.count)
+                    identity += "|" + ordinals.map { String($0) }.joined(separator: "/")
+                    occurrences = ordinals
+                }
+                guard action == "set", Set(change.keys) == keys, let inputDepth = change["depth"]
+                else { throw Failure.invalidValue("routes") }
                 guard seen.insert(identity).inserted else { throw Failure.routeConflict(destination) }
                 let depth = try Kind.normalized(4).encode(inputDepth, id: "depth")
-                try Route.setDepth(depth, in: &field.routes, path: path[...], destination: destination, sources: sources)
+                try Route.setDepth(depth, in: &field.routes, path: path[...], destination: destination,
+                                   sources: sources, occurrences: occurrences.map { $0[...] })
                 edits[destination] = field
                 continue
             }

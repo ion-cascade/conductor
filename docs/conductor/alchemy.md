@@ -628,11 +628,32 @@ Use `set` to adjust an existing depth. Copy the source and destination from the 
 }
 ```
 
-Keep the original parameter as the destination. List the parent sources in `via`, starting at the parameter and ending just before the source you want to edit. Each name must match exactly one route at that level. An existing nested depth can be edited even if the destination does not accept new routes. The usual checks for active sources and effects still apply. Only `set` accepts `via`. Use one to seven parents and a depth from 0 to 1 with up to four decimal places.
+Keep the original parameter as the destination. List the parent sources in `via`, starting at the parameter and ending just before the source you want to edit. By default, each name must match exactly one route at that level. An existing nested depth can be edited even if the destination does not accept new routes. The usual checks for active sources and effects still apply. Only `set` accepts `via`. Use one to seven parents and a depth from 0 to 1 with up to four decimal places.
 
 **If the name is missing from `route_sources`,** check the existing path in `routes`. For example, Acoustic Cascades has `lfo.2` on `source.c.tune_fine`. Its `depth_routes` contains `native.5.3`. Copy that ID exactly to adjust the existing depth. You cannot add a new route with that ID.
 
-This exception covers existing `native.5` IDs ending in 1, 3, 6, 7, 12, 13, 14 or 16 and existing `native.8` IDs ending in 0 through 6 on arpeggiator destinations. The parser checks used archived copies. Live recall is unverified for these IDs. If two rows match, leave the depth unchanged.
+This exception covers existing `native.5` IDs ending in 1, 3, 6, 7, 12, 13, 14 or 16 and existing `native.8` IDs ending in 0 through 6 on arpeggiator destinations. On the Mac mini, changing the Macro 3 depth under `native.5.6` on Alchemists Choir’s `morph.x` from 1 to 0.05 changed the audio. Reopening reproduced the edited audio exactly. Restoring 1 recovered the original audio exactly. This check covers that path only.
+
+**Choose between repeated sources.** In C64 Multiplexer, `source.a.tune_coarse` has two `lfo.1` routes. Read `routes` in the current snapshot. The first has map 1. The second has map 2 and a `macro.7` child with map 3. To edit that child, send this object as `changes`.
+
+```json
+{
+  "routes": [
+    {
+      "action": "set",
+      "destination": "source.a.tune_coarse",
+      "via": ["lfo.1"],
+      "source": "macro.7",
+      "occurrences": [2, 1],
+      "depth": 0.05
+    }
+  ]
+}
+```
+
+Count from 1 among rows with the same source on that destination. Here `[2, 1]` selects the second LFO 1 and the first Macro 7 inside it. Follow the order in `via`, then `source`. For the second LFO’s own depth, omit `via`, use `"source": "lfo.1"` and supply `"occurrences": [2]`.
+
+Use `occurrences` only for `set` when a name repeats. If the path is ambiguous or the requested occurrence is missing, Conductor refuses the edit. Read the patch again and check the order before submitting a new change. After a successful edit, verify the selected depth and its neighbours in the returned routes.
 
 **Missing modulators.** A saved route can refer to a module that the patch no longer contains. For example, Scrapyard Bass stores a route to the third LFO but contains only two. Conductor reports the stored ID `native.1.2` and leaves `lfo.3` out of `route_sources`. This route is read-only. Adding an LFO that would reconnect it is also refused.
 

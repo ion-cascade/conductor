@@ -108,16 +108,26 @@ private struct NativePathCase: Sendable {
     let childType: Int
     let childID: Int
     let childMap: Int
+    var parentMap = 0
+    var original = "1.0000"
+    var occurrences: [Int] = []
 
     func check(_ bytes: Data) throws {
-        let prefix = [header, "  Type = \(parentType)", "  Id = \(parentID)", "  ModMap = 0",
+        let prefix = [header, "  Type = \(parentType)", "  Id = \(parentID)", "  ModMap = \(parentMap)",
                       "  Depth = \(parentDepth) 0.0000 1", "    Type = \(childType)", "    Id = \(childID)",
                       "    ModMap = \(childMap)", "    Depth = "].joined(separator: "\r\n")
-        let parts = String(decoding: bytes, as: UTF8.self).components(separatedBy: prefix + "1.0000\r\n")
+        let parts = String(decoding: bytes, as: UTF8.self).components(separatedBy: prefix + original + "\r\n")
         try #require(parts.count == 2)
         var patch = try AlchemyPatch(data: bytes)
         var route: [String: Any] = ["action": "set", "destination": destination, "via": [parent],
                                     "source": child, "depth": 0.05]
+        if !occurrences.isEmpty {
+            #expect(throws: AlchemyPatch.Failure.routeConflict(destination)) {
+                try patch.apply(changes: ["routes": [route]])
+            }
+            #expect(patch.data == bytes)
+            route["occurrences"] = occurrences
+        }
         if destination == "arp.level" {
             #expect(patch.fields[destination]?.modulatable == false)
             var direct = route
@@ -134,7 +144,7 @@ private struct NativePathCase: Sendable {
         let expected = parts.joined(separator: prefix + "0.0500\r\n")
         #expect(patch.data == Data(expected.utf8))
         var reopened = try AlchemyPatch(data: patch.data)
-        route["depth"] = 1.0
+        route["depth"] = try #require(Double(original))
         try reopened.apply(changes: ["routes": [route]])
         #expect(reopened.data == bytes)
     }
@@ -147,6 +157,12 @@ func archivedDepthPathsPreserveMapsAndSiblings() throws {
         let native_exports: [String]
     }
     let cases = [
+        NativePathCase(name: "C64 Multiplexer", destination: "source.a.tune_coarse",
+                       parent: "lfo.1", child: "macro.7",
+                       header: ["STunCrs = 0.5000 0.0000 2", "  Type = 1", "  Id = 0",
+                                "  ModMap = 1", "  Depth = 0.5620"].joined(separator: "\r\n"),
+                       parentType: 1, parentID: 0, parentDepth: "0.5000", childType: 6, childID: 6,
+                       childMap: 3, parentMap: 2, original: "0.5420", occurrences: [2, 1]),
         NativePathCase(name: "Acoustic Cascades", destination: "source.c.tune_fine",
                        parent: "lfo.2", child: "native.5.3", header: "STunFin = 0.5000 0.0000 1",
                        parentType: 1, parentID: 1, parentDepth: "0.6150", childType: 5, childID: 3, childMap: 0),
@@ -202,5 +218,68 @@ extension AlchemyNestedRouteTests {
         edit["source"] = "macro.1"
         #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [edit]]) }
         #expect(patch.data == expected)
+    }
+}
+
+extension AlchemyNestedRouteTests {
+    private func repeatedRoutes() -> String {
+        let child = ["    Type = 6", "    Id = 0", "    ModMap = 0", "    Depth = 0.6700"]
+        let branch = ["  Type = 2", "  Id = 0", "  ModMap = 1", "  Depth = 0.3300 0.0000 2"] + child + child
+        let other = ["  Type = 1", "  Id = 0", "  ModMap = 0", "  Depth = 0.1250"]
+        let replacement = ["F1Cut = 0.0100 0.0000 3"] + branch + other + branch
+        let text = AlchemyPatchTests().example()
+        let original = ["F1Cut = 0.0100 0.0000 1", "  Type = 2", "  Id = 0", "  ModMap = 1",
+                        "  Depth = 0.3300 0.0000 1"] + child
+        return text.replacingOccurrences(of: original.joined(separator: "\r\n"),
+                                         with: replacement.joined(separator: "\r\n"))
+    }
+
+    @Test func repeatedParentsAndChildrenCountOnlyMatchingSources() throws {
+        let original = repeatedRoutes()
+        var patch = try AlchemyPatch(data: Data(original.utf8))
+        var direct: [String: Any] = ["action": "set", "destination": "filter.1.cutoff",
+                                     "source": "envelope.1", "occurrences": [2], "depth": 0.875]
+        var first = request, second = request
+        first["occurrences"] = [1, 1]
+        second["occurrences"] = [2, 2]
+        second["depth"] = 0.0625
+        let payload = try JSONSerialization.data(withJSONObject: [direct, first, second])
+        try patch.apply(changes: ["routes": try JSONSerialization.jsonObject(with: payload)])
+        var lines = original.components(separatedBy: "\r\n")
+        let start = try #require(lines.firstIndex(of: "F1Cut = 0.0100 0.0000 3"))
+        lines[start + 8] = "    Depth = 0.3125"
+        lines[start + 20] = "  Depth = 0.8750 0.0000 2"
+        lines[start + 28] = "    Depth = 0.0625"
+        #expect(patch.data == Data(lines.joined(separator: "\r\n").utf8))
+        var restored = try AlchemyPatch(data: patch.data)
+        direct["depth"] = 0.33
+        first["depth"] = 0.67
+        second["depth"] = 0.67
+        try restored.apply(changes: ["routes": [second, first, direct]])
+        #expect(restored.data == Data(original.utf8))
+    }
+
+    @Test func occurrenceMustMatchEveryLevelAndNeverAuthorizesCreation() throws {
+        let original = Data(repeatedRoutes().utf8)
+        var patch = try AlchemyPatch(data: original)
+        var valid = request
+        valid["occurrences"] = [1, 2]
+        let bad: [Any] = [[], [1], [1, 2, 1], [1, 0], [3, 1], [2, 3], [1, -1],
+                          [true, 2] as [Any], [1.5, 2], [1, 65], ["1", "2"], "1,2", NSNull()]
+        for input in bad {
+            var change = request
+            change["occurrences"] = input
+            #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [valid, change]]) }
+        }
+        for action in ["add", "remove", "set"] {
+            var change = valid
+            change["action"] = action
+            if action == "remove" { change.removeValue(forKey: "depth") }
+            #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: ["routes": [valid, change]]) }
+        }
+        #expect(patch.data == original)
+        var unique = try AlchemyPatch(data: Data(AlchemyPatchTests().example().utf8))
+        valid["occurrences"] = [1, 1]
+        #expect(throws: AlchemyPatch.Failure.self) { try unique.apply(changes: ["routes": [valid]]) }
     }
 }
