@@ -15,6 +15,7 @@ SCRIPTS = Path(__file__).parent
 review = runpy.run_path(str(SCRIPTS / 'check-alchemy-review.py'))
 pair = runpy.run_path(str(SCRIPTS / 'check-alchemy-factory-pair.py'))
 coverage = review['coverage']
+media = runpy.run_path(str(SCRIPTS / 'check-alchemy-media.py'))
 LAYOUTS = {
     2: 'RevSize RevMix RevDamp RevDelay RevLoCut RevHiCut',
     6: 'BpfLoCut BpfHiCut BpfLoRes BpfHiRes',
@@ -243,11 +244,25 @@ def review_rows(data, state):
     return counts
 
 
-def audit(path):
+def installed_layouts(report, revisions):
+    layouts = report.get('layouts')
+    if (report.get('errors') != {} or report.get('presets') != len(revisions)
+            or not isinstance(layouts, dict) or not layouts or set(layouts) != set(revisions.values())
+            or any(not isinstance(value, str) or not re.fullmatch('[0-9a-f]{64}', value)
+                   for value in layouts.values())):
+        raise ValueError('Expected a successful media audit covering every installed revision')
+    return layouts
+
+
+def audit(path, media_report=None):
     index = json.loads(path.read_text(), object_pairs_hook=coverage['unique_fields'])
     records = coverage['load_records'](coverage['RECORDS'].read_text())
     revisions, pins = coverage['reference_tables']()
     controls = coverage['crossfade_losses']()
+    layouts = None
+    if media_report is not None:
+        report = json.loads(media_report.read_text(), object_pairs_hook=coverage['unique_fields'])
+        layouts = installed_layouts(report, revisions)
     result = Counter()
     for record in records.values():
         copies, observations, states = [], [], []
@@ -258,6 +273,10 @@ def audit(path):
             if (hashlib.sha256(data).hexdigest() != digest or state['verified'] is not True
                     or state['sound_fingerprint'] != record['sound']):
                 raise ValueError('Unmatched native evidence')
+            if layouts is not None:
+                if media['layout_digest'](data) != layouts.get(record['revision']):
+                    raise ValueError('Native media layout differs from the installed revision')
+                result['matched_media_exports'] += 1
             states.append(state)
             copies.append(data)
             observations.append(effects(data, state) + rotations(data, state)
@@ -278,4 +297,6 @@ def audit(path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('index', type=Path)
-    print(json.dumps(audit(parser.parse_args().index), sort_keys=True))
+    parser.add_argument('--media-report', type=Path, help='JSON from check-alchemy-media.py --layouts on the Mac')
+    options = parser.parse_args()
+    print(json.dumps(audit(options.index, options.media_report), sort_keys=True))

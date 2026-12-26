@@ -115,3 +115,14 @@ class FactoryFields(unittest.TestCase):
         for old, new in [(b'File = ', b'File = note.wav'), (b'On = 0', b'On = 1')]:
             with self.assertRaises(ValueError):
                 audit['rotations'](data.replace(old, new), state)
+
+    def test_layout_report_requires_complete_installation(self):
+        validate = audit['installed_layouts']
+        revisions = {'one': 'a' * 64, 'two': 'b' * 64}
+        layouts = {'a' * 64: 'c' * 64, 'b' * 64: 'd' * 64}
+        report = dict(presets=2, errors={}, layouts=layouts)
+        self.assertEqual(validate(report, revisions), layouts)
+        for change in (dict(errors={'one': 'missing'}), dict(presets=1), dict(layouts={}),
+                       dict(layouts={**layouts, 'b' * 64: 'bad'}), dict(layouts={'a' * 64: 'c' * 64})):
+            with self.assertRaises(ValueError):
+                validate({**report, **change}, revisions)

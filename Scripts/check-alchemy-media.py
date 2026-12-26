@@ -1,4 +1,5 @@
 """Compare factory file bytes with the audited Logic library without opening Logic."""
+import argparse
 from collections import Counter
 import hashlib
 import json
@@ -21,6 +22,51 @@ def contents(path, limit):
     return path.read_bytes()
 
 
+def relative_name(value):
+    prefix = next((p for p in PREFIXES if value.startswith(p)), None)
+    if prefix is None:
+        raise ValueError('unknown media root')
+    name = value[len(prefix):]
+    if any(not part or part.startswith('.') or ':' in part or '\\' in part for part in name.split('/')):
+        raise ValueError('invalid media path')
+    return name
+
+
+def layout_digest(data):
+    """Bind each factory source and zone to its full name, including empty slots and EXS labels."""
+    sources = []
+    section = None
+    for row in data.decode().splitlines():
+        if row.startswith('<') and row.endswith('>'):
+            section = row[1:-1]
+            if section == 'source':
+                sources.append(({}, []))
+            elif section == 'zone':
+                if not sources:
+                    raise ValueError('zone without source')
+                sources[-1][1].append({})
+            continue
+        key, sep, value = row.partition(' = ')
+        if not sep or key not in ('SFile', 'ZnNum', 'ZnFile'):
+            continue
+        if section != ('zone' if key == 'ZnFile' else 'source'):
+            raise ValueError('misplaced map field')
+        fields = sources[-1][1][-1] if section == 'zone' else sources[-1][0]
+        if key in fields:
+            raise ValueError('duplicate map field')
+        if key != 'ZnNum' and value:
+            if key == 'SFile' and value.startswith(MAP) and value.endswith('.exs'):
+                value = ['map', relative_name(PREFIXES[0] + value[len(MAP):])]
+            else:
+                value = ['sample', relative_name(value)]
+        fields[key] = value
+    if len(sources) != 4 or any(
+            'SFile' not in header or header.get('ZnNum') != str(len(zones))
+            or any('ZnFile' not in zone for zone in zones) for header, zones in sources):
+        raise ValueError('incomplete source or zone map')
+    return digest(json.dumps(sources, sort_keys=True, separators=(',', ':')).encode())
+
+
 def measure(data, samples, cache):
     ordered = []
     for row in data.decode().splitlines():
@@ -29,12 +75,7 @@ def measure(data, samples, cache):
         value = row.split(' = ', 1)[1]
         if not value or (value.startswith(MAP) and value.endswith('.exs') and row.startswith('SFile')):
             continue
-        prefix = next((p for p in PREFIXES if value.startswith(p)), None)
-        if prefix is None:
-            raise ValueError('unknown media root')
-        name = value[len(prefix):]
-        if any(not part or part.startswith('.') or ':' in part or '\\' in part for part in name.split('/')):
-            raise ValueError('invalid media path')
+        name = relative_name(value)
         path = samples / name
         if path not in cache:
             cache[path] = digest(contents(path, 40 * 1024 * 1024))
@@ -42,9 +83,9 @@ def measure(data, samples, cache):
     return digest('\n'.join(ordered).encode()), len(ordered)
 
 
-def audit(bundle, bundled, revisions, media):
+def audit(bundle, bundled, revisions, media, *, include_layouts=False):
     samples = bundle / 'Samples/Alchemy Samples'
-    cache, errors = {}, {}
+    cache, errors, layouts = {}, {}, {}
     seen = set()
     references = 0
     for origin, folder in [('factory', bundle), ('bundled', bundled)]:
@@ -61,6 +102,8 @@ def audit(bundle, bundled, revisions, media):
                 actual, count = measure(data, samples, cache)
                 if media.get(revision) != actual:
                     raise ValueError('media mismatch')
+                if include_layouts:
+                    layouts[revision] = layout_digest(data)
                 references += count
             except (OSError, ValueError) as error:
                 errors[relative] = 'unreadable file' if isinstance(error, OSError) else str(error)
@@ -68,11 +111,17 @@ def audit(bundle, bundled, revisions, media):
         errors['inventory'] = 'missing or inconsistent tables'
     if set(revisions) - seen:
         errors['missing_presets'] = len(set(revisions) - seen)
-    return dict(presets=len(seen), verified_references=references, files=len(cache),
+    report = dict(presets=len(seen), verified_references=references, files=len(cache),
                 types=Counter(p.suffix.lower() for p in cache), errors=errors)
+    if include_layouts and not errors:
+        report['layouts'] = layouts
+    return report
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--layouts', action='store_true', help='Include source and zone layout hashes by revision')
+    options = parser.parse_args()
     source = Path(__file__).resolve().parents[1] / 'Sources/LogicProMCP/Instruments'
 
     def table(name):
@@ -80,6 +129,6 @@ if __name__ == '__main__':
 
     report = audit(Path.home() / 'Music/Logic Pro Library.bundle',
                    Path('/Applications/Logic Pro.app/Contents/Resources/Library.bundle'),
-                   table('AlchemyInstalledRevisions.swift'), table('AlchemyInstalledMedia.swift'))
+                   table('AlchemyInstalledRevisions.swift'), table('AlchemyInstalledMedia.swift'), include_layouts=options.layouts)
     print(json.dumps(report, sort_keys=True))
     sys.exit(1 if report['errors'] else 0)

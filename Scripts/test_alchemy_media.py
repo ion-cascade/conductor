@@ -46,3 +46,36 @@ class FactoryMediaTests(unittest.TestCase):
         self.assertIn('unrecognized preset revision', self.check()['errors'].values())
         self.preset.unlink()
         self.assertEqual(self.check()['errors']['missing_presets'], 1)
+
+    def test_ordered_full_paths_and_empty_zones(self):
+        token, old = module['PREFIXES']
+        layout = module['layout_digest']
+        header = '<source>\nSFile = \nZnNum = 0\n'
+        first = f'<source>\nSFile = {module["MAP"]}Old.exs\nZnNum = 2\n'
+        zone = '<zone>\nZnFile = '
+        left, right = zone + token + 'A/Hit.wav\n', zone + token + 'B/Hit.wav\n'
+        data = first + left + right + header * 3
+        expected = layout(data.encode())
+        self.assertEqual(expected, layout(data.replace(token, old).replace('\n', '\r\n').encode()))
+        for other in (first + right + left + header * 3, data.replace('A/', 'B/'),
+                      data.replace('Old.exs', 'New.exs'), header + first + left + right + header * 2,
+                      first + zone + '\n' + right + header * 3):
+            self.assertNotEqual(expected, layout(other.encode()))
+        for bad in (data + header, data.replace('ZnNum = 2', 'ZnNum = 1'), data.replace('B/', '../'),
+                    data.replace('ZnNum = 2', 'ZnNum = 2\nZnNum = 2'), data.replace('<zone>', '<other>')):
+            with self.assertRaises(ValueError):
+                layout(bad.encode())
+
+    def test_only_publish_layouts_after_complete_media_verification(self):
+        source = '<source>\nSFile = \nZnNum = 0\n'
+        data = (source * 3 + '<source>\nSFile = \nZnNum = 1\n<zone>\nZnFile = '
+                + module['PREFIXES'][0] + 'Wave.wav\n').encode()
+        self.preset.write_bytes(data)
+        revisions = {digest(b'factory/Pad/Test.acp'): digest(data)}
+        hashes = {digest(data): digest(digest(b'first').encode())}
+        args = (self.home, self.home / 'bundled', revisions, hashes)
+        self.assertNotIn('layouts', audit(*args))
+        self.assertEqual(audit(*args, include_layouts=True)['layouts'],
+                         {digest(data): module['layout_digest'](data)})
+        self.wave.write_bytes(b'changed')
+        self.assertNotIn('layouts', audit(*args, include_layouts=True))
