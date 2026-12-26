@@ -752,9 +752,12 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String, audio: Bool) 
     let control = scenario == "peerWasTarget" ? f.editor : scenario == "swappedPeers" ? second : b.element(70)
     let pad = scenario == "swappedPeers" ? first : b.element(80)
     let keys = MIDITrackExportPanel.Keyboard(post: { code, flags in
+        if code == 36 {
+            #expect((b.attributeValue(f.app, kAXWindowsAttribute) as? [AXUIElement])?.count == 2)
+        }
         guard f.keyboard.post(code, flags) else { return false }
-        if code == 5 && audio {
-            b.setAttribute(f.app, kAXWindowsAttribute, [project, panel, first])
+        if code == 5 {
+            b.setAttribute(f.app, kAXWindowsAttribute, audio ? [project, panel, first] : [project, panel, first, second, f.editor])
         }
         if code == 36 {
             identify(newTarget, 61, "Lead")
@@ -771,7 +774,7 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String, audio: Bool) 
                 attempts += 1
                 return CFEqual(candidate, newTarget) && scenario != "rejectedTarget"
             }, mediaUnchanged: { false }, pause: {
-                if audio, (b.attributeValue(f.app, "key_5") as? Int) == 1,
+                if (b.attributeValue(f.app, "key_5") as? Int) == 1,
                    b.attributeValue(f.app, "key_36") == nil {
                     b.setAttribute(f.app, kAXWindowsAttribute, [project, panel])
                 }
@@ -803,4 +806,21 @@ func alchemyFolderReturnPreservesWindowOwnership(scenario: String, audio: Bool) 
     #expect(!allowed(1, mode: .spectral))
     #expect(!allowed(1, formant: false))
     #expect(!allowed(1, formant: true))
+}
+
+@MainActor @Test func alchemyPeerLayerEditRequiresOneCombinedOwner() {
+    let a = AlchemyPatch.AnalysisSlider(label: "Spectral Volume A:", prior: 7943, target: 4000)
+    let b = AlchemyPatch.AnalysisSlider(label: "Spectral Volume B:", prior: 7943, target: 4000)
+    func allowed(_ edit: AlchemyNative.LayerEdit, _ owner: String? = "a") -> Bool {
+        AlchemyNative.permitsPeerEdit(edit, combinedSource: owner)
+    }
+    #expect(allowed(.synthesis("a", true)))
+    #expect(allowed(.sliders([a])))
+    #expect(!allowed(.synthesis("a", true), nil))
+    #expect(!allowed(.synthesis("b", false)))
+    #expect(!allowed(.sliders([a]), "b"))
+    #expect(!allowed(.sliders([a, b])))
+    #expect(!allowed(.sliders([])))
+    #expect(!allowed(.enabled("a", true)))
+    #expect(!allowed(.phase(from: 0, to: 10000)))
 }

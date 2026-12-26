@@ -573,10 +573,10 @@ extension PluginsDispatcher {
                     }
                     let phase = "source.a.oscillator.phase"
                     if let synthesis, let enabled = expected.fields["source.\(synthesis).formant.synthesis.enabled"]?.decoded as? Bool {
-                        try await native.editAnalysisLayer(.synthesis(synthesis, enabled))
+                        try await native.editAnalysisLayer(.synthesis(synthesis, enabled), combinedSource: before.combinedSource)
                     } else if sliderEdit {
                         let changes = try before.analysisSliders(to: expected, keys: Set(request.changes.keys))
-                        try await native.editAnalysisLayer(.sliders(changes))
+                        try await native.editAnalysisLayer(.sliders(changes), combinedSource: before.combinedSource)
                     } else if let analysisLayer,
                               let enabled = expected.fields["source.\(analysisLayer).enabled"]?.decoded as? Bool {
                         try await native.editAnalysisLayer(.enabled(analysisLayer, enabled))

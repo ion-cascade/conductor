@@ -76,7 +76,12 @@ final class AlchemyPanel {
             try await session.run(url: url, prepared: prepared, selectedPreset: selectedPreset, mediaUnchanged: mediaUnchanged)
             guard host.matches(runtime.logicProPID()) else { throw Refusal("panel_host_changed") }
         } catch {
-            let reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
+            let reason: String
+            if case AlchemyNative.Failure.unavailable(let detail) = error {
+                reason = detail
+            } else {
+                reason = (error as? Refusal)?.reason ?? (error is CancellationError ? "cancelled" : "panel_unavailable")
+            }
             let restored = await session.recover()
             if host.exited {
                 throw Failure(reason: "logic_host_exited", submitted: session.submitted, uiRestored: false)
@@ -253,10 +258,10 @@ final class AlchemyPanel {
         guard case .success(.some(let frontValue)) = front, CFGetTypeID(frontValue) == CFBooleanGetTypeID(),
               (frontValue as? Bool) == true else { throw Refusal("panel_not_frontmost") }
         let visible = try array(app, kAXWindowsAttribute).filter { try role($0) != kAXHelpTagRole }
-        // Logic can withdraw peer windows one at a time as the sheet opens.
+        // The folder sheet can appear before Logic withdraws even the first editor.
         // Observe only. Never type or press with a partial set of editors.
         if openingFolder, !peers.isEmpty, let owned, let arrange, let document,
-           visible.count > 2, visible.count < peers.count + 3,
+           visible.count > 2, visible.count <= peers.count + 3,
            visible.contains(where: { CFEqual($0, owned) }),
            visible.contains(where: { CFEqual($0, arrange) }),
            visible.allSatisfy({ window in

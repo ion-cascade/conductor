@@ -95,15 +95,34 @@ extension AlchemyNative {
         case sliders([AlchemyPatch.AnalysisSlider])
     }
 
-    func editAnalysisLayer(_ edit: LayerEdit) async throws {
-        try await withAnalysisControls { try await $0.apply(edit) }
+    // Only a direct edit of the sole Add+Spec owner can use the two-window
+    // path. Labels are resolved by AlchemyPatch, never supplied by the caller.
+    static func permitsPeerEdit(_ edit: LayerEdit, combinedSource: String?) -> Bool {
+        guard combinedSource == "a" else { return false }
+        switch edit {
+        case .synthesis(let source, _): return source == combinedSource
+        case .sliders(let sliders):
+            return !sliders.isEmpty && sliders.allSatisfy { $0.label.hasSuffix(" A:") }
+        case .phase, .enabled: return false
+        }
+    }
+
+    func editAnalysisLayer(_ edit: LayerEdit, combinedSource: String? = nil) async throws {
+        let allowPeer = Self.permitsPeerEdit(edit, combinedSource: combinedSource)
+        try await runAnalysisControls(allowPeer: allowPeer) { try await $0.apply(edit) }
     }
 
     /// Keep a single view through multi-step replay. Each operation must
     /// resolve its own live table because toggles can replace its rows.
     func withAnalysisControls(_ operation: @MainActor (CombinedControls) async throws -> Void) async throws {
+        try await runAnalysisControls(allowPeer: false, operation)
+    }
+
+    private func runAnalysisControls(allowPeer: Bool,
+                                     _ operation: @MainActor (CombinedControls) async throws -> Void) async throws {
         let original = try viewTitle()
-        guard peers.isEmpty, holdsTarget(), original == "Controls" || Self.editorZoomTitles.contains(original)
+        guard peers.isEmpty || (allowPeer && peers.count == 1), holdsTarget(),
+              original == "Controls" || Self.editorZoomTitles.contains(original)
         else { throw Failure.unavailable("layer_context") }
         let controls = CombinedControls(self)
         controlsRestored = false
