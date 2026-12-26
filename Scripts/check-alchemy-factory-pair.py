@@ -390,19 +390,27 @@ def check_bounce_receipt(request, project, run, artifact, near_silent):
                 'Analyzer did not verify this bounce')
 
 
-def check_phrase(midi, *, sustained=False):
-    if sustained:
+MIDI_RECEIPT_FIELDS = ('verified', 'state', 'success', 'provider', 'notes', 'ppq', 'tempo_changes')
+
+
+def check_phrase(midi, *, sustained=False, three_notes=False):
+    require(not (sustained and three_notes), 'Conflicting MIDI fixtures')
+    if three_notes:
+        notes = [dict(channel=1, pitch=pitch, velocity=80, start_tick=t, end_tick=end, duration_ticks=end-t)
+                 for pitch, t, end in [(48, 0, 3840), (52, 4320, 5280), (55, 5760, 6720)]]
+    elif sustained:
         notes = [dict(channel=1, pitch=48, velocity=80, start_tick=0, end_tick=6720, duration_ticks=6720)]
     else:
         notes = [dict(channel=1, pitch=48, velocity=80, start_tick=t, end_tick=t+480, duration_ticks=480)
                  for t in range(0, 7680, 960)]
     require(midi['verified'] is True and midi['state'] == 'A' and midi['success'] is True
             and midi['provider'] == 'native_whole_project_smf_export' and same_json(midi['notes'], notes)
-            and midi['ppq'] == 480 and midi['tempo_changes'] == [dict(microseconds_per_quarter=500000, tick=0)],
+            and same_json(midi['ppq'], 480)
+            and same_json(midi['tempo_changes'], [dict(microseconds_per_quarter=500000, tick=0)]),
             'Unexpected native MIDI')
 
 
-def check_render(state, rows, wav, *, near_silent=False, sustained=False):
+def check_render(state, rows, wav, *, near_silent=False, sustained=False, three_notes=False):
     commands = [r['request']['params']['arguments']['command'] for r in rows
                 if r['request']['method'] == 'tools/call']
     require(len(rows) == 4 and rows[0]['request']['method'] == 'initialize'
@@ -414,7 +422,7 @@ def check_render(state, rows, wav, *, near_silent=False, sustained=False):
     for key, ref in [('project_ref', project['project_ref']), ('target_ref', tracks['rows'][1]['track_ref'])]:
         require(state[key] == ref == midi[key] == rows[2]['request']['params']['arguments']['params'][key],
                 'MIDI target mismatch')
-    check_phrase(midi, sustained=sustained)
+    check_phrase(midi, sustained=sustained, three_notes=three_notes)
     job, = run['projects']
     artifact, = job['artifacts']
     check_render_status(run, artifact, near_silent)
@@ -839,9 +847,14 @@ def main():
         review = runpy.run_path(str(Path(__file__).with_name('check-alchemy-review.py')))
         for path, state in zip(exports, states):
             review['compare_readback'](path.read_bytes(), state)
+    three_notes = first['loaded_preset']['sha256'] in coverage['three_note_revisions']()
+    if three_notes:
+        require(not args.phrase_halves and not args.sustained_diagnostic,
+                'This revision requires the original three-note phrase')
     receipts = [[json.loads(row) for row in log.read_text().splitlines()] for _, log, _ in pairs]
     (p, one, peak_a), (q, two, peak_b) = [
-        check_render(state, rows, wav, near_silent=silent, sustained=args.sustained_diagnostic)
+        check_render(state, rows, wav, near_silent=silent, sustained=args.sustained_diagnostic,
+                     three_notes=three_notes)
         for state, rows, (_, _, wav), silent in zip(states, receipts, pairs, args.near_silent)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
@@ -870,6 +883,9 @@ def main():
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
+    if three_notes:
+        report['original_midi'] = [{key: rows[2]['response']['result']['structuredContent'][key]
+                                    for key in MIDI_RECEIPT_FIELDS} for rows in receipts]
     if args.phrase_halves:
         report['phrase_halves'] = dict(first=halves[0], reopened=halves[1])
     if args.level_bands:
@@ -892,7 +908,8 @@ def main():
         audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
         repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
                    for log, *files in (args.repeat_before, args.repeat_after)]
-        result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]])
+        result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]],
+                                          three_notes=three_notes)
         result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
         report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=result)
     print(json.dumps(report, indent=2))

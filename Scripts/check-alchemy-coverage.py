@@ -226,6 +226,25 @@ def excluded_exports():
     return {digest for row in rows for digest in row['native_exports']}
 
 
+def three_note_revisions():
+    """Derive the fixture from the original revision, never from the new render."""
+    data = HISTORICAL_AUDIO.read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(data).hexdigest() != HISTORICAL_AUDIO_SHA256:
+        raise ValueError('Changed historical audio measurements')
+    return {row['revision'] for row in load_records(data.decode()).values()
+            if row['midi_pitches'] == [48, 52, 55]}
+
+
+def validate_original_midi(record, pair):
+    receipts = record.get('original_midi')
+    if not isinstance(receipts, list) or len(receipts) != 2:
+        raise ValueError('Expected both original MIDI readbacks for ' + record['preset'])
+    for receipt in receipts:
+        if not isinstance(receipt, dict) or set(receipt) != set(pair['MIDI_RECEIPT_FIELDS']):
+            raise ValueError('Incomplete original MIDI evidence')
+        pair['check_phrase'](receipt, three_notes=True)
+
+
 def current_records(rechecks):
     baseline = load_records(RECORDS.read_text())
     if hashlib.sha256(encode_records(baseline.values()).encode()).hexdigest() != BASELINE_SHA256:
@@ -235,6 +254,8 @@ def current_records(rechecks):
     # A diagnostic can be reduced to the measured schema by a downstream
     # exporter. Its native copies still belong to the original experiment.
     if rechecks:
+        three = three_note_revisions()
+        pair = runpy.run_path(str(Path(__file__).with_name('check-alchemy-factory-pair.py')))
         used.update(excluded_exports())
         used.update(d for row in historical_diagnostics().values() for d in row['native_exports'])
     for name, new in rechecks.items():
@@ -250,6 +271,10 @@ def current_records(rechecks):
                 or not all(isinstance(d, str) and re.fullmatch('[a-f0-9]{64}', d) for d in copies)
                 or copies[0] == copies[1] or used.intersection(copies)):
             raise ValueError('Expected fresh native exports for ' + name)
+        if new['revision'] in three:
+            validate_original_midi(new, pair)
+        elif 'original_midi' in new:
+            raise ValueError('Unexpected three-note evidence for ' + name)
         used.update(copies)
         # render/check_records checks both measurements, session evidence,
         # unique copies, and agreement with the separately reviewed verdict.
@@ -281,7 +306,13 @@ def check_records(records, expected):
             if controls or record['outcome'] != outcome:
                 raise ValueError('Changed historical result for ' + name)
             continue
-        if (set(record) != {'preset', 'revision', 'sound', 'native_match', 'session_logs_checked',
+        fields = set(record)
+        if 'original_midi' in fields:
+            if revision not in three_note_revisions():
+                raise ValueError('Unexpected three-note evidence for ' + name)
+            validate_original_midi(record, pair)
+            fields.remove('original_midi')
+        if (fields != {'preset', 'revision', 'sound', 'native_match', 'session_logs_checked',
                             'first', 'reopened', 'failed_audio_checks', 'native_exports'}
                 or record['native_match'] is not True or record['session_logs_checked'] is not True):
             raise ValueError('Incomplete factory session for ' + name)
@@ -509,6 +540,10 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
         groups.setdefault(group, []).append((name, f'| `{name}` · v{version} · M{mode} | {result} |'))
     if evidence_by_name or losses or not seen or seen != set(revisions) or pins != measured or (set(matches) | set(REFUSED)) - names:
         raise ValueError('Missing revision, fingerprint or native result')
+    three = three_note_revisions()
+    for name, record in records.items():
+        if record.get('revision') in three and 'original_midi' not in record:
+            raise ValueError('Incomplete factory session. Missing original MIDI evidence for ' + name)
     check_records(records, expected_records)
     if statuses is not None:
         outcomes = {

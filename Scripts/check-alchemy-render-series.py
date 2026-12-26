@@ -90,7 +90,7 @@ def compare_factory(report):
     return compare_failure(report, record, 'controls' if editor == 'changed' else 'editor')
 
 
-def series(rows, files, *, existing=False, sustained=False):
+def series(rows, files, *, existing=False, sustained=False, three_notes=False):
     require(not sustained or existing, 'Sustained diagnostic requires one open document')
     n = len(files)
     require(2 <= n <= 8 and len(rows) == 8 + 3*n and rows[0]['request']['method'] == 'initialize',
@@ -148,7 +148,8 @@ def series(rows, files, *, existing=False, sustained=False):
         wav = files[group-1]
         export = bodies[i+2]
         require(export['projects'][0]['opened'] is (not existing), 'Unexpected export open policy')
-        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav, sustained=sustained)
+        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav, sustained=sustained,
+                                                   three_notes=three_notes)
         require(observed == path and run and run not in runs, 'Wrong project or duplicate run')
         runs.add(run)
         audio = pair['audio'](wav)
@@ -191,7 +192,7 @@ def all_comparisons(before, after, *, anchors=None):
                 across=checks(before, after, ((i, j) for i in indices for j in indices)))
 
 
-def repeat_sessions(logs, states, repeats, anchors):
+def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
     """Bind two extra uninterrupted series to an independently verified load and project cycle."""
     def body(row):
         return row['response']['result']['structuredContent']
@@ -209,7 +210,7 @@ def repeat_sessions(logs, states, repeats, anchors):
         files.add((wav.stat().st_dev, wav.stat().st_ino))
     require(len(runs) == len(files) == 2, 'Repeated anchor export or file')
     for i, (rows, wavs) in enumerate(repeats):
-        report = series(rows, wavs, existing=True)
+        report = series(rows, wavs, existing=True, three_notes=three_notes)
         require(len(report['renders']) == len(wavs), 'Missing repeat measurements')
         start = 2 if i == 0 else 6
         reference, current = body(logs[start][1]), body(rows[1])

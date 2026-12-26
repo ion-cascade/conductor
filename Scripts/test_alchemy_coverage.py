@@ -358,6 +358,49 @@ class FactorySessionEvidence(unittest.TestCase):
                     with self.subTest(name=row['preset'], copies=copies), self.assertRaisesRegex(ValueError, 'fresh native'):
                         coverage['current_records']({row['preset']: reduced})
 
+    def test_five_carried_failures_require_their_original_midi_twice(self):
+        from copy import deepcopy
+        historical = coverage['load_records'](coverage['HISTORICAL_AUDIO'].read_text())
+        three = coverage['three_note_revisions']()
+        self.assertEqual({r['preset'] for r in historical.values() if r['revision'] in three},
+                         {'Mud Flats', 'Kaleidoscope Skies', 'Random Phrase',
+                          'Mystic Stringed Pluck', 'Tools Of Construction'})
+        midi = dict(state='A', verified=True, success=True, ppq=480, provider='native_whole_project_smf_export',
+                    tempo_changes=[dict(microseconds_per_quarter=500000, tick=0)],
+                    notes=[dict(channel=1, pitch=p, velocity=80, start_tick=t, end_tick=e, duration_ticks=e-t)
+                           for p, t, e in [(48, 0, 3840), (52, 4320, 5280), (55, 5760, 6720)]])
+        def accept(candidate, evidence):
+            coverage['current_records']({candidate['preset']: dict(candidate, original_midi=evidence)})
+
+        for name, row in historical.items():
+            candidate = dict(preset=name, revision=row['revision'], sound=row['sound'],
+                             native_exports=['a'*64, 'b'*64], failed_audio_checks=[])
+            if row['revision'] not in three:
+                with self.assertRaisesRegex(ValueError, 'Unexpected three-note'):
+                    accept(candidate, [midi, midi])
+                continue
+            accept(candidate, [midi, midi])
+            with self.assertRaisesRegex(ValueError, 'Missing original MIDI'):
+                render(self.rows, self.report, records={**self.records, name: candidate})
+            with self.assertRaisesRegex(ValueError, 'both original'):
+                coverage['current_records']({name: candidate})
+            with self.assertRaisesRegex(ValueError, 'both original'):
+                accept(candidate, [midi])
+        name = 'Mud Flats'
+        candidate.update(preset=name, revision=historical[name]['revision'], sound=historical[name]['sound'])
+        for side in (0, 1):
+            for key in midi['notes'][0]:
+                bad = [deepcopy(midi), deepcopy(midi)]
+                bad[side]['notes'][0][key] += 1
+                with self.subTest(side=side, field=key), self.assertRaisesRegex(ValueError, 'native MIDI'):
+                    accept(candidate, bad)
+            for change in (dict(ppq=480.0), dict(verified=1), dict(notes=[]),
+                           dict(tempo_changes=[dict(microseconds_per_quarter=500000, tick=False)])):
+                bad = [midi, midi]
+                bad[side] = dict(midi, **change)
+                with self.assertRaisesRegex(ValueError, 'native MIDI'):
+                    accept(candidate, bad)
+
     def test_rechecks_cannot_share_or_repeat_a_copy(self):
         failed = [r for r in self.records.values() if r['failed_audio_checks']]
         a, b = [dict(row, failed_audio_checks=[], native_exports=['a'*64, 'b'*64]) for row in failed[:2]]

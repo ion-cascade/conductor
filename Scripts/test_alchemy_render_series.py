@@ -47,8 +47,9 @@ class RepeatSeries(unittest.TestCase):
         add('save', dict(document_path=path, state='A', success=True, verified=True))
         self.path = path
 
-    def run_series(self, rows, *, held=False):
-        def check(refs, rows, wav, *, sustained):
+    def run_series(self, rows, *, held=False, legacy=False):
+        def check(refs, rows, wav, *, sustained, three_notes):
+            self.assertIs(three_notes, legacy)
             self.assertIs(sustained, held)
             return self.path, wav, -6
 
@@ -56,7 +57,10 @@ class RepeatSeries(unittest.TestCase):
             return dict(peak_dbfs=-6, silent_frames=96000, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050}[wav], centroid=1200)
 
         with patch.dict(audit['pair'], check_render=check, audio=audio):
-            return audit['series'](rows, self.files, existing=True, sustained=held)
+            return audit['series'](rows, self.files, existing=True, sustained=held, three_notes=legacy)
+
+    def test_every_extra_render_uses_the_anchor_phrase(self):
+        self.run_series(self.rows, legacy=True)
 
     def test_held_series_is_diagnostic_and_requires_continuous_document(self):
         report = self.run_series(self.rows, held=True)
