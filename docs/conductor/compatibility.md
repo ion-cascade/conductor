@@ -15,9 +15,9 @@ The support target is the desktop version of Logic Pro on a logged-in Apple sili
 Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, and operation without a GUI session are outside this qualification.
 
 
-## Alchemy in the 1.19 candidate
+## Alchemy in 1.19
 
-These checks used the M2 Pro Mac mini with Logic Pro 13.0.1. The candidate has not been released.
+These checks used the M2 Pro Mac mini with Logic Pro 13.0.1. The [397 verified factory presets](alchemy-factory.md) carry forward from 1.18 on the same profile. Of the [61 browse-only presets](alchemy-restrictions.md), 56 failed the audio check with matching native state and five lost loop crossfade data in Editor without a passing Controls alternative.
 
 | Workflow | Mac mini result |
 | --- | --- |

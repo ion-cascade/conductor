@@ -1,7 +1,7 @@
 # Alchemy sound design
 
 Start with a short MIDI phrase on a disposable software instrument track. This guide covers the English desktop Logic Pro 13.0.1 profile, build 7801.111.1, on macOS 27.2.1. Native editing uses Alchemy’s version 166 patch format. [Apple’s source overview](https://support.apple.com/guide/logicpro/source-elements-overview-lgsid3c9346a/mac) explains the synthesis elements on sources A–D.
-[Check coverage and known limits in Conductor 1.18](alchemy-qualification.md)
+[Conductor 1.19 checks](alchemy-119.md) · [Factory restrictions](alchemy-restrictions.md) · [Earlier qualification](alchemy-qualification.md)
 
 
 ## Read the selected sound
@@ -113,13 +113,13 @@ Stretch persisted in the original sampler mode (`source.a.granular.mode` equal t
 
 **Kaleidoscope Skies limitation.** Leave the factory layout unchanged. The pan edit is unavailable while the legacy playback flag `LegSpVol` is set. Logic cleared that flag during two separate source isolation edits. Conductor reported a mismatch both times. Other edits can still encounter this mismatch. Stop and read fresh state if that happens. The pan comparison used a separate test copy where the flag was already zero.
 
-**Low-band EQ width on Mystic Stringed Pluck.** The factory load remains blocked. On an existing copy, the 1.19 candidate can edit `effects.1.1.type_12.Eq3LoBw.primary` when listed. The second value stays at 0.0033. [Check the EQ width on an existing copy](alchemy-119.md#mystic-stringed-pluck-eq-width).
+**Low-band EQ width on Mystic Stringed Pluck.** The factory load remains blocked. On an existing copy, Conductor 1.19 can edit `effects.1.1.type_12.Eq3LoBw.primary` when listed. The second value stays at 0.0033. [Check the EQ width on an existing copy](alchemy-119.md#mystic-stringed-pluck-eq-width).
 
-**Filter cutoff on Ashes Of Time.** The factory patch has filter 2 switched off. In the 1.19 candidate, use `filter.2.cutoff.primary` when listed. Changing the cutoff leaves the filter switch and routing alone. [Check the cutoff with filter 2 enabled](alchemy-119.md#ashes-of-time-cutoff).
+**Filter cutoff on Ashes Of Time.** The factory patch has filter 2 switched off. In Conductor 1.19, use `filter.2.cutoff.primary` when listed. Changing the cutoff leaves the filter switch and routing alone. [Check the cutoff with filter 2 enabled](alchemy-119.md#ashes-of-time-cutoff).
 
-**Filter drive on Aquatic Resonator.** In the 1.19 candidate, use `filter.1.drive.primary` when it appears in `parameters`. Start with a small change. Raising drive from 0.035 to 0.85 made the test notes about 12 dB louder. The second value stays at 0.075. [Check the drive edit and reset](alchemy-119.md#aquatic-resonator-drive).
+**Filter drive on Aquatic Resonator.** In Conductor 1.19, use `filter.1.drive.primary` when it appears in `parameters`. Start with a small change. Raising drive from 0.035 to 0.85 made the test notes about 12 dB louder. The second value stays at 0.075. [Check the drive edit and reset](alchemy-119.md#aquatic-resonator-drive).
 
-**Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). In the 1.19 candidate, [read the tab](alchemy-119.md#reading-the-alchemy-tab) from the paired native exports. Compare `editor_layout_before.tab` and `editor_layout.tab`. A missing tab gives no evidence of which tab is active.
+**Check the plug-in window.** Compare `editor_layout_before` and `editor_layout` for the window position (`x`, `y`), size (`width`, `height`) and Logic view (`editor` or `controls`). The graphical editor also reports `zoom_percent`. The final measurement is taken before an optional close. If either measurement is missing or the frame or view changed, `editor_layout_preserved` is false. These measurements describe Logic’s outer window during one call. [Reopening a project can move the window](alchemy-qualification.md#editor-at-the-display-edge). In Conductor 1.19, [read the tab](alchemy-119.md#reading-the-alchemy-tab) from the paired native exports. Compare `editor_layout_before.tab` and `editor_layout.tab`. A missing tab gives no evidence of which tab is active.
 
 **With several Alchemy windows open**, `editor_layout_preserved` describes the selected editor. For `ui_restored: true`, Conductor also checks each other editor’s position, size and view, including zoom. If those measurements change or cannot be verified, it reports `ui_restored: false` and leaves the other windows in place. Check the windows before continuing. [See the two-editor checks](alchemy-119.md#checking-a-second-editor).
 
@@ -177,7 +177,7 @@ Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` a
 
 Check `choices` for the exact JSON type. For example, `morph.mode` takes a string such as `"3"`. Use booleans for switches. Read `normalized_decimal_places` for each scalar and allow four decimal places for route depths. Conductor refuses extra precision.
 
-**Preserve unverified shapes and waveforms.** In the 1.19 candidate, check `read_only_asset_references` before replacing a sound. If the parameter appears there, keep the original patch. You can select a supported replacement from `choices`, but Conductor cannot write the old reference back. [See the saved asset examples](alchemy-119.md#saved-shapes-and-waveforms).
+**Preserve unverified shapes and waveforms.** In Conductor 1.19, check `read_only_asset_references` before replacing a sound. If the parameter appears there, keep the original patch. You can select a supported replacement from `choices`, but Conductor cannot write the old reference back. [See the saved asset examples](alchemy-119.md#saved-shapes-and-waveforms).
 
 For arpeggiator pattern selection, use one of the 16 normalized values in `choices` for the bank. For instance, `{"arp.source": 4, "arp.d.pattern": 0.2}` selects source D and its fourth pattern. Logic rounds intermediate positions when it loads the active bank. Conductor rejects those values before writing. If an older patch has an intermediate position on an inactive bank, supply a valid pattern in the same edit when selecting that bank.
 
@@ -612,7 +612,7 @@ For modulation, check `routes`, `route_sources` and `route_destinations` first. 
 
 Use `set` to adjust an existing depth. Copy the source and destination from the same row in `routes`. Some native IDs allow depth changes only on an existing route. Conductor preserves the modulation map and nested routes. Use `remove` without `depth` to delete a simple route. Each complete route path can appear once per request, with up to 32 route edits and six routes per destination. Ambiguous matches and removals that would discard nested modulation are refused.
 
-**Edit a nested depth in the 1.19 candidate.** In Alien Swarm, Macro 8 controls how much LFO 2 changes Filter 1 cutoff. It also controls a different LFO on Filter 2. To change only the first connection, find `lfo.2` on `filter.1.cutoff` in `routes` and confirm that its `depth_routes` contains `macro.8`. Send this object as `changes`.
+**Edit a nested depth in Conductor 1.19.** In Alien Swarm, Macro 8 controls how much LFO 2 changes Filter 1 cutoff. It also controls a different LFO on Filter 2. To change only the first connection, find `lfo.2` on `filter.1.cutoff` in `routes` and confirm that its `depth_routes` contains `macro.8`. Send this object as `changes`.
 
 ```json
 {

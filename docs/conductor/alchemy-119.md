@@ -1,5 +1,7 @@
 # Alchemy checks for Conductor 1.19
 
+[Factory coverage](alchemy-factory.md) · [61 restricted settings](alchemy-restrictions.md) · [Compatibility](compatibility.md#alchemy-in-119)
+
 **Save a separate project copy before testing.** Logic Pro 13.0.1 has quit unexpectedly while opening a project or editor and while reading Controls. This has also happened when opening projects outside Conductor. The cause remains unresolved.
 
 ## If Logic quits
@@ -47,7 +49,7 @@ The two completed exports matched the earlier patch apart from the chosen name a
 
 ## Saved shapes and waveforms
 
-The 1.19 candidate distinguishes a saved reference from a choice you can write. For example, in **Chrysalis**, `source.a.additive.waveform` reads as `Pattern 06.raw`. Its entry in `read_only_asset_references` points to the LFO library. That file exists on the Mac mini. Its presence does not establish that the additive oscillator can use it.
+Conductor 1.19 distinguishes a saved reference from a choice you can write. For example, in **Chrysalis**, `source.a.additive.waveform` reads as `Pattern 06.raw`. Its entry in `read_only_asset_references` points to the LFO library. That file exists on the Mac mini. Its presence does not establish that the additive oscillator can use it.
 
 Two other saved values appeared in the installed library. **Light Glider** uses `Doubles.csv` for additive pan on source A. **Abstracted Possibilities** stores `Fmt htness` for additive amplitude on source B. Neither matched a file in the corresponding Alchemy resource folder. Leave these settings unchanged to preserve the saved references.
 
@@ -55,7 +57,7 @@ For other unknown assets, Conductor returns `unverified_sha256_` followed by a d
 
 ## Large Controls tables
 
-On the Mac mini, the candidate checks that the requested row is still visible before reading its cells. Start with the visible page. Request a specific row only when needed. A partial page does not describe the entire instrument.
+On the Mac mini, Conductor checks that the requested row is still visible before reading its cells. Start with the visible page. Request a specific row only when needed. A partial page does not describe the entire instrument.
 
 On Logic Pro 13.0.1 and macOS 27.2.1, Logic had been running for over 63 hours. We checked the beginning, middle and end of a 1,114-row table, then returned to the first page. A request for row 1,114 was outside the zero-based range. Conductor refused it without writing and restored the view.
 
@@ -170,7 +172,7 @@ All three eight-second bounces matched sample for sample. Both WAVs contained 96
 
 ## Recovering an edit across two displays
 
-**Check the fresh state before editing again.** When the 1.19 candidate returns `native_setting_mismatch`, the `immediate_readback` object describes the first export after the write. Keep that response while you read the instrument again.
+**Check the fresh state before editing again.** When Conductor 1.19 returns `native_setting_mismatch`, the `immediate_readback` object describes the first export after the write. Keep that response while you read the instrument again.
 
 - Compare `observed_sound_fingerprint` with `prior_sound_fingerprint` and `expected_sound_fingerprint`. A match with the prior sound does not mean the write was cancelled.
 - `bound_rows_match` compares the native rows for the expected controls and their attached routes. Other saved data can still differ.
