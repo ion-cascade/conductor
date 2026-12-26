@@ -13,9 +13,9 @@ class ConditionalBindings(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.files = [Path(folder.name) / (name + '.acp') for name in ('initial', 'reopened')]
         params = {'effects.2.1.enabled': True}
-        rows = ['<effects>', 'NumEffects = 1', 'EffectRack = 1', 'EffectSlot = 0']
+        rows = ['<effects>', 'NumEffects = 1', 'EffectRack = 1', 'EffectSlot = 0', 'EffectType = 1']
         for rack in range(5):
-            rows.extend(f'Slt{i}On = {int(rack == 1 and i == 1)}' for i in range(1, 5))
+            rows.extend(f'Slt{i}On = {int(rack == 1 and i == 1)}' for i in range(1, 6))
         rows.extend(['<modulators>', 'SeqNum = 1'])
         for n in (1, 7):
             rows.extend(['<seq>', f'SeqNStep = {n}'])
@@ -56,13 +56,13 @@ class ConditionalBindings(unittest.TestCase):
         return audit['audit'](*self.files)
 
     def test_occurrences(self):
-        self.assertEqual(audit['inventory'](), 40)
-        self.assertEqual(self.run_pair(), {'effects.direct': 1, 'effects.empty': 19,
+        self.assertEqual(audit['inventory'](), 42)
+        self.assertEqual(self.run_pair(), {'effects.direct': 1, 'effects.empty': 24,
             'seq.direct': 10, 'seq.tail': 10, 'source.direct': 8, 'source.mirror': 12,
             'source.empty': 12, 'zone.direct': 18, 'zone.empty': 54})
 
     def test_shadow_bindings(self):
-        for key in ['effects.1.1.enabled', 'source.b.group.1.name', 'source.d.zone.1.volume',
+        for key in ['effects.1.1.enabled', 'effects.2.5.enabled', 'effects.1.1.type_5.FilType', 'source.b.group.1.name', 'source.d.zone.1.volume',
                     'sequencer.2.steps.values', 'source.a.zone.2.pan']:
             with self.subTest(key=key):
                 self.params[key] = 0

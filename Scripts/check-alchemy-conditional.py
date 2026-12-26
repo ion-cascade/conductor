@@ -1,4 +1,4 @@
-"""Reconcile the 40 occurrence-dependent rows in the section inventory.
+"""Reconcile the 42 occurrence-dependent rows in the factory inventory.
 
 Use paired independent ACP copies and matching MCP responses. No filenames
 from the native sample map are opened. The CLI requires unrelocated factory copies. Counts describe readback, not edits.
@@ -13,6 +13,7 @@ import runpy
 
 HERE = Path(__file__).parent
 pair = runpy.run_path(str(HERE / 'check-alchemy-factory-pair.py'))
+review = runpy.run_path(str(HERE / 'check-alchemy-review.py'))
 require = pair['require']
 SEQ = dict(SeqAttck='attack', SeqDur='duration', SeqQuant='quantize', SeqRelse='release',
            SeqShuff='shuffle', SeqSustn='sustain', SeqTrig='trigger',
@@ -23,7 +24,7 @@ ZONE = dict(ZnFadMod='fade_mode', ZnFadeB='fade_top', ZnFadeT='fade_bottom', ZnF
             ZnKey='key', ZnHiVel='high_velocity', ZnLoVel='low_velocity', ZnLoopMd='loop_mode',
             ZnLoopXE='loop_crossfade', ZnLoopXF='loop_crossfade_seconds', ZnPan='pan',
             ZnTunCrs='tune_coarse', ZnTunFin='tune_fine', ZnVolume='volume')
-KEYS = dict(seq=set(SEQ), zone=set(ZONE), effects={f'Slt{i}On' for i in range(1, 5)},
+KEYS = dict(seq=set(SEQ), zone=set(ZONE), effects={f'Slt{i}On' for i in range(1, 6)} | {'FilType'},
             source=set(GROUP) | {f'S{x}EfxRot' for x in 'ABCD'})
 
 
@@ -31,7 +32,12 @@ def inventory():
     with (HERE.parent / 'docs/conductor/alchemy-section-coverage.csv').open(newline='') as f:
         rows = [(r['Section'], r['Native key']) for r in csv.DictReader(f)
                 if r['Binding review'] == 'Varies by occurrence']
-    require(sorted(rows) == sorted((s, k) for s in KEYS for k in KEYS[s]), 'Inventory drift')
+    base = sorted((s, k) for s in KEYS for k in KEYS[s])
+    require(sorted(rows + [('effects', 'Slt5On'), ('effects', 'FilType')]) == base, 'Inventory drift')
+    with (HERE.parent / 'docs/conductor/alchemy-factory-bindings.csv').open(newline='') as f:
+        rows = [(r['Section'], r['Native key']) for r in csv.DictReader(f)
+                if int(r['Factory direct']) and int(r['Factory other'])]
+    require(sorted(rows) == base, 'Factory inventory drift')
     return len(rows)
 
 
@@ -101,12 +107,20 @@ def inspect(data, state):
     slots = list(zip(map(int, fx['EffectRack']), map(int, fx['EffectSlot']), strict=True))
     require(len(set(slots)) == len(slots) == int(one(fx, 'NumEffects'))
             and all(0 <= rack < 5 and 0 <= slot < 16 for rack, slot in slots), 'Invalid effect slots')
-    for i in range(4):
+    for i in range(5):
         key = f'Slt{i+1}On'
         require(len(fx[key]) == 5, 'Missing rack switch')
         for rack, raw in enumerate(fx[key]):
             check('effects', key, f'effects.{rack+1}.{i+1}.enabled', toggle(raw),
                   'direct' if (rack, i) in slots else 'empty')
+
+    filters = review['rack_filter_rows'](data)
+    if filters or state.get('rack_filter_settings'):
+        review['check_rack_filters'](data, state)
+    for prefix, settings in filters.items():
+        name = prefix + '.FilType'
+        check('effects', 'FilType', name, int(settings['FilType']),
+              'direct' if name in params else 'versioned')
 
     active = int(one(sections['modulators'][0], 'SeqNum'))
     require(1 <= active <= 16 and len(sections['seq']) == active+1 and
@@ -162,7 +176,7 @@ def inspect(data, state):
                 check('zone', key, root+f'zone.{i}.{suffix}', value, role)
     require(seen == observed, 'Unaccounted occurrence')
     for name in set(params) | set(readonly):
-        if re.fullmatch(r'sequencer\.\d+\..+|effects\.\d+\.[1-4]\.enabled|source\.[a-d]\.(send_destination|(?:group|zone)\.\d+\..+)', name):
+        if re.fullmatch(r'effects\.\d+\.\d+\.type_5\.FilType|sequencer\.\d+\..+|effects\.\d+\.[1-5]\.enabled|source\.[a-d]\.(send_destination|(?:group|zone)\.\d+\..+)', name):
             if not name.endswith(('.loop_points_seconds', '.steps.lengths')):
                 require(name in expected, 'Unaccounted binding ' + name)
     return counts

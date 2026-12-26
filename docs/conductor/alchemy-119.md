@@ -181,18 +181,18 @@ The edited Lead survived a save, reopen and reconnect. The same eight notes meas
 
 ## Controls that depend on the patch
 
-The [section inventory](alchemy-section-coverage.csv) lists 40 fields that appear as parameters only in some positions. We checked their values and positions against independent Logic exports from 12 Mac mini tests before and after reopening. Each column below counts one side of those pairs. The counts and values matched on both sides.
+The [section inventory](alchemy-section-coverage.csv) lists 40 fields that appear as parameters only in some positions. The [factory inventory](alchemy-factory-bindings.csv) adds the fifth effect switch and the rack filter type. We checked all 42 keys against independent Logic exports from 13 Mac mini tests before and after reopening. Each column below counts one side of those pairs. The counts and values matched on both sides.
 
 | Native section | Keys | Direct parameters | Other occurrences |
 | --- | ---: | ---: | --- |
-| Effects | 4 | 24 | 216 empty slots across the first four positions of five racks |
-| Sequencers | 10 | 160 | 120 rows in the extra seven-step records beyond the active count |
-| Sources | 8 | 164 | 144 mirrored send destinations and 76 group rows on empty sources |
-| Zones | 18 | 522 | 342 rows without a sample |
-| Total | 40 | 870 | 898 |
+| Effects | 6 | 30 | 296 empty slots across the first five positions of five racks and one read-only filter type |
+| Sequencers | 10 | 170 | 130 rows in the extra seven-step records beyond the active count |
+| Sources | 8 | 172 | 156 mirrored send destinations and 88 group rows on empty sources |
+| Zones | 18 | 666 | 396 rows without a sample |
+| Total | 42 | 1,038 | 1,067 |
 
 For example, the seven-step record after the last active sequencer has its own values in the preset. Exposing those values as a second sequencer on a one-sequencer patch would give the client controls it cannot use. Likewise, each source send appears four times in the native file. The four copies must agree before a single binding can represent them.
 
-The checks used three factory comparisons, the separate Warm Bell Pad pitch variation edit, four additive mode edits and four granular mode edits. They establish readback for those layouts. The factory audio failures remain recorded separately.
+The checks used three factory comparisons, the Kaleidoscope Skies diagnostic, the separate Warm Bell Pad pitch variation edit, four additive mode edits and four granular mode edits. Tribal House Atmosphere exposed filter type 34 with version 0. Kaleidoscope Skies retained type 19 in version 1 as a read-only setting. These checks establish readback for those layouts. The factory audio failures remain recorded separately.
 
 For factory copies with unchanged media paths, put each MCP JSON response beside its matching ACP export using the same filename stem. Run `python3 Scripts/check-alchemy-conditional.py first.acp reopened.acp`. Both exports need distinct names and fresh project, track and instrument references. For the four granular fixtures we checked the original and packaged WAV, CAF digest, source owner and normalized native fingerprint with [the granular verifier](../../Scripts/check-alchemy-granular-tempo.py) before comparing conditional rows. The factory command refuses changed media paths.
