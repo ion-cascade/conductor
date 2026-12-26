@@ -151,3 +151,18 @@ With a fresh preset ID, the load succeeded. We saved and reopened the project, r
 | Stereo RMS | −34.075 dBFS | −34.075 dBFS | −34.075 dBFS |
 
 All three eight-second bounces matched sample for sample. Both WAVs contained 96,000 frames at 48 kHz. Each of the six exported companions decoded identically to its original WAV. Logic changed the sample location from Music to the project package. The two key ranges, 998 parameters and four routes matched throughout. The neighbouring track retained its MIDI, 1,455 parameters and 22 routes.
+
+## Recovering an edit across two displays
+
+**The first verification failed.** In Logic Pro 13.0.1, an edit to Lead returned `native_setting_mismatch` with `write_attempted: true` and `safe_to_retry: false`. We left the edit alone and read the instrument from a fresh connection. Source A pan had changed from 0.5 to the requested 0.277. The other 1,454 parameters and all 22 routes matched.
+
+Both unlinked Alchemy windows used 100% zoom on separate 3008 × 1692 displays. Independent macOS measurements showed the same frames before the edit and at recovery.
+
+| Editor | Display | Origin | Size |
+| --- | --- | --- | --- |
+| Control | Main | (1422, 775) | 1154 × 884 |
+| Lead | Second | (3336, 196) | 1154 × 884 |
+
+A request for unavailable Controls row 2047 had already been refused without writing or moving either window. After the edit we confirmed the result twice, then returned Lead to its starting position on the main display for the independent exports. Three Control exports preserved its 956 parameters and four routes. Replacing only the pan value in a copy of the Lead export reproduced its original fingerprint.
+
+The edited Lead survived a save, reopen and reconnect. The same eight notes measured −15.0293 dBFS RMS before the edit and −15.3292 dBFS afterwards. Both edited bounces matched sample for sample. The immediate mismatch remains unexplained. This test does not establish that the display caused it.
