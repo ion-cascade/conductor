@@ -180,6 +180,28 @@ struct AlchemyHostTests {
         }
     }
 
+    @MainActor @Test func peerMovementDuringEncodingInvalidatesRestoration() throws {
+        let host = try #require(LogicHostIdentity.read(getpid()))
+        for restored in [true, false] {
+            for peerHeld in [true, false] {
+                var result = report
+                result["ui_restored"] = restored
+                var events: [String] = []
+                do {
+                    _ = try PluginsDispatcher.finishAlchemyResponse(result, host: host, currentPID: { getpid() },
+                        peerLayoutsCurrent: { events.append("peers"); return peerHeld },
+                        targetCurrent: { events.append("target"); return true }) { events.append("publish") }
+                    #expect(!restored || peerHeld)
+                    #expect(events == (restored ? ["peers", "target", "publish"] : ["target", "publish"]))
+                } catch AlchemyNative.Failure.unavailable(let reason) {
+                    #expect(restored && !peerHeld)
+                    #expect(reason == "target_changed")
+                    #expect(events == ["peers"])
+                }
+            }
+        }
+    }
+
     @MainActor @Test func staleTargetOrHostDuringFinalInspectionCannotPublish() throws {
         let host = try #require(LogicHostIdentity.read(getpid()))
         for targetMatches in [false, true] {

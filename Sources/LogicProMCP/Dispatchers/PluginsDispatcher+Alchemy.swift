@@ -161,7 +161,8 @@ extension PluginsDispatcher {
     // original host is still alive. The caller handles exits and write state.
     @MainActor
     static func finishAlchemyResponse(_ result: [String: Any], host: LogicHostIdentity,
-                                      currentPID: () -> pid_t?, targetCurrent: () -> Bool,
+                                      currentPID: () -> pid_t?, peerLayoutsCurrent: () -> Bool = { false },
+                                      targetCurrent: () -> Bool,
                                       publish: () -> Void) throws -> CallTool.Result {
         let response = toolTextResult(ResourceHandlers.encodeJSONObject(result))
         guard case .object(let body)? = response.structuredContent, body["state"] == .string("A"),
@@ -173,6 +174,11 @@ extension PluginsDispatcher {
         guard host.matches(currentPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
         // Encoding thousands of parameters can outlive a selection or window.
         // Recheck the actual target and bracket the AX reads with host checks.
+        // A peer may have moved or switched views while the response was
+        // encoded. Check its layout before the final owner and focus checks.
+        if body["ui_restored"] == .bool(true), !peerLayoutsCurrent() {
+            throw AlchemyNative.Failure.unavailable("target_changed")
+        }
         guard targetCurrent() else { throw AlchemyNative.Failure.unavailable("target_changed") }
         try Task.checkCancellation()
         guard host.matches(currentPID()) else { throw AlchemyNative.Failure.unavailable("instrument_host") }
@@ -797,6 +803,7 @@ extension PluginsDispatcher {
                 additiveExports: observedAdditive, companions: observedCompanions, spectralIdentities: observedIdentities
             )
             return try finishAlchemyResponse(result, host: host, currentPID: { physical.runtime.logicProPID() },
+                peerLayoutsCurrent: { native.peers.allSatisfy { $0.layoutRestored(ax: native.runtime.ax) } },
                 targetCurrent: {
                     if request.close { return native.confirmedClosed() }
                     return native.holdsTarget() && (try? native.presetName())?.utf8.elementsEqual(setting.utf8) == true
