@@ -285,6 +285,68 @@ def reviewed_rechecks(additions=()):
     return load_records(RECHECKS.read_text() if RECHECKS.exists() else '', additions)
 
 
+def load_repeat_reports(text):
+    reports = {}
+    for line in text.splitlines():
+        row = json.loads(line, object_pairs_hook=unique_fields)
+        name = row.get('preset') if isinstance(row, dict) else None
+        if not isinstance(name, str) or not name or name in reports:
+            raise ValueError('Missing or duplicate repeat evidence')
+        reports[name] = row
+    return reports
+
+
+def check_repeat_evidence(rechecks, reports):
+    """A passing fresh pair cannot override an unstable ten-render sequence."""
+    if set(reports) != set(rechecks):
+        raise ValueError('Expected one repeat report for every candidate pair')
+    if not rechecks:
+        return
+    series = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
+    pair = series['pair']
+    used = excluded_exports()
+    for row in [*current_records({}).values(), *historical_diagnostics().values(), *rechecks.values()]:
+        used.update(row['native_exports'])
+    for name, candidate in rechecks.items():
+        report = reports[name]
+        if (any(report.get(key) != candidate[key] for key in ('preset', 'revision', 'sound'))
+                or report.get('native_match') is not True or report.get('session_logs_checked') is not True
+                or report.get('factory_qualified') is not False or report.get('diagnostic') != 'repeat_sessions'
+                or report.get('failed_audio_checks') != [] or report.get('controls_blocked', False) is not False):
+            raise ValueError('Unverified repeat evidence for ' + name)
+        if candidate['revision'] in three_note_revisions():
+            validate_original_midi(report, pair)
+        elif 'original_midi' in report:
+            raise ValueError('Unexpected original MIDI override for ' + name)
+        exports = report.get('native_exports')
+        if (type(exports) is not list or len(exports) != 2
+                or not all(type(x) is str and re.fullmatch('[a-f0-9]{64}', x) for x in exports)
+                or exports[0] == exports[1] or used.intersection(exports)):
+            raise ValueError('Repeat exports must be independent for ' + name)
+        used.update(exports)
+        session = report.get('repeat_sessions')
+        if not isinstance(session, dict) or any(type(session.get(k)) is not list or len(session[k]) != 4
+                                                for k in ('before', 'after')):
+            raise ValueError('Expected four additional renders per side for ' + name)
+        before = [report.get('first'), *session['before']]
+        after = [report.get('reopened'), *session['after']]
+        seen = {}
+        for m in before + after:
+            if (type(m) is not dict or set(m) != {'pcm', 'peak_dbfs', 'rms', 'peak', 'centroid', 'silent_frames'}
+                    or type(m['pcm']) is not str or not re.fullmatch('[a-f0-9]{64}', m['pcm'])
+                    or not all(type(m[k]) in (int, float) and math.isfinite(m[k])
+                               for k in ('peak_dbfs', 'rms', 'peak', 'centroid'))
+                    or not m['rms'] <= m['peak_dbfs'] < 0 or not 0 < m['centroid'] <= 24000
+                    or not 0 <= m['peak'] <= 24000 or m['peak'] % 10 or pair['near_silent'](m)
+                    or seen.setdefault(m['pcm'], m) != m):
+                raise ValueError('Invalid or near-silent repeat render for ' + name)
+        checks = series['all_comparisons'](before, after)
+        if (any(item['checks'] for group in checks.values() for item in group)
+                or not series['same'](session.get('including_anchors'), checks)
+                or not series['same'](session.get('comparisons'), series['all_comparisons'](before[1:], after[1:]))):
+            raise ValueError('Failed or incomplete repeat comparisons for ' + name)
+
+
 def check_records(records, expected):
     carried = load_records(CARRIED.read_text())
     if hashlib.sha256(encode_records(carried.values()).encode()).hexdigest() != CARRIED_SHA256:
@@ -645,6 +707,8 @@ if __name__ == '__main__':
     try:
         rechecks = reviewed_rechecks(p.read_text() for p in args.record)
         records = current_records(rechecks)
+        repeat_file = DOCS / 'alchemy-factory-repeats.jsonl'
+        check_repeat_evidence(rechecks, load_repeat_reports(repeat_file.read_text() if repeat_file.exists() else ''))
         statuses = {}
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
                        require_complete=args.require_complete, records=records, statuses=statuses)
