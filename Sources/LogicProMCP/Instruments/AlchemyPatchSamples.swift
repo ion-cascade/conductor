@@ -25,6 +25,21 @@ extension AlchemyPatch {
         return result
     }
 
+    // Test the native zone rows themselves. SFile may name an original
+    // waveform. File identity and decoding remain the readback layer's job.
+    func hasAnalysisZones(for source: String) -> Bool {
+        guard let slot = Self.sourceIDs.firstIndex(of: source),
+              let index = sections.firstIndex(where: { $0.kind == "source" && $0.ordinal == slot + 1 }),
+              let counts = sections[index].fields["ZnNum"], counts.count == 1,
+              let count = Int(lines[counts[0]].dropFirst("ZnNum = ".count)), count > 0 else { return false }
+        let zones = sections.dropFirst(index + 1).prefix { $0.kind != "source" }.filter { $0.kind == "zone" }
+        return zones.count == count && zones.allSatisfy { zone in
+            guard let rows = zone.fields["ZnFile"], rows.count == 1 else { return false }
+            let name = String(lines[rows[0]].dropFirst("ZnFile = ".count))
+            return Self.validPath(name) && name.lowercased().hasSuffix(".aaz")
+        }
+    }
+
     func originalSamplePath(for source: String) -> String? {
         let matches = sampleReferences.filter { $0.source == source && $0.key == "SFile" }
         return matches.count == 1 ? matches.first?.path : nil

@@ -41,12 +41,32 @@ struct AlchemyModeIsolationTests {
         }
         for (engine, key) in [("granular", "SGrMode"), ("additive", "SAdMode")] {
             let id = base + engine + ".mode"
-            try check(patch, id: id, key: key, ordinal: ordinal, count: 4, choices: ["0", "1"])
+            var active = patch
+            if engine == "additive" {
+                // A waveform alone cannot supply a resynthesis zone, even
+                // when a different slot has its own analysis.
+                var rows = patch.lines
+                for index in rows.indices where rows[index].hasPrefix("ZnFile = ") {
+                    if !rows[index].hasSuffix("-\(source).wav") {
+                        rows[index] = rows[index].replacingOccurrences(of: ".wav", with: ".aaz")
+                    }
+                }
+                var missing = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+                let prior = missing.data
+                #expect(throws: AlchemyPatch.Failure.self) {
+                    try missing.apply(changes: [id: "1", "morph.mode": "3"])
+                }
+                #expect(missing.data == prior)
+                let zone = try #require(rows.firstIndex(of: "ZnFile = /tmp/Conductor-\(source).wav"))
+                rows[zone] = "ZnFile = /tmp/Conductor-\(source).aaz"
+                active = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+            }
+            try check(active, id: id, key: key, ordinal: ordinal, count: 4, choices: ["0", "1"])
             for toggle in [base + "enabled", base + engine + ".enabled"] {
-                var candidate = patch
+                var candidate = active
                 let changes: [String: Any] = [toggle: false, id: "1", "morph.mode": "3"]
                 #expect(throws: AlchemyPatch.Failure.self) { try candidate.apply(changes: changes) }
-                #expect(candidate.data == patch.data)
+                #expect(candidate.data == active.data)
             }
         }
     }

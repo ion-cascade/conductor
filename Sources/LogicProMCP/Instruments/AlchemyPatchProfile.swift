@@ -492,6 +492,15 @@ extension AlchemyPatch {
         try checkFilterFat(changed)
         for source in Self.sourceIDs {
             let base = "source." + source + "."
+            // Switching to resynthesis does not analyze a WAV. Check the
+            // proposed state, including activation of a previously muted layer.
+            if changed.contains(base + "additive.mode") || changed.contains(base + "additive.enabled") ||
+                changed.contains(base + "enabled") {
+                if fields[base + "enabled"]?.text == "1", fields[base + "additive.enabled"]?.text == "1",
+                   fields[base + "additive.mode"]?.text == "1", !hasAnalysisZones(for: source) {
+                    throw Failure.unavailable(base + "additive.mode")
+                }
+            }
             let release = (1...4).contains { fields[base + "group.\($0).trigger"]?.text == "2" }
             if changed.contains(where: { $0.hasPrefix(base + "group.") ||
                 ($0.hasPrefix(base + "zone.") && ($0.hasSuffix(".group_index") || release)) }) {

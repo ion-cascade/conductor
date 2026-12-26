@@ -1225,20 +1225,20 @@ struct AlchemyPatchTests {
     }
 
     @Test func nativeModesRoundTripAndRejectUnavailableEngines() throws {
-        var patch = try parse()
-        let input = URL(fileURLWithPath: "/tmp/Tone.wav")
-        try patch.importSample(url: input, frames: 96_000, source: "d", mode: "granular")
+        var rows = example().components(separatedBy: "\r\n")
+        rows[try #require(rows.firstIndex(of: "ZnFile = "))] = "ZnFile = /tmp/a.aaz"
+        var patch = try parse(rows.joined(separator: "\r\n"))
+        try patch.importSample(url: URL(fileURLWithPath: "/tmp/Tone.wav"), frames: 96_000, source: "d", mode: "granular")
         try patch.apply(changes: [
             "source.a.additive.enabled": true, "source.a.additive.mode": "1",
             "source.d.granular.mode": "1", "morph.mode": "3", "morph.linear_mode": "1",
         ])
         let decoded = try parameters(Patch(data: patch.data))
-        #expect(decoded["source.d.granular.mode"] as? String == "1")
-        #expect(decoded["source.a.granular.mode"] as? String == "0")
-        #expect(decoded["source.a.additive.mode"] as? String == "1")
-        #expect(decoded["source.d.additive.mode"] as? String == "0")
-        #expect(decoded["morph.mode"] as? String == "3")
-        #expect(decoded["morph.linear_mode"] as? String == "1")
+        for (id, value) in [("source.d.granular.mode", "1"), ("source.a.granular.mode", "0"),
+                            ("source.a.additive.mode", "1"), ("source.d.additive.mode", "0"),
+                            ("morph.mode", "3"), ("morph.linear_mode", "1")] {
+            #expect(decoded[id] as? String == value)
+        }
         let original = patch.data
         let invalid: [[String: Any]] = [
             ["source.b.additive.mode": "1"], ["source.a.granular.mode": "1"],
