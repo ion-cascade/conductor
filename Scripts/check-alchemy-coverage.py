@@ -217,6 +217,15 @@ BASELINE_SHA256 = '0d37c4296e5ea163c860186e23ddd9550634e44436c159ed4f536b293761d
 RECHECKS = DOCS / 'alchemy-factory-rechecks.jsonl'
 
 
+def excluded_exports():
+    """Keep experiments out of rechecks even if only the opening pair is supplied."""
+    raw = (DOCS / 'alchemy-excluded-exports.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '69f645e9d209dd08668f1262b3942deaa3a218efb8e2bef7170058be63e70e5e':
+        raise ValueError('Changed diagnostic export inventory')
+    rows = [json.loads(line, object_pairs_hook=unique_fields) for line in raw.splitlines()]
+    return {digest for row in rows for digest in row['native_exports']}
+
+
 def current_records(rechecks):
     baseline = load_records(RECORDS.read_text())
     if hashlib.sha256(encode_records(baseline.values()).encode()).hexdigest() != BASELINE_SHA256:
@@ -226,6 +235,7 @@ def current_records(rechecks):
     # A diagnostic can be reduced to the measured schema by a downstream
     # exporter. Its native copies still belong to the original experiment.
     if rechecks:
+        used.update(excluded_exports())
         used.update(d for row in historical_diagnostics().values() for d in row['native_exports'])
     for name, new in rechecks.items():
         old = baseline.get(name, carried.get(name))

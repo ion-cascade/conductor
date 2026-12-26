@@ -341,6 +341,23 @@ class FactorySessionEvidence(unittest.TestCase):
                     with self.subTest(name=name, digest=digest), self.assertRaisesRegex(ValueError, 'fresh native'):
                         coverage['current_records']({name: dict(row, native_exports=copies)})
 
+    def test_exclude_both_anchors_of_failed_series_and_changed_input_experiments(self):
+        import json
+        path = coverage['DOCS'] / 'alchemy-excluded-exports.jsonl'
+        excluded = coverage['excluded_exports']()
+        self.assertEqual(len(excluded), 22)
+        for line in path.read_text().splitlines():
+            row = json.loads(line)
+            old = self.records[row['preset']]
+            self.assertTrue(old['failed_audio_checks'])
+            for digest in row['native_exports']:
+                self.assertRegex(digest, r'^[a-f0-9]{64}$')
+                self.assertNotIn(digest, old['native_exports'])
+                for copies in ([digest, 'b'*64], ['a'*64, digest]):
+                    reduced = dict(old, reopened=old['first'], failed_audio_checks=[], native_exports=copies)
+                    with self.subTest(name=row['preset'], copies=copies), self.assertRaisesRegex(ValueError, 'fresh native'):
+                        coverage['current_records']({row['preset']: reduced})
+
     def test_rechecks_cannot_share_or_repeat_a_copy(self):
         failed = [r for r in self.records.values() if r['failed_audio_checks']]
         a, b = [dict(row, failed_audio_checks=[], native_exports=['a'*64, 'b'*64]) for row in failed[:2]]
