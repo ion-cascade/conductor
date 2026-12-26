@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 
 extension AlchemyNative {
@@ -70,6 +71,28 @@ extension AlchemyNative {
             && !previousSetting.isEmpty && previousSetting.utf8.elementsEqual(currentSetting.utf8)
     }
 
+    // Returning from Editor can narrow the Controls window. Restore only
+    // lost width, never move a window or override a changed height or zoom.
+    nonisolated static func narrowedControls(_ original: EditorLayout, _ current: EditorLayout) -> Bool {
+        original.title == "Controls" && current.title == "Controls"
+            && original.origin == current.origin && original.size.height == current.size.height
+            && current.size.width < original.size.width
+    }
+
+    private func restoreControlsWidth(_ original: EditorLayout, setting: String) -> Bool {
+        guard settingPanelsRestored, holdsTarget(), let current = try? measuredLayout() else { return false }
+        if current == original { return true }
+        var size = original.size
+        guard Self.narrowedControls(original, current),
+              AXHelpers.isAttributeSettable(editor, kAXSizeAttribute, runtime: runtime.ax) == true,
+              let value = AXValueCreate(.cgSize, &size),
+              (try? measuredLayout()) == current, (try? presetName()) == setting, holdsTarget(),
+              OperationTraceContext.claimDeadlineEffect("alchemy_controls_width", rejectTaskCancellationWithoutContext: true),
+              AXHelpers.setAttribute(editor, kAXSizeAttribute, value, runtime: runtime.ax)
+        else { return false }
+        return holdsTarget() && (try? measuredLayout()) == original && (try? presetName()) == setting && holdsTarget()
+    }
+
     private func loadInEditor(named name: String, keepControlsView: Bool,
                               load: @MainActor (String, String) async throws -> Void) async throws {
         let initial = try measuredLayout()
@@ -94,7 +117,7 @@ extension AlchemyNative {
                 guard holdsTarget(), try viewTitle() == "Controls", try presetName() == name else {
                     throw Failure.unavailable("controls_recall_view")
                 }
-                controlsRestored = restored && switching
+                controlsRestored = restored && switching && restoreControlsWidth(initial, setting: name)
             }
         } catch {
             // Never submit again or switch an uncertain post-write setting.
