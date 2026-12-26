@@ -37,6 +37,12 @@ actor StatePoller {
     }
 
     @TaskLocal private static var backgroundCycleYieldSignal: BackgroundCycleYieldSignal?
+    @TaskLocal private static var pollHost: LogicHostIdentity?
+    fileprivate static var pollHostLost: Bool {
+        guard let host = pollHost else { return false }
+        return !host.matches(host.pid)
+    }
+
     @TaskLocal private static var coreOnlyRefresh = false
     private var waitingBatchNeedsMixer = false
 
@@ -689,12 +695,13 @@ actor StatePoller {
         // reads as editing once and then does not read at all must not let a resource whose help
         // was refused be published, so the guard's latch counts as well as the latest reading.
         let guardian = AXHelpers.HelpReadGuard.current
-        let stop: @Sendable () -> Bool
-        if yieldingToTextEditing {
-            stop = { guardian?.stopped == true || Self.backgroundReadYields(to: focus()) }
-        } else {
-            stop = { false }
+        // The publisher may check cancellation from a different task.
+        let host = Self.pollHost
+        let stop: @Sendable () -> Bool = {
+            if let host, !host.matches(host.pid) { return true }
+            return yieldingToTextEditing && (guardian?.stopped == true || Self.backgroundReadYields(to: focus()))
         }
+        guard !Self.pollHostLost else { return .unchanged }
         let completed = await postPoll(publishing, stop)
         if !completed {
             for key in publishing where !keysHeldByAYield.contains(key) { keysHeldByAYield.append(key) }
@@ -720,7 +727,7 @@ actor StatePoller {
     /// already under way runs to its end: the track walk is one AX call chain with no point to stop
     /// it at, so a rename opened during it waits for that one read, not for the cycle.
     private func backgroundCycleYields(_ yieldingToTextEditing: Bool) -> Bool {
-        yieldingToTextEditing && Self.backgroundReadYields(to: runtime.keyboardFocus())
+        Self.pollHostLost || (yieldingToTextEditing && Self.backgroundReadYields(to: runtime.keyboardFocus()))
     }
 
     private static func backgroundReadYields(
@@ -731,6 +738,36 @@ actor StatePoller {
 
     @discardableResult
     private func pollOnce(
+        axChannel: AccessibilityChannel, cache: StateCache, yieldingToTextEditing: Bool
+    ) async -> RefreshReceipt {
+        let host = await runtime.hostLifetime?.reconcile()
+        if lastPollHost != host {
+            resetPollHistory()
+            lastPollHost = host
+        }
+        return await Self.$pollHost.withValue(host) {
+            let receipt = await pollBoundCycle(
+                axChannel: axChannel, cache: cache, yieldingToTextEditing: yieldingToTextEditing
+            )
+            guard Self.pollHostLost else { return receipt }
+            resetPollHistory()
+            // A concurrent request may already have retired this host and
+            // populated its successor. Only the lifetime monitor may retire it.
+            if host?.exited == true { await reconcileHost() }
+            return .unchanged
+        }
+    }
+
+    private var lastPollHost: LogicHostIdentity?
+
+    private func resetPollHistory() {
+        keysHeldByAYield = []
+        consecutivePollMisses = 0
+        consecutiveWindowMisses = 0
+        markerPollTick = Self.markerPollInterval - 1
+    }
+
+    private func pollBoundCycle(
         axChannel: AccessibilityChannel, cache: StateCache, yieldingToTextEditing: Bool
     ) async -> RefreshReceipt {
         // #1079 after review R3: the checks between reads do not reach inside one. A background
@@ -753,12 +790,12 @@ actor StatePoller {
     private func pollOnceReading(
         axChannel: AccessibilityChannel, cache: StateCache, yieldingToTextEditing: Bool
     ) async -> RefreshReceipt {
-        let host = await runtime.hostLifetime?.reconcile()
+        let host = Self.pollHost
         var cacheKeys: [ResourceCacheKey] = []
         if runtime.projectChooserVisible() {
             consecutiveWindowMisses = 0
             consecutivePollMisses = 0
-            if await cache.applyObservedProjectChooser() {
+            if await cache.applyPollObservation({ $0.applyObservedProjectChooser() }) == true {
                 cacheKeys.append(.document)
             }
             // Keep finishPoll: a document transition still needs its normal
@@ -774,12 +811,7 @@ actor StatePoller {
             // transient window.
             consecutiveWindowMisses += 1
             if consecutiveWindowMisses >= Self.failureThreshold {
-                await cache.updateDocumentState(false)
-                await cache.updateAXOccluded(false)
-                // #432: no Logic window ⇒ no blocking dialog can own it. This
-                // branch returns before the per-cycle sample above runs, so clear
-                // explicitly to avoid a stale positive after the window vanishes.
-                await cache.updateBlockingDialogButtons(nil)
+                await cache.applyPollObservation { $0.retireLogicHost() }
                 cacheKeys.append(.document)
             }
             return await finishPoll(cacheKeys, yieldingToTextEditing: yieldingToTextEditing)
@@ -794,7 +826,8 @@ actor StatePoller {
         // their outcome. `nil` when no blocking dialog owns the Logic window.
         let blockingDialog = runtime.blockingDialogInfo()
         if Self.helpReadsStopped { return yieldCycle(cacheKeys) }
-        await cache.updateBlockingDialogButtons(blockingDialog?.buttonTitles)
+        let buttons = blockingDialog?.buttonTitles
+        await cache.applyPollObservation { $0.updateBlockingDialogButtons(buttons) }
 
         if backgroundCycleYields(yieldingToTextEditing) { return yieldCycle(cacheKeys) }
         // #1079 review R3: set when the path query yields. The update returning false says only
@@ -819,6 +852,7 @@ actor StatePoller {
                     identityBacked.filePath = metadata.bundlePath.path
                 }
             }
+            guard !Self.pollHostLost else { return false }
             return await cache.updateProject(identityBacked, ifCurrent: observed)
         }
         // #668: readability drives `hasDocument`; only an APPLIED write is reported as refreshed.
@@ -833,15 +867,15 @@ actor StatePoller {
         if yieldingToTextEditing {
             let focus = runtime.keyboardFocus
             trackRead = await axChannel.readTrackStates(stoppingWhen: {
-                Self.backgroundReadYields(to: focus())
+                Self.pollHostLost || Self.backgroundReadYields(to: focus())
             })
         } else {
             // Explicit refreshes do not yield to text editing, but they are still poller cycles.
             // Keep them on the same bounded population transport as the background loop; the
             // ordinary foreground reader retains its depth-32 compatibility discovery.
-            trackRead = await axChannel.readTrackStates(stoppingWhen: { false })
+            trackRead = await axChannel.readTrackStates(stoppingWhen: { Self.pollHostLost })
         }
-        if trackRead.yielded || Self.helpReadsStopped { return yieldCycle(cacheKeys) }
+        if Self.pollHostLost || trackRead.yielded || Self.helpReadsStopped { return yieldCycle(cacheKeys) }
         if let tracks = trackRead.states {
             // The read succeeded, so tracks are readable regardless of what the write does. The
             // write outcome is a separate answer and has to come from the CAS, not be assumed:
@@ -863,6 +897,7 @@ actor StatePoller {
             }
             if Self.helpReadsStopped { return yieldCycle(cacheKeys) }
         }
+        guard !Self.pollHostLost else { return .unchanged }
         if tracksReady.applied { cacheKeys.append(.tracks) }
         // Deliberately `readable`, not `applied`: a refused write means the cache already holds
         // something newer, so the document is open. Using `applied` here would let lost races
@@ -870,8 +905,10 @@ actor StatePoller {
         let hasDocument = projectReady.readable || tracksReady.readable
         if hasDocument {
             consecutivePollMisses = 0
-            await cache.updateDocumentState(true)
-            await cache.updateAXOccluded(false)
+            await cache.applyPollObservation {
+                $0.updateDocumentState(true)
+                $0.updateAXOccluded(false)
+            }
         } else {
             // v3.1.4 (#4) — silent-failure mode. When both `project.get_info`
             // and `track.get_tracks` fail while a Logic window is still
@@ -887,7 +924,7 @@ actor StatePoller {
             // wiring tracked separately) can surface a stale-by-occlusion
             // signal instead of silently returning prior values.
             if runtime.dialogPresent() {
-                await cache.updateAXOccluded(true)
+                await cache.applyPollObservation { $0.updateAXOccluded(true) }
                 // Preserve cache: do NOT increment consecutivePollMisses,
                 // do NOT clear hasDocument. fetchedAt timestamps continue
                 // ageing so `cache_age_sec` keeps growing — clients that
@@ -896,10 +933,7 @@ actor StatePoller {
             }
             consecutivePollMisses += 1
             if consecutivePollMisses >= Self.failureThreshold {
-                await cache.updateDocumentState(false)
-                await cache.updateAXOccluded(false)
-                // #432: document confirmed closed ⇒ no blocking dialog owns it.
-                await cache.updateBlockingDialogButtons(nil)
+                await cache.applyPollObservation { $0.retireLogicHost() }
                 cacheKeys.append(.document)
             }
         }
@@ -923,9 +957,9 @@ actor StatePoller {
             let mixerVersion = await cache.currentVersion(for: .mixer)
             let focus = runtime.keyboardFocus
             let mixerRead = await axChannel.readMixerStates(stoppingWhen: {
-                yieldingToTextEditing && Self.backgroundReadYields(to: focus())
+                Self.pollHostLost || (yieldingToTextEditing && Self.backgroundReadYields(to: focus()))
             })
-            if mixerRead.yielded || Self.helpReadsStopped { return yieldCycle(cacheKeys) }
+            if Self.pollHostLost || mixerRead.yielded || Self.helpReadsStopped { return yieldCycle(cacheKeys) }
             let mixerReady: PollOutcome
             if mixerRead.provided {
                 if let states = mixerRead.states {
@@ -953,7 +987,7 @@ actor StatePoller {
             case .readable:
                 cacheKeys.append(.markers)
             case .unreadable(let failure):
-                await cache.markMarkersUnreadable(failure)
+                await cache.applyPollObservation { $0.markMarkersUnreadable(failure) }
             }
         }
         return await finishPoll(cacheKeys, yieldingToTextEditing: yieldingToTextEditing)
@@ -1000,10 +1034,11 @@ actor StatePoller {
         // returns would make a stale result look current and reintroduce the
         // overwrite race this guard is meant to prevent.
         let observed = await cache.currentVersion(for: section)
+        guard !Self.pollHostLost else { return .unreadable }
         let result = await axChannel.execute(operation: operation, params: [:])
         guard case .success(let json) = result else { return .unreadable }
         // A read the help-read guard cut short is not written (`pollOnce`).
-        if Self.helpReadsStopped { return .unreadable }
+        if Self.pollHostLost || Self.helpReadsStopped { return .unreadable }
         guard let data = json.data(using: .utf8) else { return .unreadable }
         do {
             let value = try Self.iso8601Decoder.decode(T.self, from: data)
@@ -1055,7 +1090,7 @@ actor StatePoller {
         guard let data = json.data(using: .utf8) else { return .unreadable(.invalidPayload) }
         do {
             let markers = try Self.iso8601Decoder.decode([MarkerState].self, from: data)
-            await cache.updateMarkers(markers)
+            await cache.applyPollObservation { $0.updateMarkers(markers) }
             return .readable
         } catch {
             Log.debug("Marker poll failed: \(error)", subsystem: "poller")
@@ -1081,4 +1116,14 @@ actor StatePoller {
         }
     }
 
+}
+
+private extension StateCache {
+    // Unlike the versioned section writes, these mutations have no CAS.
+    // Check ownership on the cache actor in the same turn as the write.
+    @discardableResult
+    func applyPollObservation<T: Sendable>(_ apply: @Sendable (isolated StateCache) -> T) -> T? {
+        guard !StatePoller.pollHostLost else { return nil }
+        return apply(self)
+    }
 }

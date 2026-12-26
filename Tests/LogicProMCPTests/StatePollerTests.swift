@@ -115,6 +115,7 @@ private func makeStatePollerAccessibilityRuntime(
     markersResult: ChannelResult = .success("[]"),
     onProjectInfoRead: @escaping @Sendable () -> Void = {},
     onTracksRead: @escaping @Sendable () -> Void = {},
+    onMarkersRead: @escaping @Sendable () -> Void = {},
     onTrackStatesRead: @escaping @Sendable () -> Void = {}
 ) -> AccessibilityChannel.Runtime {
     .init(
@@ -144,7 +145,7 @@ private func makeStatePollerAccessibilityRuntime(
             onProjectInfoRead()
             return projectInfoResult
         },
-        markers: { markersResult }
+        markers: { onMarkersRead(); return markersResult }
     )
 }
 
@@ -318,6 +319,7 @@ private func makeStatePollerAccessibilityRuntime(
 @Test func testStatePollerPersistsValidatedCurrentDocumentPath() async throws {
     let cache = StateCache()
     let projectRoot = try makeExecTempDir()
+    defer { try? FileManager.default.removeItem(at: projectRoot) }
     let project = try makeLogicxProject(in: projectRoot, named: "Poller Identity")
     let channel = AccessibilityChannel(
         runtime: makeStatePollerAccessibilityRuntime(
@@ -877,4 +879,88 @@ private func makeStatePollerAccessibilityRuntime(
     _ = await poller.refreshCoreNowReceipt()
     #expect(probe.counts.project == 1)
     #expect(await cache.getProject().filePath == "/tmp/Unbound.logicx")
+}
+
+private enum HostExitPoint: CaseIterable, Sendable { case background, project, markers, publication }
+
+@Test(arguments: HostExitPoint.allCases)
+private func pollReceiptRejectsExitDuringReadOrPublication(point: HostExitPoint) async throws {
+    let child = Process()
+    let input = Pipe()
+    child.executableURL = URL(fileURLWithPath: "/bin/cat")
+    child.standardInput = input
+    child.standardOutput = FileHandle.nullDevice
+    try child.run()
+    let exitHost: @Sendable () -> Void = {
+        input.fileHandleForWriting.closeFile()
+        child.waitUntilExit()
+    }
+    defer { if child.isRunning { exitHost() } }
+    let host = try #require(LogicHostIdentity.read(child.processIdentifier))
+    let registry = TargetRegistry()
+    let cache = StateCache()
+    let monitor = LogicHostLifetime(identify: { nil }) {
+        await registry.bumpProjectEpoch()
+        await cache.retireLogicHost()
+    }
+    await monitor.observe(host, previousExited: false)
+    let blocked = BlockingTracksProbe()
+    let probe = ProjectChooserPollProbe()
+    let channel = AccessibilityChannel(runtime: makeStatePollerAccessibilityRuntime(
+        projectInfoResult: .success(#"{"name":"Old","sampleRate":44100,"bitDepth":24,"tempo":120,"timeSignature":"4/4","trackCount":1,"filePath":"/tmp/Old.logicx","lastUpdated":"2026-04-16T00:00:00Z"}"#),
+        onProjectInfoRead: { if point == .project || point == .background { exitHost() } },
+        onTracksRead: { probe.recordTrackRead() },
+        onMarkersRead: { if point == .markers { _ = blocked.tracksResult() } },
+        onTrackStatesRead: { probe.recordTrackRead() }
+    ))
+    let ended = CompletionProbe()
+    var runtime = StatePoller.Runtime(hasVisibleWindow: { true }, sleep: { _ in
+        await ended.markCompleted()
+        throw CancellationError()
+    })
+    runtime.hostLifetime = monitor
+    let published = CompletionProbe()
+    let poller = StatePoller(axChannel: channel, cache: cache, runtime: runtime) { _, stop in
+        await published.markCompleted()
+        guard point == .publication else { return false }
+        #expect(!stop())
+        exitHost()
+        #expect(stop())
+        // A resource request has already observed the exit and the replacement.
+        await monitor.reconcile()
+        await cache.updateProject(ProjectInfo(name: "Replacement", filePath: "/tmp/Replacement.logicx"))
+        await cache.updateDocumentState(true)
+        return false
+    }
+    if point == .background {
+        await poller.start()
+        let completed = try await waitUntil { await ended.isCompleted() }
+        await poller.stop()
+        #expect(completed)
+    } else if point == .markers {
+        let cycle = Task { await poller.refreshNowReceipt() }
+        do {
+            let entered = try await waitUntil { blocked.hasEntered() }
+            try #require(entered)
+        } catch {
+            blocked.unblock()
+            _ = await cycle.value
+            throw error
+        }
+        exitHost()
+        await poller.reconcileHost()
+        await cache.updateMarkers([MarkerState(id: 0, name: "Replacement", position: "1.1.1.1")])
+        blocked.unblock()
+        let receipt = await cycle.value
+        #expect(!receipt.advanced)
+        #expect(await cache.getMarkers().first?.name == "Replacement")
+    } else {
+        let receipt = await poller.refreshCoreNowReceipt()
+        #expect(!receipt.advanced)
+    }
+    #expect(await published.isCompleted() == (point == .publication))
+    if point == .project || point == .background { #expect(probe.counts.tracks == 0) }
+    #expect(await registry.currentProjectEpoch == 1)
+    #expect(await cache.getHasDocument() == (point == .publication))
+    #expect(await cache.getProject().filePath == (point == .publication ? "/tmp/Replacement.logicx" : nil))
 }
