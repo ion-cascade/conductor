@@ -29,6 +29,14 @@ We then tested each action directly in Logic with the test relay stopped. We sta
 
 The two completed exports matched the earlier patch apart from the chosen name and file padding. These checks cover one sound. Opening other sounds can affect [loop crossfades](alchemy-controls-recall.md).
 
+## Saved shapes and waveforms
+
+The 1.19 candidate distinguishes a saved reference from a choice you can write. For example, in **Chrysalis**, `source.a.additive.waveform` reads as `Pattern 06.raw`. Its entry in `read_only_asset_references` points to the LFO library. That file exists on the Mac mini. Its presence does not establish that the additive oscillator can use it.
+
+Two other saved values appeared in the installed library. **Light Glider** uses `Doubles.csv` for additive pan on source A. **Abstracted Possibilities** stores `Fmt htness` for additive amplitude on source B. Neither matched a file in the corresponding Alchemy resource folder. Leave these settings unchanged to preserve the saved references.
+
+For other unknown assets, Conductor returns `unverified_sha256_` followed by a digest of the saved reference. Compare this value after reopening to check whether the reference changed. It identifies the text in the patch. It cannot verify the file contents.
+
 ## Large Controls tables
 
 On the Mac mini, the candidate checks that the requested row is still visible before reading its cells. Start with the visible page. Request a specific row only when needed. A partial page does not describe the entire instrument.

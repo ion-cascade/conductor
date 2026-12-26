@@ -157,7 +157,7 @@ Try a square wave, a lower cutoff and a short attack on the initialized patch.
 
 Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` and `d`. You can enable a source or filter and edit it in the same request. Send 1–128 keys in `changes`.
 
-- **Oscillator.** `source.a.waveform` accepts a returned waveform ID such as `saw`, `sine` or `Complex/Harmonic Edge` when the source and oscillator are enabled.
+- **Oscillator.** `source.a.waveform` accepts a waveform ID from its own `choices` list such as `saw`, `sine` or `Complex/Harmonic Edge` when the source and oscillator are enabled.
 - **Filter, envelope and LFO.** `filter.1.cutoff`, `envelope.1.release` and `lfo.1.rate` use normalized values from 0 to 1. For example, a cutoff of 0.42 represents a position on the control.
 - **Morph and performance.** `morph.x` and `morph.y` set source position. `performance.macro.1` changes the current macro. `performance.snapshot.2.macro.1` changes that macro in the second transform snapshot. Read a fresh state before reusing values from earlier 1.18 development builds. Those builds treated the first saved snapshot as live.
 - **Sample controls.** Read the active source after importing. Try `source.a.granular.size` or `source.a.additive.partials` on the corresponding engine.
@@ -166,6 +166,8 @@ Use the returned parameter IDs. The source letters are lowercase `a`, `b`, `c` a
 - **Sample mapping.** Use the returned zone number, for example `source.a.zone.1.low_key` and `source.a.zone.1.high_key`. Key and velocity bounds are integers from 0 to 127. Set both together when moving a range.
 
 Check `choices` for the exact JSON type. For example, `morph.mode` takes a string such as `"3"`. Use booleans for switches. Read `normalized_decimal_places` for each scalar and allow four decimal places for route depths. Conductor refuses extra precision.
+
+**Preserve unverified shapes and waveforms.** In the 1.19 candidate, check `read_only_asset_references` before replacing a sound. If the parameter appears there, keep the original patch. You can select a supported replacement from `choices`, but Conductor cannot write the old reference back. [See the saved asset examples](alchemy-119.md#saved-shapes-and-waveforms).
 
 For arpeggiator pattern selection, use one of the 16 normalized values in `choices` for the bank. For instance, `{"arp.source": 4, "arp.d.pattern": 0.2}` selects source D and its fourth pattern. Logic rounds intermediate positions when it loads the active bank. Conductor rejects those values before writing. If an older patch has an intermediate position on an inactive bank, supply a valid pattern in the same edit when selecting that bank.
 
