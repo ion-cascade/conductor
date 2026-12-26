@@ -8,6 +8,8 @@
 2. Reconnect and obtain fresh project, track and instrument references. Read the patch again.
 3. Compare the sound and settings with the last saved state before deciding whether to repeat an edit. Conductor cannot recover unsaved changes.
 
+**What the restart test proved.** After a controlled restart, the [same bridge](alchemy-qualification.md#two-track-restart-check) issued fresh references. Both instruments, 36 notes and the two solo bounces matched. A separate [Save panel crash](https://github.com/ion-cascade/conductor/issues/80#issuecomment-8093424945) occurred after 76 hours and 44 minutes of host uptime. Conductor returned `logic_host_exited` without replaying a write or claiming interface restoration. Recovery from that crash used a new test bridge. The risk during large Controls reads remains separate.
+
 ## When a read marks the project as modified
 
 If Logic asks you to save after a read, check the project and any unsaved work first. Use a project copy when you need to preserve the original file.
@@ -229,15 +231,19 @@ A native key can describe a file, an empty slot or part of a group. Use the curr
 
 In the Alchemy Controls view on Logic Pro 13.0.1, the **Import Mode** menu contained five items. Use these values with `import_alchemy_audio`. Choose a source from `a` through `d` and get fresh state between imports.
 
-| Logic menu item | MCP mode | Input per source | Formant analysis |
-| --- | --- | --- | --- |
-| Additive | `additive` | One WAV | On or off |
-| Spectral | `spectral` | One WAV | On or off |
-| Add+Spec | `additive_spectral` | One WAV | On or off |
-| Granular | `granular` | One WAV or a zone map | Omit |
-| Sampler | `sampler` | One WAV or a zone map | Omit |
+| Logic menu item | MCP mode |
+| --- | --- |
+| Additive | `additive` |
+| Spectral | `spectral` |
+| Add+Spec | `additive_spectral` |
+| Granular | `granular` |
+| Sampler | `sampler` |
 
-For the first three modes, pass a Boolean for `formant_analysis` to choose explicitly. Omitting it requires the existing preference to be on. Use either `path` or `zones` for the last two modes. [Analysis instructions](alchemy.md#analyze-audio) cover layering and the files to keep.
+For Additive, Spectral and Add+Spec, use one WAV per source. Pass a Boolean for `formant_analysis` to choose explicitly. Omitting it requires the existing preference to be on.
+
+For Granular and Sampler, use either `path` for one WAV or `zones` for a map. Omit `formant_analysis`.
+
+[Analysis instructions](alchemy.md#analyze-audio) cover layering and the files to keep.
 
 ### If the import stops
 

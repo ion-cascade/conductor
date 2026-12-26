@@ -15,6 +15,19 @@ The support target is the desktop version of Logic Pro on a logged-in Apple sili
 Intel Macs, other Logic and macOS versions, Creator Studio, other UI languages, and operation without a GUI session are outside this qualification.
 
 
+## Alchemy in the 1.19 candidate
+
+These checks used the M2 Pro Mac mini with Logic Pro 13.0.1. The candidate has not been released.
+
+| Workflow | Mac mini result |
+| --- | --- |
+| [Source edits](alchemy-119.md#additive-mode-on-sources-a-to-d) | Granular and additive modes passed on A through D, as did both morph fields. Pitch variation can change the audio. |
+| [Import and recall](alchemy-119.md#import-modes-on-the-mac-mini) | Five import modes, multi-zone maps and independent recall passed. Keep the WAV and original analysis. A fresh spectral export can differ. |
+| [Editor targeting](alchemy-119.md#recovering-an-edit-across-two-displays) | Two unlinked instances passed on separate displays at 100%. The wrapper cannot identify the internal tab. |
+| [Host recovery](alchemy-119.md#if-logic-quits) | Conductor refused stale references, issued fresh ones after restart and avoided write replay. |
+
+**Save before reading a sound.** Logic can quit when opening a project, editor or Save panel, or during a large Controls read. Even a read can open the Save panel. If Logic exits, reopen the saved project, reconnect and inspect the instrument before deciding whether another edit is needed. The [host risk review](https://github.com/ion-cascade/conductor/issues/80#issuecomment-8100725577) covers recovery. The cause of the crashes remains unresolved.
+
 ## Alchemy in 1.18
 
 Use the [1.18 guide](alchemy.md) with Conductor 1.18. For older installations see the [1.17 guide](https://github.com/ion-cascade/conductor/blob/v1.17.0/docs/conductor/alchemy.md). [Remaining coverage](https://github.com/ion-cascade/conductor/milestone/24) is tracked for 1.19.0.

@@ -34,6 +34,10 @@ Start with a saved project copy and a short MIDI phrase. [Find a sound](docs/con
 
 **Save before opening Alchemy.** Logic Pro 13.0.1 has quit during long sessions, including while opening projects or plug-in windows. If that happens, reopen your saved project and read the instrument again before making another change. [Known limits and recovery](docs/conductor/compatibility.md#alchemy-in-118)
 
+### Testing the 1.19 candidate
+
+The [Mac mini results](docs/conductor/alchemy-119.md) cover isolated source edits, sample imports and recovery after Logic quits. The [1.19 milestone](https://github.com/ion-cascade/conductor/milestone/24) remains open for factory recall and identification of the Browse, Simple and Advanced tabs. Use the latest published release for production.
+
 ## Workflows
 
 | Area | What you can do |
