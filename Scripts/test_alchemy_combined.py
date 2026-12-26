@@ -1,0 +1,108 @@
+"""Exercise the offline Add+Spec verifier without distributing any Logic patches."""
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-combined.py')))
+
+
+class Combined(unittest.TestCase):
+    def test_analysis_requires_correct_path_and_payload(self):
+        path = '~/Music/source.wav'
+        header = b'AAZ\x14' + path.encode() + b'\0'
+        for data in (header, header[1:] + b'x', header.replace(b'source', b'other') + b'x', header[:-1]):
+            with self.assertRaises(ValueError):
+                audit['analysis_digest'](data, path)
+        self.assertEqual(audit['analysis_digest'](header + b'x', path), hashlib.sha256(header + b'x').hexdigest())
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.home = Path('/Users/fixture')
+        self.first, self.originals = self.capture('first')
+        self.back, _ = self.capture('back', self.originals)
+
+    def capture(self, name, prior=None, opaque='0'):
+        folder = self.root / name
+        folder.mkdir()
+        lines = ['', '<alchemypreset>', 'Version = 166', 'Name = ' + name,
+                 'Product = Alchemy', 'Attribs = ', '<perform>', 'Opaque = ' + opaque]
+        state = dict(verified=True, state='A', verify_source='native_alchemy_save_copy',
+                     parameters={}, units={}, samples={}, source_digests={}, routes=[],
+                     project_ref=name, target_ref=name, instrument_ref=name)
+        if prior:
+            state.update(prior_analysis_equivalence='unverified', spectral_analysis_by_source={})
+        hashes = {}
+        canonical = []
+        for key in 'abcd':
+            active = key in 'ab'
+            lines.append('<source>')
+            for row, suffix in zip(('SOn', 'SAdOn', 'SSpOn', 'SGrOn', 'SVAOn', 'SNsOn'),
+                                   ('', 'additive.', 'spectral.', 'granular.', 'oscillator.', 'noise.')):
+                flag = active and row in ('SOn', 'SAdOn', 'SSpOn')
+                field = f'source.{key}.{suffix}enabled'
+                state['parameters'][field] = flag
+                state['units'][field] = 'bool'
+                lines.append(f'{row} = {int(flag)}')
+            lines += ['SAdMode = 1', 'SFmtAOn = 1', 'ZnNum = 1']
+            if not active:
+                lines += ['SFile = ', '<zone>', 'ZnFile = ']
+                continue
+            src = f'~/Music/{key}.wav'
+            file = f'{name}{key.upper()}0000-{key}-ASF.aaz'
+            blob = b'AAZ\x14' + src.encode() + b'\0' + name.encode()
+            (folder / file).write_bytes(blob)
+            digest = hashes[key] = hashlib.sha256(blob).hexdigest()
+            state['samples'][key] = [key + '.wav', digest + '.aaz']
+            state['source_digests'][key] = digest
+            if prior:
+                state['spectral_analysis_by_source'][key] = dict(
+                    packaged_analysis_sha256=prior[key], fresh_analysis_sha256=digest,
+                    prior_analysis_equivalence='unverified')
+            canonical.append((len(lines), src, digest))
+            lines += ['SFile = ' + src, '<zone>', f'ZnFile = ~/copies/{name}/{file}']
+        copy = folder.with_suffix('.acp')
+        data = ('\r\n'.join(lines) + '\r\n').encode()
+        copy.write_bytes(data + b' ' * (-len(data) % 4))
+        for i, src, digest in canonical:
+            lines[i] = 'SFile = ' + str(self.home) + src[1:]
+            lines[i+2] = f'ZnFile = {self.home}/Music/Audio Music Apps/Plug-In Settings/Alchemy/Conductor/Analysis/{digest}.aaz'
+        del lines[3]
+        state['snapshot_hash'] = state['snapshot'] = hashlib.sha256('\n'.join(lines).strip().encode()).hexdigest()
+        report = folder.with_suffix('.json')
+        report.write_text(json.dumps(state))
+        return (copy, report), hashes
+
+    def test_reopen_preserves_original_and_fresh_hashes(self):
+        result = audit['compare'](self.first, self.back, self.home)
+        self.assertEqual(result['original'], self.originals)
+        self.assertNotEqual(result['fresh'], result['original'])
+        self.assertEqual(result['prior_analysis_equivalence'], 'unverified')
+
+    def test_reject_changed_inactive_rows_and_foreign_prior(self):
+        for other in (self.capture('changed', self.originals, '1'),
+                      self.capture('foreign', {**self.originals, 'b': self.originals['a']})):
+            with self.assertRaises(ValueError):
+                audit['compare'](self.first, other[0], self.home)
+
+    def test_reject_replaced_or_missing_analysis(self):
+        file = self.root / 'back/backB0000-b-ASF.aaz'
+        file.write_bytes(file.read_bytes() + b'changed')
+        with self.assertRaises(ValueError):
+            audit['compare'](self.first, self.back, self.home)
+        file.unlink()
+        with self.assertRaises(ValueError):
+            audit['compare'](self.first, self.back, self.home)
+
+    def test_reject_stale_reference_or_false_equivalence(self):
+        report = self.back[1]
+        state = json.loads(report.read_text())
+        for changes in ({'instrument_ref': 'first'}, {'prior_analysis_equivalence': 'verified'},
+                        {'snapshot_hash': '0' * 64}, {'verified': False}):
+            report.write_text(json.dumps({**state, **changes}))
+            with self.assertRaises(ValueError):
+                audit['compare'](self.first, self.back, self.home)
