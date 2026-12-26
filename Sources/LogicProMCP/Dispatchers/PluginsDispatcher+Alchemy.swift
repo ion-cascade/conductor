@@ -719,7 +719,8 @@ extension PluginsDispatcher {
                         : expected
                     guard AlchemySampleReadback.matches(after, expected: predicted,
                                                         digest: expectedSamples.aggregate, project: projectURL) else {
-                        throw AlchemyNative.Failure.unavailable("native_setting_mismatch")
+                        throw AlchemySampleReadback.SettingMismatch(before: before, expected: predicted,
+                            actual: observation, expectedDigest: expectedSamples.aggregate, observedDigest: after.sampleDigest)
                     }
                     try expectedSamples.verify(AlchemySampleExpectation(after))
                 }
@@ -838,17 +839,22 @@ extension PluginsDispatcher {
             }
             let reason: String
             if case AlchemyNative.Failure.unavailable(let key) = error { reason = key }
+            else if error is AlchemySampleReadback.SettingMismatch { reason = "native_setting_mismatch" }
             else if let failure = error as? AlchemySampleReadback.Failure { reason = failure.rawValue }
             else if let failure = error as? AlchemyLibrary.Failure { reason = failure.rawValue }
             else if let failure = error as? AlchemyNative.AcquisitionFailure { reason = failure.reason }
             else if let failure = error as? AlchemyPatch.Failure { reason = String(describing: failure) }
             else { reason = "alchemy_observation_unavailable" }
             if attempted {
-                let result = toolTextResult(ResourceHandlers.encodeJSONObject([
+                var failure: [String: Any] = [
                     "operation": operation, "state": "B", "success": false, "verified": false, "write_attempted": true,
                     "ui_restored": restored, "safe_to_retry": false, "reason": reason,
                     "hint": "Inspect the setting and read fresh state before taking any further action.",
-                ]))
+                ]
+                if let mismatch = error as? AlchemySampleReadback.SettingMismatch {
+                    failure["immediate_readback"] = mismatch.report
+                }
+                let result = toolTextResult(ResourceHandlers.encodeJSONObject(failure))
                 return finishAlchemyFailure(result, host: host, operation: operation, attempted: true)
             }
             if error is AlchemyPatch.Failure {

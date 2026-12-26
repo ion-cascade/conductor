@@ -48,6 +48,36 @@ struct AlchemySampleReadbackTests {
         return try AlchemyPatch(data: Data(rows.joined(separator: "\r\n").utf8))
     }
 
+    @Test func uncertainReadbackDistinguishesPriorOpaqueAndMediaChanges() throws {
+        let disabled = try patch(source: "/private/fixture.wav", zone: "fixture.wav")
+        var lines = disabled.lines
+        let sourceA = try #require(lines.firstIndex(of: "SOn = 0"))
+        lines[sourceA] = "SOn = 1"
+        let prior = try AlchemyPatch(data: Data(lines.joined(separator: disabled.newline).utf8))
+        var expected = prior
+        try expected.apply(changes: ["source.a.pan": 0.277])
+        let stale = Readback.SettingMismatch(before: prior, expected: expected, actual: prior,
+                                            expectedDigest: nil, observedDigest: nil)
+        #expect(stale.observed == stale.prior)
+        #expect(stale.observed != stale.predicted)
+        #expect(!stale.fieldsMatch && stale.samplesMatch)
+        let text = expected.lines.joined(separator: expected.newline)
+        let changed = try AlchemyPatch(data: Data(text.replacingOccurrences(
+            of: "Opaque = unchanged", with: "Opaque = revised").utf8))
+        let opaque = Readback.SettingMismatch(before: prior, expected: expected, actual: changed,
+                                              expectedDigest: nil, observedDigest: nil)
+        #expect(opaque.observed != opaque.prior && opaque.observed != opaque.predicted)
+        #expect(opaque.fieldsMatch && opaque.samplesMatch)
+        let media = Readback.SettingMismatch(before: prior, expected: expected, actual: expected,
+                                             expectedDigest: "expected", observedDigest: nil)
+        #expect(media.observed == media.predicted)
+        #expect(media.fieldsMatch && !media.samplesMatch)
+        let json = try JSONSerialization.data(withJSONObject: media.report)
+        #expect(!String(decoding: json, as: UTF8.self).contains("fixture.wav"))
+        #expect(media.report["sample_digest_matches"] as? Bool == false)
+        #expect(media.report["observed_sound_fingerprint"] as? String == expected.soundFingerprint)
+    }
+
     func fixture(_ run: (URL, URL, URL, URL) throws -> Void) throws {
         let manager = FileManager.default
         let temp = try #require(realpath(manager.temporaryDirectory.path, nil))

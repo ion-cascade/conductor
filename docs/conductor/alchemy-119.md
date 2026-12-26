@@ -154,6 +154,14 @@ All three eight-second bounces matched sample for sample. Both WAVs contained 96
 
 ## Recovering an edit across two displays
 
+**Check the fresh state before editing again.** When the 1.19 candidate returns `native_setting_mismatch`, the `immediate_readback` object describes the first export after the write. Keep that response while you read the instrument again.
+
+- Compare `observed_sound_fingerprint` with `prior_sound_fingerprint` and `expected_sound_fingerprint`. A match with the prior sound does not mean the write was cancelled.
+- `bound_rows_match` compares the native rows for the expected controls and their attached routes. Other saved data can still differ.
+- `sample_digest_matches` compares the expected and observed sample digests. It is also true when neither patch has a sample digest.
+
+These fields cannot authorize another edit. Use the fresh instrument reference and snapshot for any new change.
+
 **The first verification failed.** In Logic Pro 13.0.1, an edit to Lead returned `native_setting_mismatch` with `write_attempted: true` and `safe_to_retry: false`. We left the edit alone and read the instrument from a fresh connection. Source A pan had changed from 0.5 to the requested 0.277. The other 1,454 parameters and all 22 routes matched.
 
 Both unlinked Alchemy windows used 100% zoom on separate 3008 × 1692 displays. Independent macOS measurements showed the same frames before the edit and at recovery.

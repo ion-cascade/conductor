@@ -163,6 +163,36 @@ enum AlchemySampleReadback {
         return candidate.soundFingerprint == observed.patch.soundFingerprint
     }
 
+    /// Keep the immediate comparison after the temporary export is retired.
+    /// No file paths, control values or reusable instrument reference leave this failure.
+    struct SettingMismatch: Error {
+        let prior: String
+        let predicted: String
+        let observed: String
+        let samplesMatch: Bool
+        let fieldsMatch: Bool
+
+        init(before: AlchemyPatch, expected: AlchemyPatch, actual: AlchemyPatch,
+             expectedDigest: String?, observedDigest: String?) {
+            prior = before.soundFingerprint
+            predicted = expected.soundFingerprint
+            observed = actual.soundFingerprint
+            samplesMatch = expectedDigest == observedDigest
+            fieldsMatch = expected.fields.count == actual.fields.count && expected.fields.allSatisfy { id, field in
+                guard let other = actual.fields[id] else { return false }
+                return expected.lines[field.range].elementsEqual(actual.lines[other.range]) {
+                    $0.utf8.elementsEqual($1.utf8)
+                }
+            }
+        }
+
+        var report: [String: Any] {
+            ["prior_sound_fingerprint": prior, "expected_sound_fingerprint": predicted,
+             "observed_sound_fingerprint": observed, "sample_digest_matches": samplesMatch,
+             "bound_rows_match": fieldsMatch]
+        }
+    }
+
     static func pcmRecord(_ pcm: PCM, key: String, role: Int) -> Data {
         var record = Data("pcm1|\(key)|\(role)|\(pcm.sampleRate.bitPattern)|\(pcm.channels)|\(pcm.frames)|".utf8)
         record.append(contentsOf: pcm.digest)
