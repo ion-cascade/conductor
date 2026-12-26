@@ -21,6 +21,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # macOS 15 defaults to Xcode 16.4 and Swift 6.1.
+          export DEVELOPER_DIR="$(python3 - <<'PYTHON'
+          from pathlib import Path
+          import re
+          apps = Path('/Applications').glob('Xcode_26*.app')
+          versions = {tuple(map(int, app.stem[6:].split('.'))): app
+                      for app in apps if re.fullmatch(r'Xcode_26([.][0-9]+)*', app.stem)}
+          if not versions:
+              raise SystemExit('Xcode 26 required')
+          print(versions[max(versions)] / 'Contents/Developer')
+          PYTHON
+          )"
+          test -d "$DEVELOPER_DIR"
           swift --version
           swift test --disable-automatic-resolution --jobs 3 \
             --filter 'Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|nativeModesRoundTripAndRejectUnavailableEngines' \
