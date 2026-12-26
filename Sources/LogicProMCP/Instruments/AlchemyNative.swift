@@ -360,7 +360,8 @@ final class AlchemyNative {
     func initialize() async throws {
         // Initializing in Controls clears Lbl1Ato...Lbl8Ato on Logic 13.0.1.
         // Use the native graphical reset and keep one exact baseline.
-        guard try viewTitle() == "Controls" else {
+        let initial = try measuredLayout()
+        guard initial.title == "Controls" else {
             try await performSetting("Initialize Setting") {}
             return
         }
@@ -371,13 +372,13 @@ final class AlchemyNative {
             guard Self.editorZoomTitles.contains(zoom) else { throw Failure.unavailable("initialize_view") }
             try await performSetting("Initialize Setting") {}
             try await switchView(from: zoom, to: "Controls")
-            controlsRestored = true
+            controlsRestored = restoreControlsWidth(initial, setting: "Manual")
         } catch {
             if holdsTarget(), let current = try? viewTitle() {
                 if Self.editorZoomTitles.contains(current), settingsMenu.restored {
                     try? await switchView(from: current, to: "Controls")
                 }
-                controlsRestored = (try? viewTitle()) == "Controls"
+                controlsRestored = holdsTarget() && (try? measuredLayout()) == initial
             }
             throw error
         }

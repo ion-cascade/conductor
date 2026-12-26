@@ -79,7 +79,7 @@ extension AlchemyNative {
             && current.size.width < original.size.width
     }
 
-    private func restoreControlsWidth(_ original: EditorLayout, setting: String) -> Bool {
+    func restoreControlsWidth(_ original: EditorLayout, setting: String) -> Bool {
         guard settingPanelsRestored, holdsTarget(), let current = try? measuredLayout() else { return false }
         if current == original { return true }
         var size = original.size
