@@ -1,5 +1,6 @@
 """Check the published comparison only. Native editing requires separate evidence."""
 import csv
+import json
 import unittest
 from collections import Counter
 from decimal import Decimal
@@ -146,3 +147,25 @@ class AlchemyInventory(unittest.TestCase):
         self.assertIn(f'For {fingerprints} of them Conductor checks the full sound fingerprint', report)
         self.assertIn(f'rendered {len(names)} presets', compatibility)
         self.assertIn(f'Conductor checks {fingerprints} of those', compatibility)
+
+    def test_factory_section_bindings_include_every_additional_route_inventory_key(self):
+        guide = Path(__file__).resolve().parents[1] / 'docs/conductor'
+        with (guide / 'alchemy-section-coverage.csv').open(newline='') as f:
+            baseline = {(r['Section'], r['Native key']) for r in csv.DictReader(f)}
+        with (guide / 'alchemy-factory-bindings.csv').open(newline='') as f:
+            rows = list(csv.reader(f))
+        self.assertEqual(rows[0], ['Section', 'Native key', 'Factory direct', 'Factory other',
+                                   'Diagnostic direct', 'Diagnostic other'])
+        counts = {(s, k): (int(a), int(b), int(c), int(d)) for s, k, a, b, c, d in rows[1:]}
+        self.assertEqual(len(counts), len(rows) - 1)
+        self.assertTrue(baseline <= counts.keys())
+        self.assertTrue(all(min(values) >= 0 and sum(values) > 0 for values in counts.values()))
+        routes = json.loads((guide / 'alchemy-route-inventory.json').read_text())
+        additional = {s + '.' + k: sum(counts[s, k][:2]) for s, k in counts.keys() - baseline}
+        self.assertEqual(additional, routes['factory_1_18']['additional_rows'])
+        self.assertEqual(tuple(map(sum, zip(*counts.values()))), (559148, 255959, 10207, 4806))
+        self.assertEqual(counts['effects', 'FilType'][:2], (75, 4))
+        self.assertEqual(counts['effects', 'Slt5On'][:2], (119, 1851))
+        for slot in range(1, 17):
+            a, b, c, d = counts['effects', f'Slt{slot}On']
+            self.assertEqual((a + b, c + d), (394 * 5, 7 * 5))
