@@ -43,7 +43,7 @@ extension AlchemyNative {
         let controls = CombinedControls(self)
         do {
             if original != "Controls" { try await switchView(from: original, to: "Controls") }
-            try await controls.prepare(mode, formant: formant)
+            try await controls.prepare(mode, formant: formant, startedInControls: original == "Controls")
             guard AlchemyAnalysisFile.revision(of: sample.url) == revision,
                   try presetName() == "Manual" else { throw Failure.unavailable("combined_input_changed") }
             if source != "a" {
@@ -175,6 +175,14 @@ extension AlchemyNative {
             try await locate(name, role: role, requireFormant: requireFormant).button
         }
 
+        private enum LookupFailure: Error { case staleFormantRole }
+
+        // After import and reconnect Logic can expose checkboxes as generic
+        // buttons. That role can only request a new lookup, never a press.
+        static func needsFormantRefresh(mode: [Int], checkboxes: [Int], buttons: [Int]) -> Bool {
+            mode.count == 1 && checkboxes.isEmpty && buttons.count == 1 && mode[0] != buttons[0]
+        }
+
         private struct Location {
             let button: AXUIElement
             let index: Int
@@ -192,6 +200,7 @@ extension AlchemyNative {
             // menus. Always resolve a unique live label and role before use.
             var hits = [Int]()
             var formants = [Int]()
+            var buttons = [Int]()
             let formantLabel = "Import Mode Formant:"
             let candidates = AlchemyNative.analysisRows(rows.indices, label: name)
             try await visitVisible(context, rows, candidates) { index, row in
@@ -199,9 +208,17 @@ extension AlchemyNative {
                 if matchNodes(nodes, name: name, role: role) != nil { hits.append(index) }
                 if requireFormant, matchNodes(nodes, name: formantLabel, role: kAXCheckBoxRole) != nil {
                     formants.append(index)
+                } else if requireFormant, matchNodes(nodes, name: formantLabel, role: kAXButtonRole) != nil {
+                    buttons.append(index)
                 }
             }
             guard hits.count == 1, let index = hits.first else { throw Failure.unavailable("combined_control") }
+            if !buttons.isEmpty {
+                guard Self.needsFormantRefresh(mode: hits, checkboxes: formants, buttons: buttons) else {
+                    throw Failure.unavailable("combined_control")
+                }
+                throw LookupFailure.staleFormantRole
+            }
             // Center the row using the actual viewport. A fixed offset
             // overshoots early rows such as Source On B after a view switch.
             guard let shown: [AXUIElement] = AXHelpers.getAttribute(table, kAXVisibleRowsAttribute, runtime: ax),
@@ -286,9 +303,40 @@ extension AlchemyNative {
             scroll = value
         }
 
-        func prepare(_ requested: AnalysisMode, formant: Bool?) async throws {
+        private func importLocation(startedInControls: Bool) async throws -> Location {
+            do {
+                return try await locate("Import Mode:", requireFormant: true)
+            } catch LookupFailure.staleFormantRole {
+                guard startedInControls, !native.submitted, native.settingPanelsRestored,
+                      native.holdsTarget(), try native.presetName() == "Manual",
+                      let scroll else { throw Failure.unavailable("combined_control") }
+                try Task.checkCancellation()
+                let layout = try native.measuredLayout()
+                guard layout.title == "Controls" else { throw Failure.unavailable("combined_view") }
+                try await position(scroll)
+                try await native.switchView(from: "Controls", to: "Editor")
+                let zoom = try native.viewTitle()
+                guard AlchemyNative.editorZoomTitles.contains(zoom), native.holdsTarget(),
+                      try native.presetName() == "Manual" else { throw Failure.unavailable("combined_view") }
+                try await native.switchView(from: zoom, to: "Controls")
+                guard native.holdsTarget(), try native.presetName() == "Manual",
+                      native.restoreControlsWidth(layout, setting: "Manual") else {
+                    native.controlsScrollRestored = false
+                    throw Failure.unavailable("combined_restore")
+                }
+                // Discard every old AX element. Do not repeat a mode choice,
+                // source activation or file selection on any failure.
+                do {
+                    return try await locate("Import Mode:", requireFormant: true)
+                } catch LookupFailure.staleFormantRole {
+                    throw Failure.unavailable("combined_control")
+                }
+            }
+        }
+
+        func prepare(_ requested: AnalysisMode, formant: Bool?, startedInControls: Bool) async throws {
             try rememberScroll()
-            let mode = try await locate("Import Mode:", requireFormant: true)
+            let mode = try await importLocation(startedInControls: startedInControls)
             guard let prior: String = AXHelpers.getAttribute(mode.button, kAXValueAttribute, runtime: ax),
                   ["Additive", "Spectral", "Granular", "Sampler", "Add+Spec"].contains(prior)
             else { throw Failure.unavailable("combined_mode") }

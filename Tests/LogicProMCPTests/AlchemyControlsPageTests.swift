@@ -2,6 +2,17 @@ import Testing
 @testable import LogicProMCP
 
 struct AlchemyControlsPageTests {
+    @MainActor @Test func refreshRequiresOnlyOneMislabeledFormantButton() {
+        typealias Controls = AlchemyNative.CombinedControls
+        #expect(Controls.needsFormantRefresh(mode: [434], checkboxes: [], buttons: [435]))
+        for (mode, checks, buttons) in [
+            ([434], [435], []), ([434], [], []), ([], [], [435]), ([434], [], [434]),
+            ([434], [435], [436]), ([434], [], [435, 436]), ([434, 435], [], [436])
+        ] {
+            #expect(!Controls.needsFormantRefresh(mode: mode, checkboxes: checks, buttons: buttons))
+        }
+    }
+
     @Test func rejectInconsistentPagesBeforeReadingAnyCell() throws {
         let rows = Array(0..<1114)
         var visited = [Int]()
