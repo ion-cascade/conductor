@@ -159,13 +159,26 @@ extension AlchemyPatch {
             }
             let expected: [String: String]
             if section.kind == "filters" {
-                guard row("F1Type") == "F1Type = 6", row("F1Ver") == "F1Ver = 0",
-                      row("F2Type") == "F2Type = 12", row("F2Ver") == "F2Ver = 0",
-                      lines.filter({ $0.hasPrefix("SFile = ") }) == [
-                          "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Aqua Sonic Bath 20.wav",
-                          "SFile = ", "SFile = ", "SFile = "
-                      ] else { return [:] }
-                expected = ["F1Drive": " 0.0750"]
+                guard row("F1Ver") == "F1Ver = 0", row("F2Ver") == "F2Ver = 0" else { return [:] }
+                let files = lines.filter { $0.hasPrefix("SFile = ") }
+                switch (row("F1Type"), row("F2Type")) {
+                case ("F1Type = 6", "F2Type = 12"):
+                    guard files == [
+                        "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/Soundscapes/Single Samples/Aqua Sonic Bath 20.wav",
+                        "SFile = ", "SFile = ", "SFile = "
+                    ] else { return [:] }
+                    expected = ["F1Drive": " 0.0750"]
+                case ("F1Type = 4", "F2Type = 4"):
+                    let prefix = "SFile = LOGIC_CONTENT/Samples/Alchemy Samples/"
+                    guard files == [
+                        prefix + "Pads/Analog/80s Digital Synth Open Strings/80s Digital Synth Open Strings C0.wav",
+                        prefix + "Pads/Analog/80s Digital Synth Alone/80s Digital Synth Alone C1.wav",
+                        prefix + "Pads/Digital/Oceaxe Pad/Oceaxe Pad C1.caf",
+                        prefix + "Vocals/Choir/Choir Female Ah ff1/Choir Female Ah ff 1 G#3.caf"
+                    ] else { return [:] }
+                    expected = ["F2Cut": " 0.1550"]
+                default: return [:]
+                }
             } else {
                 guard section.kind == "source", row("SGrOn") == "SGrOn = 1",
                       let file = row("SFile"), file.hasPrefix("SFile = LOGIC_CONTENT/") else { return [:] }

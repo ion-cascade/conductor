@@ -190,3 +190,43 @@ func pairedResonatorDrive() throws {
     let alternate = try AlchemyPatch(data: Data(other.joined(separator: patch.newline).utf8))
     #expect(alternate.fields[id] == nil)
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PAIRS"] != nil))
+func pairedAshesCutoff() throws {
+    let path = try #require(ProcessInfo.processInfo.environment["CONDUCTOR_ALCHEMY_PAIRS"])
+    let url = URL(fileURLWithPath: path).appendingPathComponent("ashes118.acp")
+    let data = try Data(contentsOf: url)
+    var patch = try AlchemyPatch(data: data)
+    let id = "filter.2.cutoff.primary"
+    #expect(patch.fields[id]?.decoded as? Double == 0.995)
+    #expect(patch.fields[id]?.modulatable == false)
+    #expect(patch.fields["filter.2.cutoff"] == nil)
+    let original = patch.lines
+    let index = try #require(original.firstIndex(of: "F2Cut = 0.9950 0.1550"))
+    for bad in [true, "0.4", 0.12345, 1.1, -0.1] as [Any] {
+        #expect(throws: AlchemyPatch.Failure.self) { try patch.apply(changes: [id: bad, "filter.2.enabled": true]) }
+        #expect(patch.lines == original)
+    }
+    #expect(throws: AlchemyPatch.Failure.self) {
+        try patch.apply(changes: ["routes": [["action": "add", "source": "macro.1", "destination": id, "depth": 1]]])
+    }
+    #expect(patch.lines == original)
+    try patch.apply(changes: ["filter.2.enabled": true])
+    var expected = patch.lines
+    expected[index] = "F2Cut = 0.2500 0.1550"
+    try patch.apply(changes: [id: 0.25])
+    #expect(patch.lines == expected)
+    #expect(patch.readOnlyPairs["filter.2.cutoff"] == [0.25, 0.155])
+    try patch.apply(changes: [id: 0.995, "filter.2.enabled": false])
+    #expect(patch.data == data)
+    let other = original.map { $0 == "F2Type = 4" ? "F2Type = 6" : $0 }
+    let alternate = try AlchemyPatch(data: Data(other.joined(separator: patch.newline).utf8))
+    #expect(alternate.fields[id] == nil)
+    for value in ["0.2500 0.1551", "0.25 0.1550", "1.1000 0.1550"] {
+        var rows = original
+        rows[index] = "F2Cut = " + value
+        #expect(throws: AlchemyPatch.Failure.self) {
+            _ = try AlchemyPatch(data: Data(rows.joined(separator: patch.newline).utf8))
+        }
+    }
+}

@@ -85,3 +85,23 @@ For a small change from the factory setting, include `{"changes":{"filter.1.driv
 | Reset | 0.035, 0.075 | −40.221 |
 
 All 1,189 parameters and 44 routes matched after reopening. Four independent Logic exports confirmed the second value and all other sound data stayed fixed. The reset restored the factory sound fingerprint. Both render comparisons passed the level, dominant frequency and spectral centroid checks. The PCM differed between renders. Conductor refused 1.1 before writing and a fresh read confirmed the original state.
+
+## Ashes Of Time cutoff
+
+The second main filter starts disabled. To hear the cutoff change, enable the filter and route audio through it. The following comparison uses series routing on a copy of the factory patch. Changing the routing can change the sound by itself.
+
+1. Read the patch with `get_alchemy_state`. Check that `filter.2.cutoff.primary` appears in `parameters`.
+2. Send `{"changes":{"filter.2.enabled":true,"filter.series_mix":1}}` to `edit_alchemy_patch` with the current references and snapshot. Listen to this baseline first.
+3. Use the returned state to send `{"changes":{"filter.2.cutoff.primary":0.25}}`. Check that `read_only_pairs` shows `filter.2.cutoff` as `[0.25, 0.155]`. The first value accepts 0 to 1 with up to four decimal places. It cannot take a modulation route.
+4. To reset the cutoff alone, set the first value to 0.995. To return to the factory routing too, switch filter 2 off and set `filter.series_mix` back to 0.
+
+On the Mac mini with Logic Pro 13.0.1, five independent exports confirmed that the cutoff edit preserved the second value and all other sound settings. All 1,862 parameters, 41 routes and sample identities matched after reopening and reconnecting. Conductor refused 1.1 before writing. A fresh read matched the baseline.
+
+| Stage | Cutoff pair | RMS (dBFS) |
+| --- | --- | ---: |
+| Filter 2 enabled | 0.995, 0.155 | −34.683 |
+| Edited | 0.25, 0.155 | −42.708 |
+| Reopened and reconnected | 0.25, 0.155 | −42.678 |
+| Cutoff reset | 0.995, 0.155 | −34.981 |
+
+Both comparisons passed the level, dominant frequency and spectral centroid checks with the same eight notes. The reset recovered the enabled-filter sound fingerprint. The PCM varied between renders.
