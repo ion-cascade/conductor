@@ -5,6 +5,20 @@ import Testing
 /// A synthetic, deliberately sparse document. Repeated unknown keys, labels
 /// before the nine XY banks, and nested routes make accidental flattening visible.
 struct AlchemyPatchTests {
+    @Test func editorTabsRequireKnownNativeModeAndGraphicalView() throws {
+        for zoom in AlchemyNative.editorZoomTitles + ["Controls"] {
+            let layout = try #require(AlchemyNative.EditorLayout(
+                title: zoom, origin: .zero, size: CGSize(width: 1154, height: 884)))
+            for (code, tab) in [("0", "browse"), ("1", "simple"), ("2", "advanced")] {
+                let actual = layout.report(guiMode: code)["tab"] as? String
+                #expect(actual == (zoom == "Controls" ? nil : tab))
+            }
+            for code: String? in [nil, "", "02", "2.0", "-1", "3", "advanced"] {
+                #expect(layout.report(guiMode: code)["tab"] == nil)
+            }
+        }
+    }
+
     @Test func wrapperLayoutRequiresMeasuredGeometryAndNativeZoom() throws {
         let origin = CGPoint(x: -1400, y: 35)
         let size = CGSize(width: 866, height: 688)

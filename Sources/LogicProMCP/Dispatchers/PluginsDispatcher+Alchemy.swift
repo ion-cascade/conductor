@@ -787,9 +787,12 @@ extension PluginsDispatcher {
                 extras["recall_method"] = "factory_controls_view"
                 extras["required_reopen_view"] = "controls"
             }
-            let preserved = openingLayout == finalLayout
-            extras["editor_layout_before"] = openingLayout.report
-            extras["editor_layout"] = finalLayout.report
+            let openingMode = before.savedSettings["GuiMode"]
+            let finalMode = observation.savedSettings["GuiMode"]
+            let preserved = openingLayout == finalLayout &&
+                (openingLayout.title == "Controls" || openingMode == finalMode)
+            extras["editor_layout_before"] = openingLayout.report(guiMode: openingMode)
+            extras["editor_layout"] = finalLayout.report(guiMode: finalMode)
             extras["editor_layout_preserved"] = preserved
             if request.close {
                 guard await native.close() else { throw AlchemyNative.Failure.unavailable("close_unverified") }

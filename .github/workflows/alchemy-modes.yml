@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/alchemy-modes.yml'
       - 'Sources/LogicProMCP/Instruments/AlchemyPatch*.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemyControls.swift'
+      - 'Sources/LogicProMCP/Instruments/AlchemySavedSettings.swift'
       - 'Sources/LogicProMCP/Instruments/AlchemyCombined.swift'
       - 'Sources/LogicProMCP/Instruments/AlchemyCombinedRecall.swift'
       - 'Sources/LogicProMCP/Instruments/AlchemyProjectPair.swift'
@@ -55,8 +57,8 @@ jobs:
             cp "Tests/LogicProMCPTests/${suite}Tests.swift" "$stage/Tests/LogicProMCPTests/"
           done
           swift test --package-path "$stage" --disable-automatic-resolution --jobs 3 \
-            --filter 'Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|spectralExternalWAVDistinguishesNewAnalysis|spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt|spectralReadBindsEachLayerAndRefusesPartialRetention|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
+            --filter 'editorTabsRequireKnownNativeModeAndGraphicalView|wrapperLayoutRequiresMeasuredGeometryAndNativeZoom|Logic13MIDINoteEditPlanTests|RetroSynthWalkTests|Issue1088BoolExpectationRecordsTests|AlchemyModeIsolationTests|spectralExternalWAVDistinguishesNewAnalysis|spectralReadReportsNewIdentityWithoutInstallingOrEquatingIt|spectralReadBindsEachLayerAndRefusesPartialRetention|nativeModesRoundTripAndRejectUnavailableEngines|importModeAndFormantRequireSeparateUniqueRows|importModeConfirmsDelayedUpdatesWithoutRepeatingTheSelection|importModeRejectsStallsUnexpectedChoicesAndLostTargets' \
             2>&1 | tee "$RUNNER_TEMP/modes.log"
-          for test in importPopupCancellationRetiresOnlyTheOriginalMenu importPopupRejectsReplacementDuringPresentation spectralExternalWAVDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
+          for test in editorTabsRequireKnownNativeModeAndGraphicalView wrapperLayoutRequiresMeasuredGeometryAndNativeZoom importPopupCancellationRetiresOnlyTheOriginalMenu importPopupRejectsReplacementDuringPresentation spectralExternalWAVDistinguishesNewAnalysis importMenuRequiresSameMenuAndChoiceUntilCommit importMenuCancellationDuringLookupCannotClaimSelection eachEngineChangesOnlyItsOwnSource morphAndLinearModesRemainIndependent nativeModesRoundTripAndRejectUnavailableEngines twoBoolVariables; do
             grep -E "Test ${test}\\(.*passed" "$RUNNER_TEMP/modes.log"
           done

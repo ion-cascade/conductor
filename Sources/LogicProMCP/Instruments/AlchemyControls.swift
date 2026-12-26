@@ -22,6 +22,20 @@ extension AlchemyNative {
             self.size = size
         }
 
+        // GuiMode comes from the paired native export. Browse and Advanced
+        // share the same frame. Controls can carry an inactive saved mode.
+        func report(guiMode: String?) -> [String: Any] {
+            var result = report
+            guard title != "Controls" else { return result }
+            switch guiMode {
+            case "0": result["tab"] = "browse"
+            case "1": result["tab"] = "simple"
+            case "2": result["tab"] = "advanced"
+            default: break
+            }
+            return result
+        }
+
         var report: [String: Any] {
             var result: [String: Any] = ["view": title == "Controls" ? "controls" : "editor",
                                          "x": Double(origin.x), "y": Double(origin.y),
