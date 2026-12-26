@@ -472,6 +472,40 @@ class FactoryPair(unittest.TestCase):
         with self.assertRaises(ValueError):
             pair['level_bands'](x.reshape(-1, 2)[:-1])
 
+    def test_phrase_halves_preserve_gate_and_separate_silent_tail(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('PCM analysis requires NumPy')
+        t = np.arange(192000) / 48000
+
+        def tone(hz, scale):
+            x = (np.sin(2 * np.pi * hz * t) * scale).round().astype('<i4')
+            return np.column_stack((x, -x)).view('u1').reshape(-1, 4)[:, :3].tobytes()
+
+        head = tone(270, 100000)
+        tail = tone(130, 200000)
+        halves = []
+        original, power = pair['analyze_pcm'](head + tail)
+        measured, spectrum = pair['analyze_pcm'](head + tail, halves=halves)
+        self.assertEqual(original, measured)
+        np.testing.assert_array_equal(power, spectrum)
+        first, last = halves[0]
+        self.assertEqual((first['peak'], last['peak']), (270, 130))
+        self.assertEqual(first['centroid'], original['centroid'])
+        self.assertAlmostEqual(last['centroid'], pair['analyze_pcm'](tail + head)[0]['centroid'])
+        self.assertAlmostEqual(last['rms'] - first['rms'], 6.0206, places=4)
+        pair['analyze_pcm'](head + bytes(len(tail)), halves=halves)
+        self.assertEqual(halves[1][1], dict(rms=None, peak=None, centroid=None))
+
+    def test_phrase_halves_require_repeated_notes(self):
+        import contextlib
+        import io
+        args = ['x'] * 6 + ['--phrase-halves']
+        self.assertTrue(pair['parse_args'](args).phrase_halves)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            pair['parse_args'](args + ['--sustained-diagnostic'])
+
     def test_silent_frame_requires_both_channels_below_threshold(self):
         import tempfile
         import wave

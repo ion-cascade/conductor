@@ -467,14 +467,25 @@ def level_bands(values):
                 from_100_hz=stereo[:, 100:].sum(axis=1).tolist())
 
 
-def analyze_audio(path, *, include_bands=False, second_spectra=None):
+def phrase_window(values, power):
+    """Describe four seconds, keeping silence distinct from a low-frequency peak."""
+    import numpy as np
+    energy = np.mean(values ** 2)
+    audible_bins = power.sum() > 0
+    return dict(rms=float(10 * np.log10(energy)) if energy else None,
+                peak=int(np.argmax(power)) * 10 if audible_bins else None,
+                centroid=float(np.average(np.arange(len(power)) * 10, weights=np.sqrt(power)))
+                if audible_bins else None)
+
+
+def analyze_audio(path, *, include_bands=False, second_spectra=None, halves=None):
     with wave.open(str(path), 'rb') as stream:
         require(stream.getparams()[:4] == (2, 3, 48000, 384000), 'Expected 8 seconds of 48 kHz stereo PCM24')
         pcm = stream.readframes(384000)
-    return analyze_pcm(pcm, include_bands=include_bands, second_spectra=second_spectra)
+    return analyze_pcm(pcm, include_bands=include_bands, second_spectra=second_spectra, halves=halves)
 
 
-def analyze_pcm(pcm, *, include_bands=False, second_spectra=None):
+def analyze_pcm(pcm, *, include_bands=False, second_spectra=None, halves=None):
     import numpy as np
     require(len(pcm) == 384000 * 6, 'Truncated PCM24 bounce')
     raw = np.frombuffer(pcm, dtype=np.uint8).reshape(384000, 2, 3).astype(np.int32)
@@ -486,6 +497,10 @@ def analyze_pcm(pcm, *, include_bands=False, second_spectra=None):
     blocks = values[:192000].reshape(40, 4800, 2)
     spectra = np.abs(np.fft.rfft(blocks * np.hanning(4800)[None, :, None], axis=1)) ** 2
     power = spectra.mean(axis=(0, 2))
+    if halves is not None:
+        tail = values[192000:].reshape(40, 4800, 2)
+        tail_power = (np.abs(np.fft.rfft(tail * np.hanning(4800)[None, :, None], axis=1)) ** 2).mean(axis=(0, 2))
+        halves.append([phrase_window(values[:192000], power), phrase_window(values[192000:], tail_power)])
     if second_spectra is not None:
         second_spectra.append(spectra.reshape(4, 10, 2401, 2).mean(axis=(1, 3)))
     require(power.sum() > 0, 'Silent analysis window')
@@ -723,9 +738,14 @@ def parse_args(argv=None):
     for stage in ('before', 'after'):
         parser.add_argument('--repeat-' + stage, nargs='+', type=Path, metavar='FILE',
                             help='Existing-document series log followed by its WAVs in order. Diagnostic only.')
+    parser.add_argument('--phrase-halves', action='store_true',
+                        help='Compare the first four notes with the last four within each bounce. Diagnostic only.')
     parser.add_argument('--level-bands', action='store_true',
                         help='Report one-second stereo energy below and from 100 Hz separately')
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.phrase_halves and args.sustained_diagnostic:
+        parser.error('--phrase-halves requires the eight-note fixture')
+    return args
 
 
 def check_sustained_source(args, states, records):
@@ -800,8 +820,10 @@ def main():
         logs = [[json.loads(row) for row in path.read_text().splitlines()] for path in paths]
         check_session_logs(logs, states, p)
     seconds = []
+    halves = [] if args.phrase_halves else None
     (a, first_power), (b, reopened_power) = [
-        analyze_audio(wav, include_bands=args.level_bands, second_spectra=seconds) for _, _, wav in pairs]
+        analyze_audio(wav, include_bands=args.level_bands, second_spectra=seconds, halves=halves)
+        for _, _, wav in pairs]
     require(abs(a['peak_dbfs'] - peak_a) <= .001 and abs(b['peak_dbfs'] - peak_b) <= .001,
             'WAV peak disagrees with export evidence')
     for metrics, rows in zip((a, b), receipts):
@@ -817,6 +839,8 @@ def main():
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
+    if args.phrase_halves:
+        report['phrase_halves'] = dict(first=halves[0], reopened=halves[1])
     if args.level_bands:
         report['mean_square_by_second'] = {name: data.pop('mean_square_by_second')
                                            for name, data in [('first', a), ('reopened', b)]}
