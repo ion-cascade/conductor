@@ -245,6 +245,14 @@ def validate_original_midi(record, pair):
         pair['check_phrase'](receipt, three_notes=True)
 
 
+def check_controls_views(record, pair):
+    if record['revision'] in pair['CONTROLS_RECHECKS']:
+        if record.get('controls_views') != ['controls'] * 12:
+            raise ValueError('Expected Controls before and after all six Alchemy operations')
+    elif 'controls_views' in record:
+        raise ValueError('Unexpected Controls recheck evidence')
+
+
 def current_records(rechecks):
     baseline = load_records(RECORDS.read_text())
     if hashlib.sha256(encode_records(baseline.values()).encode()).hexdigest() != BASELINE_SHA256:
@@ -271,6 +279,7 @@ def current_records(rechecks):
                 or not all(isinstance(d, str) and re.fullmatch('[a-f0-9]{64}', d) for d in copies)
                 or copies[0] == copies[1] or used.intersection(copies)):
             raise ValueError('Expected fresh native exports for ' + name)
+        check_controls_views(new, pair)
         if new['revision'] in three:
             validate_original_midi(new, pair)
         elif 'original_midi' in new:
@@ -314,6 +323,7 @@ def check_repeat_evidence(rechecks, reports):
                 or report.get('factory_qualified') is not False or report.get('diagnostic') != 'repeat_sessions'
                 or report.get('failed_audio_checks') != [] or report.get('controls_blocked', False) is not False):
             raise ValueError('Unverified repeat evidence for ' + name)
+        check_controls_views(report, pair)
         if candidate['revision'] in three_note_revisions():
             validate_original_midi(report, pair)
         elif 'original_midi' in report:
@@ -369,6 +379,9 @@ def check_records(records, expected):
                 raise ValueError('Changed historical result for ' + name)
             continue
         fields = set(record)
+        if 'controls_views' in fields:
+            check_controls_views(record, pair)
+            fields.remove('controls_views')
         if 'original_midi' in fields:
             if revision not in three_note_revisions():
                 raise ValueError('Unexpected three-note evidence for ' + name)

@@ -38,6 +38,12 @@ CROSSFADE_ZONES = {
     STACCATO_DA_REVISION: 17, ARP_REVISION: 17, CHORD_REVISION: 58,
     VILLAIN_REVISION: 19, NITROGEN_REVISION: 17,
 }
+# Only the five crossfade-sensitive revisions still restricted at 1.19.
+CONTROLS_RECHECKS = {
+    CHORD_REVISION, VILLAIN_REVISION, NITROGEN_REVISION,
+    '0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2',
+    'ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9',
+}
 FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
 
 
@@ -646,6 +652,30 @@ def check_load_chain(args, actions, project_ref, target_ref):
     require(loaded['preset'] == closing['preset'] == label, 'Wrong native setting before close')
 
 
+def controls_boundaries(logs, revision):
+    """Require both sides of each observed operation, including initialization and close reads."""
+    require(revision in CONTROLS_RECHECKS, 'Unexpected Controls recheck')
+    views = []
+    for index, operations in [(1, [(2, 'get_alchemy_state'), (4, 'initialize_alchemy'),
+                                   (5, 'load_alchemy_preset'), (6, 'get_alchemy_state')]),
+                              (5, [(2, 'get_alchemy_state'), (3, 'get_alchemy_state')])]:
+        for position, command in operations:
+            row = logs[index][position]
+            state = row['response']['result']['structuredContent']
+            require(state.get('operation') == 'plugin.' + command and
+                    state.get('state') == 'A' and state.get('verified') is True and
+                    state.get('success') is True, 'Unverified Controls boundary')
+            if command == 'load_alchemy_preset':
+                require(row['request']['params']['arguments']['params'].get('keep_controls_view') is True
+                        and state['loaded_preset']['sha256'] == revision, 'Wrong Controls load')
+            for field in ('editor_layout_before', 'editor_layout'):
+                layout = state.get(field)
+                require(isinstance(layout, dict) and layout.get('view') == 'controls',
+                        'Missing Controls view at ' + command + ' ' + field)
+                views.append(layout['view'])
+    return views
+
+
 def check_session_logs(logs, states, project):
     """Check the two solo transitions and actual MCP sequence around a render pair."""
     sessions = _checked_sessions(logs, states, project, initial_only=False)
@@ -902,6 +932,10 @@ def main():
     if three_notes:
         report['original_midi'] = [{key: rows[2]['response']['result']['structuredContent'][key]
                                     for key in MIDI_RECEIPT_FIELDS} for rows in receipts]
+    if (report['revision'] in CONTROLS_RECHECKS and not failures and not args.sustained_diagnostic
+            and not args.crossfade_loss and not blocked):
+        require(args.controls_recall and args.session_logs, 'Expected verified Controls session')
+        report['controls_views'] = controls_boundaries(logs, report['revision'])
     if args.phrase_halves:
         report['phrase_halves'] = dict(first=halves[0], reopened=halves[1])
     if args.level_bands:
