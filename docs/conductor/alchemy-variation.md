@@ -5,6 +5,31 @@ same dominant-bin, level and centroid comparisons for the 61 restricted
 revisions in #73 and #84–92. Preserve the original verdicts and all 397
 qualified revisions. No other revision can use this protocol.
 
+## Mac mini results
+
+On Logic Pro 13.0.1, all 61 revisions completed ten calibration renders
+and two independent renders each. The [candidate index](alchemy-factory.md)
+includes 434 Editor passes and 20 Controls passes. Four revisions remain
+restricted. The release requires 458 passes.
+
+| Original reason for restriction | Tested | Passed | Still restricted |
+| --- | ---: | ---: | --- |
+| Level (#86) | 21 | 19 | Disjointed, Raufarholshellir Crystals |
+| Dominant frequency (#87) | 23 | 23 | None |
+| Spectral centroid (#88) | 6 | 6 | None |
+| Multiple differences (#89) | 7 | 6 | Kaleidoscope Skies |
+| Near silence (#90) | 4 | 3 | Nitrogen Port |
+
+The five [Controls cases](alchemy-controls-recall.md) overlap these groups.
+All five preserved their source A loop crossfade in Controls. Nitrogen Port
+failed the independent level check. The [original restrictions](alchemy-restrictions.md)
+still apply to the published 1.19.0 build.
+
+With the seven-second note, Drifting Choir peaked at −26.824 dBFS on
+both independent renders, compared with −67.865 dBFS on the original
+phrase. Emerging From Ice peaked at −37.528 and −37.854 dBFS.
+Siren’s Call peaked at −23.883 and −22.710 dBFS. No gain change was made.
+
 ## Fixed inputs
 
 Use the original MIDI except for the four revisions whose sole recorded
@@ -108,3 +133,23 @@ replaces a measurement.
 Song of the Sea retained both closing reads after the tenth export but
 lost the save receipt. Verify those reads as well as both reads and the
 save on the replacement bridge. No further calibration export is allowed.
+
+## Candidate checks on the Mac mini
+
+The 61 series used an isolated qualification build to exercise restricted
+revisions. Each of the 732 WAVs had a distinct run identifier. We verified
+their hashes and those of the 244 native copies used for comparison.
+An additional interrupted setup copy was retained separately.
+
+The unmodified [candidate source](https://github.com/ion-cascade/conductor/commit/663ead543acab050c2f1ef444b1dbcd18292d81c)
+was built separately and staged outside the production installation.
+All 17 focused Swift library tests passed, including installed revision
+checks and restrictions. The MCP listed 456 factory entries, with two
+additional bundled revisions in the index. The four restricted requests
+returned without attempting a write. Native readback after each refusal
+matched the prior instrument. Drifting Choir in Editor and Arp Psychedelic
+Chord in Controls both matched after saving, reopening and reconnecting.
+
+The installed index matched all 458 revisions. Adding `--require-complete`
+correctly returned failure for three Editor audio restrictions and one
+unqualified Controls recall. Production remains on 1.19.0.
