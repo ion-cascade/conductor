@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**436 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**442 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **416** passed both checks in Editor.
+- **422** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **21** kept the saved patch in Editor but failed the audio comparison.
+- **15** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -61,7 +61,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Square Bell Patterns` · v166 · M2 | Match · Solo |
 | `Staccato Arps` · v163 · M0 | Match · Solo |
 | `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
-| `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `The Rhythms` · v166 · M3 | Match · Solo |
 | `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
 
 ## Bass
@@ -238,7 +238,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Scarlett Bell` · v166 · M2 | Match · Solo |
 | `Trembles` · v166 · M2 | Match · Solo |
 | `Tuned Gongs` · v166 · M2 | Match · Solo |
-| `Warm Bell Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Warm Bell Pad` · v166 · M2 | Match · Solo |
 | `Water Drop Sticks` · v166 · M2 | Match · Solo |
 | `Watery Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
 | `Woodblock Space` · v166 · M2 | Match · Solo |
@@ -304,7 +304,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Steam Choir` · v166 · M2 | Match · Solo |
 | `Sympathetic` · v166 · M2 | Match · Solo |
 | `Tesla Waves` · v166 · M2 | Match · Solo |
-| `The Cave` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `The Cave` · v166 · M2 | Match · Solo |
 | `The Retreat` · v166 · M3 | Match · Solo |
 | `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Through the Void` · v166 · M3 | Match · Solo |
@@ -363,7 +363,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Techno Tock` · v166 · M2 | Match · Solo |
 | `Thumping Loop` · v166 · M2 | Match · Solo |
 | `Traveller In Time` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Tribal House Atmosphere` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Tribal House Atmosphere` · v166 · M2 | Match · Solo |
 | `Unstoppable Loop` · v166 · M3 | Match · Solo |
 | `Vocoder Jangle` · v166 · M2 | Match · Solo |
 | `War Of The Drums` · v163 · M2 | Match · Solo |
@@ -405,7 +405,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Scorch Marks` · v166 · M2 | Match · Solo |
 | `Sleeping In The Hive` · v166 · M2 | Match · Solo |
 | `Song of the Sea` · v166 · M2 | Match · Solo |
-| `Subterranean Dream` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Subterranean Dream` · v166 · M2 | Match · Solo |
 | `Uncertain Voices` · v166 · M2 | Match · Solo |
 | `Voice Of Sun` · v166 · M2 | Match · Solo |
 | `Water Reflects Light` · v166 · M2 | Match · Solo |
@@ -535,7 +535,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Flute Phonics` · v166 · M2 | Match · Solo |
 | `Nightfall` · v166 · M2 | Match · Solo |
 | `Space Pan Flute` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Sweet Flute Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#woodwinds) |
+| `Sweet Flute Pad` · v166 · M2 | Match · Solo |
 
 ## Bundled
 
