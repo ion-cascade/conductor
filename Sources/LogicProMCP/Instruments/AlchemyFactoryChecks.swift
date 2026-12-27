@@ -281,7 +281,7 @@ enum AlchemyFactoryChecks {
         "942e0d2a79eab06bc45bdfba886803de42f12bd79e8c7fc2f7042135f027324f": ("matched", "solo_passed"),
         "94625bf8c8344426f09c1fa371341ebcde611dd60de839468eae7fa42f6e05c4": ("matched", "solo_passed"),
         "94b320a01a5304b6fbd3ed82e75c91563d29aff5fbfa02ed71614167be035875": ("matched", "solo_passed"),
-        "94edc9b5825ea621f1b9268a0a2150df5da2f019e5c5f8ead0527ff5880f3015": ("changed", "solo_passed"),
+        "94edc9b5825ea621f1b9268a0a2150df5da2f019e5c5f8ead0527ff5880f3015": ("changed", "controls_passed"),
         "951300c5d798ee032f18f6a63684b9fdb7a5233e0078cd1ab2cea5c50f22c9c1": ("matched", "solo_passed"),
         "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374": ("changed", "controls_passed"),
         "9641df7fc9df2936a11bafbb8cb1f86461a8cf21e86fb60d77bc5c9525643185": ("matched", "solo_passed"),
@@ -373,7 +373,7 @@ enum AlchemyFactoryChecks {
         "c91c2bc898477f3b77b0a6e4cea446c1da75df847ac01e2626d85852ca2ac126": ("matched", "failed"),
         "caa80d2bdedb2ad57d5ca901a629bca7f656f6dc2b408e6605f1295b494e228c": ("matched", "solo_passed"),
         "cb8ac36f33cef09d28b1bee7b4f03eb8f93ae4ac64080ca12d4a045fa9e2c9f3": ("matched", "solo_passed"),
-        "cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0": ("changed", "not_rendered"),
+        "cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0": ("changed", "controls_passed"),
         "cf24db16741d0939a73fd34f375224968c6c8c114c542ce75d977b897bcace7e": ("matched", "solo_passed"),
         "cf31842d0b36384b8851875718b40414088244aebbc48df5b32d952f1daa5f2e": ("matched", "solo_passed"),
         "cfcf7fec83f4e14d13b1755082b30f8112c7809ff9708c1e5d90521f115d3215": ("matched", "failed"),
@@ -459,7 +459,7 @@ enum AlchemyFactoryChecks {
         "fdd7587e4139056c0d08eadc025c65cf9e8b83c76433a3544ec6e2ec18d4c77c": ("matched", "solo_passed"),
         "fe38f261ef31756a3be1198b2931f950dd02ab74e981a75019e225d303565258": ("matched", "solo_passed"),
         "fed6449c448c8291b3d74463e077f803022ce5a75fafd1dda606ed1549fa19f7": ("matched", "solo_passed"),
-        "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9": ("changed", "not_rendered"),
+        "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9": ("changed", "controls_passed"),
     ]
 
     static let failedAudioChecks: [String: String] = [
@@ -500,7 +500,6 @@ enum AlchemyFactoryChecks {
         "8564227413ae7a7858a858457951c6c3169652027a193d45923f20cb5268257b": "peak",
         "85ca1042cecae0287e45576099a79d195f8feef100505e2db1f627119bd05ef8": "rms",
         "9153994aaa540cf6c13d880f003cf0ab87c96fb124cadd1d5aa04ebcae4dd99e": "rms",
-        "94edc9b5825ea621f1b9268a0a2150df5da2f019e5c5f8ead0527ff5880f3015": "rms",
         "98daa254b5543bc7cd55db875fc69f40a0fe2ec07ab8a0fe0697d5045f2b1f22": "peak",
         "9ccd510d8b5931acddd09874500987d62f9b4d80dc885450272fa6279cd450d3": "centroid",
         "9fa88ae65cdef42d51e100e9900b39157ff8342d376ddcdc560882817a785e5d": "peak",
@@ -515,7 +514,6 @@ enum AlchemyFactoryChecks {
         "c1664dbf1ddf4d14b71f9ae792e3bebadef03b50a9aba1cd735ae7dda175abb1": "peak",
         "c2c9bff3b513c80d03c1cc7d5ba40b4c00d2bdaba450430979a366c8e0d8547d": "rms",
         "c91c2bc898477f3b77b0a6e4cea446c1da75df847ac01e2626d85852ca2ac126": "peak",
-        "cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0": "peak",
         "cfcf7fec83f4e14d13b1755082b30f8112c7809ff9708c1e5d90521f115d3215": "rms",
         "d56962d883349cd103cf343e39f0098283612c25417f7405112fbaa293e2fb5e": "rms",
         "ddb4d565ad0c951a85332cf1f8f2ed239e757aa354b66624589c6f8e0e420406": "peak",
@@ -523,6 +521,5 @@ enum AlchemyFactoryChecks {
         "f7a8f3316c8199f51c3e197ba598ea5b5396dac7a0b57e85c3a49a73815540c7": "peak,centroid",
         "f9fadfa067b724ade6acdc5c0f101f55c4757ffa9de14f78ead3395c1f56d559": "rms,centroid",
         "fcda7bbfd78624cdb9beef126a63098ce859130fc4bb19ff777835c084001000": "peak",
-        "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9": "rms",
     ]
 }

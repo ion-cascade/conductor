@@ -1,11 +1,11 @@
 # Alchemy factory presets
 
-**397 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**400 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
 - **381** passed both checks in Editor.
-- **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
+- **19** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **56** kept the saved patch in Editor but failed the audio comparison.
-- **5** changed in Editor with no passing Controls result.
+- **2** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
@@ -25,7 +25,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Angle Of Elevation` · v166 · M2 | Match · Solo |
 | `Another Time-Lapse` · v166 · M2 | Match · Mix |
 | `Antique Oriental` · v166 · M2 | Match · Solo |
-| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered · [Controls failed](alchemy-controls-recall.md#arp-psychedelic-chord) (dominant frequency) |
+| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
 | `Arp Voyage` · v166 · M2 | Match · Retest |
 | `Chained Mail` · v166 · M2 | Match · Solo |
 | `Chimes Of Our Life` · v166 · M2 | Match · Solo |
@@ -379,7 +379,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Blow Hole` · v166 · M2 | Match · Solo |
 | `Chantress` · v166 · M2 | Match · Solo |
 | `Cold Sweat` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Contemporary Villain` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls failed](alchemy-controls-recall.md#contemporary-villain) (level) |
+| `Contemporary Villain` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Crypt Crawlers` · v166 · M2 | Match · Solo |
 | `Crystal Shards` · v166 · M2 | Match · Solo |
 | `Deep Space Drone` · v166 · M2 | Match · Solo |
@@ -515,7 +515,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Serpent Singers` · v166 · M2 | Match · Solo |
 | `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
-| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls failed](alchemy-controls-recall.md#the-sad-choir) (level) |
+| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
 | `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#vocal-percussion) (dominant frequency) |
 
 ## Woodwinds

@@ -1364,7 +1364,10 @@ struct AlchemyInstalledPreset {
     // factory revisions have a separate Controls-view recall path.
     static func controlsRecallSound(revision: String) -> String? {
         switch revision {
-        case "bf98259cc146a6354d6722f268f0bebabcb7997cc0722b55ffb7d574f2bf303e",
+        case "cc20863bfc0c77645895535988e9c61cae95e203b086a16917e743fd33d991c0",
+             "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9",
+             "94edc9b5825ea621f1b9268a0a2150df5da2f019e5c5f8ead0527ff5880f3015",
+             "bf98259cc146a6354d6722f268f0bebabcb7997cc0722b55ffb7d574f2bf303e",
              "96007849bc5b2d905d1068061dd5234692aeb6c6105168397dd1e94c6693b374",
              "0f4aa10d55d7cf29766109b260366aa94ad399296c6aa2ed654c99bca0a0fe9f",
              "e39f2c1b80380fd29a2b9793cda31bc620afd77360b96aad09d3bed490b4be20",

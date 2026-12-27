@@ -4,10 +4,34 @@ import hashlib
 import re
 import runpy
 import unittest
+from unittest.mock import patch
 
 
 coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
 render = coverage['render']
+
+
+def original_scope(case):
+    """Replay the pinned 1.18 verdicts separately from the current release index."""
+    updates = coverage['reviewed_rechecks']()
+    controls = coverage['controls_recall_sounds']()
+    guide = coverage['controls_guide']()
+    report = case.report
+    for name, row in updates.items():
+        if name in coverage['REFUSED']:
+            del controls[row['revision']]
+            guide = ''.join(line for line in guide.splitlines(True)
+                            if not line.startswith(f'| `{name}` |'))
+        else:
+            lines = [line for line in report.splitlines() if line.startswith('| **')
+                     and line.split('**')[1].split('](')[0].lstrip('[') == name]
+            line, = lines
+            report = report.replace(line, line.replace('audio Solo passed', 'audio Failed'))
+    case.report = report
+    fixture = patch.dict(render.__globals__, controls_recall_sounds=lambda: controls,
+                         controls_guide=lambda: guide, reviewed_rechecks=lambda: {})
+    fixture.start()
+    case.addCleanup(fixture.stop)
 
 
 class FactoryIndex(unittest.TestCase):
@@ -27,14 +51,15 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(lookup("Arpeggiated", "Happy Splashes"), ("matched", "solo_passed"))
         self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "failed"))
         self.assertEqual(lookup("Bass", "Hydro Sub"), ("matched", "failed"))
-        self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "not_rendered"))
+        self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "controls_passed"))
         self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "failed"))
         self.assertIn(lookup("Drums", "Pebble Snare")[1], ("controls_passed", "controls_exact"))
-        self.assertEqual(coverage['swift_results'](statuses, coverage['load_records'](coverage['RECORDS'].read_text())),
+        self.assertEqual(coverage['swift_results'](statuses, coverage['current_records'](coverage['reviewed_rechecks']())),
                          (coverage['SOURCE'] / 'AlchemyFactoryChecks.swift').read_text())
         self.assertEqual(len(statuses), len(self.rows) - self.page.count(' | Pending |'))
 
     def test_controls_failures_are_separate_from_editor_results(self):
+        original_scope(self)
         records = coverage['load_records'](coverage['RECORDS'].read_text())
         statuses = {}
         page = render(self.rows, self.report, records=records, statuses=statuses)
@@ -56,6 +81,7 @@ class FactoryIndex(unittest.TestCase):
             render(self.rows, self.report, records=records)
 
     def test_118_scope_rejects_missing_new_or_swapped_results(self):
+        original_scope(self)
         statuses = {}
         render(self.rows, self.report, statuses=statuses)
         check = coverage['require_118_scope']
@@ -237,6 +263,7 @@ class FactorySessionEvidence(unittest.TestCase):
     def setUp(self):
         self.rows = list(coverage['from_page'](coverage['PAGE'].read_text()))
         self.report = (coverage['DOCS'] / coverage['RESULTS']).read_text()
+        original_scope(self)
         self.records = coverage['load_records'](coverage['RECORDS'].read_text())
 
     def test_rejects_relabelled_failure_including_carried_rows(self):
@@ -296,7 +323,7 @@ class FactorySessionEvidence(unittest.TestCase):
         new = self.records.pop('Dancing Horses')
         remaining = coverage['encode_records'](self.records.values())
         merged = coverage['load_records'](remaining, [json.dumps(new, indent=2)])
-        self.assertEqual(render(self.rows, self.report, records=merged), coverage['PAGE'].read_text())
+        self.assertEqual(render(self.rows, self.report, records=merged), render(self.rows, self.report))
 
     def test_exact_failed_revision_can_receive_a_reviewed_pair(self):
         original = coverage['RECORDS'].read_bytes()

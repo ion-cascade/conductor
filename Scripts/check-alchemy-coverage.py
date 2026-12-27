@@ -558,6 +558,10 @@ def swift_results(statuses, records):
     return '\n'.join([*rows, '}', ''])
 
 
+def controls_guide():
+    return (DOCS / 'alchemy-controls-recall.md').read_text()
+
+
 def render(rows, results, *, require_complete=False, records=None, statuses=None):
     if records is None:
         records = current_records(reviewed_rechecks())
@@ -567,7 +571,7 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
     loss_sounds = crossfade_losses()
     losses = set(loss_sounds)
     controls = controls_recall_sounds()
-    guide = (DOCS / 'alchemy-controls-recall.md').read_text()
+    guide = controls_guide()
     recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| (Exact|Within limits) \|$', guide, re.M)
     evidence_by_name = {name: (sound, result) for name, count, sound, result in recorded if int(count) > 0}
     if len(evidence_by_name) != len(recorded) or len(recorded) != len(controls):
