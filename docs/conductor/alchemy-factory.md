@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**401 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**403 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **381** passed both checks in Editor.
+- **383** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **56** kept the saved patch in Editor but failed the audio comparison.
+- **54** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -214,7 +214,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | --- | --- |
 | `Balinese Dawn` · v166 · M2 | Match · Mix |
 | `Baroque` · v166 · M2 | Match · Solo |
-| `Bellophon` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Bellophon` · v166 · M2 | Match · Solo |
 | `Bendy Bowl` · v166 · M2 | Match · Solo |
 | `Caught In A Deep Thought` · v166 · M2 | Match · Solo |
 | `Chiming Bells` · v166 · M2 | Match · Solo |
@@ -259,7 +259,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Atlantean Bells` · v166 · M2 | Match · Solo |
 | `Beneath The Waves` · v166 · M2 | Match · Solo |
 | `Carrier Wave Goodbye` · v162 · M2 | Match · Solo |
-| `Catalyst` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Catalyst` · v166 · M2 | Match · Solo |
 | `Cirrus Clouds` · v166 · M2 | Match · Solo |
 | `Cistern Strings` · v166 · M2 | Match · Solo |
 | `Cloud Chamber` · v163 · M2 | Match · Solo |
