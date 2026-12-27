@@ -74,3 +74,9 @@ and selected track, obtained fresh references and verified the save.
 The checker accepts this extra log with `--cleanup-save` only for a
 variation series. Missing reads, missing solo transitions and unverified
 saves still fail. No render was repeated.
+
+Raufarholshellir Crystals failed on the first independent render.
+Its mean level distance was 1.384 dB against a 1.280 dB limit.
+Calibration distances averaged 0.640 dB within sessions and 0.626 dB
+across the reopen. The reopened independent render passed at 0.422 dB.
+Both results remain in the failed series.

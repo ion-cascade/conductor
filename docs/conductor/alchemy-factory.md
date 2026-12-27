@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**427 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**429 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **407** passed both checks in Editor.
+- **409** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **30** kept the saved patch in Editor but failed the audio comparison.
+- **28** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -402,7 +402,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Persian Shack` · v166 · M2 | Match · Solo |
 | `Ring Mod Atmosphere` · v166 · M2 | Match · Solo |
-| `Scorch Marks` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Scorch Marks` · v166 · M2 | Match · Solo |
 | `Sleeping In The Hive` · v166 · M2 | Match · Solo |
 | `Song of the Sea` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
 | `Subterranean Dream` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
@@ -509,7 +509,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Only Twilight` · v166 · M2 | Match · Solo |
 | `Pagan Assembly` · v166 · M2 | Match · Solo |
 | `Radiant Cosmos` · v166 · M2 | Match · Solo |
-| `Random Vowels` · v166 · M0 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Random Vowels` · v166 · M0 | Match · Solo |
 | `Rotating Vowels` · v166 · M2 | Match · Solo |
 | `Scanners` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Serpent Singers` · v166 · M2 | Match · Solo |

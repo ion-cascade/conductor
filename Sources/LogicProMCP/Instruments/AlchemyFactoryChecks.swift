@@ -40,7 +40,7 @@ enum AlchemyFactoryChecks {
         "12907af2d6b1ae0e389bf5c32a760efbef48e3059b3186b752efc69062a16808": ("matched", "solo_passed"),
         "129de16a516ac2781c606448be20a3f5fd417d19dd167eda474ad23df5e11cf7": ("matched", "solo_passed"),
         "13128b91dd5c2a4b4ace8fdfd8115946388f0e38b48d01add2ff32f84e3c2251": ("matched", "solo_passed"),
-        "136ca2e139aa19664407d9f78d34ab059379d47ed3e4b7d72acec522f4acf5b4": ("matched", "failed"),
+        "136ca2e139aa19664407d9f78d34ab059379d47ed3e4b7d72acec522f4acf5b4": ("matched", "solo_passed"),
         "13ff00a4c04fbac9d63f3d0e2262069400f56d1df0593cda2d91cce89b15d325": ("matched", "solo_passed"),
         "143415759267dbf5c0d189bf6a24836e1402700e80674b22a8888be082f7f861": ("matched", "solo_passed"),
         "14b764ef8e5da2d95c391e6880d2f2c39bf5b820dc0a2296f855b343e1a53ef0": ("matched", "solo_passed"),
@@ -295,7 +295,7 @@ enum AlchemyFactoryChecks {
         "99eb19fdabfbd133372c4ae5b0cb677534395b83f0ed7e410c1aedcf48f75540": ("matched", "solo_passed"),
         "9a298f4a8a401aded1ffd2d07b4a7a41d4ed50bb8b4ee87e2345c22b346b118b": ("matched", "solo_passed"),
         "9b930a1aa83a4c7eb3f79453b6ebf5e0f24dacb9f348ddc938260c77c006a750": ("matched", "solo_passed"),
-        "9ccd510d8b5931acddd09874500987d62f9b4d80dc885450272fa6279cd450d3": ("matched", "failed"),
+        "9ccd510d8b5931acddd09874500987d62f9b4d80dc885450272fa6279cd450d3": ("matched", "solo_passed"),
         "9d23c4bec12e6a31589a21d649fa8e4d779c8bcd16274079e6d4289eed12bc0e": ("matched", "solo_passed"),
         "9d689a3f30e75b37a9bde41faf7b19f7b3e9bd84e65daf1e33ed53517ae4742b": ("matched", "solo_passed"),
         "9e1c778900dd17376118ea06d106b425d83db95d5542c20e60bc184d7247c58f": ("matched", "solo_passed"),
@@ -464,7 +464,6 @@ enum AlchemyFactoryChecks {
 
     static let failedAudioChecks: [String: String] = [
         "0ce9fc94ceaca1a1c7da7c20fdda4823771489d1f4432760e9aa663cc7db62f2": "rms",
-        "136ca2e139aa19664407d9f78d34ab059379d47ed3e4b7d72acec522f4acf5b4": "rms,centroid",
         "1e4c629802cfb5b345d1fbf08b5102a2807ecc6a02dbae656b5fd3cf213405f9": "peak",
         "28818bcfd5638c2b064c4aefc0635b566921107fd55176aadc98b2c3f9d52f67": "rms",
         "2a01e019e20a9e777384644c08b730cb7aa69e541d44bf0bebcdcf6af341a940": "centroid",
@@ -484,7 +483,6 @@ enum AlchemyFactoryChecks {
         "7e1309ee8ffdb4817688097bd82e3a83af163a98533e3503aa97d4457f96a98b": "rms,peak",
         "9153994aaa540cf6c13d880f003cf0ab87c96fb124cadd1d5aa04ebcae4dd99e": "rms",
         "98daa254b5543bc7cd55db875fc69f40a0fe2ec07ab8a0fe0697d5045f2b1f22": "peak",
-        "9ccd510d8b5931acddd09874500987d62f9b4d80dc885450272fa6279cd450d3": "centroid",
         "9fa88ae65cdef42d51e100e9900b39157ff8342d376ddcdc560882817a785e5d": "peak",
         "a7ea7beda6c1ec8ba053ec4d17718cd61cd221e1227ff06e755e07bfe5772472": "near_silent_output",
         "ae4fc35cfe541c8d6f4506cab636636cc7b0d0c1666d5684c7ae125d929b2e0e": "peak",
