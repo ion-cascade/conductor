@@ -1,0 +1,51 @@
+# Alchemy factory qualification for 1.20
+
+This protocol supersedes the requirement that every individual pair pass the
+same dominant-bin, level and centroid comparisons for the 61 restricted
+revisions in #73 and #84–92. Preserve the original verdicts and all 397
+qualified revisions. No other revision can use this protocol.
+
+## Fixed inputs
+
+Use the original MIDI except for the four revisions whose sole recorded
+failure was near silence. Drifting Choir, Emerging From Ice, Nitrogen Port
+and Siren's Call use one seven-second MIDI 48 at velocity 80 and 120 BPM
+within the same eight-second range. Check the notes in Logic before each
+export. Keep native preset parameters, modulation, media, tempo, routing
+and gain unchanged. No normalization, freezing or sample replacement.
+
+Verify native copies and session logs before and after saving, reopening
+and reconnecting. Require fresh references. For the five Controls cases
+also require continuous observed Controls view and the exact source A
+crossfade in both independent copies. No Editor fallback. Audio cannot
+override a native mismatch.
+
+## Measuring natural variation
+
+Take the first five consecutive exports on each side, including the
+opening export. Keep all 45 original comparisons. Use two more exports
+from an independent load and reopen as a held-out check. Reject missing
+exports, reused runs, clipping, silent channels or any render failing the
+existing silence rule. Never discard an outlier or select the best pair.
+
+Compare RMS in dB, log spectral centroid and the distribution of power
+across octave bands. Pool both stereo channels over the eight seconds
+using non-overlapping 100 ms Hann windows. Band boundaries in Hz are
+50, 100, 200, 400, 800, 1600, 3200, 6400 and 12800. Use total variation
+distance for the normalized band powers. A change of dominant 10 Hz bin
+alone is diagnostic because competing peaks can exchange rank.
+
+For each measure, take the mean of the 20 within-session pair distances.
+The allowed mean distance across all 25 cross-session pairs is twice that
+baseline, with floors of 1 dB, log(1.15) and 0.15, and hard ceilings of
+3 dB, log(1.5) and 0.40 respectively. Compare each held-out export to
+all ten calibration renders using the same mean-distance limits. Also
+reject any calibration or held-out render whose mean distance from the
+other calibration renders exceeds 6 dB, log(2) or 0.65. These are
+engineering limits for gross changes, not perceptual equivalence or a
+statistical claim about future performances.
+
+Keep failed runs and their inputs. A failed series needs a documented
+cause and a changed condition before another attempt. Time-box each
+investigation to 30 minutes. Publish only after installed verification
+and the complete coverage gate pass.
