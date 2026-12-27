@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**455 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**456 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **435** passed both checks in Editor.
+- **436** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **2** kept the saved patch in Editor but failed the audio comparison.
+- **1** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -233,7 +233,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Oil Can Keys` · v166 · M2 | Match · Solo |
 | `Pizzicato Wet Cave` · v166 · M2 | Match · Solo |
 | `Prismatic Bell` · v166 · M3 | Match · Solo |
-| `Raufarholshellir Crystals` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Raufarholshellir Crystals` · v166 · M2 | Match · Solo |
 | `Rusty Water Contraption` · v166 · M2 | Match · Solo |
 | `Scarlett Bell` · v166 · M2 | Match · Solo |
 | `Trembles` · v166 · M2 | Match · Solo |
