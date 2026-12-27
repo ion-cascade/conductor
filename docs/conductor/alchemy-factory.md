@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**408 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**412 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **388** passed both checks in Editor.
+- **392** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **49** kept the saved patch in Editor but failed the audio comparison.
+- **45** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -35,7 +35,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Deep and Groovy Overdrive` · v166 · M2 | Match · Solo |
 | `Destination` · v166 · M2 | Match · Solo |
 | `Dimension Vortex` · v166 · M2 | Match · Solo |
-| `Distant Reflection` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `Distant Reflection` · v166 · M2 | Match · Solo |
 | `Down The Road` · v166 · M2 | Match · Solo |
 | `Dowsing Rod` · v166 · M2 | Match · Solo |
 | `Ehh Ihh Ahh Ohh` · v166 · M2 | Match · Solo |
@@ -267,8 +267,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Distant Ocean Pad` · v166 · M2 | Match · Solo |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |
 | `Emerging From Ice` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
-| `False Identity` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
-| `Fathers` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `False Identity` · v166 · M2 | Match · Solo |
+| `Fathers` · v166 · M2 | Match · Solo |
 | `Flickering Light Waves` · v166 · M2 | Match · Solo |
 | `Fractal Wind` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `Futuristic` · v166 · M2 | Match · Solo |
@@ -386,7 +386,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Demon Flange` · v166 · M2 | Match · Solo |
 | `Dissonant Voices` · v166 · M2 | Match · Solo |
 | `Distant Battle Horn` · v166 · M2 | Match · Solo |
-| `Drifting Embers` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Drifting Embers` · v166 · M2 | Match · Solo |
 | `Dust of Yesteryear` · v166 · M3 | Match · Solo |
 | `Endless Optimism` · v166 · M2 | Match · Solo |
 | `Europa X-12` · v166 · M2 | Match · Solo |
