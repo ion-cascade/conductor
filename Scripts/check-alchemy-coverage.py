@@ -371,7 +371,13 @@ def check_repeat_evidence(rechecks, reports):
                 raise ValueError('Invalid or near-silent repeat render for ' + name)
         checks = series['all_comparisons'](before, after)
         revised = 'variation' in candidate or 'variation' in report
-        if revised:
+        if 'distribution' in report:
+            if not revised:
+                raise ValueError('Missing distribution inputs')
+            audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-distributions.py')))
+            audit['review'](candidate, report, originals.get(candidate['revision']), pair,
+                            used_runs, used, globals(), series)
+        elif revised:
             variation['review'](candidate, report, originals.get(candidate['revision']), pair, used_runs)
         elif 'held_midi' in report:
             raise ValueError('Unexpected sustained evidence')
