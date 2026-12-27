@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**412 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**415 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **392** passed both checks in Editor.
+- **395** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **45** kept the saved patch in Editor but failed the audio comparison.
+- **42** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -184,7 +184,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `Aquatic Mallets` · v166 · M2 | Match · Mix |
-| `Fractal Strum` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
+| `Fractal Strum` · v166 · M2 | Match · Solo |
 | `Groundwater` · v166 · M2 | Match · Solo |
 | `Ice Piano` · v166 · M2 | Match · Solo |
 | `Ice Water Keys` · v166 · M2 | Match · Solo |
@@ -270,7 +270,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `False Identity` · v166 · M2 | Match · Solo |
 | `Fathers` · v166 · M2 | Match · Solo |
 | `Flickering Light Waves` · v166 · M2 | Match · Solo |
-| `Fractal Wind` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Fractal Wind` · v166 · M2 | Match · Solo |
 | `Futuristic` · v166 · M2 | Match · Solo |
 | `Glassy Sheen Pad` · v166 · M2 | Match · Solo |
 | `Gliding Through Space` · v163 · M2 | Match · Solo |
@@ -390,7 +390,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Dust of Yesteryear` · v166 · M3 | Match · Solo |
 | `Endless Optimism` · v166 · M2 | Match · Solo |
 | `Europa X-12` · v166 · M2 | Match · Solo |
-| `Flying Through Clouds` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Flying Through Clouds` · v166 · M2 | Match · Solo |
 | `Glass Grumbles` · v166 · M2 | Match · Solo |
 | `Hit Me` · v166 · M2 | Match · Solo |
 | `Hush Voices` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
