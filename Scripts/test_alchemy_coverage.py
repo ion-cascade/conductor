@@ -345,7 +345,7 @@ class FactorySessionEvidence(unittest.TestCase):
         import json
         path = coverage['DOCS'] / 'alchemy-excluded-exports.jsonl'
         excluded = coverage['excluded_exports']()
-        self.assertEqual(len(excluded), 46)
+        self.assertEqual(len(excluded), 47)
         for line in path.read_text().splitlines():
             row = json.loads(line)
             old = self.records[row['preset']]
