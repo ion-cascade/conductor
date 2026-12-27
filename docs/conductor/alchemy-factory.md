@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**447 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**450 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **427** passed both checks in Editor.
+- **430** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **10** kept the saved patch in Editor but failed the audio comparison.
+- **7** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -266,7 +266,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Darkness Beyond` · v166 · M2 | Match · Solo |
 | `Distant Ocean Pad` · v166 · M2 | Match · Solo |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |
-| `Emerging From Ice` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Emerging From Ice` · v166 · M2 | Match · Solo |
 | `False Identity` · v166 · M2 | Match · Solo |
 | `Fathers` · v166 · M2 | Match · Solo |
 | `Flickering Light Waves` · v166 · M2 | Match · Solo |
@@ -296,7 +296,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Rippling Chaos` · v166 · M2 | Match · Solo |
 | `Simple Space` · v166 · M2 | Match · Solo |
 | `Siren Ensemble` · v166 · M2 | Match · Solo |
-| `Siren's Call` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Siren's Call` · v166 · M2 | Match · Solo |
 | `Slow Space Drift` · v166 · M2 | Match · Solo |
 | `Space Sentinel` · v166 · M2 | Match · Solo |
 | `Space Walk` · v166 · M2 | Match · Solo |
@@ -477,7 +477,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Chordal Vox` · v166 · M2 | Match · Solo |
 | `Crow Girls` · v166 · M3 | Match · Solo |
 | `Disjointed` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
-| `Drifting Choir` · v162 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Drifting Choir` · v162 · M2 | Match · Solo |
 | `Epilogue` · v166 · M2 | Match · Solo |
 | `Female Choir` · v166 · M2 | Match · Solo |
 | `Female Choir Morph` · v166 · M2 | Match · Solo |
