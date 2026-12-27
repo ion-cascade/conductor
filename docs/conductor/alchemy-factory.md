@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**405 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**408 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **385** passed both checks in Editor.
+- **388** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **52** kept the saved patch in Editor but failed the audio comparison.
+- **49** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -264,7 +264,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Cistern Strings` · v166 · M2 | Match · Solo |
 | `Cloud Chamber` · v163 · M2 | Match · Solo |
 | `Darkness Beyond` · v166 · M2 | Match · Solo |
-| `Distant Ocean Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Distant Ocean Pad` · v166 · M2 | Match · Solo |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |
 | `Emerging From Ice` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
 | `False Identity` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
@@ -384,8 +384,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Crystal Shards` · v166 · M2 | Match · Solo |
 | `Deep Space Drone` · v166 · M2 | Match · Solo |
 | `Demon Flange` · v166 · M2 | Match · Solo |
-| `Dissonant Voices` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Distant Battle Horn` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Dissonant Voices` · v166 · M2 | Match · Solo |
+| `Distant Battle Horn` · v166 · M2 | Match · Solo |
 | `Drifting Embers` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
 | `Dust of Yesteryear` · v166 · M3 | Match · Solo |
 | `Endless Optimism` · v166 · M2 | Match · Solo |
