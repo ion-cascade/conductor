@@ -308,7 +308,7 @@ def load_repeat_reports(text):
 def reject_reused_variation_inputs(rows):
     """Keep rejected audio runs and native copies out of future promotions."""
     raw = (DOCS / 'alchemy-variation-failures.jsonl').read_bytes().replace(b'\r\n', b'\n')
-    if hashlib.sha256(raw).hexdigest() != '1314efa000be275ff311e32b7578458c2247cccdc70362877cf98852b16678ee':
+    if hashlib.sha256(raw).hexdigest() != '9b611f2938bb2cd92543a410fac759d88c3b6a187033d95369c2db6ad2d1acbd':
         raise ValueError('Changed failed variation evidence')
     excluded = set()
     for line in raw.splitlines():

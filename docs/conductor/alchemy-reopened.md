@@ -48,7 +48,7 @@ These presets retained their native state after saving, reopening and reconnecti
 | **Dimension Vortex** · Arpeggiated, v166 — 3,367 parameters and 40 routes matched. Both solos had identical PCM at −38.011 dBFS RMS and peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Light Glider** · Arpeggiated, v162 — 705 parameters matched. Mix flagged at 260 → 390 Hz. Solo passed. <!-- audio Retest passed --> |
 | **Percussion Hit Loops** · Arpeggiated, v163 — 709 parameters matched. Mix passed. <!-- audio Mix passed --> |
-| **Tools Of Construction** · Arpeggiated, v166 — 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](alchemy-qualification.md#tools-of-construction-grain-timing). <!-- audio Failed --> |
+| **Tools Of Construction** · Arpeggiated, v166 — 1,834 parameters and the read-only key matched on retest. Solo peak failed at 8,860 → 7,910 Hz and again at 11,610 → 7,910 Hz. See the [timing test](alchemy-qualification.md#tools-of-construction-grain-timing). [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **[Power Chords](alchemy-qualification.md#morph-preset-markers)** · Arpeggiated, v166 — 4,041 parameters and 29 routes matched. Direct load and solo passed at −20.886 and −20.957 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **[The Rhythms](alchemy-qualification.md#morph-preset-markers)** · Arpeggiated, v166 — 2,466 parameters and 29 routes matched. Solo level comparison failed by 1.602 dB at 660 Hz. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 
@@ -360,8 +360,8 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Impact Atmosphere** · Rhythmic, v166 — 992 parameters matched. Solo passed at −40.947 and −40.982 dBFS RMS, 20 → 20 Hz. <!-- audio Solo passed --> |
 | **[Liquid Chaos](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v162 — 1,132 parameters and 41 routes matched. The peak comparison failed. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Microscopic Wave Machine** · Rhythmic, v166 — 953 parameters matched. Solo passed at −45.580 and −45.696 dBFS RMS, 30 → 20 Hz. <!-- audio Solo passed --> |
-| **Mud Flats** · Rhythmic, v166 — 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. See the [grain controls](alchemy-qualification.md#mud-flats-grain-controls). <!-- audio Failed --> |
-| **Random Phrase** · Rhythmic, v166 — 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. <!-- audio Failed --> |
+| **Mud Flats** · Rhythmic, v166 — 867 parameters matched. Solo failed at −46.929 and −46.885 dBFS RMS, 290 → 270 Hz. See the [grain controls](alchemy-qualification.md#mud-flats-grain-controls). [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
+| **Random Phrase** · Rhythmic, v166 — 876 parameters matched. Solo failed at −29.827 and −29.735 dBFS RMS, 70 → 130 Hz. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **[Unstoppable Loop](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v166 — 1,031 parameters and 25 routes matched. Both solos had identical PCM at −36.703 dBFS RMS. <!-- audio Solo passed --> |
 | **[Clockwork Grooves](alchemy-qualification.md#morph-preset-markers)** · Rhythmic, v166 — 1,446 parameters and 27 routes matched. Solo passed at −48.294 and −48.060 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 
@@ -440,7 +440,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Amphibian** · Synth, v166 — 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Aquatic Resonator** · Synth, v166 — 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
 | **Aqua Mallet** · Synth, v166 — 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
-| **Mystic Stringed Pluck** · Synth, v166 — 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. <!-- audio Failed --> |
+| **Mystic Stringed Pluck** · Synth, v166 — 986 parameters and the EQ pair matched. The solo level difference failed at 1.008 dB. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **[Thunder Line](alchemy-qualification.md#phat-switches)** · Synth, v163 — 1,048 parameters and 49 routes matched. Solo passed at −30.120 and −30.265 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 
 ## Vocals

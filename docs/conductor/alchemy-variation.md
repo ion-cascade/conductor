@@ -65,6 +65,21 @@ averaged 0.748 dB within sessions and 0.741 dB across the reopen.
 The dominant frequency was 520 Hz in all twelve renders. Its native
 exports and render identifiers are excluded from later passes.
 
+Raufarholshellir Crystals failed on the first independent render.
+Its mean level distance was 1.384 dB against a 1.280 dB limit.
+Calibration distances averaged 0.640 dB within sessions and 0.626 dB
+across the reopen. The reopened independent render passed at 0.422 dB.
+Both results remain in the failed series.
+
+Kaleidoscope Skies failed even with the original three notes and matching
+native state. The mean octave-band distance was 0.568 within sessions and
+0.536 across reopening, above the 0.400 ceiling in both comparisons.
+Mean log-centroid distances were 0.434 within sessions and 0.453 across
+reopening, against a 0.405 ceiling. Both independent renders exceeded the
+spectral limits. Renders 3 and 11 also exceeded the outlier limits.
+The variation already present within sessions prevents attributing these
+differences to reopening alone.
+
 ## Save after a disconnect
 
 Mountain Reeds completed the ten calibration renders and all required
@@ -74,12 +89,6 @@ and selected track, obtained fresh references and verified the save.
 The checker accepts this extra log with `--cleanup-save` only for a
 variation series. Missing reads, missing solo transitions and unverified
 saves still fail. No render was repeated.
-
-Raufarholshellir Crystals failed on the first independent render.
-Its mean level distance was 1.384 dB against a 1.280 dB limit.
-Calibration distances averaged 0.640 dB within sessions and 0.626 dB
-across the reopen. The reopened independent render passed at 0.422 dB.
-Both results remain in the failed series.
 
 ## Interrupted Editor calibration
 

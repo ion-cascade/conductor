@@ -66,7 +66,7 @@ enum AlchemyFactoryChecks {
         "1db4e12c5e710ff6ba3f69aad9e4d51ccd15da110b360f8088bc76423b6199d7": ("matched", "solo_passed"),
         "1dba110431c88aa76dcf6c6de322a6ce4a1663e1e59b8e6ab7937efa823e0482": ("matched", "solo_passed"),
         "1e24d57c81b50027d41f4e4efc19a2726f7071e04a9ea2eaff4b4363775ab17e": ("changed", "controls_exact"),
-        "1e4c629802cfb5b345d1fbf08b5102a2807ecc6a02dbae656b5fd3cf213405f9": ("matched", "failed"),
+        "1e4c629802cfb5b345d1fbf08b5102a2807ecc6a02dbae656b5fd3cf213405f9": ("matched", "solo_passed"),
         "1ec3a3a9cbb62d182cf00ae918a687ca9b3cfdd221bb5324b5b31247e959013d": ("matched", "solo_passed"),
         "1f88712ac1d0526c7980ae600595f793ce54d4546c8b2c8a4ab48122b6ccb33a": ("matched", "solo_passed"),
         "1f9ea46e139f73517183d596799501bb23b4504cb34d10919c3cfd9f1c914590": ("matched", "solo_passed"),
@@ -290,7 +290,7 @@ enum AlchemyFactoryChecks {
         "97359f2453b66eae20aa2c80e3838c0e72a0d5fa03a413fb495e15bdde102c24": ("matched", "solo_passed"),
         "97d19b0a6fbea578e7f58087dabd6906a731cca193f606a86f9baa55f355c255": ("matched", "solo_passed"),
         "9812ed30337bd7a9c309c1868358a242314caafe0ef8dda58c59f815e455b227": ("matched", "solo_passed"),
-        "98daa254b5543bc7cd55db875fc69f40a0fe2ec07ab8a0fe0697d5045f2b1f22": ("matched", "failed"),
+        "98daa254b5543bc7cd55db875fc69f40a0fe2ec07ab8a0fe0697d5045f2b1f22": ("matched", "solo_passed"),
         "98e52b6c11cc25f147ae3450f83427daa953104020bf4d6522a591f762204110": ("matched", "solo_passed"),
         "99eb19fdabfbd133372c4ae5b0cb677534395b83f0ed7e410c1aedcf48f75540": ("matched", "solo_passed"),
         "9a298f4a8a401aded1ffd2d07b4a7a41d4ed50bb8b4ee87e2345c22b346b118b": ("matched", "solo_passed"),
@@ -325,7 +325,7 @@ enum AlchemyFactoryChecks {
         "ab99a7ade2ff09db429c8bcdda68b6e31b4443c5dd7e4e440440e1fabfe75fc1": ("matched", "solo_passed"),
         "ac52c56a24f186dcb8e2bdfb92c1cf91fc2b592c135e15b71da7341a842ad774": ("matched", "solo_passed"),
         "adb09bbc8c885a087ce4ea10e07a36c608f0a11241ac9757e59fc491fcbdaf80": ("matched", "solo_passed"),
-        "ae4fc35cfe541c8d6f4506cab636636cc7b0d0c1666d5684c7ae125d929b2e0e": ("matched", "failed"),
+        "ae4fc35cfe541c8d6f4506cab636636cc7b0d0c1666d5684c7ae125d929b2e0e": ("matched", "solo_passed"),
         "aec97b9aa600909fa5fe4fc17eed0fe743ef37f714b9babc7b321f400ab1f235": ("matched", "solo_passed"),
         "af5ac8c65489e7f39bf43df103c607827c2db59cbd80295e9fbdc8fa70fdc145": ("matched", "solo_passed"),
         "af8072fe4e467da069ea9dc33b3cab250990bd4f1ffa4f8dcfd99e0abe276cee": ("matched", "solo_passed"),
@@ -389,7 +389,7 @@ enum AlchemyFactoryChecks {
         "d3ce16111f7dcfb2dd3d0748e71e6b134005fc17c8360755b9a52bc9d77b5f7d": ("matched", "solo_passed"),
         "d41e4ea24f76bbe973ed7a3927c341d48d299fbfd4e3ee06d67dda6b1e4ef78f": ("matched", "solo_passed"),
         "d54f183aba5ae6b0828701e266e614f001b9df41f36e13db4cd072fc29c89e10": ("matched", "solo_passed"),
-        "d56962d883349cd103cf343e39f0098283612c25417f7405112fbaa293e2fb5e": ("matched", "failed"),
+        "d56962d883349cd103cf343e39f0098283612c25417f7405112fbaa293e2fb5e": ("matched", "solo_passed"),
         "d63e42afd11421da03bb1d9e7dbf3b9138eb532ce7e8f8a2a36749995d512e13": ("matched", "solo_passed"),
         "d66ccfd3d801c1e9ab1077703d50b157b902d718b081ecf0971dcab076f97540": ("matched", "solo_passed"),
         "d6b18258000993b1b1541133c793b172b98b9522b4e1e885c33af543e77362ff": ("matched", "solo_passed"),
@@ -463,13 +463,9 @@ enum AlchemyFactoryChecks {
     ]
 
     static let failedAudioChecks: [String: String] = [
-        "1e4c629802cfb5b345d1fbf08b5102a2807ecc6a02dbae656b5fd3cf213405f9": "peak",
         "28818bcfd5638c2b064c4aefc0635b566921107fd55176aadc98b2c3f9d52f67": "rms",
         "6ad46d2ba316e91fd9b53eba5dc115e5f9c5fc2da1310b720956276c89279b3d": "near_silent_output",
         "6ced9a1bb585022200ba99847380efeb69ca9c4fcdcaf597b8a85ee54519c661": "rms",
-        "98daa254b5543bc7cd55db875fc69f40a0fe2ec07ab8a0fe0697d5045f2b1f22": "peak",
-        "ae4fc35cfe541c8d6f4506cab636636cc7b0d0c1666d5684c7ae125d929b2e0e": "peak",
-        "d56962d883349cd103cf343e39f0098283612c25417f7405112fbaa293e2fb5e": "rms",
         "f7a8f3316c8199f51c3e197ba598ea5b5396dac7a0b57e85c3a49a73815540c7": "peak,centroid",
     ]
 }

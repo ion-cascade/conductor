@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**450 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**454 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **430** passed both checks in Editor.
+- **434** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **7** kept the saved patch in Editor but failed the audio comparison.
+- **3** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -62,7 +62,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Staccato Arps` · v163 · M0 | Match · Solo |
 | `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `The Rhythms` · v166 · M3 | Match · Solo |
-| `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `Tools Of Construction` · v166 · M2 | Match · Solo |
 
 ## Bass
 
@@ -349,8 +349,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Messages From Space` · v166 · M2 | Match · Solo |
 | `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
 | `Molecular Vibration` · v162 · M2 | Match · Solo |
-| `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
-| `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Mud Flats` · v166 · M2 | Match · Solo |
+| `Random Phrase` · v166 · M2 | Match · Solo |
 | `Robotic Groove` · v166 · M2 | Match · Solo |
 | `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
@@ -428,7 +428,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Glowing Synth Lead` · v166 · M2 | Match · Solo |
 | `Guitar Vox` · v166 · M2 | Match · Solo |
 | `Melodious Vowel Piano-Duo` · v163 · M2 | Match · Solo |
-| `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
+| `Mystic Stringed Pluck` · v166 · M2 | Match · Solo |
 | `Piranha Echo Lead` · v163 · M2 | Match · Solo |
 | `Plastic Pizzicato` · v166 · M2 | Match · Solo |
 | `Rainy Day Requiem` · v163 · M2 | Match · Solo |
