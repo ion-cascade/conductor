@@ -305,6 +305,22 @@ def load_repeat_reports(text):
     return reports
 
 
+def reject_reused_variation_inputs(rows):
+    """Keep rejected audio runs and native copies out of future promotions."""
+    raw = (DOCS / 'alchemy-variation-failures.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '1dcec5da336b0724c061a0aee405436aa6d43806f1ea1a0962adfbc5de14d70b':
+        raise ValueError('Changed failed variation evidence')
+    excluded = set()
+    for line in raw.splitlines():
+        for record in json.loads(line, object_pairs_hook=unique_fields):
+            excluded.update(record['native_exports'])
+            excluded.update(record['variation']['runs'])
+    for row in rows:
+        if (excluded.intersection(row['native_exports'])
+                or excluded.intersection(row.get('variation', {}).get('runs', []))):
+            raise ValueError('Reused failed variation input for ' + row['preset'])
+
+
 def check_repeat_evidence(rechecks, reports):
     """A passing fresh pair cannot override an unstable ten-render sequence."""
     if set(reports) != set(rechecks):
@@ -363,6 +379,7 @@ def check_repeat_evidence(rechecks, reports):
                 or not series['same'](session.get('including_anchors'), checks)
                 or not series['same'](session.get('comparisons'), series['all_comparisons'](before[1:], after[1:]))):
             raise ValueError('Failed or incomplete repeat comparisons for ' + name)
+    reject_reused_variation_inputs([*rechecks.values(), *reports.values()])
 
 
 def check_records(records, expected):

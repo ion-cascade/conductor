@@ -49,3 +49,12 @@ Keep failed runs and their inputs. A failed series needs a documented
 cause and a changed condition before another attempt. Time-box each
 investigation to 30 minutes. Publish only after installed verification
 and the complete coverage gate pass.
+
+## Failed series
+
+[Nitrogen Port](alchemy-variation-failures.jsonl) passed the signal, spectral
+and native checks with the seven-second note. Its independent reopened
+render averaged 1.671 dB from the calibration set, above its 1.400 dB limit.
+The ten calibration renders averaged 0.700 dB within sessions and 0.657 dB
+across the reopen. The preset remains restricted. The checker rejects reuse
+of these four native exports and twelve render identifiers in later passes.

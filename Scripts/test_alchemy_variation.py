@@ -1,5 +1,6 @@
 import importlib.util
 import hashlib
+import json
 from pathlib import Path
 import runpy
 import tempfile
@@ -43,6 +44,24 @@ class Variation(unittest.TestCase):
         self.assertIn('candidate', self.check())
         self.renders[11]['rms'] -= 2
         self.assertIn('candidate_reopened', self.check())
+
+    def test_rejects_nitrogen_port_despite_native_match_and_audible_output(self):
+        coverage = runpy.run_path(str(root / 'check-alchemy-coverage.py'))
+        failures = root.parent / 'docs/conductor/alchemy-variation-failures.jsonl'
+        calibration, independent = json.loads(failures.read_text().splitlines()[0])
+        for record in (calibration, independent):
+            self.assertEqual(record['preset'], 'Nitrogen Port')
+            for key in ('native_exports', 'variation'):
+                copy = dict(preset=record['preset'], native_exports=[])
+                copy[key] = record[key]
+                with self.assertRaisesRegex(ValueError, 'Reused failed variation input'):
+                    coverage['reject_reused_variation_inputs']([copy])
+            self.assertTrue(record['native_match'])
+            self.assertFalse(record['factory_qualified'])
+            for side in ('first', 'reopened'):
+                self.assertFalse(pair['near_silent'](record[side]))
+        with self.assertRaisesRegex(ValueError, 'Variation outside declared limits: candidate_reopened$'):
+            policy['assemble'](calibration, independent, coverage)
 
     def test_single_extreme_render(self):
         self.renders[3]['rms'] -= 10
