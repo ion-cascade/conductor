@@ -192,7 +192,7 @@ def all_comparisons(before, after, *, anchors=None):
                 across=checks(before, after, ((i, j) for i in indices for j in indices)))
 
 
-def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
+def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False, sustained=False):
     """Bind two extra uninterrupted series to an independently verified load and project cycle."""
     def body(row):
         return row['response']['result']['structuredContent']
@@ -210,7 +210,7 @@ def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
         files.add((wav.stat().st_dev, wav.stat().st_ino))
     require(len(runs) == len(files) == 2, 'Repeated anchor export or file')
     for i, (rows, wavs) in enumerate(repeats):
-        report = series(rows, wavs, existing=True, three_notes=three_notes)
+        report = series(rows, wavs, existing=True, three_notes=three_notes, sustained=sustained)
         require(len(report['renders']) == len(wavs), 'Missing repeat measurements')
         start = 2 if i == 0 else 6
         reference, current = body(logs[start][1]), body(rows[1])

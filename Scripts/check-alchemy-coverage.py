@@ -316,6 +316,9 @@ def check_repeat_evidence(rechecks, reports):
     used = excluded_exports()
     for row in [*current_records({}).values(), *historical_diagnostics().values(), *rechecks.values()]:
         used.update(row['native_exports'])
+    used_runs = set()
+    variation = runpy.run_path(str(Path(__file__).with_name('check-alchemy-variation.py')))
+    originals = runpy.run_path(str(Path(__file__).with_name('check-alchemy-restricted-audio.py')))['restricted']()
     for name, candidate in rechecks.items():
         report = reports[name]
         if (any(report.get(key) != candidate[key] for key in ('preset', 'revision', 'sound'))
@@ -351,7 +354,12 @@ def check_repeat_evidence(rechecks, reports):
                     or seen.setdefault(m['pcm'], m) != m):
                 raise ValueError('Invalid or near-silent repeat render for ' + name)
         checks = series['all_comparisons'](before, after)
-        if (any(item['checks'] for group in checks.values() for item in group)
+        revised = 'variation' in candidate or 'variation' in report
+        if revised:
+            variation['review'](candidate, report, originals.get(candidate['revision']), pair, used_runs)
+        elif 'held_midi' in report:
+            raise ValueError('Unexpected sustained evidence')
+        if ((not revised and any(item['checks'] for group in checks.values() for item in group))
                 or not series['same'](session.get('including_anchors'), checks)
                 or not series['same'](session.get('comparisons'), series['all_comparisons'](before[1:], after[1:]))):
             raise ValueError('Failed or incomplete repeat comparisons for ' + name)
@@ -364,6 +372,12 @@ def check_records(records, expected):
     # A new measured pair can supersede a carried result without erasing it.
     if any('carried_from' in row for row in records.values()):
         raise ValueError('New factory evidence requires a measured pair')
+    revised = {name: r for name, r in records.items() if 'variation' in r}
+    if revised:
+        # A direct render() call must also bind these overrides to their calibration sessions.
+        repeat_file = DOCS / 'alchemy-factory-repeats.jsonl'
+        reports = load_repeat_reports(repeat_file.read_text() if repeat_file.exists() else '')
+        check_repeat_evidence(revised, {n: reports[n] for n in revised if n in reports})
     combined = {**carried, **records}
     if combined.keys() != expected.keys():
         missing = ', '.join(sorted(combined.keys() ^ expected.keys()))
@@ -379,6 +393,9 @@ def check_records(records, expected):
                 raise ValueError('Changed historical result for ' + name)
             continue
         fields = set(record)
+        if name in revised:
+            fields.discard('held_midi')
+            fields.remove('variation')
         if 'controls_views' in fields:
             check_controls_views(record, pair)
             fields.remove('controls_views')
@@ -408,7 +425,7 @@ def check_records(records, expected):
                 raise ValueError('Invalid factory metrics for ' + name)
         if first['pcm'] == second['pcm'] and first != second:
             raise ValueError('Conflicting metrics for identical PCM: ' + name)
-        failures = pair['differences'](first, second)
+        failures = [] if name in revised else pair['differences'](first, second)
         # Validate both sides even if the first bounce was already refused.
         try:
             silent = [pair['near_silent'](m) for m in (first, second)]

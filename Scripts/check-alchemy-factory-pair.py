@@ -810,6 +810,8 @@ def parse_args(argv=None):
     for stage in ('before', 'after'):
         parser.add_argument('--repeat-' + stage, nargs='+', type=Path, metavar='FILE',
                             help='Existing-document series log followed by its WAVs in order. Diagnostic only.')
+    parser.add_argument('--variation', action='store_true',
+                        help='Collect a restricted revision for independent variation review')
     parser.add_argument('--phrase-halves', action='store_true',
                         help='Compare the first four notes with the last four within each bounce. Diagnostic only.')
     parser.add_argument('--level-bands', action='store_true',
@@ -881,6 +883,16 @@ def main():
         for path, state in zip(exports, states):
             review['compare_readback'](path.read_bytes(), state)
     three_notes = first['loaded_preset']['sha256'] in coverage['three_note_revisions']()
+    if args.variation:
+        restricted = runpy.run_path(str(Path(__file__).with_name('check-alchemy-restricted-audio.py')))
+        original = restricted['restricted']().get(first['loaded_preset']['sha256'])
+        require(original and original['preset'] == first['preset']
+                and original['sound'] == first['sound_fingerprint']
+                and args.session_logs and exports and not args.crossfade_loss
+                and not args.level_bands and not args.phrase_halves and not any(args.near_silent)
+                and args.controls_recall == (original['revision'] in CONTROLS_RECHECKS)
+                and args.sustained_diagnostic == (original.get('failed_audio_checks') == ['near_silent_output']),
+                'Unexpected variation revision, view, MIDI or evidence')
     if three_notes:
         require(not args.phrase_halves and not args.sustained_diagnostic,
                 'This revision requires the original three-note phrase')
@@ -915,17 +927,17 @@ def main():
     repeat_result = None
     if args.repeat_before or args.repeat_after:
         require(args.repeat_before and args.repeat_after and args.session_logs and exports
-                and not args.sustained_diagnostic and not args.crossfade_loss and not any(args.near_silent),
+                and (args.variation or not args.sustained_diagnostic) and not args.crossfade_loss and not any(args.near_silent),
                 'Repeat comparison requires two series, native exports and standard session evidence')
         audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
         repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
                    for log, *files in (args.repeat_before, args.repeat_after)]
         result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]],
-                                          three_notes=three_notes)
+                                          three_notes=three_notes, sustained=args.sustained_diagnostic)
         result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
         repeat_result = result
     failures = audio_failures(a, b, near_silent=any(args.near_silent),
-                              blocked=blocked and not args.sustained_diagnostic, repeats=repeat_result)
+                              blocked=blocked and not args.sustained_diagnostic and not args.variation, repeats=repeat_result)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
@@ -955,6 +967,29 @@ def main():
         if blocked:
             report['controls_blocked'] = True
         report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=repeat_result)
+    if args.variation:
+        policy = runpy.run_path(str(Path(__file__).with_name('check-alchemy-variation.py')))
+        files = [args.first[2], args.reopened[2]]
+        metrics = [a, b]
+        ids = [one, two]
+        if repeat_result:
+            for idx, side in enumerate(('before', 'after')):
+                rows, wavs = repeats[idx]
+                require(len(wavs) == 4, 'Variation requires four repeats per side')
+                files.extend(wavs)
+                metrics.extend(repeat_result[side])
+                ids.extend(rows[6+3*j]['response']['result']['structuredContent']['run_id'] for j in range(4))
+        if args.controls_recall:
+            report['controls_views'] = controls_boundaries(logs, report['revision'])
+        report.update(diagnostic='variation_input', factory_qualified=False,
+                      variation=dict(runs=ids, sustained=args.sustained_diagnostic,
+                          bands=[policy['band_power'](w, m, globals()) for w, m in zip(files, metrics)],
+                          original_checks=differences(a,b)))
+        if args.sustained_diagnostic:
+            report['held_midi'] = [{key: rows[2]['response']['result']['structuredContent'][key]
+                                    for key in MIDI_RECEIPT_FIELDS} for rows in receipts]
+        print(json.dumps(report, indent=2))
+        return 1
     print(json.dumps(report, indent=2))
     return int(bool(args.repeat_before) or args.sustained_diagnostic or args.crossfade_loss or bool(failures))
 
