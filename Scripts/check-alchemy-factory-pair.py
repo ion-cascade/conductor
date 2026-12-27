@@ -676,15 +676,15 @@ def controls_boundaries(logs, revision):
     return views
 
 
-def check_session_logs(logs, states, project):
+def check_session_logs(logs, states, project, *, cleanup_save=None):
     """Check the two solo transitions and actual MCP sequence around a render pair."""
-    sessions = _checked_sessions(logs, states, project, initial_only=False)
+    sessions = _checked_sessions(logs, states, project, initial_only=False, cleanup_save=cleanup_save)
     before, after = [s['project'] for s in sessions[3:5]]
     require(after['project_epoch'] > before['project_epoch'] and after['project_ref'] != before['project_ref'],
             'Missing project change after open')
 
 
-def _checked_sessions(logs, states, project, *, initial_only):
+def _checked_sessions(logs, states, project, *, initial_only, cleanup_save=None):
     expected = [
         ('solo', 'save'),
         ('get_alchemy_state', 'list_alchemy_presets', 'initialize_alchemy', 'load_alchemy_preset', 'get_alchemy_state', 'save'),
@@ -697,6 +697,10 @@ def _checked_sessions(logs, states, project, *, initial_only):
     ]
     if initial_only:
         expected = expected[:3]
+    if cleanup_save is not None:
+        require(not initial_only, 'Unexpected cleanup save')
+        expected[-1:] = [('solo',), ('save',)]
+        logs = [*logs, cleanup_save]
     require(len(logs) == len(expected), 'Missing session log')
     sessions = []
     previous = None
@@ -727,6 +731,13 @@ def _checked_sessions(logs, states, project, *, initial_only):
                         and action['document_path'] == project, 'Unverified project save')
             if request['command'] == 'solo':
                 check_lead_solo(request, action, i == 0, p, lead)
+        if i == 8:
+            prior = sessions[7]
+            require(p['project_ref'] != prior['project']['project_ref']
+                    and lead != prior['tracks']['rows'][1]['track_ref']
+                    and tracks['rows'][1].get('is_selected') is True
+                    and prior['tracks']['rows'][1].get('is_selected') is True,
+                    'Missing fresh cleanup references or changed selection')
         if i in (1, 5):
             for command, action in zip(sequence[:-1], actions[:-1]):
                 require(action['operation'] == 'plugin.' + command and action['success'] is True
@@ -788,6 +799,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for stage in ('first', 'reopened'):
         parser.add_argument(stage, nargs=3, type=Path, metavar='FILE')
+    parser.add_argument('--cleanup-save', type=Path,
+                        help='Separate verified save after a disconnect following verified solo release')
     parser.add_argument('--session-logs', type=Path, nargs=6, metavar='JSONL',
                         help='Solo on, load, project cycle, ready, reopened read and solo off logs')
     mode = parser.add_mutually_exclusive_group()
@@ -903,11 +916,16 @@ def main():
         for state, rows, (_, _, wav), silent in zip(states, receipts, pairs, args.near_silent)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
+    if args.cleanup_save:
+        require(args.session_logs and args.variation and args.repeat_before and args.repeat_after,
+                'Separate cleanup save requires a complete variation series')
     if args.session_logs:
         on, load, cycle, ready, read, off = args.session_logs
         paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
         logs = [[json.loads(row) for row in path.read_text().splitlines()] for path in paths]
-        check_session_logs(logs, states, p)
+        cleanup = ([json.loads(row) for row in args.cleanup_save.read_text().splitlines()]
+                   if args.cleanup_save else None)
+        check_session_logs(logs, states, p, cleanup_save=cleanup)
     seconds = []
     halves = [] if args.phrase_halves else None
     (a, first_power), (b, reopened_power) = [

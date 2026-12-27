@@ -763,6 +763,31 @@ class FactorySessions(unittest.TestCase):
                              exchange('open', dict(operation='project.open', success=True, path=self.project),
                                       confirmed=True, path=self.project)])
 
+    def test_disconnect_after_verified_solo_release_needs_fresh_verified_save(self):
+        from copy import deepcopy
+        check = pair['check_session_logs']
+        off = self.logs[-1]
+        old = off[1]['response']['result']['structuredContent']
+        old['tracks']['rows'][1]['is_selected'] = True
+        cleanup = [*deepcopy(off[:2]), off.pop()]
+        session = cleanup[1]['response']['result']['structuredContent']
+        session['capture'] = dict.fromkeys(('began_at', 'ended_at'), '2026-12-21T20:00:08Z')
+        session['project']['project_ref'] = 'fresh'
+        lead = session['tracks']['rows'][1]
+        lead['track_ref'] = 'fresh-track'
+        with self.assertRaises(ValueError):
+            check(self.logs, self.states, self.project)
+        check(self.logs, self.states, self.project, cleanup_save=cleanup)
+        for obj, key, value in [(lead, 'is_selected', False), (lead, 'track_ref', 't7'),
+                                (session['project'], 'project_ref', 'p7'),
+                                (cleanup[2]['response']['result']['structuredContent'], 'verified', False),
+                                (off[2]['response']['result']['structuredContent'], 'observed', True)]:
+            prior = obj[key]
+            obj[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check(self.logs, self.states, self.project, cleanup_save=cleanup)
+            obj[key] = prior
+
     def test_bundled_session_requires_manual_and_requested_id(self):
         def response(row):
             return row['response']['result']['structuredContent']

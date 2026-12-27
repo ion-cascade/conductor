@@ -94,7 +94,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 | --- |
 | **Trumpet Fusion** · Brass, v166 — 1,332 parameters and 43 routes matched. Solos measured −29.907 and −29.946 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Short Vox Brass** · Brass, v166 — 1,775 parameters and 33 routes matched. Solos measured −33.932 and −33.926 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
-| **Mountain Reeds** · Brass, v166 — 1,101 parameters and 30 routes matched. Solos measured −29.072 and −27.890 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Mountain Reeds** · Brass, v166 — 1,101 parameters and 30 routes matched. Solos measured −29.072 and −27.890 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Jazz Club Trumpet** · Brass, v166 — 1,788 parameters and 35 routes matched. Solos measured −31.985 and −31.939 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Byzantium Reeds** · Brass, v166 — 1,105 parameters and 47 routes matched. Solos measured −24.906 and −24.220 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Brass Section** · Brass, v162 — 729 parameters matched. Mix passed. <!-- audio Mix passed --> |
@@ -119,7 +119,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 | **Metallic Impact** · Drums, v166 — 1,101 parameters and 28 routes matched. Solos measured −25.330 and −25.308 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Massive Gong** · Drums, v166 — 1,073 parameters and 25 routes matched. Both solos had identical PCM at −28.805 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
 | **Low Long Drums** · Drums, v166 — 1,033 parameters and 31 routes matched. Solos measured −27.068 and −26.095 dBFS RMS. The dominant band moved from 30 to 40 Hz. <!-- audio Solo passed --> |
-| **Longevity** · Drums, v166 — 1,341 parameters and 24 routes matched. Solos measured −56.011 and −54.466 dBFS RMS. Both peaked at 190 Hz. The audio comparison failed on level, spectral centroid. Centroids measured 594.0 and 1210.1 Hz. <!-- audio Failed --> |
+| **Longevity** · Drums, v166 — 1,341 parameters and 24 routes matched. Solos measured −56.011 and −54.466 dBFS RMS. Both peaked at 190 Hz. The audio comparison failed on level, spectral centroid. Centroids measured 594.0 and 1210.1 Hz. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Icelandic Choir SFX Kit** · Drums, v166 — 2,228 parameters and 32 routes matched. Both solos had identical PCM at −38.129 dBFS RMS. Both peaked at 910 Hz. <!-- audio Solo passed --> |
 | **Ice Fractures Kit** · Drums, v166 — 2,252 parameters and 33 routes matched. Both solos had identical PCM at −35.842 dBFS RMS. Both peaked at 1,150 Hz. <!-- audio Solo passed --> |
 | **Explore Top Drawer** · Drums, v166 — 1,039 parameters and 23 routes matched. Solos measured −55.832 and −55.802 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
@@ -132,7 +132,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 | **[Seaweed Glitch Kit](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 3,319 parameters and 39 routes matched. Both solos had identical PCM at −42.153 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **[Quicksilver Multi SFX](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 2,582 parameters and 25 routes matched. Solos measured −32.435 and −32.452 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
 | **[Knocking Percussion](alchemy-legacy-recall.md#version-163)** · Drums, v163 — 1,346 parameters and 39 routes matched. Solos measured −30.868 and −30.865 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
-| **[Metallic Percussion](alchemy-legacy-recall.md#version-162)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. <!-- audio Failed --> |
+| **[Metallic Percussion](alchemy-legacy-recall.md#version-162)** · Drums, v162 — 1,021 parameters and 22 routes matched. Solos measured −43.617 and −42.216 dBFS RMS. Both peaked at 680 Hz. The comparison failed for level. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **[Dirty Quantum Water Jug](alchemy-qualification.md#delay-filter-fat-switches)** · Drums, v166 — 1,131 parameters and 120 routes matched. Solo passed at −21.806 and −21.899 dBFS RMS. <!-- audio Solo passed --> |
 | **Gesture Drums** · Drums, v166 — 699 parameters matched. Mix passed. <!-- audio Mix passed --> |
 
@@ -347,7 +347,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Water Gear** · Rhythmic, v166 — 1,063 parameters and 47 routes matched. Solos measured −32.682 and −31.961 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1400.0 and 1198.8 Hz. <!-- audio Failed --> |
 | **Thumping Loop** · Rhythmic, v166 — 1,136 parameters and 32 routes matched. Both solos had identical PCM at −30.695 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Messages From Space** · Rhythmic, v166 — 1,110 parameters and 32 routes matched. Solos measured −34.885 and −34.953 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
-| **Marching Forward** · Rhythmic, v166 — 1,110 parameters and 37 routes matched. Solos measured −36.098 and −36.426 dBFS RMS. The dominant band moved from 30 to 60 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Marching Forward** · Rhythmic, v166 — 1,110 parameters and 37 routes matched. Solos measured −36.098 and −36.426 dBFS RMS. The dominant band moved from 30 to 60 Hz. The audio comparison failed on dominant frequency. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Robotic Groove** · Rhythmic, v166 — 1,107 parameters and 32 routes matched. Solos measured −38.836 and −38.858 dBFS RMS. Both peaked at 260 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
 | **Hold Me** · Rhythmic, v166 — 1,310 parameters and 46 routes matched. Solos measured −27.012 and −27.064 dBFS RMS. Both peaked at 80 Hz. The first load returned `factory_readback_mismatch`. Logic converted filter 2 resonance from 0 to 1 and reduced the modulation depth from 1 to 0.25. A copy with only the depth restored to 1 failed verification. The corrected load required the exact installed revision and the full converted sound. <!-- audio Solo passed --> |
 | **[War Of The Drums](alchemy-legacy-recall.md#version-163)** · Rhythmic, v163 — 1,193 parameters and 43 routes matched. Solos measured −37.500 and −37.360 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
@@ -436,7 +436,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **[Water Helicopter](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,106 parameters and 42 routes matched. Solos measured −30.377 and −30.313 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **[Rainy Day Requiem](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,072 parameters and 36 routes matched. Solos measured −34.185 and −34.211 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **[Piranha Echo Lead](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,074 parameters and 52 routes matched. Solos measured −31.490 and −31.478 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
-| **[Melodious Vowel Piano-Duo](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,288 parameters and 40 routes matched. Solos measured −33.793 and −34.923 dBFS RMS. Both peaked at 130 Hz. The comparison failed for level. <!-- audio Failed --> |
+| **[Melodious Vowel Piano-Duo](alchemy-legacy-recall.md#version-163)** · Synth, v163 — 1,288 parameters and 40 routes matched. Solos measured −33.793 and −34.923 dBFS RMS. Both peaked at 130 Hz. The comparison failed for level. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Amphibian** · Synth, v166 — 793 parameters matched. Solo passed. <!-- audio Solo passed --> |
 | **Aquatic Resonator** · Synth, v166 — 969 parameters and the filter 1 drive pair matched. Solo passed at −45.002 and −44.982 dBFS RMS. <!-- audio Solo passed --> |
 | **Aqua Mallet** · Synth, v166 — 885 parameters matched. Solo passed at −36.016 and −35.509 dBFS RMS. <!-- audio Solo passed --> |
@@ -451,7 +451,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Rotating Vowels** · Vocals, v166 — 1,366 parameters and 31 routes matched. Solos measured −46.372 and −46.734 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Radiant Cosmos** · Vocals, v166 — 1,664 parameters and 32 routes matched. Solos measured −55.614 and −55.452 dBFS RMS. Both peaked at 740 Hz. <!-- audio Solo passed --> |
 | **Pagan Assembly** · Vocals, v166 — 1,584 parameters and 32 routes matched. Both solos had identical PCM at −43.638 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
-| **Only Twilight** · Vocals, v166 — 1,721 parameters and 36 routes matched. Solos measured −67.334 and −67.474 dBFS RMS. The dominant band moved from 660 to 390 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Only Twilight** · Vocals, v166 — 1,721 parameters and 36 routes matched. Solos measured −67.334 and −67.474 dBFS RMS. The dominant band moved from 660 to 390 Hz. The audio comparison failed on dominant frequency. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Mournful** · Vocals, v166 — 1,649 parameters and 29 routes matched. Both solos had identical PCM at −41.459 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **Lonely Dreams** · Vocals, v166 — 1,607 parameters and 34 routes matched. Solos measured −68.170 and −67.498 dBFS RMS. The dominant band moved from 260 to 30 Hz. The audio comparison failed on dominant frequency. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Land Of Snow And Ice** · Vocals, v166 — 1,318 parameters and 39 routes matched. Both solos had identical PCM at −67.779 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |

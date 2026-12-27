@@ -64,3 +64,13 @@ distance was 1.854 dB against a 1.497 dB limit. The calibration sessions
 averaged 0.748 dB within sessions and 0.741 dB across the reopen.
 The dominant frequency was 520 Hz in all twelve renders. Its native
 exports and render identifiers are excluded from later passes.
+
+## Save after a disconnect
+
+Mountain Reeds completed the ten calibration renders and all required
+state reads. Logic verified the transition out of solo before the connection
+reset during cleanup. A separate connection inspected the same project
+and selected track, obtained fresh references and verified the save.
+The checker accepts this extra log with `--cleanup-save` only for a
+variation series. Missing reads, missing solo transitions and unverified
+saves still fail. No render was repeated.
