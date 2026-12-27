@@ -47,6 +47,36 @@ class FactoryMediaTests(unittest.TestCase):
         self.preset.unlink()
         self.assertEqual(self.check()['errors']['missing_presets'], 1)
 
+    def test_targeted_preflight_reopens_media_and_does_not_qualify_the_bank(self):
+        target = next(iter(self.media))
+        (self.settings / 'Other.acp').write_bytes(b'unrelated')
+        def check():
+            return audit(self.home, self.home / 'bundled', self.revisions, self.media, target_revision=target)
+
+        report = check()
+        self.assertEqual(report['scope'], 'single_revision')
+        self.assertEqual(report['verified_revision'], target)
+        self.assertEqual(report['verified_media'], self.media[target])
+        self.assertEqual(report['verified_references'], 3)
+        self.assertTrue(self.check()['errors'])
+        self.wave.write_bytes(b'wrong')
+        self.assertIn('media mismatch', check()['errors'].values())
+        self.wave.unlink()
+        self.assertNotIn('verified_revision', check())
+        self.preset.unlink()
+        self.assertEqual(check()['errors']['missing_presets'], 1)
+
+    def test_targeted_preflight_rejects_unknown_ambiguous_or_changed_preset(self):
+        target = next(iter(self.media))
+        for revision, table in [('', self.revisions), ('0'*64, self.revisions),
+                                (target, {**self.revisions, 'b'*64: target})]:
+            result = audit(self.home, self.home / 'bundled', table, self.media, target_revision=revision)
+            self.assertIn('target', result['errors'])
+        self.preset.write_bytes(b'wrong')
+        result = audit(self.home, self.home / 'bundled', self.revisions, self.media, target_revision=target)
+        self.assertIn('unrecognized preset revision', result['errors'].values())
+        self.assertNotIn('verified_media', result)
+
     def test_ordered_full_paths_and_empty_zones(self):
         token, old = module['PREFIXES']
         layout = module['layout_digest']
