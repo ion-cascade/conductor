@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**415 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**418 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **395** passed both checks in Editor.
+- **398** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **42** kept the saved patch in Editor but failed the audio comparison.
+- **39** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -225,7 +225,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Dulcimer Wash` · v166 · M2 | Match · Solo |
 | `Echo Chimes` · v166 · M2 | Match · Solo |
 | `Filter Synth` · v166 · M2 | Match · Solo |
-| `Gothic Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Gothic Bells` · v166 · M2 | Match · Solo |
 | `Lonely Beacon` · v166 · M2 | Match · Solo |
 | `Magic Lantern` · v166 · M2 | Match · Solo |
 | `Mallet Sticks` · v166 · M2 | Match · Solo |
@@ -274,7 +274,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Futuristic` · v166 · M2 | Match · Solo |
 | `Glassy Sheen Pad` · v166 · M2 | Match · Solo |
 | `Gliding Through Space` · v163 · M2 | Match · Solo |
-| `Glorious Sunrise` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Glorious Sunrise` · v166 · M2 | Match · Solo |
 | `Grey Worlds` · v166 · M2 | Match · Solo |
 | `High Tension` · v166 · M2 | Match · Solo |
 | `Icarus` · v166 · M3 | Match · Solo |
@@ -393,7 +393,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Flying Through Clouds` · v166 · M2 | Match · Solo |
 | `Glass Grumbles` · v166 · M2 | Match · Solo |
 | `Hit Me` · v166 · M2 | Match · Solo |
-| `Hush Voices` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Hush Voices` · v166 · M2 | Match · Solo |
 | `Kaleidoscope Skies` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
 | `Let Her Go` · v166 · M2 | Match · Solo |
 | `Metal Pipes` · v166 · M2 | Match · Solo |
