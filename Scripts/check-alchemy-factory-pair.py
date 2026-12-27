@@ -823,6 +823,8 @@ def parse_args(argv=None):
     for stage in ('before', 'after'):
         parser.add_argument('--repeat-' + stage, nargs='+', type=Path, metavar='FILE',
                             help='Existing-document series log followed by its WAVs in order. Diagnostic only.')
+    parser.add_argument('--repeat-after-resume', type=Path,
+                        help='Complete reconnect log after an interrupted reopened Editor calibration')
     parser.add_argument('--variation', action='store_true',
                         help='Collect a restricted revision for independent variation review')
     parser.add_argument('--phrase-halves', action='store_true',
@@ -942,6 +944,12 @@ def main():
     require((near_silent(a), near_silent(b)) == args.near_silent,
             'PCM silence does not match the declared export failures')
     blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
+    resume = None
+    if args.repeat_after_resume:
+        require(args.variation and args.native_exports and args.repeat_before and args.repeat_after
+                and not args.controls_recall, 'Reconnect requires Editor variation logs')
+        resume = [json.loads(row) for row in args.repeat_after_resume.read_text().splitlines()]
+        require(resume, 'Empty reconnect log')
     repeat_result = None
     if args.repeat_before or args.repeat_after:
         require(args.repeat_before and args.repeat_after and args.session_logs and exports
@@ -951,7 +959,7 @@ def main():
         repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
                    for log, *files in (args.repeat_before, args.repeat_after)]
         result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]],
-                                          three_notes=three_notes, sustained=args.sustained_diagnostic)
+                                          three_notes=three_notes, sustained=args.sustained_diagnostic, after_resume=resume)
         result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
         repeat_result = result
     failures = audio_failures(a, b, near_silent=any(args.near_silent),
@@ -996,7 +1004,7 @@ def main():
                 require(len(wavs) == 4, 'Variation requires four repeats per side')
                 files.extend(wavs)
                 metrics.extend(repeat_result[side])
-                ids.extend(rows[6+3*j]['response']['result']['structuredContent']['run_id'] for j in range(4))
+                ids.extend(audit['export_ids'](rows, resume if idx else None))
         if args.controls_recall:
             report['controls_views'] = controls_boundaries(logs, report['revision'])
         report.update(diagnostic='variation_input', factory_qualified=False,

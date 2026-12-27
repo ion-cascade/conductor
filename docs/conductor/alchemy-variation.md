@@ -80,3 +80,18 @@ Its mean level distance was 1.384 dB against a 1.280 dB limit.
 Calibration distances averaged 0.640 dB within sessions and 0.626 dB
 across the reopen. The reopened independent render passed at 0.422 dB.
 Both results remain in the failed series.
+
+## Interrupted Editor calibration
+
+For Servo-Assisted the client stopped after the seventh calibration export.
+For Analog Glide Lead it stopped after the tenth. Each recorded a final
+inspection before disconnecting. Preserve both original logs and pass the
+second connection separately with `--repeat-after-resume`. Verify the
+chronological inspections, host build, project path, epoch, topology,
+selected track, native state, fresh instrument read and final verified save.
+A replacement bridge must issue fresh project and track references before
+any further export. A final read on the original bridge must retain the
+project and track references. Reject intervening commands, missing reads,
+extra exports and duplicate runs. Keep all ten original calibration slots
+in order and require the separate two-render check. A reconnect never
+replaces a measurement.
