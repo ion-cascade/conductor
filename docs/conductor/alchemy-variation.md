@@ -95,3 +95,7 @@ project and track references. Reject intervening commands, missing reads,
 extra exports and duplicate runs. Keep all ten original calibration slots
 in order and require the separate two-render check. A reconnect never
 replaces a measurement.
+
+Song of the Sea retained both closing reads after the tenth export but
+lost the save receipt. Verify those reads as well as both reads and the
+save on the replacement bridge. No further calibration export is allowed.

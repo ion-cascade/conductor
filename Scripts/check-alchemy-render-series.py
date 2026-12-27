@@ -98,9 +98,11 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False, r
     middle = ['inspect_session', 'read_track_notes', 'export_run']
     groups = []
     split = None
+    missing_save = False
     if resume is not None:
         require(existing and n == 4 and not sustained and not three_notes,
                 'Reconnect requires four standard existing-document renders')
+        missing_save = len(rows) == 7 + 3*n
         split = (len(rows)-5)//3
         require(1 <= split <= n, 'Missing original exports')
     for part, segment in enumerate([rows] if resume is None else [rows, resume]):
@@ -108,7 +110,7 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False, r
         count = split if interrupted else n - (split or 0)
         expected = sequence + middle*count
         if interrupted:
-            expected += ['inspect_session']
+            expected += sequence if missing_save else ['inspect_session']
         else:
             expected += (sequence if count else []) + ['save']
         calls = segment[1:]
@@ -144,7 +146,7 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False, r
             old, new = groups[0][3][1], bodies[1]
             keys = ('project_ref', 'target_ref', 'instrument_ref')
             require(all(old[k] and new[k] for k in keys) and
-                    all((old[k] != new[k]) == (split < n) for k in keys[:2]) and old['instrument_ref'] != new['instrument_ref'],
+                    all((old[k] != new[k]) == (split < n or missing_save) for k in keys[:2]) and old['instrument_ref'] != new['instrument_ref'],
                     'Unexpected reference continuity on reconnect')
             initial_target = target
         if initial_target is None:
@@ -152,7 +154,7 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False, r
         if existing:
             require(same(target, initial_target), 'Changed target in existing-document control')
         epochs.append(project['project_epoch'])
-        if split and group == split + 1:
+        if split and group == split + 1 and not missing_save:
             continue  # The interrupted connection ended immediately after inspection.
         if args[i+1]['command'] == 'get_alchemy_state':
             for j, option in [(i+1, 'open_editor'), (i+2, 'close_editor')]:
@@ -219,9 +221,10 @@ def all_comparisons(before, after, *, anchors=None):
 
 
 def export_ids(rows, continuation=None):
-    return [r['response']['result']['structuredContent']['run_id']
-            for segment in ([rows, continuation] if continuation is not None else [rows])
-            for r in segment[6:(-1 if continuation is not None and segment is rows else -4):3]]
+    # Each validated segment starts with initialize and a three-call native read.
+    # Its exports end with either a full read and save or the interruption.
+    exports = rows[6:-4:3] if continuation is None else rows[6:18:3] + continuation[6:-4:3]
+    return [r['response']['result']['structuredContent']['run_id'] for r in exports]
 
 
 def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False, sustained=False, after_resume=None):
@@ -257,7 +260,7 @@ def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False, sustai
         read = body(rows[2])
         require(all(same(read[k], states[i][k]) for k in
                     ('preset', 'snapshot_hash', 'sound_fingerprint', 'parameters', 'routes', 'samples', 'source_digests'))
-                and report['views'] == [states[i]['editor_layout']['view']] * (6 if continuation and len(continuation) > 5 else 4),
+                and report['views'] == [states[i]['editor_layout']['view']] * (6 if continuation and (len(continuation) > 5 or len(rows) == 19) else 4),
                 'Series differs from the native pair')
         for j, wav in enumerate(wavs):
             run = export_ids(rows, continuation)[j]

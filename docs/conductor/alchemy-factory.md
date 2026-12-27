@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**429 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**432 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **409** passed both checks in Editor.
+- **412** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **28** kept the saved patch in Editor but failed the audio comparison.
+- **25** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -88,7 +88,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Power Drone` · v163 · M2 | Match · Solo |
 | `Rainy Tape Bass` · v166 · M2 | Match · Solo |
-| `Scrapyard Bass` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
+| `Scrapyard Bass` · v166 · M2 | Match · Solo |
 | `Snapdragon` · v166 · M2 | Match · Solo |
 | `Steam Reese` · v166 · M2 | Match · Solo |
 | `Tinkling Party Dress` · v166 · M2 | Match · Solo |
@@ -196,7 +196,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Raining Electric Piano` · v166 · M2 | Match · Solo |
 | `Reservoir Rhodes` · v166 · M0 | Match · Solo |
 | `River Spray` · v163 · M2 | Match · Solo |
-| `Servo-Assisted` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
+| `Servo-Assisted` · v166 · M2 | Match · Solo |
 | `Splashy Keys` · v162 · M2 | Match · Solo |
 | `Steampunk Piano` · v166 · M2 | Match · Solo |
 | `Strings Of Distant Lands` · v166 · M2 | Match · Solo |
@@ -513,7 +513,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Rotating Vowels` · v166 · M2 | Match · Solo |
 | `Scanners` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Serpent Singers` · v166 · M2 | Match · Solo |
-| `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Slavic Lands` · v166 · M2 | Match · Solo |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
 | `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
 | `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
