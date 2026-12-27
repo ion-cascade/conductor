@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**454 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**455 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **434** passed both checks in Editor.
+- **435** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **3** kept the saved patch in Editor but failed the audio comparison.
+- **2** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -476,7 +476,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Choral Mist` · v166 · M2 | Match · Solo |
 | `Chordal Vox` · v166 · M2 | Match · Solo |
 | `Crow Girls` · v166 · M3 | Match · Solo |
-| `Disjointed` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Disjointed` · v166 · M2 | Match · Solo |
 | `Drifting Choir` · v162 · M2 | Match · Solo |
 | `Epilogue` · v166 · M2 | Match · Solo |
 | `Female Choir` · v166 · M2 | Match · Solo |

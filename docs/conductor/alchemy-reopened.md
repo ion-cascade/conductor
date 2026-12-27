@@ -476,7 +476,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Female Choir** · Vocals, v166 — 1,409 parameters and 32 routes matched. Both solos had identical PCM at −41.969 dBFS RMS. Both peaked at 390 Hz. <!-- audio Solo passed --> |
 | **Female Choir Morph** · Vocals, v166 — 1,584 parameters and 33 routes matched. Both solos had identical PCM at −42.554 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Epilogue** · Vocals, v166 — 2,034 parameters and 45 routes matched. Solos measured −47.977 and −47.811 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
-| **Disjointed** · Vocals, v166 — 2,444 parameters and 29 routes matched. Solos measured −40.436 and −39.330 dBFS RMS. Both peaked at 520 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Disjointed** · Vocals, v166 — 2,444 parameters and 29 routes matched. Solos measured −40.436 and −39.330 dBFS RMS. Both peaked at 520 Hz. The audio comparison failed on level. [Four loads and 40 renders](alchemy-distributions.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Chordal Vox** · Vocals, v166 — 1,709 parameters and 24 routes matched. Both solos rounded to −36.341 dBFS RMS and peaked at 260 Hz. The difference signal measured −130.482 dBFS RMS. <!-- audio Solo passed --> |
 | **Choral Mist** · Vocals, v166 — 1,541 parameters and 30 routes matched. Both solos had identical PCM at −44.164 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Choir-Mixed-Oh** · Vocals, v166 — 1,345 parameters and 21 routes matched. Both solos had identical PCM at −47.945 dBFS RMS. Both peaked at 190 Hz. <!-- audio Solo passed --> |
