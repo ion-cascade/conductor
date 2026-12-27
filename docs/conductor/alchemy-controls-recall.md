@@ -11,14 +11,19 @@ The default load still refuses affected revisions. This option does not repair a
 
 ## Mac mini checks
 
-Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Each row compares two native exports and two solo bounces with the same MIDI. Exact means identical audio samples. Within limits means both renders passed the [level and frequency checks](alchemy-qualification.md#what-the-audio-checks-measure). The table abbreviates the sound fingerprint. Conductor compares the full value.
+Logic Pro 13.0.1 saved and reopened each test project with Controls selected. The original tests compared two native exports and two solo bounces with the same MIDI. Exact means identical audio samples. For the original tests, Within limits means both renders passed the [level and frequency checks](alchemy-qualification.md#what-the-audio-checks-measure). The table abbreviates the sound fingerprint. Conductor compares the full value.
+
+**1.20 rechecks.** Arp Psychedelic Chord, Contemporary Villain, The Sad Choir and Vocal Percussion passed in Controls under the [variation protocol](alchemy-variation.md). For these rows, Within limits means all ten calibration renders and both independent renders met the variation and signal requirements. Four native exports per sound preserved the affected crossfade. For Nitrogen Port, Within limits refers to the separate four-load test below. The original pair results below remain available for comparison.
 
 | Factory sound | Parameters | Sound fingerprint | Audio |
 | --- | ---: | --- | --- |
+| `Arp Psychedelic Chord` | 2714 | `de5e34606704fa50` | Within limits |
+| `Contemporary Villain` | 1710 | `601ab902056891df` | Within limits |
 | `Endless Strummer` | 1047 | `1576a27107929dd8` | Within limits |
 | `Girls Choir-Staccato-Da` | 2803 | `a7293a6e486e9652` | Exact |
 | `Girls Choir-Staccato-Ee` | 2695 | `6aec548df41dea42` | Exact |
 | `Girls Choir-Staccato-Pa` | 2857 | `7ad10e1214701fd8` | Exact |
+| `Nitrogen Port` | 2364 | `86837aabe3c50612` | Within limits |
 | `Old Vinyl Piano Mallet` | 1243 | `6736709552e7bfc9` | Exact |
 | `Organic Android` | 1136 | `7150881519d7ed05` | Within limits |
 | `Pebble Snare` | 1132 | `f52642cb816ced74` | Within limits |
@@ -29,8 +34,10 @@ Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Ea
 | `Space Pan Flute` | 1029 | `87aff37290349fd8` | Within limits |
 | `Streaming Strummer` | 1045 | `19981770fb3e6247` | Exact |
 | `Ta Ta Arps` | 1914 | `74070c748694db95` | Exact |
+| `The Sad Choir` | 1073 | `2a934388889b49ae` | Within limits |
 | `Those Insects` | 1077 | `5ed74d697d6ad1fb` | Within limits |
 | `Traveller In Time` | 1335 | `a18ce40d26886d18` | Within limits |
+| `Vocal Percussion` | 1122 | `3e651fbe1c559687` | Within limits |
 
 Organic Android passed in Controls after an earlier failure in Editor. Both new renders peaked at 390 Hz. This pair does not establish why the earlier renders differed.
 
@@ -44,7 +51,7 @@ To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-p
 
 ### Nitrogen Port
 
-**Both load paths remain blocked.** [Editor lost the loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on source A, zone 17. Controls preserved it across reopening and reconnecting. All 2,346 parameters, 103 routes and the sound fingerprint matched. Both renders failed the near-silence check, with peaks of −58.771 and −60.268 dBFS and RMS levels of −74.499 and −75.346 dBFS. The levels were within 1 dB of each other, but neither render was loud enough to qualify. Both load requests stopped before writing. Switching the reopened test instance to Editor then cleared only the zone 17 crossfade. An independent export matched the earlier Editor result.
+**Controls passed in 1.20.** Eight fresh exports preserved the flag on zone 17. The [40-render test](alchemy-distributions.md) used a seven-second note at the original velocity. The following measurements describe the earlier failed pairs. [Editor lost the loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on source A, zone 17. Controls preserved it across reopening and reconnecting. All 2,346 parameters, 103 routes and the sound fingerprint matched. Both renders failed the near-silence check, with peaks of −58.771 and −60.268 dBFS and RMS levels of −74.499 and −75.346 dBFS. The levels were within 1 dB of each other, but neither render was loud enough to qualify. Both load requests stopped before writing. Switching the reopened test instance to Editor then cleared only the zone 17 crossfade. An independent export matched the earlier Editor result.
 
 **Seven-second note diagnostic.** On the same Mac mini, a private test build allowed this exact revision in Controls. We changed the MIDI from eight half-second notes to one seven-second note at the same pitch (48), velocity (80) and channel (1). Logic’s MIDI exports confirmed 6,720 ticks at 480 PPQ and 120 BPM before each eight-second solo bounce. Both notes on the neighbouring track stayed intact.
 
@@ -54,15 +61,15 @@ To reproduce the audit, add `--sustained-diagnostic` to the Controls audit above
 
 ### Contemporary Villain
 
-**Both load paths remain blocked.** The [Editor test](alchemy-qualification.md#factory-loop-crossfades) passed the audio comparison but lost a loop crossfade. Keeping the instance in Controls preserved the flag on source A, zone 19. All 1,692 parameters, 92 routes and the sound fingerprint matched after reopening and reconnecting. Both renders peaked at 70 Hz, but the RMS level moved from −58.541 to −57.086 dBFS. The 1.455 dB difference exceeds the 1 dB limit.
+**Controls passed the 1.20 recheck.** The following measurements are from the original test. The [Editor test](alchemy-qualification.md#factory-loop-crossfades) passed the audio comparison but lost a loop crossfade. Keeping the instance in Controls preserved the flag on source A, zone 19. All 1,692 parameters, 92 routes and the sound fingerprint matched after reopening and reconnecting. Both renders peaked at 70 Hz, but the RMS level moved from −58.541 to −57.086 dBFS. The 1.455 dB difference exceeds the 1 dB limit.
 
 ### Vocal Percussion
 
-**Vocal Percussion remains blocked.** All 1,103 parameters matched and the flag stayed enabled. The dominant frequency moved from 1,030 to 1,050 Hz, exceeding the 10 Hz limit. The original Editor run showed the same change. The Controls renders measured −36.767 and −36.371 dBFS RMS.
+**Controls passed the 1.20 recheck.** In the original test, all 1,103 parameters matched and the flag stayed enabled. The dominant frequency moved from 1,030 to 1,050 Hz, exceeding the 10 Hz limit. The original Editor run showed the same change. The Controls renders measured −36.767 and −36.371 dBFS RMS.
 
 ### The Sad Choir
 
-**This revision remains browse-only.** Reopening in Editor cleared the loop crossfade on source A’s first zone. In a separate Controls test, the crossfade stayed on and both native exports matched across 1,055 parameters and 33 routes. The solo renders measured −43.659 and −42.328 dBFS RMS. Their 1.331 dB difference exceeded the 1 dB limit.
+**Controls passed the 1.20 recheck.** The following measurements are from the original test. Reopening in Editor cleared the loop crossfade on source A’s first zone. In a separate Controls test, the crossfade stayed on and both native exports matched across 1,055 parameters and 33 routes. The solo renders measured −43.659 and −42.328 dBFS RMS. Their 1.331 dB difference exceeded the 1 dB limit.
 
 Logic converted resonance from 0 to 1 on source B’s first filter and source A’s second filter. The modulation depth on B’s first filter changed from 1 to 0.25. Its second filter kept the original depth of 1.
 
@@ -70,7 +77,7 @@ Switching the reopened instance from Controls to Editor at 100% cleared only the
 
 ### Arp Psychedelic Chord
 
-**This revision remains blocked.** Logic converted the first filter’s resonance on source A from 0 to 1. After reopening in Editor, Logic cleared the loop crossfade on zone 58. All other exposed parameters matched. The native comparison failed before any Editor bounce.
+**Controls passed the 1.20 recheck.** The following measurements are from the original test. Logic converted the first filter’s resonance on source A from 0 to 1. After reopening in Editor, Logic cleared the loop crossfade on zone 58. All other exposed parameters matched. The native comparison failed before any Editor bounce.
 
 In a separate Controls test, the crossfade stayed on and both native exports matched across 2,696 parameters and 26 routes after reopening and reconnecting. The solo bounces measured −29.069 and −29.410 dBFS RMS. The strongest band moved from 70 to 130 Hz, outside the 10 Hz limit.
 

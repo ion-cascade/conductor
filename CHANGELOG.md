@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ---
 
+## [1.20.0] — 2026-12-27
+
+- Enable the remaining 61 [Alchemy factory revisions](docs/conductor/alchemy-factory.md) on the tested Logic Pro 13.0.1 installation. Of 458 revisions, 437 support Editor and 21 require [Controls](docs/conductor/alchemy-controls-recall.md).
+- Check variable performances against [measured variation](docs/conductor/alchemy-variation.md). Four highly variable sounds passed a separate [40-render comparison](docs/conductor/alchemy-distributions.md). Reopening can still produce different waveforms.
+- Preserve earlier failed measurements and reject reused diagnostic exports. The original host stability and Editor crossfade limitations still apply.
+
 ## [1.19.0] — 2026-12-26
 
 - Keep the [397 verified Alchemy presets](docs/conductor/alchemy-factory.md) available. The [61 browse-only presets](docs/conductor/alchemy-restrictions.md) remain restricted pending 1.20.0 qualification. Preserve failed repeat comparisons even if the initial pair passes and reject reused diagnostic exports.

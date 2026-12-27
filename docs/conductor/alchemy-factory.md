@@ -1,20 +1,20 @@
 # Alchemy factory presets
 
-**397 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**458 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **381** passed both checks in Editor.
-- **16** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **56** kept the saved patch in Editor but failed the audio comparison.
-- **5** changed in Editor with no passing Controls result.
+- **437** passed both checks in Editor.
+- **21** passed both checks only in [Controls view](alchemy-controls-recall.md).
+- **0** kept the saved patch in Editor but failed the audio comparison.
+- **0** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
 [Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
-**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) includes [variation checks](alchemy-variation.md).
 
-**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). When Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.
+**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [release checks](https://github.com/ion-cascade/conductor/issues/78). When Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.
 
 ## Arpeggiated
 
@@ -25,7 +25,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Angle Of Elevation` · v166 · M2 | Match · Solo |
 | `Another Time-Lapse` · v166 · M2 | Match · Mix |
 | `Antique Oriental` · v166 · M2 | Match · Solo |
-| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered · [Controls failed](alchemy-controls-recall.md#arp-psychedelic-chord) (dominant frequency) |
+| `Arp Psychedelic Chord` · v166 · M2 | [Changed](alchemy-controls-recall.md#arp-psychedelic-chord) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
 | `Arp Voyage` · v166 · M2 | Match · Retest |
 | `Chained Mail` · v166 · M2 | Match · Solo |
 | `Chimes Of Our Life` · v166 · M2 | Match · Solo |
@@ -35,7 +35,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Deep and Groovy Overdrive` · v166 · M2 | Match · Solo |
 | `Destination` · v166 · M2 | Match · Solo |
 | `Dimension Vortex` · v166 · M2 | Match · Solo |
-| `Distant Reflection` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `Distant Reflection` · v166 · M2 | Match · Solo |
 | `Down The Road` · v166 · M2 | Match · Solo |
 | `Dowsing Rod` · v166 · M2 | Match · Solo |
 | `Ehh Ihh Ahh Ohh` · v166 · M2 | Match · Solo |
@@ -58,17 +58,17 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Shifting Pattern Machine` · v166 · M2 | Match · Solo |
 | `Split Personality` · v166 · M2 | Match · Solo |
 | `Spring Splash` · v166 · M2 | Match · Solo |
-| `Square Bell Patterns` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `Square Bell Patterns` · v166 · M2 | Match · Solo |
 | `Staccato Arps` · v163 · M0 | Match · Solo |
 | `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
-| `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
-| `Tools Of Construction` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `The Rhythms` · v166 · M3 | Match · Solo |
+| `Tools Of Construction` · v166 · M2 | Match · Solo |
 
 ## Bass
 
 | Preset | Reopen · Audio |
 | --- | --- |
-| `Analog Glide Lead` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
+| `Analog Glide Lead` · v166 · M2 | Match · Solo |
 | `Aquifer Blockage` · v166 · M2 | Match · Solo |
 | `Bamboo Slurp` · v166 · M2 | Match · Solo |
 | `Blacksmith` · v166 · M2 | Match · Solo |
@@ -78,7 +78,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Disturbed Drone` · v166 · M2 | Match · Solo |
 | `Echo Back Bass` · v166 · M2 | Match · Solo |
 | `Finders Keepers` · v166 · M2 | Match · Solo |
-| `Hydro Sub` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
+| `Hydro Sub` · v166 · M2 | Match · Solo |
 | `Hypnotizing Lead` · v166 · M2 | Match · Solo |
 | `Industrial Fluids` · v166 · M2 | Match · Solo |
 | `Iron Conqueror` · v166 · M2 | Match · Solo |
@@ -88,7 +88,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Old Vinyl Piano Mallet` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Power Drone` · v163 · M2 | Match · Solo |
 | `Rainy Tape Bass` · v166 · M2 | Match · Solo |
-| `Scrapyard Bass` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
+| `Scrapyard Bass` · v166 · M2 | Match · Solo |
 | `Snapdragon` · v166 · M2 | Match · Solo |
 | `Steam Reese` · v166 · M2 | Match · Solo |
 | `Tinkling Party Dress` · v166 · M2 | Match · Solo |
@@ -104,7 +104,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Brass Section` · v162 · M2 | Match · Mix |
 | `Byzantium Reeds` · v166 · M2 | Match · Solo |
 | `Jazz Club Trumpet` · v166 · M2 | Match · Solo |
-| `Mountain Reeds` · v166 · M2 | Match · [Failed](alchemy-reopened.md#brass) |
+| `Mountain Reeds` · v166 · M2 | Match · Solo |
 | `Short Vox Brass` · v166 · M2 | Match · Solo |
 | `Trumpet Fusion` · v166 · M2 | Match · Solo |
 
@@ -123,11 +123,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Ice Fractures Kit` · v166 · M2 | Match · Solo |
 | `Icelandic Choir SFX Kit` · v166 · M2 | Match · Solo |
 | `Knocking Percussion` · v163 · M2 | Match · Solo |
-| `Longevity` · v166 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
+| `Longevity` · v166 · M2 | Match · Solo |
 | `Low Long Drums` · v166 · M2 | Match · Solo |
 | `Massive Gong` · v166 · M2 | Match · Solo |
 | `Metallic Impact` · v166 · M2 | Match · Solo |
-| `Metallic Percussion` · v162 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
+| `Metallic Percussion` · v162 · M2 | Match · Solo |
 | `Pebble Snare` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Quicksilver Multi SFX` · v163 · M2 | Match · Solo |
 | `Rock Kicks` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
@@ -145,7 +145,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Warning Bell` · v166 · M2 | Match · Solo |
 | `Water Jug Drums` · v166 · M2 | Match · Solo |
 | `Whip Kit` · v166 · M2 | Match · Solo |
-| `Woosh Snaps` · v166 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
+| `Woosh Snaps` · v166 · M2 | Match · Solo |
 
 ## Guitars
 
@@ -184,7 +184,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | Preset | Reopen · Audio |
 | --- | --- |
 | `Aquatic Mallets` · v166 · M2 | Match · Mix |
-| `Fractal Strum` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
+| `Fractal Strum` · v166 · M2 | Match · Solo |
 | `Groundwater` · v166 · M2 | Match · Solo |
 | `Ice Piano` · v166 · M2 | Match · Solo |
 | `Ice Water Keys` · v166 · M2 | Match · Solo |
@@ -196,7 +196,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Raining Electric Piano` · v166 · M2 | Match · Solo |
 | `Reservoir Rhodes` · v166 · M0 | Match · Solo |
 | `River Spray` · v163 · M2 | Match · Solo |
-| `Servo-Assisted` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
+| `Servo-Assisted` · v166 · M2 | Match · Solo |
 | `Splashy Keys` · v162 · M2 | Match · Solo |
 | `Steampunk Piano` · v166 · M2 | Match · Solo |
 | `Strings Of Distant Lands` · v166 · M2 | Match · Solo |
@@ -205,7 +205,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `The Wonder` · v166 · M2 | Match · Solo |
 | `Tin Piano` · v166 · M2 | Match · Solo |
 | `Water Jug Clockwork` · v166 · M2 | Match · Solo |
-| `Water Keys` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
+| `Water Keys` · v166 · M2 | Match · Solo |
 | `Watery Electric Piano` · v166 · M2 | Match · Solo |
 
 ## Mallets
@@ -214,18 +214,18 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | --- | --- |
 | `Balinese Dawn` · v166 · M2 | Match · Mix |
 | `Baroque` · v166 · M2 | Match · Solo |
-| `Bellophon` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Bellophon` · v166 · M2 | Match · Solo |
 | `Bendy Bowl` · v166 · M2 | Match · Solo |
 | `Caught In A Deep Thought` · v166 · M2 | Match · Solo |
 | `Chiming Bells` · v166 · M2 | Match · Solo |
-| `Chrysalis` · v166 · M1 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Chrysalis` · v166 · M1 | Match · Solo |
 | `Clockwork Piano` · v166 · M2 | Match · Solo |
 | `Dreamy Bells` · v166 · M2 | Match · Solo |
 | `Droplet Harp` · v166 · M2 | Match · Solo |
 | `Dulcimer Wash` · v166 · M2 | Match · Solo |
 | `Echo Chimes` · v166 · M2 | Match · Solo |
 | `Filter Synth` · v166 · M2 | Match · Solo |
-| `Gothic Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Gothic Bells` · v166 · M2 | Match · Solo |
 | `Lonely Beacon` · v166 · M2 | Match · Solo |
 | `Magic Lantern` · v166 · M2 | Match · Solo |
 | `Mallet Sticks` · v166 · M2 | Match · Solo |
@@ -233,14 +233,14 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Oil Can Keys` · v166 · M2 | Match · Solo |
 | `Pizzicato Wet Cave` · v166 · M2 | Match · Solo |
 | `Prismatic Bell` · v166 · M3 | Match · Solo |
-| `Raufarholshellir Crystals` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Raufarholshellir Crystals` · v166 · M2 | Match · Solo |
 | `Rusty Water Contraption` · v166 · M2 | Match · Solo |
 | `Scarlett Bell` · v166 · M2 | Match · Solo |
 | `Trembles` · v166 · M2 | Match · Solo |
 | `Tuned Gongs` · v166 · M2 | Match · Solo |
-| `Warm Bell Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Warm Bell Pad` · v166 · M2 | Match · Solo |
 | `Water Drop Sticks` · v166 · M2 | Match · Solo |
-| `Watery Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Watery Bells` · v166 · M2 | Match · Solo |
 | `Woodblock Space` · v166 · M2 | Match · Solo |
 
 ## Pad
@@ -259,22 +259,22 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Atlantean Bells` · v166 · M2 | Match · Solo |
 | `Beneath The Waves` · v166 · M2 | Match · Solo |
 | `Carrier Wave Goodbye` · v162 · M2 | Match · Solo |
-| `Catalyst` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Catalyst` · v166 · M2 | Match · Solo |
 | `Cirrus Clouds` · v166 · M2 | Match · Solo |
 | `Cistern Strings` · v166 · M2 | Match · Solo |
 | `Cloud Chamber` · v163 · M2 | Match · Solo |
 | `Darkness Beyond` · v166 · M2 | Match · Solo |
-| `Distant Ocean Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Distant Ocean Pad` · v166 · M2 | Match · Solo |
 | `Ebb and Flow` · v166 · M3 | Match · Solo |
-| `Emerging From Ice` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
-| `False Identity` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
-| `Fathers` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Emerging From Ice` · v166 · M2 | Match · Solo |
+| `False Identity` · v166 · M2 | Match · Solo |
+| `Fathers` · v166 · M2 | Match · Solo |
 | `Flickering Light Waves` · v166 · M2 | Match · Solo |
-| `Fractal Wind` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Fractal Wind` · v166 · M2 | Match · Solo |
 | `Futuristic` · v166 · M2 | Match · Solo |
 | `Glassy Sheen Pad` · v166 · M2 | Match · Solo |
 | `Gliding Through Space` · v163 · M2 | Match · Solo |
-| `Glorious Sunrise` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Glorious Sunrise` · v166 · M2 | Match · Solo |
 | `Grey Worlds` · v166 · M2 | Match · Solo |
 | `High Tension` · v166 · M2 | Match · Solo |
 | `Icarus` · v166 · M3 | Match · Solo |
@@ -296,20 +296,20 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Rippling Chaos` · v166 · M2 | Match · Solo |
 | `Simple Space` · v166 · M2 | Match · Solo |
 | `Siren Ensemble` · v166 · M2 | Match · Solo |
-| `Siren's Call` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Siren's Call` · v166 · M2 | Match · Solo |
 | `Slow Space Drift` · v166 · M2 | Match · Solo |
 | `Space Sentinel` · v166 · M2 | Match · Solo |
 | `Space Walk` · v166 · M2 | Match · Solo |
-| `Sparse Beauty` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Sparse Beauty` · v166 · M2 | Match · Solo |
 | `Steam Choir` · v166 · M2 | Match · Solo |
 | `Sympathetic` · v166 · M2 | Match · Solo |
 | `Tesla Waves` · v166 · M2 | Match · Solo |
-| `The Cave` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `The Cave` · v166 · M2 | Match · Solo |
 | `The Retreat` · v166 · M3 | Match · Solo |
 | `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Through the Void` · v166 · M3 | Match · Solo |
 | `Vortex Distortion` · v166 · M2 | Match · Solo |
-| `Water Comb` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Water Comb` · v166 · M2 | Match · Solo |
 | `Whistle Birth` · v166 · M2 | Match · Solo |
 | `Winds Of Change` · v166 · M2 | Match · Solo |
 
@@ -344,13 +344,13 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
 | `Impact Suspense` · v166 · M2 | Match · Solo |
 | `Jug Kalimba` · v166 · M2 | Match · Solo |
-| `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-reopened.md#rhythmic) |
-| `Marching Forward` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Liquid Chaos` · v162 · M3 | Match · Solo |
+| `Marching Forward` · v166 · M2 | Match · Solo |
 | `Messages From Space` · v166 · M2 | Match · Solo |
 | `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
 | `Molecular Vibration` · v162 · M2 | Match · Solo |
-| `Mud Flats` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
-| `Random Phrase` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Mud Flats` · v166 · M2 | Match · Solo |
+| `Random Phrase` · v166 · M2 | Match · Solo |
 | `Robotic Groove` · v166 · M2 | Match · Solo |
 | `Sequential Acoustic Morphs` · v166 · M3 | [Changed](alchemy-qualification.md#morph-preset-markers) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `Sequential Acoustics` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
@@ -363,11 +363,11 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Techno Tock` · v166 · M2 | Match · Solo |
 | `Thumping Loop` · v166 · M2 | Match · Solo |
 | `Traveller In Time` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Tribal House Atmosphere` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Tribal House Atmosphere` · v166 · M2 | Match · Solo |
 | `Unstoppable Loop` · v166 · M3 | Match · Solo |
 | `Vocoder Jangle` · v166 · M2 | Match · Solo |
 | `War Of The Drums` · v163 · M2 | Match · Solo |
-| `Water Gear` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Water Gear` · v166 · M2 | Match · Solo |
 | `Wishing Well` · v166 · M2 | Match · Solo |
 
 ## Soundscapes
@@ -378,34 +378,34 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Alien Swarm` · v166 · M2 | Match · Solo |
 | `Blow Hole` · v166 · M2 | Match · Solo |
 | `Chantress` · v166 · M2 | Match · Solo |
-| `Cold Sweat` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Contemporary Villain` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls failed](alchemy-controls-recall.md#contemporary-villain) (level) |
+| `Cold Sweat` · v166 · M2 | Match · Solo |
+| `Contemporary Villain` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Crypt Crawlers` · v166 · M2 | Match · Solo |
 | `Crystal Shards` · v166 · M2 | Match · Solo |
 | `Deep Space Drone` · v166 · M2 | Match · Solo |
 | `Demon Flange` · v166 · M2 | Match · Solo |
-| `Dissonant Voices` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Distant Battle Horn` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Drifting Embers` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Dissonant Voices` · v166 · M2 | Match · Solo |
+| `Distant Battle Horn` · v166 · M2 | Match · Solo |
+| `Drifting Embers` · v166 · M2 | Match · Solo |
 | `Dust of Yesteryear` · v166 · M3 | Match · Solo |
 | `Endless Optimism` · v166 · M2 | Match · Solo |
 | `Europa X-12` · v166 · M2 | Match · Solo |
-| `Flying Through Clouds` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Flying Through Clouds` · v166 · M2 | Match · Solo |
 | `Glass Grumbles` · v166 · M2 | Match · Solo |
 | `Hit Me` · v166 · M2 | Match · Solo |
-| `Hush Voices` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Kaleidoscope Skies` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Hush Voices` · v166 · M2 | Match · Solo |
+| `Kaleidoscope Skies` · v166 · M2 | Match · Solo |
 | `Let Her Go` · v166 · M2 | Match · Solo |
 | `Metal Pipes` · v166 · M2 | Match · Solo |
-| `Nitrogen Port` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#nitrogen-port) (near silence) |
+| `Nitrogen Port` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Obscured Voices` · v166 · M2 | Match · Solo |
 | `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Persian Shack` · v166 · M2 | Match · Solo |
 | `Ring Mod Atmosphere` · v166 · M2 | Match · Solo |
-| `Scorch Marks` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Scorch Marks` · v166 · M2 | Match · Solo |
 | `Sleeping In The Hive` · v166 · M2 | Match · Solo |
-| `Song of the Sea` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
-| `Subterranean Dream` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Song of the Sea` · v166 · M2 | Match · Solo |
+| `Subterranean Dream` · v166 · M2 | Match · Solo |
 | `Uncertain Voices` · v166 · M2 | Match · Solo |
 | `Voice Of Sun` · v166 · M2 | Match · Solo |
 | `Water Reflects Light` · v166 · M2 | Match · Solo |
@@ -427,8 +427,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Gliding Synth Lead` · v166 · M2 | Match · Solo |
 | `Glowing Synth Lead` · v166 · M2 | Match · Solo |
 | `Guitar Vox` · v166 · M2 | Match · Solo |
-| `Melodious Vowel Piano-Duo` · v163 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
-| `Mystic Stringed Pluck` · v166 · M2 | Match · [Failed](alchemy-reopened.md#synth) |
+| `Melodious Vowel Piano-Duo` · v163 · M2 | Match · Solo |
+| `Mystic Stringed Pluck` · v166 · M2 | Match · Solo |
 | `Piranha Echo Lead` · v163 · M2 | Match · Solo |
 | `Plastic Pizzicato` · v166 · M2 | Match · Solo |
 | `Rainy Day Requiem` · v163 · M2 | Match · Solo |
@@ -476,8 +476,8 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Choral Mist` · v166 · M2 | Match · Solo |
 | `Chordal Vox` · v166 · M2 | Match · Solo |
 | `Crow Girls` · v166 · M3 | Match · Solo |
-| `Disjointed` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
-| `Drifting Choir` · v162 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Disjointed` · v166 · M2 | Match · Solo |
+| `Drifting Choir` · v162 · M2 | Match · Solo |
 | `Epilogue` · v166 · M2 | Match · Solo |
 | `Female Choir` · v166 · M2 | Match · Solo |
 | `Female Choir Morph` · v166 · M2 | Match · Solo |
@@ -504,19 +504,19 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Intimate Weavers` · v166 · M2 | Match · Solo |
 | `LaLa Chorus` · v166 · M2 | Match · Solo |
 | `Land Of Snow And Ice` · v166 · M2 | Match · Solo |
-| `Lonely Dreams` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Lonely Dreams` · v166 · M2 | Match · Solo |
 | `Mournful` · v166 · M2 | Match · Solo |
-| `Only Twilight` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Only Twilight` · v166 · M2 | Match · Solo |
 | `Pagan Assembly` · v166 · M2 | Match · Solo |
 | `Radiant Cosmos` · v166 · M2 | Match · Solo |
-| `Random Vowels` · v166 · M0 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Random Vowels` · v166 · M0 | Match · Solo |
 | `Rotating Vowels` · v166 · M2 | Match · Solo |
 | `Scanners` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Serpent Singers` · v166 · M2 | Match · Solo |
-| `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Slavic Lands` · v166 · M2 | Match · Solo |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
-| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls failed](alchemy-controls-recall.md#the-sad-choir) (level) |
-| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#vocal-percussion) (dominant frequency) |
+| `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
+| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 
 ## Woodwinds
 
@@ -535,7 +535,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Flute Phonics` · v166 · M2 | Match · Solo |
 | `Nightfall` · v166 · M2 | Match · Solo |
 | `Space Pan Flute` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
-| `Sweet Flute Pad` · v166 · M2 | Match · [Failed](alchemy-reopened.md#woodwinds) |
+| `Sweet Flute Pad` · v166 · M2 | Match · Solo |
 
 ## Bundled
 

@@ -220,7 +220,7 @@ RECHECKS = DOCS / 'alchemy-factory-rechecks.jsonl'
 def excluded_exports():
     """Keep experiments out of rechecks even if only the opening pair is supplied."""
     raw = (DOCS / 'alchemy-excluded-exports.jsonl').read_bytes().replace(b'\r\n', b'\n')
-    if hashlib.sha256(raw).hexdigest() != '23da1e689534699351cf571a30724f3c4dfd90ee33a0845d04060b0a280d6a69':
+    if hashlib.sha256(raw).hexdigest() != '14bbdaa292a5c8ee6448147cca22b1cc3c11cbb2e0a6e52ca68fde8c625676b5':
         raise ValueError('Changed diagnostic export inventory')
     rows = [json.loads(line, object_pairs_hook=unique_fields) for line in raw.splitlines()]
     return {digest for row in rows for digest in row['native_exports']}
@@ -243,6 +243,14 @@ def validate_original_midi(record, pair):
         if not isinstance(receipt, dict) or set(receipt) != set(pair['MIDI_RECEIPT_FIELDS']):
             raise ValueError('Incomplete original MIDI evidence')
         pair['check_phrase'](receipt, three_notes=True)
+
+
+def check_controls_views(record, pair):
+    if record['revision'] in pair['CONTROLS_RECHECKS']:
+        if record.get('controls_views') != ['controls'] * 12:
+            raise ValueError('Expected Controls before and after all six Alchemy operations')
+    elif 'controls_views' in record:
+        raise ValueError('Unexpected Controls recheck evidence')
 
 
 def current_records(rechecks):
@@ -271,6 +279,7 @@ def current_records(rechecks):
                 or not all(isinstance(d, str) and re.fullmatch('[a-f0-9]{64}', d) for d in copies)
                 or copies[0] == copies[1] or used.intersection(copies)):
             raise ValueError('Expected fresh native exports for ' + name)
+        check_controls_views(new, pair)
         if new['revision'] in three:
             validate_original_midi(new, pair)
         elif 'original_midi' in new:
@@ -285,6 +294,100 @@ def reviewed_rechecks(additions=()):
     return load_records(RECHECKS.read_text() if RECHECKS.exists() else '', additions)
 
 
+def load_repeat_reports(text):
+    reports = {}
+    for line in text.splitlines():
+        row = json.loads(line, object_pairs_hook=unique_fields)
+        name = row.get('preset') if isinstance(row, dict) else None
+        if not isinstance(name, str) or not name or name in reports:
+            raise ValueError('Missing or duplicate repeat evidence')
+        reports[name] = row
+    return reports
+
+
+def reject_reused_variation_inputs(rows):
+    """Keep rejected audio runs and native copies out of future promotions."""
+    raw = (DOCS / 'alchemy-variation-failures.jsonl').read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha256(raw).hexdigest() != '9b611f2938bb2cd92543a410fac759d88c3b6a187033d95369c2db6ad2d1acbd':
+        raise ValueError('Changed failed variation evidence')
+    excluded = set()
+    for line in raw.splitlines():
+        for record in json.loads(line, object_pairs_hook=unique_fields):
+            excluded.update(record['native_exports'])
+            excluded.update(record['variation']['runs'])
+    for row in rows:
+        if (excluded.intersection(row['native_exports'])
+                or excluded.intersection(row.get('variation', {}).get('runs', []))):
+            raise ValueError('Reused failed variation input for ' + row['preset'])
+
+
+def check_repeat_evidence(rechecks, reports):
+    """A passing fresh pair cannot override an unstable ten-render sequence."""
+    if set(reports) != set(rechecks):
+        raise ValueError('Expected one repeat report for every candidate pair')
+    if not rechecks:
+        return
+    series = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
+    pair = series['pair']
+    used = excluded_exports()
+    for row in [*current_records({}).values(), *historical_diagnostics().values(), *rechecks.values()]:
+        used.update(row['native_exports'])
+    used_runs = set()
+    variation = runpy.run_path(str(Path(__file__).with_name('check-alchemy-variation.py')))
+    originals = runpy.run_path(str(Path(__file__).with_name('check-alchemy-restricted-audio.py')))['restricted']()
+    for name, candidate in rechecks.items():
+        report = reports[name]
+        if (any(report.get(key) != candidate[key] for key in ('preset', 'revision', 'sound'))
+                or report.get('native_match') is not True or report.get('session_logs_checked') is not True
+                or report.get('factory_qualified') is not False or report.get('diagnostic') != 'repeat_sessions'
+                or report.get('failed_audio_checks') != [] or report.get('controls_blocked', False) is not False):
+            raise ValueError('Unverified repeat evidence for ' + name)
+        check_controls_views(report, pair)
+        if candidate['revision'] in three_note_revisions():
+            validate_original_midi(report, pair)
+        elif 'original_midi' in report:
+            raise ValueError('Unexpected original MIDI override for ' + name)
+        exports = report.get('native_exports')
+        if (type(exports) is not list or len(exports) != 2
+                or not all(type(x) is str and re.fullmatch('[a-f0-9]{64}', x) for x in exports)
+                or exports[0] == exports[1] or used.intersection(exports)):
+            raise ValueError('Repeat exports must be independent for ' + name)
+        used.update(exports)
+        session = report.get('repeat_sessions')
+        if not isinstance(session, dict) or any(type(session.get(k)) is not list or len(session[k]) != 4
+                                                for k in ('before', 'after')):
+            raise ValueError('Expected four additional renders per side for ' + name)
+        before = [report.get('first'), *session['before']]
+        after = [report.get('reopened'), *session['after']]
+        seen = {}
+        for m in before + after:
+            if (type(m) is not dict or set(m) != {'pcm', 'peak_dbfs', 'rms', 'peak', 'centroid', 'silent_frames'}
+                    or type(m['pcm']) is not str or not re.fullmatch('[a-f0-9]{64}', m['pcm'])
+                    or not all(type(m[k]) in (int, float) and math.isfinite(m[k])
+                               for k in ('peak_dbfs', 'rms', 'peak', 'centroid'))
+                    or not m['rms'] <= m['peak_dbfs'] < 0 or not 0 < m['centroid'] <= 24000
+                    or not 0 <= m['peak'] <= 24000 or m['peak'] % 10 or pair['near_silent'](m)
+                    or seen.setdefault(m['pcm'], m) != m):
+                raise ValueError('Invalid or near-silent repeat render for ' + name)
+        checks = series['all_comparisons'](before, after)
+        revised = 'variation' in candidate or 'variation' in report
+        if 'distribution' in report:
+            if not revised:
+                raise ValueError('Missing distribution inputs')
+            audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-distributions.py')))
+            audit['review'](candidate, report, originals.get(candidate['revision']), pair,
+                            used_runs, used, globals(), series)
+        elif revised:
+            variation['review'](candidate, report, originals.get(candidate['revision']), pair, used_runs)
+        elif 'held_midi' in report:
+            raise ValueError('Unexpected sustained evidence')
+        if ((not revised and any(item['checks'] for group in checks.values() for item in group))
+                or not series['same'](session.get('including_anchors'), checks)
+                or not series['same'](session.get('comparisons'), series['all_comparisons'](before[1:], after[1:]))):
+            raise ValueError('Failed or incomplete repeat comparisons for ' + name)
+    reject_reused_variation_inputs([*rechecks.values(), *reports.values()])
+
+
 def check_records(records, expected):
     carried = load_records(CARRIED.read_text())
     if hashlib.sha256(encode_records(carried.values()).encode()).hexdigest() != CARRIED_SHA256:
@@ -292,6 +395,12 @@ def check_records(records, expected):
     # A new measured pair can supersede a carried result without erasing it.
     if any('carried_from' in row for row in records.values()):
         raise ValueError('New factory evidence requires a measured pair')
+    revised = {name: r for name, r in records.items() if 'variation' in r}
+    if revised:
+        # A direct render() call must also bind these overrides to their calibration sessions.
+        repeat_file = DOCS / 'alchemy-factory-repeats.jsonl'
+        reports = load_repeat_reports(repeat_file.read_text() if repeat_file.exists() else '')
+        check_repeat_evidence(revised, {n: reports[n] for n in revised if n in reports})
     combined = {**carried, **records}
     if combined.keys() != expected.keys():
         missing = ', '.join(sorted(combined.keys() ^ expected.keys()))
@@ -307,6 +416,12 @@ def check_records(records, expected):
                 raise ValueError('Changed historical result for ' + name)
             continue
         fields = set(record)
+        if name in revised:
+            fields.discard('held_midi')
+            fields.remove('variation')
+        if 'controls_views' in fields:
+            check_controls_views(record, pair)
+            fields.remove('controls_views')
         if 'original_midi' in fields:
             if revision not in three_note_revisions():
                 raise ValueError('Unexpected three-note evidence for ' + name)
@@ -333,7 +448,7 @@ def check_records(records, expected):
                 raise ValueError('Invalid factory metrics for ' + name)
         if first['pcm'] == second['pcm'] and first != second:
             raise ValueError('Conflicting metrics for identical PCM: ' + name)
-        failures = pair['differences'](first, second)
+        failures = [] if name in revised else pair['differences'](first, second)
         # Validate both sides even if the first bounce was already refused.
         try:
             silent = [pair['near_silent'](m) for m in (first, second)]
@@ -466,6 +581,10 @@ def swift_results(statuses, records):
     return '\n'.join([*rows, '}', ''])
 
 
+def controls_guide():
+    return (DOCS / 'alchemy-controls-recall.md').read_text()
+
+
 def render(rows, results, *, require_complete=False, records=None, statuses=None):
     if records is None:
         records = current_records(reviewed_rechecks())
@@ -475,7 +594,7 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
     loss_sounds = crossfade_losses()
     losses = set(loss_sounds)
     controls = controls_recall_sounds()
-    guide = (DOCS / 'alchemy-controls-recall.md').read_text()
+    guide = controls_guide()
     recorded = re.findall(r'^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{16})` \| (Exact|Within limits) \|$', guide, re.M)
     evidence_by_name = {name: (sound, result) for name, count, sound, result in recorded if int(count) > 0}
     if len(evidence_by_name) != len(recorded) or len(recorded) != len(controls):
@@ -579,11 +698,11 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
         f'The Controls result comes from a separate audio comparison with the instance kept in Controls. '
         f'Match means the sound fingerprint was preserved. '
         f'Pending means only the [library checks]({QUAL}#factory-readback) are recorded here. '
-        f'[Factory coverage]({ISSUE}73) remains open.', '',
+        f'[Factory coverage]({ISSUE}73) includes [variation checks](alchemy-variation.md).', '',
         f'**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. '
         f'A mix can include other tracks. Exact means identical samples. '
         f'See the [comparison rules]({QUAL}#what-the-audio-checks-measure), '
-        f'[edit failures]({QUAL}#master-pan-and-modulation) and [open release checks]({ISSUE}78). '
+        f'[edit failures]({QUAL}#master-pan-and-modulation) and [release checks]({ISSUE}78). '
         f'When Logic changed a [loop crossfade]({CROSSFADE}) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.', ''
     ]
     for group in order:
@@ -645,6 +764,8 @@ if __name__ == '__main__':
     try:
         rechecks = reviewed_rechecks(p.read_text() for p in args.record)
         records = current_records(rechecks)
+        repeat_file = DOCS / 'alchemy-factory-repeats.jsonl'
+        check_repeat_evidence(rechecks, load_repeat_reports(repeat_file.read_text() if repeat_file.exists() else ''))
         statuses = {}
         index = render(installed() if args.installed else from_page(PAGE.read_text()), results,
                        require_complete=args.require_complete, records=records, statuses=statuses)

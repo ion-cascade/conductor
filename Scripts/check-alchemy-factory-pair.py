@@ -38,6 +38,12 @@ CROSSFADE_ZONES = {
     STACCATO_DA_REVISION: 17, ARP_REVISION: 17, CHORD_REVISION: 58,
     VILLAIN_REVISION: 19, NITROGEN_REVISION: 17,
 }
+# Only the five crossfade-sensitive revisions still restricted at 1.19.
+CONTROLS_RECHECKS = {
+    CHORD_REVISION, VILLAIN_REVISION, NITROGEN_REVISION,
+    '0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2',
+    'ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9',
+}
 FLUTE_REVISION = '4964b8d2238877f97761ab57dc7ed003cffa82d55de95e0a256c0dd29c83c64b'
 
 
@@ -646,15 +652,39 @@ def check_load_chain(args, actions, project_ref, target_ref):
     require(loaded['preset'] == closing['preset'] == label, 'Wrong native setting before close')
 
 
-def check_session_logs(logs, states, project):
+def controls_boundaries(logs, revision):
+    """Require both sides of each observed operation, including initialization and close reads."""
+    require(revision in CONTROLS_RECHECKS, 'Unexpected Controls recheck')
+    views = []
+    for index, operations in [(1, [(2, 'get_alchemy_state'), (4, 'initialize_alchemy'),
+                                   (5, 'load_alchemy_preset'), (6, 'get_alchemy_state')]),
+                              (5, [(2, 'get_alchemy_state'), (3, 'get_alchemy_state')])]:
+        for position, command in operations:
+            row = logs[index][position]
+            state = row['response']['result']['structuredContent']
+            require(state.get('operation') == 'plugin.' + command and
+                    state.get('state') == 'A' and state.get('verified') is True and
+                    state.get('success') is True, 'Unverified Controls boundary')
+            if command == 'load_alchemy_preset':
+                require(row['request']['params']['arguments']['params'].get('keep_controls_view') is True
+                        and state['loaded_preset']['sha256'] == revision, 'Wrong Controls load')
+            for field in ('editor_layout_before', 'editor_layout'):
+                layout = state.get(field)
+                require(isinstance(layout, dict) and layout.get('view') == 'controls',
+                        'Missing Controls view at ' + command + ' ' + field)
+                views.append(layout['view'])
+    return views
+
+
+def check_session_logs(logs, states, project, *, cleanup_save=None):
     """Check the two solo transitions and actual MCP sequence around a render pair."""
-    sessions = _checked_sessions(logs, states, project, initial_only=False)
+    sessions = _checked_sessions(logs, states, project, initial_only=False, cleanup_save=cleanup_save)
     before, after = [s['project'] for s in sessions[3:5]]
     require(after['project_epoch'] > before['project_epoch'] and after['project_ref'] != before['project_ref'],
             'Missing project change after open')
 
 
-def _checked_sessions(logs, states, project, *, initial_only):
+def _checked_sessions(logs, states, project, *, initial_only, cleanup_save=None):
     expected = [
         ('solo', 'save'),
         ('get_alchemy_state', 'list_alchemy_presets', 'initialize_alchemy', 'load_alchemy_preset', 'get_alchemy_state', 'save'),
@@ -667,6 +697,10 @@ def _checked_sessions(logs, states, project, *, initial_only):
     ]
     if initial_only:
         expected = expected[:3]
+    if cleanup_save is not None:
+        require(not initial_only, 'Unexpected cleanup save')
+        expected[-1:] = [('solo',), ('save',)]
+        logs = [*logs, cleanup_save]
     require(len(logs) == len(expected), 'Missing session log')
     sessions = []
     previous = None
@@ -697,6 +731,13 @@ def _checked_sessions(logs, states, project, *, initial_only):
                         and action['document_path'] == project, 'Unverified project save')
             if request['command'] == 'solo':
                 check_lead_solo(request, action, i == 0, p, lead)
+        if i == 8:
+            prior = sessions[7]
+            require(p['project_ref'] != prior['project']['project_ref']
+                    and lead != prior['tracks']['rows'][1]['track_ref']
+                    and tracks['rows'][1].get('is_selected') is True
+                    and prior['tracks']['rows'][1].get('is_selected') is True,
+                    'Missing fresh cleanup references or changed selection')
         if i in (1, 5):
             for command, action in zip(sequence[:-1], actions[:-1]):
                 require(action['operation'] == 'plugin.' + command and action['success'] is True
@@ -758,6 +799,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for stage in ('first', 'reopened'):
         parser.add_argument(stage, nargs=3, type=Path, metavar='FILE')
+    parser.add_argument('--cleanup-save', type=Path,
+                        help='Separate verified save after a disconnect following verified solo release')
     parser.add_argument('--session-logs', type=Path, nargs=6, metavar='JSONL',
                         help='Solo on, load, project cycle, ready, reopened read and solo off logs')
     mode = parser.add_mutually_exclusive_group()
@@ -780,6 +823,10 @@ def parse_args(argv=None):
     for stage in ('before', 'after'):
         parser.add_argument('--repeat-' + stage, nargs='+', type=Path, metavar='FILE',
                             help='Existing-document series log followed by its WAVs in order. Diagnostic only.')
+    parser.add_argument('--repeat-after-resume', type=Path,
+                        help='Complete reconnect log after an interrupted reopened Editor calibration')
+    parser.add_argument('--variation', action='store_true',
+                        help='Collect a restricted revision for independent variation review')
     parser.add_argument('--phrase-halves', action='store_true',
                         help='Compare the first four notes with the last four within each bounce. Diagnostic only.')
     parser.add_argument('--level-bands', action='store_true',
@@ -851,6 +898,16 @@ def main():
         for path, state in zip(exports, states):
             review['compare_readback'](path.read_bytes(), state)
     three_notes = first['loaded_preset']['sha256'] in coverage['three_note_revisions']()
+    if args.variation:
+        restricted = runpy.run_path(str(Path(__file__).with_name('check-alchemy-restricted-audio.py')))
+        original = restricted['restricted']().get(first['loaded_preset']['sha256'])
+        require(original and original['preset'] == first['preset']
+                and original['sound'] == first['sound_fingerprint']
+                and args.session_logs and exports and not args.crossfade_loss
+                and not args.level_bands and not args.phrase_halves and not any(args.near_silent)
+                and args.controls_recall == (original['revision'] in CONTROLS_RECHECKS)
+                and args.sustained_diagnostic == (original.get('failed_audio_checks') == ['near_silent_output']),
+                'Unexpected variation revision, view, MIDI or evidence')
     if three_notes:
         require(not args.phrase_halves and not args.sustained_diagnostic,
                 'This revision requires the original three-note phrase')
@@ -861,11 +918,16 @@ def main():
         for state, rows, (_, _, wav), silent in zip(states, receipts, pairs, args.near_silent)]
     require(p == q and one and two and one != two and not args.first[2].samefile(args.reopened[2]),
             'Expected two separate render runs of the same project')
+    if args.cleanup_save:
+        require(args.session_logs and args.variation and args.repeat_before and args.repeat_after,
+                'Separate cleanup save requires a complete variation series')
     if args.session_logs:
         on, load, cycle, ready, read, off = args.session_logs
         paths = [on, load, args.first[1], cycle, ready, read, args.reopened[1], off]
         logs = [[json.loads(row) for row in path.read_text().splitlines()] for path in paths]
-        check_session_logs(logs, states, p)
+        cleanup = ([json.loads(row) for row in args.cleanup_save.read_text().splitlines()]
+                   if args.cleanup_save else None)
+        check_session_logs(logs, states, p, cleanup_save=cleanup)
     seconds = []
     halves = [] if args.phrase_halves else None
     (a, first_power), (b, reopened_power) = [
@@ -882,26 +944,36 @@ def main():
     require((near_silent(a), near_silent(b)) == args.near_silent,
             'PCM silence does not match the declared export failures')
     blocked = args.controls_recall and first['loaded_preset']['sha256'] not in coverage['controls_recall_sounds']()
+    resume = None
+    if args.repeat_after_resume:
+        require(args.variation and args.native_exports and args.repeat_before and args.repeat_after
+                and not args.controls_recall, 'Reconnect requires Editor variation logs')
+        resume = [json.loads(row) for row in args.repeat_after_resume.read_text().splitlines()]
+        require(resume, 'Empty reconnect log')
     repeat_result = None
     if args.repeat_before or args.repeat_after:
         require(args.repeat_before and args.repeat_after and args.session_logs and exports
-                and not args.sustained_diagnostic and not args.crossfade_loss and not any(args.near_silent),
+                and (args.variation or not args.sustained_diagnostic) and not args.crossfade_loss and not any(args.near_silent),
                 'Repeat comparison requires two series, native exports and standard session evidence')
         audit = runpy.run_path(str(Path(__file__).with_name('check-alchemy-render-series.py')))
         repeats = [([json.loads(row) for row in log.read_text().splitlines()], files)
                    for log, *files in (args.repeat_before, args.repeat_after)]
         result = audit['repeat_sessions'](logs, states, repeats, [args.first[2], args.reopened[2]],
-                                          three_notes=three_notes)
+                                          three_notes=three_notes, sustained=args.sustained_diagnostic, after_resume=resume)
         result['including_anchors'] = audit['all_comparisons'](result['before'], result['after'], anchors=(a, b))
         repeat_result = result
     failures = audio_failures(a, b, near_silent=any(args.near_silent),
-                              blocked=blocked and not args.sustained_diagnostic, repeats=repeat_result)
+                              blocked=blocked and not args.sustained_diagnostic and not args.variation, repeats=repeat_result)
     report = dict(preset=first['preset'], revision=first['loaded_preset']['sha256'],
                   sound=first['sound_fingerprint'], native_match=not args.crossfade_loss,
                   session_logs_checked=bool(args.session_logs), first=a, reopened=b, failed_audio_checks=failures)
     if three_notes:
         report['original_midi'] = [{key: rows[2]['response']['result']['structuredContent'][key]
                                     for key in MIDI_RECEIPT_FIELDS} for rows in receipts]
+    if (report['revision'] in CONTROLS_RECHECKS and not failures and not args.sustained_diagnostic
+            and not args.crossfade_loss and not blocked):
+        require(args.controls_recall and args.session_logs, 'Expected verified Controls session')
+        report['controls_views'] = controls_boundaries(logs, report['revision'])
     if args.phrase_halves:
         report['phrase_halves'] = dict(first=halves[0], reopened=halves[1])
     if args.level_bands:
@@ -921,6 +993,29 @@ def main():
         if blocked:
             report['controls_blocked'] = True
         report.update(diagnostic='repeat_sessions', factory_qualified=False, repeat_sessions=repeat_result)
+    if args.variation:
+        policy = runpy.run_path(str(Path(__file__).with_name('check-alchemy-variation.py')))
+        files = [args.first[2], args.reopened[2]]
+        metrics = [a, b]
+        ids = [one, two]
+        if repeat_result:
+            for idx, side in enumerate(('before', 'after')):
+                rows, wavs = repeats[idx]
+                require(len(wavs) == 4, 'Variation requires four repeats per side')
+                files.extend(wavs)
+                metrics.extend(repeat_result[side])
+                ids.extend(audit['export_ids'](rows, resume if idx else None))
+        if args.controls_recall:
+            report['controls_views'] = controls_boundaries(logs, report['revision'])
+        report.update(diagnostic='variation_input', factory_qualified=False,
+                      variation=dict(runs=ids, sustained=args.sustained_diagnostic,
+                          bands=[policy['band_power'](w, m, globals()) for w, m in zip(files, metrics)],
+                          original_checks=differences(a,b)))
+        if args.sustained_diagnostic:
+            report['held_midi'] = [{key: rows[2]['response']['result']['structuredContent'][key]
+                                    for key in MIDI_RECEIPT_FIELDS} for rows in receipts]
+        print(json.dumps(report, indent=2))
+        return 1
     print(json.dumps(report, indent=2))
     return int(bool(args.repeat_before) or args.sustained_diagnostic or args.crossfade_loss or bool(failures))
 

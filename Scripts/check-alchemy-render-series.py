@@ -90,24 +90,41 @@ def compare_factory(report):
     return compare_failure(report, record, 'controls' if editor == 'changed' else 'editor')
 
 
-def series(rows, files, *, existing=False, sustained=False, three_notes=False):
+def series(rows, files, *, existing=False, sustained=False, three_notes=False, resume=None):
     require(not sustained or existing, 'Sustained diagnostic requires one open document')
     n = len(files)
-    require(2 <= n <= 8 and len(rows) == 8 + 3*n and rows[0]['request']['method'] == 'initialize',
-            'Expected one connection and two to eight renders')
+    require(2 <= n <= 8, 'Expected two to eight renders')
     sequence = ['inspect_session', 'get_alchemy_state', 'get_alchemy_state']
     middle = ['inspect_session', 'read_track_notes', 'export_run']
-    calls = rows[1:]
-    require(all(r['request']['method'] == 'tools/call' and not r['response']['result'].get('isError')
-                for r in calls), 'Unexpected MCP exchange')
-    args = [r['request']['params']['arguments'] for r in calls]
-    require([a['command'] for a in args] == sequence + middle*n + sequence + ['save'],
-            'Missing reads or intervening commands')
-    bodies = [r['response']['result']['structuredContent'] for r in calls]
+    groups = []
+    split = None
+    missing_save = False
+    if resume is not None:
+        require(existing and n == 4 and not sustained and not three_notes,
+                'Reconnect requires four standard existing-document renders')
+        missing_save = len(rows) == 7 + 3*n
+        split = (len(rows)-5)//3
+        require(1 <= split <= n, 'Missing original exports')
+    for part, segment in enumerate([rows] if resume is None else [rows, resume]):
+        interrupted = split is not None and part == 0
+        count = split if interrupted else n - (split or 0)
+        expected = sequence + middle*count
+        if interrupted:
+            expected += sequence if missing_save else ['inspect_session']
+        else:
+            expected += (sequence if count else []) + ['save']
+        calls = segment[1:]
+        require(segment and segment[0]['request']['method'] == 'initialize'
+                and all(r['request']['method'] == 'tools/call' and not r['response']['result'].get('isError')
+                        for r in calls), 'Unexpected MCP exchange')
+        args = [r['request']['params']['arguments'] for r in calls]
+        require([a['command'] for a in args] == expected, 'Missing reads or intervening commands')
+        bodies = [r['response']['result']['structuredContent'] for r in calls]
+        for offset in range(0, len(expected) - int(not interrupted), 3):
+            groups.append((segment, offset, args, bodies))
     previous = baseline = host = path = initial_target = None
     results, runs, epochs, views = [], set(), [], []
-    for group in range(n+2):
-        i = group*3
+    for group, (segment, i, args, bodies) in enumerate(groups):
         session = bodies[i]
         project, tracks = session['project'], session['tracks']
         start, end = [datetime.fromisoformat(session['capture'][k].replace('Z', '+00:00'))
@@ -124,12 +141,22 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False):
         refs = dict(project_ref=project['project_ref'], target_ref=tracks['rows'][1]['track_ref'])
         require(all(refs.values()), 'Missing target')
         target = [refs, project['project_epoch'], project['topology_generation']]
+        if split and group == split + 2:
+            require(same(target[1:], initial_target[1:]), 'Changed epoch or topology across reconnect')
+            old, new = groups[0][3][1], bodies[1]
+            keys = ('project_ref', 'target_ref', 'instrument_ref')
+            require(all(old[k] and new[k] for k in keys) and
+                    all((old[k] != new[k]) == (split < n or missing_save) for k in keys[:2]) and old['instrument_ref'] != new['instrument_ref'],
+                    'Unexpected reference continuity on reconnect')
+            initial_target = target
         if initial_target is None:
             initial_target = target
         if existing:
             require(same(target, initial_target), 'Changed target in existing-document control')
         epochs.append(project['project_epoch'])
-        if group in (0, n+1):
+        if split and group == split + 1 and not missing_save:
+            continue  # The interrupted connection ended immediately after inspection.
+        if args[i+1]['command'] == 'get_alchemy_state':
             for j, option in [(i+1, 'open_editor'), (i+2, 'close_editor')]:
                 read = bodies[j]
                 require(same(args[j]['params'], dict(refs, **{option: True}))
@@ -145,10 +172,10 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False):
                     baseline = sound
                 require(baseline['parameters'] and same(sound, baseline), 'Native state changed')
             continue
-        wav = files[group-1]
+        wav = files[len(results)]
         export = bodies[i+2]
         require(export['projects'][0]['opened'] is (not existing), 'Unexpected export open policy')
-        observed, run, peak = pair['check_render'](refs, [rows[0], *calls[i:i+3]], wav, sustained=sustained,
+        observed, run, peak = pair['check_render'](refs, [segment[0], *segment[i+1:i+4]], wav, sustained=sustained,
                                                    three_notes=three_notes)
         require(observed == path and run and run not in runs, 'Wrong project or duplicate run')
         runs.add(run)
@@ -159,6 +186,7 @@ def series(rows, files, *, existing=False, sustained=False, three_notes=False):
         require(type(ratio) in (float, int) and ratio == pair['silence_ratio'](audio)
                 and not pair['near_silent'](audio), 'WAV silence differs from verified export')
         results.append(audio)
+    require(len(results) == n, 'Missing exports')
     save = bodies[-1]
     require(save['document_path'] == path and save['state'] == 'A' and save['success'] is True
             and save['verified'] is True, 'Unverified save')
@@ -192,8 +220,15 @@ def all_comparisons(before, after, *, anchors=None):
                 across=checks(before, after, ((i, j) for i in indices for j in indices)))
 
 
-def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
-    """Bind two extra uninterrupted series to an independently verified load and project cycle."""
+def export_ids(rows, continuation=None):
+    # Each validated segment starts with initialize and a three-call native read.
+    # Its exports end with either a full read and save or the interruption.
+    exports = rows[6:-4:3] if continuation is None else rows[6:18:3] + continuation[6:-4:3]
+    return [r['response']['result']['structuredContent']['run_id'] for r in exports]
+
+
+def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False, sustained=False, after_resume=None):
+    """Bind two extra series to an independently verified load and project cycle."""
     def body(row):
         return row['response']['result']['structuredContent']
 
@@ -210,12 +245,14 @@ def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
         files.add((wav.stat().st_dev, wav.stat().st_ino))
     require(len(runs) == len(files) == 2, 'Repeated anchor export or file')
     for i, (rows, wavs) in enumerate(repeats):
-        report = series(rows, wavs, existing=True, three_notes=three_notes)
+        continuation = after_resume if i else None
+        report = series(rows, wavs, existing=True, three_notes=three_notes, sustained=sustained,
+                        resume=continuation)
         require(len(report['renders']) == len(wavs), 'Missing repeat measurements')
         start = 2 if i == 0 else 6
         reference, current = body(logs[start][1]), body(rows[1])
         require(moment(logs[start][1], 'ended_at') < moment(rows[1], 'began_at')
-                and moment(rows[-4], 'ended_at') < moment(logs[start+1][1], 'began_at'),
+                and moment((continuation or rows)[-4], 'ended_at') < moment(logs[start+1][1], 'began_at'),
                 'Series outside its session')
         require(same(reference['host_observation'], current['host_observation'])
                 and reference['project']['file_path'] == current['project']['file_path'],
@@ -223,10 +260,10 @@ def repeat_sessions(logs, states, repeats, anchors, *, three_notes=False):
         read = body(rows[2])
         require(all(same(read[k], states[i][k]) for k in
                     ('preset', 'snapshot_hash', 'sound_fingerprint', 'parameters', 'routes', 'samples', 'source_digests'))
-                and report['views'] == [states[i]['editor_layout']['view']] * 4,
+                and report['views'] == [states[i]['editor_layout']['view']] * (6 if continuation and (len(continuation) > 5 or len(rows) == 19) else 4),
                 'Series differs from the native pair')
         for j, wav in enumerate(wavs):
-            run = body(rows[6 + 3*j])['run_id']
+            run = export_ids(rows, continuation)[j]
             identity = wav.stat().st_dev, wav.stat().st_ino
             require(run not in runs and identity not in files, 'Repeated export or file')
             runs.add(run)

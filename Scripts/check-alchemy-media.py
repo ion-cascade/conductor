@@ -86,7 +86,15 @@ def measure(data, samples, cache):
     return digest('\n'.join(ordered).encode()), len(ordered)
 
 
-def audit(bundle, bundled, revisions, media, *, include_layouts=False):
+def audit(bundle, bundled, revisions, media, *, include_layouts=False, target_revision=None):
+    """A targeted preflight reads only the selected revision and its media, never a prior cache."""
+    if target_revision is not None:
+        matches = [key for key, value in revisions.items() if value == target_revision]
+        if (not re.fullmatch(r"[a-f0-9]{64}", target_revision) or len(matches) != 1
+                or target_revision not in media):
+            return dict(errors={"target": "unknown or ambiguous factory revision"})
+        revisions = {matches[0]: target_revision}
+        media = {target_revision: media[target_revision]}
     samples = bundle / 'Samples/Alchemy Samples'
     cache, errors, layouts = {}, {}, {}
     seen = set()
@@ -96,6 +104,8 @@ def audit(bundle, bundled, revisions, media, *, include_layouts=False):
         for preset in sorted(root.rglob('*.acp')):
             relative = origin + '/' + preset.relative_to(root).as_posix()
             location = digest(relative.encode())
+            if target_revision is not None and location not in revisions:
+                continue
             seen.add(location)
             try:
                 data = contents(preset, 8 * 1024 * 1024)
@@ -116,6 +126,11 @@ def audit(bundle, bundled, revisions, media, *, include_layouts=False):
         errors['missing_presets'] = len(set(revisions) - seen)
     report = dict(presets=len(seen), verified_references=references, files=len(cache),
                 types=Counter(p.suffix.lower() for p in cache), errors=errors)
+    if target_revision is not None:
+        report['scope'] = 'single_revision'
+        if not errors:
+            report['verified_revision'] = target_revision
+            report['verified_media'] = media[target_revision]
     if include_layouts and not errors:
         report['layouts'] = layouts
     return report
@@ -124,6 +139,7 @@ def audit(bundle, bundled, revisions, media, *, include_layouts=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--layouts', action='store_true', help='Include source and zone layout hashes by revision')
+    parser.add_argument('--revision', help='Preflight one exact installed revision before a diagnostic bounce')
     options = parser.parse_args()
     source = Path(__file__).resolve().parents[1] / 'Sources/LogicProMCP/Instruments'
 
@@ -132,6 +148,7 @@ if __name__ == '__main__':
 
     report = audit(Path.home() / 'Music/Logic Pro Library.bundle',
                    Path('/Applications/Logic Pro.app/Contents/Resources/Library.bundle'),
-                   table('AlchemyInstalledRevisions.swift'), table('AlchemyInstalledMedia.swift'), include_layouts=options.layouts)
+                   table('AlchemyInstalledRevisions.swift'), table('AlchemyInstalledMedia.swift'), include_layouts=options.layouts,
+                   target_revision=options.revision)
     print(json.dumps(report, sort_keys=True))
     sys.exit(1 if report['errors'] else 0)

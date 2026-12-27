@@ -47,17 +47,73 @@ class RepeatSeries(unittest.TestCase):
         add('save', dict(document_path=path, state='A', success=True, verified=True))
         self.path = path
 
-    def run_series(self, rows, *, held=False, legacy=False):
+    def run_series(self, rows, *, held=False, legacy=False, resume=None):
         def check(refs, rows, wav, *, sustained, three_notes):
             self.assertIs(three_notes, legacy)
             self.assertIs(sustained, held)
             return self.path, wav, -6
 
         def audio(wav):
-            return dict(peak_dbfs=-6, silent_frames=96000, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050}[wav], centroid=1200)
+            return dict(peak_dbfs=-6, silent_frames=96000, rms=-18, peak={'A': 1030, 'B': 1040, 'C': 1050, 'D': 1060}[wav], centroid=1200)
 
         with patch.dict(audit['pair'], check_render=check, audio=audio):
-            return audit['series'](rows, self.files, existing=True, sustained=held, three_notes=legacy)
+            return audit['series'](rows, self.files, existing=True, sustained=held, three_notes=legacy, resume=resume)
+
+    def test_reconnect_checks_each_real_segment(self):
+        self.files.append('D')
+        def body(row):
+            return row['response']['result']['structuredContent']
+
+        first = deepcopy(self.rows[:8])
+        for index in (2, 3):
+            body(first[index])['instrument_ref'] = 'original'
+        second = deepcopy(self.rows)
+        for index in (2, 3):
+            body(second[index])['instrument_ref'] = 'fresh'
+        for row in second[1:]:
+            info = body(row)
+            if 'capture' in info:
+                for k in ('began_at', 'ended_at'):
+                    info['capture'][k] = info['capture'][k].replace('01:00:', '01:01:')
+                info['project']['project_ref'] = 'new'
+                info['tracks']['rows'][1]['track_ref'] = 'other'
+            for obj in (info, row['request']['params']['arguments']['params']):
+                if 'project_ref' in obj:
+                    obj.update(project_ref='new', target_ref='other')
+        self.assertEqual(len(self.run_series(first, resume=second)['renders']), 4)
+        for index, changes in [(2, dict(instrument_ref='original')), (2, dict(routes=[1])),
+                               (3, dict(parameters={'flag': False})), (-1, dict(verified=False)),
+                               (1, dict(host_observation=dict(logic_build='different')))]:
+            invalid = deepcopy(second)
+            body(invalid[index]).update(changes)
+            with self.assertRaises(ValueError):
+                self.run_series(first, resume=invalid)
+        with self.assertRaises(ValueError):
+            self.run_series(first[:-1], resume=second)
+        with self.assertRaises(ValueError):
+            self.run_series(first, resume=second[:4]+second[7:])
+
+    def test_save_only_reconnect_keeps_closing_reads(self):
+        first = deepcopy(self.rows[:-1])
+        first[13:13] = deepcopy(first[10:13])
+        self.files.append('D')
+        second = deepcopy(self.rows[:4] + self.rows[-1:])
+        def body(row):
+            return row['response']['result']['structuredContent']
+        for rows, idx, sec in [(first, 13, 4), (first, 16, 5), (second, 1, 6)]:
+            stamp = f'2026-12-22T01:00:0{sec}Z'
+            body(rows[idx])['capture'].update(began_at=stamp, ended_at=stamp)
+        body(first[2])['instrument_ref'] = 'old'
+        body(second[2])['instrument_ref'] = 'new'
+        body(second[1])['project']['project_ref'] = 'p2'
+        body(second[1])['tracks']['rows'][1]['track_ref'] = 't2'
+        for r in second[2:4]:
+            body(r).update(project_ref='p2', target_ref='t2')
+            r['request']['params']['arguments']['params'].update(project_ref='p2', target_ref='t2')
+        self.assertEqual(len(self.run_series(first, resume=second)['renders']), 4)
+        body(first[-1])['samples'] = {'unexpected': True}
+        with self.assertRaisesRegex(ValueError, 'Native state changed'):
+            self.run_series(first, resume=second)
 
     def test_every_extra_render_uses_the_anchor_phrase(self):
         self.run_series(self.rows, legacy=True)

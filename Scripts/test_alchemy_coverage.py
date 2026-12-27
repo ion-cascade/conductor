@@ -4,10 +4,34 @@ import hashlib
 import re
 import runpy
 import unittest
+from unittest.mock import patch
 
 
 coverage = runpy.run_path(str(Path(__file__).with_name('check-alchemy-coverage.py')))
 render = coverage['render']
+
+
+def original_scope(case):
+    """Replay the pinned 1.18 verdicts separately from the current release index."""
+    updates = coverage['reviewed_rechecks']()
+    controls = coverage['controls_recall_sounds']()
+    guide = coverage['controls_guide']()
+    report = case.report
+    for name, row in updates.items():
+        if name in coverage['REFUSED']:
+            del controls[row['revision']]
+            guide = ''.join(line for line in guide.splitlines(True)
+                            if not line.startswith(f'| `{name}` |'))
+        else:
+            lines = [line for line in report.splitlines() if line.startswith('| **')
+                     and line.split('**')[1].split('](')[0].lstrip('[') == name]
+            line, = lines
+            report = report.replace(line, line.replace('audio Solo passed', 'audio Failed'))
+    case.report = report
+    fixture = patch.dict(render.__globals__, controls_recall_sounds=lambda: controls,
+                         controls_guide=lambda: guide, reviewed_rechecks=lambda: {})
+    fixture.start()
+    case.addCleanup(fixture.stop)
 
 
 class FactoryIndex(unittest.TestCase):
@@ -25,16 +49,19 @@ class FactoryIndex(unittest.TestCase):
             path = "factory/" + coverage["relative"](group, name)
             return statuses[revisions[hashlib.sha256(path.encode()).hexdigest()]]
         self.assertEqual(lookup("Arpeggiated", "Happy Splashes"), ("matched", "solo_passed"))
-        self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "failed"))
-        self.assertEqual(lookup("Bass", "Hydro Sub"), ("matched", "failed"))
-        self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "not_rendered"))
-        self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "failed"))
+        rechecks = coverage['reviewed_rechecks']()
+        for name in ("Analog Glide Lead", "Hydro Sub"):
+            expected = "solo_passed" if name in rechecks else "failed"
+            self.assertEqual(lookup("Bass", name), ("matched", expected))
+        self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "controls_passed"))
+        self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "controls_passed"))
         self.assertIn(lookup("Drums", "Pebble Snare")[1], ("controls_passed", "controls_exact"))
-        self.assertEqual(coverage['swift_results'](statuses, coverage['load_records'](coverage['RECORDS'].read_text())),
+        self.assertEqual(coverage['swift_results'](statuses, coverage['current_records'](coverage['reviewed_rechecks']())),
                          (coverage['SOURCE'] / 'AlchemyFactoryChecks.swift').read_text())
         self.assertEqual(len(statuses), len(self.rows) - self.page.count(' | Pending |'))
 
     def test_controls_failures_are_separate_from_editor_results(self):
+        original_scope(self)
         records = coverage['load_records'](coverage['RECORDS'].read_text())
         statuses = {}
         page = render(self.rows, self.report, records=records, statuses=statuses)
@@ -56,6 +83,7 @@ class FactoryIndex(unittest.TestCase):
             render(self.rows, self.report, records=records)
 
     def test_118_scope_rejects_missing_new_or_swapped_results(self):
+        original_scope(self)
         statuses = {}
         render(self.rows, self.report, statuses=statuses)
         check = coverage['require_118_scope']
@@ -168,7 +196,7 @@ class FactoryIndex(unittest.TestCase):
 
     def test_rejects_missing_or_ambiguous_native_evidence(self):
         row = next(line for line in self.report.splitlines() if line.startswith('| **[Liquid Chaos]'))
-        for replacement in ('', row + '\n' + row, row.replace('Failed', 'Unknown'),
+        for replacement in ('', row + '\n' + row, re.sub(r'<!-- audio [^>]+ -->', '<!-- audio Unknown -->', row),
                             row.replace('v162', 'v163'), row.replace('Rhythmic', 'Pad')):
             with self.assertRaises(ValueError):
                 render(self.rows, self.report.replace(row, replacement))
@@ -185,8 +213,11 @@ class FactoryIndex(unittest.TestCase):
     def test_separates_audio_from_native_state(self):
         def result(name):
             return next(line for line in self.page.splitlines() if line.startswith(f'| `{name}` ·'))
-        self.assertIn('Match · [Failed](alchemy-reopened.md#rhythmic)', result('Liquid Chaos'))
-        self.assertIn('Match · [Failed]', result('The Rhythms'))
+        rechecks = coverage['reviewed_rechecks']()
+        for name, bank in [('Liquid Chaos', 'rhythmic'), ('The Rhythms', 'arpeggiated'),
+                           ('Analog Glide Lead', 'bass')]:
+            verdict = 'Solo' if name in rechecks else f'[Failed](alchemy-reopened.md#{bank})'
+            self.assertIn(f'Match · {verdict}', result(name))
         self.assertIn('Changed', result('Old Vinyl Piano Mallet'))
         self.assertIn('Exact', result('Old Vinyl Piano Mallet'))
         self.assertIn('Changed', result('Sequential Acoustic Morphs'))
@@ -198,7 +229,6 @@ class FactoryIndex(unittest.TestCase):
         self.assertIn('Changed', result('Ta Ta Arps'))
         self.assertIn('Exact', result('Ta Ta Arps'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))
-        self.assertIn('Match · [Failed]', result('Analog Glide Lead'))
 
     def test_result_bank_must_match_visible_heading(self):
         for text in (self.report.replace('## Bass\n', '## Drums\n'),
@@ -237,6 +267,7 @@ class FactorySessionEvidence(unittest.TestCase):
     def setUp(self):
         self.rows = list(coverage['from_page'](coverage['PAGE'].read_text()))
         self.report = (coverage['DOCS'] / coverage['RESULTS']).read_text()
+        original_scope(self)
         self.records = coverage['load_records'](coverage['RECORDS'].read_text())
 
     def test_rejects_relabelled_failure_including_carried_rows(self):
@@ -296,7 +327,7 @@ class FactorySessionEvidence(unittest.TestCase):
         new = self.records.pop('Dancing Horses')
         remaining = coverage['encode_records'](self.records.values())
         merged = coverage['load_records'](remaining, [json.dumps(new, indent=2)])
-        self.assertEqual(render(self.rows, self.report, records=merged), coverage['PAGE'].read_text())
+        self.assertEqual(render(self.rows, self.report, records=merged), render(self.rows, self.report))
 
     def test_exact_failed_revision_can_receive_a_reviewed_pair(self):
         original = coverage['RECORDS'].read_bytes()
@@ -345,7 +376,7 @@ class FactorySessionEvidence(unittest.TestCase):
         import json
         path = coverage['DOCS'] / 'alchemy-excluded-exports.jsonl'
         excluded = coverage['excluded_exports']()
-        self.assertEqual(len(excluded), 34)
+        self.assertEqual(len(excluded), 47)
         for line in path.read_text().splitlines():
             row = json.loads(line)
             old = self.records[row['preset']]

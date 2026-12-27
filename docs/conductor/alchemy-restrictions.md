@@ -1,4 +1,6 @@
-# Alchemy presets you can browse but cannot load
+# Historical restrictions in Conductor 1.19
+
+[Conductor 1.20](alchemy-variation.md) qualified these 61 revisions. The restrictions below apply to 1.19.
 
 Conductor 1.19 lists all 458 factory presets in the tested Logic Pro 13.0.1 installation. It can load [397 verified revisions](alchemy-factory.md). The 61 below remain restricted. Check the installed revision and load policy with `list_alchemy_presets` before initializing an instrument. To keep working, choose a verified preset or keep your existing sound.
 
