@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**442 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**447 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **422** passed both checks in Editor.
+- **427** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **15** kept the saved patch in Editor but failed the audio comparison.
+- **10** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -145,7 +145,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Warning Bell` · v166 · M2 | Match · Solo |
 | `Water Jug Drums` · v166 · M2 | Match · Solo |
 | `Whip Kit` · v166 · M2 | Match · Solo |
-| `Woosh Snaps` · v166 · M2 | Match · [Failed](alchemy-reopened.md#drums) |
+| `Woosh Snaps` · v166 · M2 | Match · Solo |
 
 ## Guitars
 
@@ -205,7 +205,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `The Wonder` · v166 · M2 | Match · Solo |
 | `Tin Piano` · v166 · M2 | Match · Solo |
 | `Water Jug Clockwork` · v166 · M2 | Match · Solo |
-| `Water Keys` · v166 · M2 | Match · [Failed](alchemy-reopened.md#keyboard) |
+| `Water Keys` · v166 · M2 | Match · Solo |
 | `Watery Electric Piano` · v166 · M2 | Match · Solo |
 
 ## Mallets
@@ -240,7 +240,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Tuned Gongs` · v166 · M2 | Match · Solo |
 | `Warm Bell Pad` · v166 · M2 | Match · Solo |
 | `Water Drop Sticks` · v166 · M2 | Match · Solo |
-| `Watery Bells` · v166 · M2 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Watery Bells` · v166 · M2 | Match · Solo |
 | `Woodblock Space` · v166 · M2 | Match · Solo |
 
 ## Pad
@@ -309,7 +309,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Those Insects` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Through the Void` · v166 · M3 | Match · Solo |
 | `Vortex Distortion` · v166 · M2 | Match · Solo |
-| `Water Comb` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Water Comb` · v166 · M2 | Match · Solo |
 | `Whistle Birth` · v166 · M2 | Match · Solo |
 | `Winds Of Change` · v166 · M2 | Match · Solo |
 
@@ -367,7 +367,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Unstoppable Loop` · v166 · M3 | Match · Solo |
 | `Vocoder Jangle` · v166 · M2 | Match · Solo |
 | `War Of The Drums` · v163 · M2 | Match · Solo |
-| `Water Gear` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Water Gear` · v166 · M2 | Match · Solo |
 | `Wishing Well` · v166 · M2 | Match · Solo |
 
 ## Soundscapes

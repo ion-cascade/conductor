@@ -103,7 +103,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 
 | Preset recall |
 | --- |
-| **Woosh Snaps** · Drums, v166 — 2,231 parameters and 29 routes matched. Solos measured −49.441 and −48.440 dBFS RMS. The dominant band moved from 1,780 to 1,800 Hz. The audio comparison failed on level, dominant frequency. <!-- audio Failed --> |
+| **Woosh Snaps** · Drums, v166 — 2,231 parameters and 29 routes matched. Solos measured −49.441 and −48.440 dBFS RMS. The dominant band moved from 1,780 to 1,800 Hz. The audio comparison failed on level, dominant frequency. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Whip Kit** · Drums, v166 — 2,173 parameters and 26 routes matched. Both solos had identical PCM at −44.488 dBFS RMS. Both peaked at 10 Hz. <!-- audio Solo passed --> |
 | **Warning Bell** · Drums, v166 — 1,105 parameters and 31 routes matched. Both solos had identical PCM at −30.532 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Underground Reservoir Tank FX Kit** · Drums, v166 — 1,981 parameters and 30 routes matched. Both solos had identical PCM at −50.239 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
@@ -178,7 +178,7 @@ We then changed only `source.a.granular.random_time` from 0.03 to 0. The same fo
 | --- |
 | **Moon Water Keys** · Keyboard, v166 — 1,010 parameters and 24 routes matched. Solos measured −38.951 and −39.006 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Watery Electric Piano** · Keyboard, v166 — 1,190 parameters and 42 routes matched. Solos measured −33.737 and −33.785 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
-| **Water Keys** · Keyboard, v166 — 1,068 parameters and 29 routes matched. Solos measured −32.991 and −32.476 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 441.5 and 352.6 Hz. <!-- audio Failed --> |
+| **Water Keys** · Keyboard, v166 — 1,068 parameters and 29 routes matched. Solos measured −32.991 and −32.476 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 441.5 and 352.6 Hz. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Water Jug Clockwork** · Keyboard, v166 — 1,086 parameters and 34 routes matched. Solos measured −34.617 and −34.617 dBFS RMS. Both peaked at 1,220 Hz. <!-- audio Solo passed --> |
 | **Tin Piano** · Keyboard, v166 — 1,425 parameters and 39 routes matched. Solos measured −46.805 and −46.967 dBFS RMS. Both peaked at 260 Hz. <!-- audio Solo passed --> |
 | **The Wonder** · Keyboard, v166 — 1,344 parameters and 42 routes matched. Solos measured −35.536 and −35.522 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
@@ -230,7 +230,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Clockwork Piano** · Mallets, v166 — 1,264 parameters and 31 routes matched. Solos measured −40.362 and −40.379 dBFS RMS. Both peaked at 1,280 Hz. <!-- audio Solo passed --> |
 | **Bendy Bowl** · Mallets, v166 — 1,047 parameters and 27 routes matched. Solos measured −37.701 and −37.686 dBFS RMS. Both peaked at 90 Hz. <!-- audio Solo passed --> |
 | **Bellophon** · Mallets, v166 — 1,034 parameters and 25 routes matched. Solos measured −38.828 and −37.295 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. Four further exports with the same MIDI and unchanged native state ranged from −38.254 to −36.448 dBFS RMS. Two of six comparisons failed on level. Each export requested a project open. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
-| **Watery Bells** · Mallets, v166 — 1,025 parameters and 28 routes matched. Solos measured −36.021 and −37.797 dBFS RMS. The dominant band moved from 260 to 270 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Watery Bells** · Mallets, v166 — 1,025 parameters and 28 routes matched. Solos measured −36.021 and −37.797 dBFS RMS. The dominant band moved from 260 to 270 Hz. The audio comparison failed on level. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Dreamy Bells** · Mallets, v166 — 1,150 parameters and 46 routes matched. Solos measured −29.702 and −29.702 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
 | **Caught In A Deep Thought** · Mallets, v166 — 1,150 parameters and 43 routes matched. Solos measured −27.132 and −27.129 dBFS RMS. Both peaked at 130 Hz. The first load failed verification. Logic changed source A’s third filter resonance from 0.2650 to 0.8675, added a third filter 2 cutoff route and replaced modulation map 1. Map 12 duplicates the new map 1. <!-- audio Solo passed --> |
 | **Mallet Sticks** · Mallets, v166 — 1,062 parameters and 27 routes matched. Solos measured −39.346 and −39.329 dBFS RMS. Both peaked at 310 Hz. The first load failed verification. Logic changed filter 2 resonance from 0 to 1. <!-- audio Solo passed --> |
@@ -248,7 +248,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | --- |
 | **Winds Of Change** · Pad, v166 — 1,084 parameters and 50 routes matched. Solos measured −47.717 and −47.551 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Whistle Birth** · Pad, v166 — 1,096 parameters and 33 routes matched. Solos measured −32.240 and −31.621 dBFS RMS. Both peaked at 400 Hz. <!-- audio Solo passed --> |
-| **Water Comb** · Pad, v166 — 1,012 parameters and 24 routes matched. Solos measured −29.503 and −31.442 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Water Comb** · Pad, v166 — 1,012 parameters and 24 routes matched. Solos measured −29.503 and −31.442 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Vortex Distortion** · Pad, v166 — 1,046 parameters and 33 routes matched. Both solos had identical PCM at −39.856 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Tesla Waves** · Pad, v166 — 1,084 parameters and 34 routes matched. Solos measured −39.511 and −39.506 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Sympathetic** · Pad, v166 — 1,113 parameters and 35 routes matched. Both solos had identical PCM at −34.235 dBFS RMS. Both peaked at 2,220 Hz. <!-- audio Solo passed --> |
@@ -344,7 +344,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Artificial Brain** · Rhythmic, v166 — 1,296 parameters and 35 routes matched. Solos measured −37.166 and −37.121 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Suspense** · Rhythmic, v166 — 1,186 parameters and 44 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Solos measured −41.615 and −41.728 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Impact Suspense** · Rhythmic, v166 — 1,385 parameters and 43 routes matched. Logic converted the type 36 effect filter resonance from 0.9350 to 0.5325 in both native exports. Solos measured −39.343 and −39.376 dBFS RMS. Both peaked at 40 Hz. <!-- audio Solo passed --> |
-| **Water Gear** · Rhythmic, v166 — 1,063 parameters and 47 routes matched. Solos measured −32.682 and −31.961 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1400.0 and 1198.8 Hz. <!-- audio Failed --> |
+| **Water Gear** · Rhythmic, v166 — 1,063 parameters and 47 routes matched. Solos measured −32.682 and −31.961 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on spectral centroid. Centroids measured 1400.0 and 1198.8 Hz. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Thumping Loop** · Rhythmic, v166 — 1,136 parameters and 32 routes matched. Both solos had identical PCM at −30.695 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Messages From Space** · Rhythmic, v166 — 1,110 parameters and 32 routes matched. Solos measured −34.885 and −34.953 dBFS RMS. Both peaked at 20 Hz. <!-- audio Solo passed --> |
 | **Marching Forward** · Rhythmic, v166 — 1,110 parameters and 37 routes matched. Solos measured −36.098 and −36.426 dBFS RMS. The dominant band moved from 30 to 60 Hz. The audio comparison failed on dominant frequency. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |

@@ -180,7 +180,7 @@ struct AlchemyLibraryTests {
             "Traveller In Time",
             "Vocal Percussion"
         ])
-        #expect(audioBlocked.count == 15)
+        #expect(audioBlocked.count == 10)
         #expect(blocked == ["Nitrogen Port"])
     }
 
@@ -191,10 +191,10 @@ struct AlchemyLibraryTests {
         #expect(Set(AlchemyFactoryChecks.byRevision.keys) == catalog)
         #expect(Access.forRevision("unknown") == .audioUnverified)
         let groups = Dictionary(grouping: catalog, by: Access.forRevision)
-        #expect(groups[.editor]?.count == 422)
+        #expect(groups[.editor]?.count == 427)
         #expect(groups[.controlsOnly]?.count == 20)
         #expect(groups[.crossfadeLoss]?.count == 1)
-        #expect(groups[.audioUnverified]?.count == 15)
+        #expect(groups[.audioUnverified]?.count == 10)
         let blocked = Set((groups[.audioUnverified] ?? []) + (groups[.crossfadeLoss] ?? []))
         #expect(blocked == Set(AlchemyFactoryChecks.failedAudioChecks.keys))
     }
