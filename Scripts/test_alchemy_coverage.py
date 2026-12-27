@@ -49,8 +49,10 @@ class FactoryIndex(unittest.TestCase):
             path = "factory/" + coverage["relative"](group, name)
             return statuses[revisions[hashlib.sha256(path.encode()).hexdigest()]]
         self.assertEqual(lookup("Arpeggiated", "Happy Splashes"), ("matched", "solo_passed"))
-        self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "failed"))
-        self.assertEqual(lookup("Bass", "Hydro Sub"), ("matched", "failed"))
+        rechecks = coverage['reviewed_rechecks']()
+        for name in ("Analog Glide Lead", "Hydro Sub"):
+            expected = "solo_passed" if name in rechecks else "failed"
+            self.assertEqual(lookup("Bass", name), ("matched", expected))
         self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "controls_passed"))
         self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "controls_passed"))
         self.assertIn(lookup("Drums", "Pebble Snare")[1], ("controls_passed", "controls_exact"))
@@ -194,7 +196,7 @@ class FactoryIndex(unittest.TestCase):
 
     def test_rejects_missing_or_ambiguous_native_evidence(self):
         row = next(line for line in self.report.splitlines() if line.startswith('| **[Liquid Chaos]'))
-        for replacement in ('', row + '\n' + row, row.replace('Failed', 'Unknown'),
+        for replacement in ('', row + '\n' + row, re.sub(r'<!-- audio [^>]+ -->', '<!-- audio Unknown -->', row),
                             row.replace('v162', 'v163'), row.replace('Rhythmic', 'Pad')):
             with self.assertRaises(ValueError):
                 render(self.rows, self.report.replace(row, replacement))
@@ -211,8 +213,11 @@ class FactoryIndex(unittest.TestCase):
     def test_separates_audio_from_native_state(self):
         def result(name):
             return next(line for line in self.page.splitlines() if line.startswith(f'| `{name}` ·'))
-        self.assertIn('Match · [Failed](alchemy-reopened.md#rhythmic)', result('Liquid Chaos'))
-        self.assertIn('Match · [Failed]', result('The Rhythms'))
+        rechecks = coverage['reviewed_rechecks']()
+        for name, bank in [('Liquid Chaos', 'rhythmic'), ('The Rhythms', 'arpeggiated'),
+                           ('Analog Glide Lead', 'bass')]:
+            verdict = 'Solo' if name in rechecks else f'[Failed](alchemy-reopened.md#{bank})'
+            self.assertIn(f'Match · {verdict}', result(name))
         self.assertIn('Changed', result('Old Vinyl Piano Mallet'))
         self.assertIn('Exact', result('Old Vinyl Piano Mallet'))
         self.assertIn('Changed', result('Sequential Acoustic Morphs'))
@@ -224,7 +229,6 @@ class FactoryIndex(unittest.TestCase):
         self.assertIn('Changed', result('Ta Ta Arps'))
         self.assertIn('Exact', result('Ta Ta Arps'))
         self.assertIn('Match · Solo', result('Unstoppable Loop'))
-        self.assertIn('Match · [Failed]', result('Analog Glide Lead'))
 
     def test_result_bank_must_match_visible_heading(self):
         for text in (self.report.replace('## Bass\n', '## Drums\n'),

@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**418 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**421 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **398** passed both checks in Editor.
+- **401** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **39** kept the saved patch in Editor but failed the audio comparison.
+- **36** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -78,7 +78,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Disturbed Drone` · v166 · M2 | Match · Solo |
 | `Echo Back Bass` · v166 · M2 | Match · Solo |
 | `Finders Keepers` · v166 · M2 | Match · Solo |
-| `Hydro Sub` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
+| `Hydro Sub` · v166 · M2 | Match · Solo |
 | `Hypnotizing Lead` · v166 · M2 | Match · Solo |
 | `Industrial Fluids` · v166 · M2 | Match · Solo |
 | `Iron Conqueror` · v166 · M2 | Match · Solo |
@@ -344,7 +344,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Impact Atmosphere` · v166 · M2 | Match · Solo |
 | `Impact Suspense` · v166 · M2 | Match · Solo |
 | `Jug Kalimba` · v166 · M2 | Match · Solo |
-| `Liquid Chaos` · v162 · M3 | Match · [Failed](alchemy-reopened.md#rhythmic) |
+| `Liquid Chaos` · v162 · M3 | Match · Solo |
 | `Marching Forward` · v166 · M2 | Match · [Failed](alchemy-reopened.md#rhythmic) |
 | `Messages From Space` · v166 · M2 | Match · Solo |
 | `Microscopic Wave Machine` · v166 · M2 | Match · Solo |
@@ -504,7 +504,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Intimate Weavers` · v166 · M2 | Match · Solo |
 | `LaLa Chorus` · v166 · M2 | Match · Solo |
 | `Land Of Snow And Ice` · v166 · M2 | Match · Solo |
-| `Lonely Dreams` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
+| `Lonely Dreams` · v166 · M2 | Match · Solo |
 | `Mournful` · v166 · M2 | Match · Solo |
 | `Only Twilight` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Pagan Assembly` · v166 · M2 | Match · Solo |
