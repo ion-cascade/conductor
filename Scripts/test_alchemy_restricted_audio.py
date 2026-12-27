@@ -49,3 +49,23 @@ class RestrictedAudio(unittest.TestCase):
                 audit['diagnose'](path, dict(expected, pcm='0'*64))
             with self.assertRaisesRegex(ValueError, 'historical WAV'):
                 audit['diagnose'](path, expected, '0'*64)
+
+    @unittest.skipUnless(importlib.util.find_spec('numpy'), 'NumPy required for signal checks')
+    def test_stereo_gain_shift_and_changed_release_are_distinct(self):
+        import numpy as np
+        compare = audit['signal_difference']
+        x = np.zeros((2048, 2))
+        x[10, 1] = .25
+        x[100, 0] = -.125
+        self.assertIsNone(compare(x, x)['first_change'])
+        self.assertEqual(compare(x, .75*x)['residual_max_lsb'], 0)
+        y = np.roll(x, 512, axis=0)
+        self.assertEqual(compare(x, y)['exact_delay'], 512)
+        self.assertEqual(compare(y, x)['exact_delay'], -512)
+        self.assertIsNone(compare(x, np.roll(x, 513, axis=0))['exact_delay'])
+        y[-1, 0] = .01
+        self.assertIsNone(compare(x, y)['exact_delay'])
+        x[-1, 0] = .01
+        y[-1, 0] = 0
+        self.assertIsNone(compare(x, y)['exact_delay'])
+        self.assertGreater(compare(x, y)['residual_max_lsb'], 2)

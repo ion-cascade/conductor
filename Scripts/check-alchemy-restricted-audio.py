@@ -36,7 +36,31 @@ def spectrum(power):
     return [int(i)*10 for i in order[:2] if power[i] > 0]
 
 
-def diagnose(path, expected, wav_digest=None):
+def signal_difference(first, reopened):
+    """Describe differences only. Neither align nor rescale PCM for the release gate."""
+    import numpy as np
+    changed = np.flatnonzero((first != reopened).any(axis=1))
+    power = (first**2).sum()
+    require(power > 0, 'No reference signal for gain comparison')
+    gain = float((first * reopened).sum() / power)
+    residual = reopened - gain * first
+    # For an exact zero-padded shift, the first nonzero frame must move by the shift.
+    # Verify both channels and both boundaries, including any truncated release.
+    starts = [np.flatnonzero(v.any(axis=1)) for v in (first, reopened)]
+    delay = None
+    if len(starts[1]) and len(changed):
+        offset = int(starts[1][0] - starts[0][0])
+        if 0 < abs(offset) <= 512:
+            x, y = (first, reopened) if offset > 0 else (reopened, first)
+            n = abs(offset)
+            if not x[-n:].any() and not y[:n].any() and np.array_equal(x[:-n], y[n:]):
+                delay = offset
+    return dict(first_change=int(changed[0]) if len(changed) else None,
+                changed_frames=len(changed), exact_delay=delay, global_gain=gain,
+                residual_max_lsb=float(abs(residual).max() * 8388608))
+
+
+def diagnose(path, expected, wav_digest=None, *, capture=None):
     import numpy as np
     if wav_digest:
         require(hashlib.sha256(path.read_bytes()).hexdigest() == wav_digest, 'Wrong historical WAV')
@@ -49,6 +73,8 @@ def diagnose(path, expected, wav_digest=None):
     # Signed little-endian PCM24 in units of full scale, without a gain adjustment.
     raw = np.frombuffer(pcm, dtype=np.uint8).reshape(384000, 2, 3).astype(np.int32)
     values = ((raw[:, :, 0] | raw[:, :, 1] << 8 | raw[:, :, 2] << 16) << 8) / 2147483648.
+    if capture is not None:
+        capture.append(values)
     active = np.flatnonzero((np.abs(values) >= .001).any(axis=1))
     require(len(active) + metrics['silent_frames'] == 384000, 'Frame count mismatch')
     seconds = values.reshape(8, 48000, 2)
@@ -80,13 +106,15 @@ def replay(index):
         paths = index[revision]
         require(type(paths) is list and len(paths) == 2 and all(type(p) is str for p in paths),
                 'Expected two ordered paths')
-        a, b = [diagnose(Path(paths[i]), record[key], record.get('wav_files', [None, None])[i])
+        stereo = []
+        a, b = [diagnose(Path(paths[i]), record[key], record.get('wav_files', [None, None])[i], capture=stereo)
                 for i, key in enumerate(('first', 'reopened'))]
         checks = pair['differences'](a['metrics'], b['metrics'])
         if a['near_silent'] or b['near_silent']:
             checks.append('near_silent_output')
         require(checks and set(checks) == set(record.get('failed_audio_checks', checks)), 'Changed failures')
         results[revision] = dict(preset=record['preset'], first=a, reopened=b, failures=checks,
+                                 signal_difference=signal_difference(*stereo),
                                  centroid_ratio=a['metrics']['centroid']/b['metrics']['centroid'])
     return dict(factory_qualified=False, diagnostic='original_restricted_pairs', results=results)
 
