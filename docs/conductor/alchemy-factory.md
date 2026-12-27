@@ -1,20 +1,20 @@
 # Alchemy factory presets
 
-**457 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**458 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
 - **437** passed both checks in Editor.
-- **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
+- **21** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **0** kept the saved patch in Editor but failed the audio comparison.
-- **1** changed in Editor with no passing Controls result.
+- **0** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
 
 [Arpeggiated](#arpeggiated) · [Bass](#bass) · [Brass](#brass) · [Drums](#drums) · [Guitars](#guitars) · [Keyboard](#keyboard) · [Mallets](#mallets) · [Pad](#pad) · [Rhythmic](#rhythmic) · [Soundscapes](#soundscapes) · [Synth](#synth) · [Vocals](#vocals) · [Woodwinds](#woodwinds) · [Bundled](#bundled)
 
-**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) remains open.
+**Reopen** shows [native state](alchemy-reopened.md). Changed and its audio result refer to the original Editor test. The Controls result comes from a separate audio comparison with the instance kept in Controls. Match means the sound fingerprint was preserved. Pending means only the [library checks](alchemy-qualification.md#factory-readback) are recorded here. [Factory coverage](https://github.com/ion-cascade/conductor/issues/73) includes [variation checks](alchemy-variation.md).
 
-**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [open release checks](https://github.com/ion-cascade/conductor/issues/78). When Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.
+**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. A mix can include other tracks. Exact means identical samples. See the [comparison rules](alchemy-qualification.md#what-the-audio-checks-measure), [edit failures](alchemy-qualification.md#master-pan-and-modulation) and [release checks](https://github.com/ion-cascade/conductor/issues/78). When Logic changed a [loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.
 
 ## Arpeggiated
 
@@ -397,7 +397,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Kaleidoscope Skies` · v166 · M2 | Match · Solo |
 | `Let Her Go` · v166 · M2 | Match · Solo |
 | `Metal Pipes` · v166 · M2 | Match · Solo |
-| `Nitrogen Port` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#nitrogen-port) (near silence) |
+| `Nitrogen Port` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Obscured Voices` · v166 · M2 | Match · Solo |
 | `Organic Android` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 | `Persian Shack` · v166 · M2 | Match · Solo |

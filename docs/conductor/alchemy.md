@@ -1,7 +1,7 @@
 # Alchemy sound design
 
 Start with a short MIDI phrase on a disposable software instrument track. This guide covers the English desktop Logic Pro 13.0.1 profile, build 7801.111.1, on macOS 27.2.1. Native editing uses Alchemy’s version 166 patch format. [Apple’s source overview](https://support.apple.com/guide/logicpro/source-elements-overview-lgsid3c9346a/mac) explains the synthesis elements on sources A–D.
-[Conductor 1.19 checks](alchemy-119.md) · [Factory restrictions](alchemy-restrictions.md) · [Earlier qualification](alchemy-qualification.md)
+[Conductor 1.19 checks](alchemy-119.md) · [Factory recall in 1.20](alchemy-factory.md) · [Earlier qualification](alchemy-qualification.md)
 
 
 ## Read the selected sound
@@ -113,7 +113,7 @@ Stretch persisted in the original sampler mode (`source.a.granular.mode` equal t
 
 **Kaleidoscope Skies limitation.** Leave the factory layout unchanged. The pan edit is unavailable while the legacy playback flag `LegSpVol` is set. Logic cleared that flag during two separate source isolation edits. Conductor reported a mismatch both times. Other edits can still encounter this mismatch. Stop and read fresh state if that happens. The pan comparison used a separate test copy where the flag was already zero.
 
-**Low-band EQ width on Mystic Stringed Pluck.** The factory load remains blocked. On an existing copy, Conductor 1.19 can edit `effects.1.1.type_12.Eq3LoBw.primary` when listed. The second value stays at 0.0033. [Check the EQ width on an existing copy](alchemy-119.md#mystic-stringed-pluck-eq-width).
+**Low-band EQ width on Mystic Stringed Pluck.** The factory load was blocked in 1.19 and passed in 1.20. On an existing copy, Conductor 1.19 can edit `effects.1.1.type_12.Eq3LoBw.primary` when listed. The second value stays at 0.0033. [Check the EQ width on an existing copy](alchemy-119.md#mystic-stringed-pluck-eq-width).
 
 **Filter cutoff on Ashes Of Time.** The factory patch has filter 2 switched off. In Conductor 1.19, use `filter.2.cutoff.primary` when listed. Changing the cutoff leaves the filter switch and routing alone. [Check the cutoff with filter 2 enabled](alchemy-119.md#ashes-of-time-cutoff).
 

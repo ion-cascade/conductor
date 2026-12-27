@@ -13,7 +13,7 @@ The default load still refuses affected revisions. This option does not repair a
 
 Logic Pro 13.0.1 saved and reopened each test project with Controls selected. The original tests compared two native exports and two solo bounces with the same MIDI. Exact means identical audio samples. For the original tests, Within limits means both renders passed the [level and frequency checks](alchemy-qualification.md#what-the-audio-checks-measure). The table abbreviates the sound fingerprint. Conductor compares the full value.
 
-**1.20 rechecks.** Arp Psychedelic Chord, Contemporary Villain, The Sad Choir and Vocal Percussion passed in Controls under the [variation protocol](alchemy-variation.md). For these rows, Within limits means all ten calibration renders and both independent renders met the variation and signal requirements. Four native exports per sound preserved the affected crossfade. The original pair results below remain available for comparison.
+**1.20 rechecks.** Arp Psychedelic Chord, Contemporary Villain, The Sad Choir and Vocal Percussion passed in Controls under the [variation protocol](alchemy-variation.md). For these rows, Within limits means all ten calibration renders and both independent renders met the variation and signal requirements. Four native exports per sound preserved the affected crossfade. For Nitrogen Port, Within limits refers to the separate four-load test below. The original pair results below remain available for comparison.
 
 | Factory sound | Parameters | Sound fingerprint | Audio |
 | --- | ---: | --- | --- |
@@ -23,6 +23,7 @@ Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Th
 | `Girls Choir-Staccato-Da` | 2803 | `a7293a6e486e9652` | Exact |
 | `Girls Choir-Staccato-Ee` | 2695 | `6aec548df41dea42` | Exact |
 | `Girls Choir-Staccato-Pa` | 2857 | `7ad10e1214701fd8` | Exact |
+| `Nitrogen Port` | 2364 | `86837aabe3c50612` | Within limits |
 | `Old Vinyl Piano Mallet` | 1243 | `6736709552e7bfc9` | Exact |
 | `Organic Android` | 1136 | `7150881519d7ed05` | Within limits |
 | `Pebble Snare` | 1132 | `f52642cb816ced74` | Within limits |
@@ -50,7 +51,7 @@ To audit a pair, use the [factory checker](../../Scripts/check-alchemy-factory-p
 
 ### Nitrogen Port
 
-**Both load paths remain blocked.** [Editor lost the loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on source A, zone 17. Controls preserved it across reopening and reconnecting. All 2,346 parameters, 103 routes and the sound fingerprint matched. Both renders failed the near-silence check, with peaks of −58.771 and −60.268 dBFS and RMS levels of −74.499 and −75.346 dBFS. The levels were within 1 dB of each other, but neither render was loud enough to qualify. Both load requests stopped before writing. Switching the reopened test instance to Editor then cleared only the zone 17 crossfade. An independent export matched the earlier Editor result.
+**Controls passed in 1.20.** Eight fresh exports preserved the flag on zone 17. The [40-render test](alchemy-distributions.md) used a seven-second note at the original velocity. The following measurements describe the earlier failed pairs. [Editor lost the loop crossfade](alchemy-qualification.md#factory-loop-crossfades) on source A, zone 17. Controls preserved it across reopening and reconnecting. All 2,346 parameters, 103 routes and the sound fingerprint matched. Both renders failed the near-silence check, with peaks of −58.771 and −60.268 dBFS and RMS levels of −74.499 and −75.346 dBFS. The levels were within 1 dB of each other, but neither render was loud enough to qualify. Both load requests stopped before writing. Switching the reopened test instance to Editor then cleared only the zone 17 crossfade. An independent export matched the earlier Editor result.
 
 **Seven-second note diagnostic.** On the same Mac mini, a private test build allowed this exact revision in Controls. We changed the MIDI from eight half-second notes to one seven-second note at the same pitch (48), velocity (80) and channel (1). Logic’s MIDI exports confirmed 6,720 ticks at 480 PPQ and 120 BPM before each eight-second solo bounce. Both notes on the neighbouring track stayed intact.
 

@@ -104,7 +104,6 @@ struct AlchemyLibraryTests {
     func listWarnsBeforeInitializingKnownCrossfadeLosses() throws {
         let library = AlchemyLibrary()
         var blocked = Set<String>()
-        var audioBlocked = Set<String>()
         var controls = Set<String>()
         var offset = 0
         repeat {
@@ -128,24 +127,8 @@ struct AlchemyLibraryTests {
                     #expect(row["required_reopen_view"] == "controls")
                     #expect(row["load_block_reason"] == nil)
                     controls.insert(try #require(row["name"]))
-                } else if row["load_block_reason"] == "factory_audio_unverified" {
-                    #expect(row["load_policy"] == "browse_only")
-                    #expect(row["editor_reopen_check"] == "matched")
-                    #expect(row["factory_audio_check"] == "failed")
-                    #expect(row["editor_audio_failures"] == AlchemyFactoryChecks.failedAudioChecks[revision])
-                    if name == "Kaleidoscope Skies" { #expect(row["editor_audio_failures"] == "peak,centroid") }
-                    if name == "Longevity" { #expect(row["editor_audio_failures"] == "rms,centroid") }
-                    audioBlocked.insert(revision)
-                } else if let reason = row["load_block_reason"] {
-                    #expect(reason == "factory_crossfade_not_preserved")
-                    #expect(row["load_policy"] == "browse_only")
-                    #expect(row["controls_audio_check"] == "failed")
-                    let failures = [
-                        "Nitrogen Port": "near_silent_output",
-                    ]
-                    #expect(row["controls_audio_failures"] == failures[name, default: "peak"])
-                    #expect(row["editor_audio_failures"] == nil)
-                    blocked.insert(try #require(row["name"]))
+                } else if row["load_block_reason"] != nil {
+                    blocked.insert(name)
                 } else {
                     #expect(row["controls_audio_check"] == nil)
                     #expect(row["controls_audio_failures"] == nil)
@@ -165,6 +148,7 @@ struct AlchemyLibraryTests {
             "Girls Choir-Staccato-Da",
             "Girls Choir-Staccato-Ee",
             "Girls Choir-Staccato-Pa",
+            "Nitrogen Port",
             "Old Vinyl Piano Mallet",
             "Organic Android",
             "Pebble Snare",
@@ -180,8 +164,7 @@ struct AlchemyLibraryTests {
             "Traveller In Time",
             "Vocal Percussion"
         ])
-        #expect(audioBlocked.count == 0)
-        #expect(blocked == ["Nitrogen Port"])
+        #expect(blocked.isEmpty)
     }
 
     @Test func onlyQualifiedFactoryViewsCanLoad() throws {
@@ -192,9 +175,9 @@ struct AlchemyLibraryTests {
         #expect(Access.forRevision("unknown") == .audioUnverified)
         let groups = Dictionary(grouping: catalog, by: Access.forRevision)
         #expect(groups[.editor]?.count == 437)
-        #expect(groups[.controlsOnly]?.count == 20)
-        #expect(groups[.crossfadeLoss]?.count == 1)
-        #expect(groups[.audioUnverified]?.count == 0)
+        #expect(groups[.controlsOnly]?.count == 21)
+        #expect(groups[.crossfadeLoss] == nil)
+        #expect(groups[.audioUnverified] == nil)
         let blocked = Set((groups[.audioUnverified] ?? []) + (groups[.crossfadeLoss] ?? []))
         #expect(blocked == Set(AlchemyFactoryChecks.failedAudioChecks.keys))
     }

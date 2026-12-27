@@ -7,22 +7,23 @@ qualified revisions. No other revision can use this protocol.
 
 ## Mac mini results
 
-On Logic Pro 13.0.1, all 61 revisions completed ten calibration renders
-and two independent renders each. The [candidate index](alchemy-factory.md)
-includes 434 Editor passes and 20 Controls passes. Four revisions remain
-restricted. The release requires 458 passes.
+**458 of 458 passed on Logic Pro 13.0.1.** The [index](alchemy-factory.md)
+includes 437 Editor passes and 21 Controls passes. We carried 397 passes
+forward from 1.19. Of 61 new cases, 57 passed the twelve-render protocol.
+The remaining four passed the [four-load test](alchemy-distributions.md).
+The failed twelve-render series remain available below.
 
 | Original reason for restriction | Tested | Passed | Still restricted |
 | --- | ---: | ---: | --- |
-| Level (#86) | 21 | 19 | Disjointed, Raufarholshellir Crystals |
+| Level (#86) | 21 | 21 | None |
 | Dominant frequency (#87) | 23 | 23 | None |
 | Spectral centroid (#88) | 6 | 6 | None |
-| Multiple differences (#89) | 7 | 6 | Kaleidoscope Skies |
-| Near silence (#90) | 4 | 3 | Nitrogen Port |
+| Multiple differences (#89) | 7 | 7 | None |
+| Near silence (#90) | 4 | 4 | None |
 
 The five [Controls cases](alchemy-controls-recall.md) overlap these groups.
 All five preserved their source A loop crossfade in Controls. Nitrogen Port
-failed the independent level check. The [original restrictions](alchemy-restrictions.md)
+failed the earlier independent level check. The [original restrictions](alchemy-restrictions.md)
 still apply to the published 1.19.0 build.
 
 With the seven-second note, Drifting Choir peaked at −26.824 dBFS on
@@ -81,7 +82,7 @@ and the complete coverage gate pass.
 and native checks with the seven-second note. Its independent reopened
 render averaged 1.671 dB from the calibration set, above its 1.400 dB limit.
 The ten calibration renders averaged 0.700 dB within sessions and 0.657 dB
-across the reopen. The preset remains restricted. The checker rejects reuse
+across the reopen. The checker rejects reuse
 of these four native exports and twelve render identifiers in later passes.
 
 Disjointed also failed the independent reopened level check. Its mean
@@ -134,7 +135,7 @@ Song of the Sea retained both closing reads after the tenth export but
 lost the save receipt. Verify those reads as well as both reads and the
 save on the replacement bridge. No further calibration export is allowed.
 
-## Candidate checks on the Mac mini
+## Earlier 454-pass candidate on the Mac mini
 
 The 61 series used an isolated qualification build to exercise restricted
 revisions. Each of the 732 WAVs had a distinct run identifier. We verified
@@ -152,4 +153,4 @@ Chord in Controls both matched after saving, reopening and reconnecting.
 
 The installed index matched all 458 revisions. Adding `--require-complete`
 correctly returned failure for three Editor audio restrictions and one
-unqualified Controls recall. Production remains on 1.19.0.
+unqualified Controls recall. Production was still on 1.19.0 at that point.

@@ -28,13 +28,14 @@ Conductor connects an MCP client to your live Logic Pro session on a Mac. It rea
 
 Use the [compatibility matrix](docs/conductor/compatibility.md) to check the tested setup and the requirements for each workflow. The [latest release notes](https://github.com/ion-cascade/conductor/releases/latest) link to the source archive, checksums and native qualification receipt.
 
-## Alchemy qualification for 1.20.0
+## Alchemy in Conductor 1.20
 
-**Unreleased.** The [candidate index](docs/conductor/alchemy-factory.md) covers all 458 factory revisions on the test Mac. We carried forward 397 passes and verified 57 more. Disjointed, Kaleidoscope Skies, Nitrogen Port and Raufarholshellir Crystals remain browse-only. See the [measurements and release criteria](docs/conductor/alchemy-variation.md).
+All **458 factory revisions** on the test Mac passed native readback and audio checks after saving, reopening and reconnecting. [Find your preset](docs/conductor/alchemy-factory.md) before initializing Alchemy.
 
-## Alchemy in Conductor 1.19
+- **437** work in Editor.
+- **21** require [Controls view](docs/conductor/alchemy-controls-recall.md). Pass `keep_controls_view: true` and leave the instrument in Controls to preserve its loop crossfade.
 
-[Find a factory preset](https://github.com/ion-cascade/conductor/blob/v1.19.0/docs/conductor/alchemy-factory.md) before initializing the instrument. Of 458 settings on the tested Mac, **397 passed** native readback and audio checks. Use Editor for 381 and [Controls view](docs/conductor/alchemy-controls-recall.md) for the other 16. You can browse the [61 restricted presets](docs/conductor/alchemy-restrictions.md), but Conductor will refuse to load them.
+Use `list_alchemy_presets` to check the installed revision and its load policy. Some sounds vary on each trigger. [See how we tested them](docs/conductor/alchemy-variation.md), including the [four most variable presets](docs/conductor/alchemy-distributions.md).
 
 **Save a project copy first.** Logic Pro 13.0.1 can quit during project opening, editor access or large Controls reads. If it quits, reopen the saved copy, reconnect and read the instrument again. Conductor rejects stale references and never automatically repeats an interrupted write.
 

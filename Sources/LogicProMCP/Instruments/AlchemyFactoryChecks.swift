@@ -204,7 +204,7 @@ enum AlchemyFactoryChecks {
         "6a4bc387b31973b20aebd5e8dc98046c14949f729ae3a0b65a7a44acad0c5dc5": ("matched", "solo_passed"),
         "6a6ccd0cc725c53867285c7381ad2ab96238ac183dedc9e6c1d2fb32a8b3917f": ("matched", "solo_passed"),
         "6a7a79bf4890e47e041c9e0d91d73f21081b8ccf8e05889d4ffe6e9c3055fdae": ("matched", "solo_passed"),
-        "6ad46d2ba316e91fd9b53eba5dc115e5f9c5fc2da1310b720956276c89279b3d": ("changed", "failed"),
+        "6ad46d2ba316e91fd9b53eba5dc115e5f9c5fc2da1310b720956276c89279b3d": ("changed", "controls_passed"),
         "6ad5803c594ab7ed9bbd6c16294ac5cfa6eba22323587333f84e3efa81eb674a": ("matched", "solo_passed"),
         "6b1146a0e2e29ab4e7a275f07218b168be52ba5e22ae4a8385c408fd522d31a5": ("matched", "solo_passed"),
         "6b52a3e95c15839ca29f9e52dd71ed97a18efb742291fc66e1e6e7f0e14a2d0c": ("matched", "solo_passed"),
@@ -462,7 +462,5 @@ enum AlchemyFactoryChecks {
         "ff33a07f2bc2795f5e88d01ab11917b41ad77b39418756c2589ec7ea52a3dcb9": ("changed", "controls_passed"),
     ]
 
-    static let failedAudioChecks: [String: String] = [
-        "6ad46d2ba316e91fd9b53eba5dc115e5f9c5fc2da1310b720956276c89279b3d": "near_silent_output",
-    ]
+    static let failedAudioChecks: [String: String] = [:]
 }

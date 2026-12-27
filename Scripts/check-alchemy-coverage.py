@@ -698,11 +698,11 @@ def render(rows, results, *, require_complete=False, records=None, statuses=None
         f'The Controls result comes from a separate audio comparison with the instance kept in Controls. '
         f'Match means the sound fingerprint was preserved. '
         f'Pending means only the [library checks]({QUAL}#factory-readback) are recorded here. '
-        f'[Factory coverage]({ISSUE}73) remains open.', '',
+        f'[Factory coverage]({ISSUE}73) includes [variation checks](alchemy-variation.md).', '',
         f'**Audio** covers the factory sound. Solo, Mix and Retest indicate passing comparisons. '
         f'A mix can include other tracks. Exact means identical samples. '
         f'See the [comparison rules]({QUAL}#what-the-audio-checks-measure), '
-        f'[edit failures]({QUAL}#master-pan-and-modulation) and [open release checks]({ISSUE}78). '
+        f'[edit failures]({QUAL}#master-pan-and-modulation) and [release checks]({ISSUE}78). '
         f'When Logic changed a [loop crossfade]({CROSSFADE}) on reopening, Conductor blocks Editor recall. Use Controls only where the row says Controls passed.', ''
     ]
     for group in order:
