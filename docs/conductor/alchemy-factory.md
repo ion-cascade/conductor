@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**403 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**405 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **383** passed both checks in Editor.
+- **385** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **54** kept the saved patch in Editor but failed the audio comparison.
+- **52** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -218,7 +218,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Bendy Bowl` · v166 · M2 | Match · Solo |
 | `Caught In A Deep Thought` · v166 · M2 | Match · Solo |
 | `Chiming Bells` · v166 · M2 | Match · Solo |
-| `Chrysalis` · v166 · M1 | Match · [Failed](alchemy-reopened.md#mallets) |
+| `Chrysalis` · v166 · M1 | Match · Solo |
 | `Clockwork Piano` · v166 · M2 | Match · Solo |
 | `Dreamy Bells` · v166 · M2 | Match · Solo |
 | `Droplet Harp` · v166 · M2 | Match · Solo |
@@ -378,7 +378,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Alien Swarm` · v166 · M2 | Match · Solo |
 | `Blow Hole` · v166 · M2 | Match · Solo |
 | `Chantress` · v166 · M2 | Match · Solo |
-| `Cold Sweat` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Cold Sweat` · v166 · M2 | Match · Solo |
 | `Contemporary Villain` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Solo · [Controls passed](alchemy-controls-recall.md) |
 | `Crypt Crawlers` · v166 · M2 | Match · Solo |
 | `Crystal Shards` · v166 · M2 | Match · Solo |

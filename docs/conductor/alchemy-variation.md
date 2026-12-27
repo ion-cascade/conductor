@@ -58,3 +58,9 @@ render averaged 1.671 dB from the calibration set, above its 1.400 dB limit.
 The ten calibration renders averaged 0.700 dB within sessions and 0.657 dB
 across the reopen. The preset remains restricted. The checker rejects reuse
 of these four native exports and twelve render identifiers in later passes.
+
+Disjointed also failed the independent reopened level check. Its mean
+distance was 1.854 dB against a 1.497 dB limit. The calibration sessions
+averaged 0.748 dB within sessions and 0.741 dB across the reopen.
+The dominant frequency was 520 Hz in all twelve renders. Its native
+exports and render identifiers are excluded from later passes.
