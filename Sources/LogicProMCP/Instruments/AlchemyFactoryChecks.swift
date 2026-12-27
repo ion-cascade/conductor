@@ -2,7 +2,7 @@
 // Historical Mac mini checks on Logic Pro 13.0.1, keyed by exact installed bytes.
 enum AlchemyFactoryChecks {
     static let byRevision: [String: (editor: String, audio: String)] = [
-        "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2": ("changed", "failed"),
+        "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2": ("changed", "controls_passed"),
         "023a0144865d622f220ae3169db92787799a54e4434be1a0034a029cc5a828f6": ("matched", "solo_passed"),
         "02542a897d3a99c8452932c53cf4e290aa087a82cbfb06a80ae627e1bd7fb2bd": ("matched", "solo_passed"),
         "033be673f1c7a66320176e99d7d3c6aceb1aca928397f99fad6e8ae604dfb917": ("matched", "solo_passed"),
@@ -463,7 +463,6 @@ enum AlchemyFactoryChecks {
     ]
 
     static let failedAudioChecks: [String: String] = [
-        "0032ec8e13d58705a74a1ad4a2532f3ae665bab711c809dee7ac4d7e61812bb2": "peak",
         "0ce9fc94ceaca1a1c7da7c20fdda4823771489d1f4432760e9aa663cc7db62f2": "rms",
         "136ca2e139aa19664407d9f78d34ab059379d47ed3e4b7d72acec522f4acf5b4": "rms,centroid",
         "14b764ef8e5da2d95c391e6880d2f2c39bf5b820dc0a2296f855b343e1a53ef0": "rms",

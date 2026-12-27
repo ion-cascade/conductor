@@ -52,7 +52,7 @@ class FactoryIndex(unittest.TestCase):
         self.assertEqual(lookup("Bass", "Analog Glide Lead"), ("matched", "failed"))
         self.assertEqual(lookup("Bass", "Hydro Sub"), ("matched", "failed"))
         self.assertEqual(lookup("Arpeggiated", "Arp Psychedelic Chord"), ("changed", "controls_passed"))
-        self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "failed"))
+        self.assertEqual(lookup("Vocals", "Vocal Percussion"), ("changed", "controls_passed"))
         self.assertIn(lookup("Drums", "Pebble Snare")[1], ("controls_passed", "controls_exact"))
         self.assertEqual(coverage['swift_results'](statuses, coverage['current_records'](coverage['reviewed_rechecks']())),
                          (coverage['SOURCE'] / 'AlchemyFactoryChecks.swift').read_text())

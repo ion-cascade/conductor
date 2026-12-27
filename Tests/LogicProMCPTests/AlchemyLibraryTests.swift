@@ -177,10 +177,11 @@ struct AlchemyLibraryTests {
             "Ta Ta Arps",
             "The Sad Choir",
             "Those Insects",
-            "Traveller In Time"
+            "Traveller In Time",
+            "Vocal Percussion"
         ])
         #expect(audioBlocked.count == 56)
-        #expect(blocked == ["Nitrogen Port", "Vocal Percussion"])
+        #expect(blocked == ["Nitrogen Port"])
     }
 
     @Test func onlyQualifiedFactoryViewsCanLoad() throws {
@@ -191,8 +192,8 @@ struct AlchemyLibraryTests {
         #expect(Access.forRevision("unknown") == .audioUnverified)
         let groups = Dictionary(grouping: catalog, by: Access.forRevision)
         #expect(groups[.editor]?.count == 381)
-        #expect(groups[.controlsOnly]?.count == 19)
-        #expect(groups[.crossfadeLoss]?.count == 2)
+        #expect(groups[.controlsOnly]?.count == 20)
+        #expect(groups[.crossfadeLoss]?.count == 1)
         #expect(groups[.audioUnverified]?.count == 56)
         let blocked = Set((groups[.audioUnverified] ?? []) + (groups[.crossfadeLoss] ?? []))
         #expect(blocked == Set(AlchemyFactoryChecks.failedAudioChecks.keys))

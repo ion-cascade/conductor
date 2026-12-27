@@ -1,11 +1,11 @@
 # Alchemy factory presets
 
-**400 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**401 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
 - **381** passed both checks in Editor.
-- **19** passed both checks only in [Controls view](alchemy-controls-recall.md).
+- **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
 - **56** kept the saved patch in Editor but failed the audio comparison.
-- **2** changed in Editor with no passing Controls result.
+- **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
 Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 13.0.1. The labels v and M give the installed file version and morph mode.
@@ -516,7 +516,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Slavic Lands` · v166 · M2 | Match · [Failed](alchemy-reopened.md#vocals) |
 | `Sound Cloud` · v166 · M2 | Match · Solo |
 | `The Sad Choir` · v166 · M2 | [Changed](alchemy-controls-recall.md#the-sad-choir) · Not rendered · [Controls passed](alchemy-controls-recall.md) |
-| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls failed](alchemy-controls-recall.md#vocal-percussion) (dominant frequency) |
+| `Vocal Percussion` · v166 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · [Failed](alchemy-qualification.md#factory-loop-crossfades) · [Controls passed](alchemy-controls-recall.md) |
 
 ## Woodwinds
 

@@ -13,7 +13,7 @@ The default load still refuses affected revisions. This option does not repair a
 
 Logic Pro 13.0.1 saved and reopened each test project with Controls selected. The original tests compared two native exports and two solo bounces with the same MIDI. Exact means identical audio samples. For the original tests, Within limits means both renders passed the [level and frequency checks](alchemy-qualification.md#what-the-audio-checks-measure). The table abbreviates the sound fingerprint. Conductor compares the full value.
 
-**1.20 rechecks.** Arp Psychedelic Chord, Contemporary Villain and The Sad Choir passed in Controls under the [variation protocol](alchemy-variation.md). For these rows, Within limits means all ten calibration renders and both independent renders met the variation and signal requirements. Four native exports per sound preserved the affected crossfade. The original pair results below remain available for comparison.
+**1.20 rechecks.** Arp Psychedelic Chord, Contemporary Villain, The Sad Choir and Vocal Percussion passed in Controls under the [variation protocol](alchemy-variation.md). For these rows, Within limits means all ten calibration renders and both independent renders met the variation and signal requirements. Four native exports per sound preserved the affected crossfade. The original pair results below remain available for comparison.
 
 | Factory sound | Parameters | Sound fingerprint | Audio |
 | --- | ---: | --- | --- |
@@ -36,6 +36,7 @@ Logic Pro 13.0.1 saved and reopened each test project with Controls selected. Th
 | `The Sad Choir` | 1073 | `2a934388889b49ae` | Within limits |
 | `Those Insects` | 1077 | `5ed74d697d6ad1fb` | Within limits |
 | `Traveller In Time` | 1335 | `a18ce40d26886d18` | Within limits |
+| `Vocal Percussion` | 1122 | `3e651fbe1c559687` | Within limits |
 
 Organic Android passed in Controls after an earlier failure in Editor. Both new renders peaked at 390 Hz. This pair does not establish why the earlier renders differed.
 
@@ -63,7 +64,7 @@ To reproduce the audit, add `--sustained-diagnostic` to the Controls audit above
 
 ### Vocal Percussion
 
-**Vocal Percussion remains blocked.** All 1,103 parameters matched and the flag stayed enabled. The dominant frequency moved from 1,030 to 1,050 Hz, exceeding the 10 Hz limit. The original Editor run showed the same change. The Controls renders measured −36.767 and −36.371 dBFS RMS.
+**Controls passed the 1.20 recheck.** In the original test, all 1,103 parameters matched and the flag stayed enabled. The dominant frequency moved from 1,030 to 1,050 Hz, exceeding the 10 Hz limit. The original Editor run showed the same change. The Controls renders measured −36.767 and −36.371 dBFS RMS.
 
 ### The Sad Choir
 
