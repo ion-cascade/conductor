@@ -1,10 +1,10 @@
 # Alchemy factory presets
 
-**432 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
+**436 of 458 presets passed both native and audio checks.** Each preset counts once, even when we tested both views.
 
-- **412** passed both checks in Editor.
+- **416** passed both checks in Editor.
 - **20** passed both checks only in [Controls view](alchemy-controls-recall.md).
-- **25** kept the saved patch in Editor but failed the audio comparison.
+- **21** kept the saved patch in Editor but failed the audio comparison.
 - **1** changed in Editor with no passing Controls result.
 - **0** still need individual tests.
 
@@ -58,7 +58,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Shifting Pattern Machine` · v166 · M2 | Match · Solo |
 | `Split Personality` · v166 · M2 | Match · Solo |
 | `Spring Splash` · v166 · M2 | Match · Solo |
-| `Square Bell Patterns` · v166 · M2 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
+| `Square Bell Patterns` · v166 · M2 | Match · Solo |
 | `Staccato Arps` · v163 · M0 | Match · Solo |
 | `Ta Ta Arps` · v163 · M2 | [Changed](alchemy-qualification.md#factory-loop-crossfades) · Exact · [Controls passed](alchemy-controls-recall.md) |
 | `The Rhythms` · v166 · M3 | Match · [Failed](alchemy-reopened.md#arpeggiated) |
@@ -68,7 +68,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 
 | Preset | Reopen · Audio |
 | --- | --- |
-| `Analog Glide Lead` · v166 · M2 | Match · [Failed](alchemy-reopened.md#bass) |
+| `Analog Glide Lead` · v166 · M2 | Match · Solo |
 | `Aquifer Blockage` · v166 · M2 | Match · Solo |
 | `Bamboo Slurp` · v166 · M2 | Match · Solo |
 | `Blacksmith` · v166 · M2 | Match · Solo |
@@ -300,7 +300,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Slow Space Drift` · v166 · M2 | Match · Solo |
 | `Space Sentinel` · v166 · M2 | Match · Solo |
 | `Space Walk` · v166 · M2 | Match · Solo |
-| `Sparse Beauty` · v166 · M2 | Match · [Failed](alchemy-reopened.md#pad) |
+| `Sparse Beauty` · v166 · M2 | Match · Solo |
 | `Steam Choir` · v166 · M2 | Match · Solo |
 | `Sympathetic` · v166 · M2 | Match · Solo |
 | `Tesla Waves` · v166 · M2 | Match · Solo |
@@ -404,7 +404,7 @@ Use Find to look up a preset, or choose a category. The Mac mini ran Logic Pro 1
 | `Ring Mod Atmosphere` · v166 · M2 | Match · Solo |
 | `Scorch Marks` · v166 · M2 | Match · Solo |
 | `Sleeping In The Hive` · v166 · M2 | Match · Solo |
-| `Song of the Sea` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
+| `Song of the Sea` · v166 · M2 | Match · Solo |
 | `Subterranean Dream` · v166 · M2 | Match · [Failed](alchemy-reopened.md#soundscapes) |
 | `Uncertain Voices` · v166 · M2 | Match · Solo |
 | `Voice Of Sun` · v166 · M2 | Match · Solo |

@@ -10,7 +10,7 @@ These presets retained their native state after saving, reopening and reconnecti
 
 | Preset recall |
 | --- |
-| **Square Bell Patterns** · Arpeggiated, v166 — 1,063 parameters and 32 routes matched. Solos measured −35.427 and −35.323 dBFS RMS. The dominant band moved from 60 to 130 Hz. The audio comparison failed on dominant frequency. <!-- audio Failed --> |
+| **Square Bell Patterns** · Arpeggiated, v166 — 1,063 parameters and 32 routes matched. Solos measured −35.427 and −35.323 dBFS RMS. The dominant band moved from 60 to 130 Hz. The audio comparison failed on dominant frequency. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Spring Splash** · Arpeggiated, v166 — 1,055 parameters and 42 routes matched. Solos measured −28.185 and −28.307 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Split Personality** · Arpeggiated, v166 — 1,067 parameters and 28 routes matched. Solos measured −26.550 and −26.592 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
 | **Shifting Pattern Machine** · Arpeggiated, v166 — 1,307 parameters and 33 routes matched. Solos measured −38.595 and −38.439 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
@@ -76,7 +76,7 @@ The four solos measured −37.787, −34.304, −36.554 and −38.195 dBFS RMS. 
 | **Finders Keepers** · Bass, v166 — 1,035 parameters and 25 routes matched. Solos measured −36.575 and −36.632 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Disturbed Drone** · Bass, v166 — 1,122 parameters and 42 routes matched. Solos measured −27.120 and −27.211 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Deep Jab** · Bass, v166 — 1,103 parameters and 25 routes matched. Solos measured −32.787 and −32.747 dBFS RMS. Both peaked at 100 Hz. <!-- audio Solo passed --> |
-| **Analog Glide Lead** · Bass, v166 — The earlier solo passed after a mix failure. In the newer solo check all 1,066 parameters and 32 routes matched. The peak comparison failed at 200 → 160 Hz at −31.799 and −31.277 dBFS RMS. Browse only. <!-- audio Failed --> |
+| **Analog Glide Lead** · Bass, v166 — The earlier solo passed after a mix failure. In the newer solo check all 1,066 parameters and 32 routes matched. The peak comparison failed at 200 → 160 Hz at −31.799 and −31.277 dBFS RMS. Originally browse-only. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Aquifer Blockage** · Bass, v166 — 1,058 parameters and 29 routes matched. Solos measured −30.154 and −30.248 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Bamboo Slurp** · Bass, v166 — 1,069 parameters and 39 routes matched. Solos measured −28.070 and −28.131 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
 | **Blacksmith** · Bass, v166 — 978 parameters and 28 routes matched. Both solos peaked at 30 Hz. Levels passed at −29.850 and −29.315 dBFS RMS. PCM differed. <!-- audio Solo passed --> |
@@ -253,7 +253,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Tesla Waves** · Pad, v166 — 1,084 parameters and 34 routes matched. Solos measured −39.511 and −39.506 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Sympathetic** · Pad, v166 — 1,113 parameters and 35 routes matched. Both solos had identical PCM at −34.235 dBFS RMS. Both peaked at 2,220 Hz. <!-- audio Solo passed --> |
 | **Steam Choir** · Pad, v166 — 1,241 parameters and 29 routes matched. Both solos had identical PCM at −37.620 dBFS RMS. Both peaked at 60 Hz. <!-- audio Solo passed --> |
-| **Sparse Beauty** · Pad, v166 — 1,293 parameters and 36 routes matched. Solos measured −39.719 and −38.131 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. <!-- audio Failed --> |
+| **Sparse Beauty** · Pad, v166 — 1,293 parameters and 36 routes matched. Solos measured −39.719 and −38.131 dBFS RMS. Both peaked at 130 Hz. The audio comparison failed on level. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Space Walk** · Pad, v166 — 1,087 parameters and 37 routes matched. Solos measured −48.107 and −48.201 dBFS RMS. Both peaked at 1,050 Hz. <!-- audio Solo passed --> |
 | **Space Sentinel** · Pad, v166 — 1,079 parameters and 38 routes matched. Solos measured −49.438 and −49.632 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Slow Space Drift** · Pad, v166 — 1,323 parameters and 33 routes matched. Solos measured −54.041 and −54.225 dBFS RMS. Both peaked at 70 Hz. <!-- audio Solo passed --> |
@@ -376,7 +376,7 @@ The [repeatability checker](../../Scripts/check-alchemy-render-series.py) flagge
 | **Voice Of Sun** · Soundscapes, v166 — 1,376 parameters and 33 routes matched. Solos measured −29.651 and −29.898 dBFS RMS. Both peaked at 30 Hz. <!-- audio Solo passed --> |
 | **Uncertain Voices** · Soundscapes, v166 — 1,025 parameters and 23 routes matched. Solos measured −39.843 and −39.843 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
 | **Subterranean Dream** · Soundscapes, v166 — 1,553 parameters and 37 routes matched. Solos measured −35.927 and −35.921 dBFS RMS. The dominant band moved from 130 to 60 Hz. The audio comparison failed on dominant frequency, spectral centroid. Centroids measured 596.8 and 929.1 Hz. <!-- audio Failed --> |
-| **Song of the Sea** · Soundscapes, v166 — 2,081 parameters and 35 routes matched. Solos measured −42.126 and −42.909 dBFS RMS. The dominant band moved from 190 to 230 Hz. The audio comparison failed on dominant frequency. Both bands were present in both renders. The 230 Hz band trailed by 0.036 dB before reopening and led by 0.350 dB afterward. <!-- audio Failed --> |
+| **Song of the Sea** · Soundscapes, v166 — 2,081 parameters and 35 routes matched. Solos measured −42.126 and −42.909 dBFS RMS. The dominant band moved from 190 to 230 Hz. The audio comparison failed on dominant frequency. Both bands were present in both renders. The 230 Hz band trailed by 0.036 dB before reopening and led by 0.350 dB afterward. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Sleeping In The Hive** · Soundscapes, v166 — 1,230 parameters and 31 routes matched. Solos measured −50.807 and −50.727 dBFS RMS. Both peaked at 150 Hz. <!-- audio Solo passed --> |
 | **Scorch Marks** · Soundscapes, v166 — 1,181 parameters and 65 routes matched. Solos measured −43.508 and −46.388 dBFS RMS. Both peaked at 70 Hz. The audio comparison failed on level, spectral centroid. Centroids measured 877.0 and 734.7 Hz. Four consecutive solos without reopening, with matching MIDI and unchanged native state before and after, ranged from 736.7 to 959.2 Hz and −43.959 to −43.048 dBFS RMS. The spectral variation recurred. The larger level drop remains unexplained. [1.20 recheck](alchemy-variation.md) passed with the original MIDI. <!-- audio Solo passed --> |
 | **Persian Shack** · Soundscapes, v166 — 1,454 parameters and 40 routes matched. Both solos had identical PCM at −37.044 dBFS RMS. Both peaked at 130 Hz. <!-- audio Solo passed --> |
